@@ -25,6 +25,7 @@ import https from "node:https";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { blockAgreement, createBlockRuleLoader, type BlockAgreement, type BlockRule } from "../src/lib/resolver/blockRule";
 import { FileGeocodeCache } from "../src/lib/resolver/cache/file";
 import { loadCoverageTable } from "../src/lib/resolver/coverage";
 import { createDatasetLoader, type Dataset } from "../src/lib/resolver/dataset";
@@ -35,9 +36,11 @@ import {
   type Group,
   type Report,
 } from "../src/lib/resolver/eval/score";
+import { flipFilter, requestedDirection } from "../src/lib/resolver/geocoder";
 import { cacheKey } from "../src/lib/resolver/geocodeCache";
 import { resolve, type ResolverDeps } from "../src/lib/resolver/resolve";
 import type { ReasonCode, ResolveResponse, Status, TieBreak } from "../src/lib/resolver/types";
+import { validate } from "../src/lib/resolver/validate";
 
 export const EXPECTED_FIXTURE_COUNT = 64;
 export const ADDRESS_TIMEOUT_MS = 10_000;
@@ -225,6 +228,8 @@ export interface ResultRow {
   truth_reason: ReasonCode | "no_outline" | null;
   /** Error text or cache shape for `error` and `not_cached`; otherwise null. */
   detail: string | null;
+  /** 16.9: Block_Rule agreement for a Manhattan fixture that geocodes today on a numbered street; else null. */
+  block_rule: BlockAgreement | null;
 }
 
 interface BaselineEntry {
@@ -375,6 +380,13 @@ export function formatSummary(report: Report | null, checks: readonly HarnessChe
         ` | boston target ${t.required}: ${t.met ? "MET" : "NOT MET"}`,
     );
     out.push(`vanished addresses (reported only): man10 ${report.vanished.man10} | man19 ${report.vanished.man19}`);
+    const br = report.block_rule;
+    out.push(
+      `block rule agreement (16.9, reported only): ${br.agreeing}/${br.evaluated} agree` +
+        (br.percent === null ? "" : ` (${br.percent}%)`) +
+        ` | disagreeing: ${br.disagreeing.length > 0 ? br.disagreeing.join(", ") : "none"}` +
+        ` | excluded (no rule entry): ${br.excluded_count}${br.excluded.length > 0 ? ` (${br.excluded.join(", ")})` : ""}`,
+    );
     for (const g of ["manhattan", "boston"] as const) {
       const misses = report[g].misses;
       if (misses.length > 0) out.push(`misses ${g}: ${misses.map((m) => `${m.id} (${m.reason ?? "exact outline"})`).join(", ")}`);
@@ -505,9 +517,11 @@ export async function runHarness(opts: HarnessOptions): Promise<HarnessResult> {
 
     // 4. Run the addresses, one at a time.
     const cache = new FileGeocodeCache({ path: paths.geocodeCache, readOnly: true });
+    const loadBlockRule = createBlockRuleLoader({ dataRoot: paths.dataRoot });
     const deps: ResolverDeps = {
       dataset: loadDataset,
       coverage: async () => coverage,
+      blockRule: loadBlockRule,
       cache,
       fetchGeocode: async () => {
         throw guard.record("geocoder fetch");
@@ -528,6 +542,7 @@ export async function runHarness(opts: HarnessOptions): Promise<HarnessResult> {
         hit: null,
         truth_reason: null,
         detail: null,
+        block_rule: null,
       };
       let response: ResolveResponse | null = null;
       try {
@@ -550,6 +565,9 @@ export async function runHarness(opts: HarnessOptions): Promise<HarnessResult> {
         row.tie_break = response.tie_break;
         row.candidates = response.candidates.map((c) => c.ed);
       }
+      if (f.group === "manhattan" && row.outcome === "ok") {
+        row.block_rule = await blockRuleCheck(f, cache, await loadBlockRule());
+      }
       if (f.group !== "out_of_scope") {
         row.hit = row.outcome === "ok" && row.candidates.includes(f.truthEd);
         row.truth_reason = row.hit ? null : truthReason(ds, f);
@@ -565,6 +583,7 @@ export async function runHarness(opts: HarnessOptions): Promise<HarnessResult> {
             ? null
             : { status: response.status, tie_break: response.tie_break, candidates: response.candidates.map((c) => ({ ed: c.ed })) },
         truth_reason: row.truth_reason,
+        block_rule: row.block_rule,
       });
       addressesRun++;
     }
@@ -647,6 +666,20 @@ export async function runHarness(opts: HarnessOptions): Promise<HarnessResult> {
       summary,
     };
   }
+}
+
+/**
+ * 16.9 for one Manhattan fixture: the geocoded point is the first match left by the flip filter, as the
+ * resolver uses it. Null when the address does not geocode today or is not on a numbered E/W street.
+ */
+async function blockRuleCheck(f: Fixture, cache: FileGeocodeCache, br: BlockRule | null): Promise<BlockAgreement | null> {
+  const v = validate({ address: f.address, city: f.city });
+  if (!v.ok) return null;
+  const entry = await cache.get(fixtureCacheKey(f));
+  if (entry === null) return null;
+  const m = flipFilter(entry.matches, requestedDirection(v.request.street))[0];
+  if (m === undefined) return null;
+  return blockAgreement(br, v.request.street, v.request.house_number, { lat: m.lat, lon: m.lon });
 }
 
 function parseJson(text: string, source: string): unknown {

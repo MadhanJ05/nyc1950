@@ -438,6 +438,87 @@
         "chatSessionId": "sess_47738ee6-0753-472e-b0cb-83912a467d2d",
         "timestamp": 1795469801685
       }
+    ],
+    "8. Checkpoint: the harness passes the floors": [
+      {
+        "executionId": "1c6f596e-575a-463f-bcbf-6615ec8473c2",
+        "chatSessionId": "sess_ea4ddf3c-3299-4588-9c97-7b20bdbf45fe",
+        "timestamp": 1795469953155
+      }
+    ],
+    "12. Checkpoint: outline builder improvements": [
+      {
+        "executionId": "1c6f596e-575a-463f-bcbf-6615ec8473c2",
+        "chatSessionId": "sess_ea4ddf3c-3299-4588-9c97-7b20bdbf45fe",
+        "timestamp": 1795469953379
+      }
+    ],
+    "13.1 Create the Block_Rule data and its intersection filler": [
+      {
+        "executionId": "1c6f596e-575a-463f-bcbf-6615ec8473c2",
+        "chatSessionId": "sess_ea4ddf3c-3299-4588-9c97-7b20bdbf45fe",
+        "timestamp": 1795469961362
+      },
+      {
+        "executionId": "1c6f596e-575a-463f-bcbf-6615ec8473c2",
+        "chatSessionId": "sess_ea4ddf3c-3299-4588-9c97-7b20bdbf45fe",
+        "timestamp": 1795470534760
+      }
+    ],
+    "13.2 Implement the vanished-address block rule at runtime": [
+      {
+        "executionId": "1c6f596e-575a-463f-bcbf-6615ec8473c2",
+        "chatSessionId": "sess_ea4ddf3c-3299-4588-9c97-7b20bdbf45fe",
+        "timestamp": 1795470536558
+      },
+      {
+        "executionId": "1c6f596e-575a-463f-bcbf-6615ec8473c2",
+        "chatSessionId": "sess_ea4ddf3c-3299-4588-9c97-7b20bdbf45fe",
+        "timestamp": 1795471024258
+      }
+    ],
+    "13.4 Implement the street-name fallback": [
+      {
+        "executionId": "1c6f596e-575a-463f-bcbf-6615ec8473c2",
+        "chatSessionId": "sess_ea4ddf3c-3299-4588-9c97-7b20bdbf45fe",
+        "timestamp": 1795471026236
+      },
+      {
+        "executionId": "1c6f596e-575a-463f-bcbf-6615ec8473c2",
+        "chatSessionId": "sess_ea4ddf3c-3299-4588-9c97-7b20bdbf45fe",
+        "timestamp": 1795471332226
+      }
+    ],
+    "13.6 Complete response shaping for the page scan and map-picker backup": [
+      {
+        "executionId": "1c6f596e-575a-463f-bcbf-6615ec8473c2",
+        "chatSessionId": "sess_ea4ddf3c-3299-4588-9c97-7b20bdbf45fe",
+        "timestamp": 1795471334014
+      },
+      {
+        "executionId": "1c6f596e-575a-463f-bcbf-6615ec8473c2",
+        "chatSessionId": "sess_ea4ddf3c-3299-4588-9c97-7b20bdbf45fe",
+        "timestamp": 1795471652679
+      }
+    ],
+    "13.9 Implement the route handler and runtime constraints": [
+      {
+        "executionId": "1c6f596e-575a-463f-bcbf-6615ec8473c2",
+        "chatSessionId": "sess_ea4ddf3c-3299-4588-9c97-7b20bdbf45fe",
+        "timestamp": 1795471654518
+      },
+      {
+        "executionId": "1c6f596e-575a-463f-bcbf-6615ec8473c2",
+        "chatSessionId": "sess_ea4ddf3c-3299-4588-9c97-7b20bdbf45fe",
+        "timestamp": 1795472166278
+      }
+    ],
+    "13. Vanished addresses, fallback, response shaping and route handler": [
+      {
+        "executionId": "1c6f596e-575a-463f-bcbf-6615ec8473c2",
+        "chatSessionId": "sess_ea4ddf3c-3299-4588-9c97-7b20bdbf45fe",
+        "timestamp": 1795472166281
+      }
     ]
   }
 }

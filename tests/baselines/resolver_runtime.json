@@ -65,9 +65,14 @@
       "tie_break": "side_point"
     },
     "man10": {
-      "hit": false,
-      "status": "not_placed",
-      "candidates": [],
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "31-1102",
+        "31-1096",
+        "31-1098",
+        "31-1099"
+      ],
       "tie_break": "none"
     },
     "man11": {
@@ -140,9 +145,14 @@
       "tie_break": "none"
     },
     "man19": {
-      "hit": false,
-      "status": "not_placed",
-      "candidates": [],
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "31-1427",
+        "31-1428",
+        "31-1429",
+        "31-1430"
+      ],
       "tie_break": "none"
     },
     "bos20": {
@@ -492,7 +502,7 @@
   },
   "counts": {
     "manhattan": {
-      "hits": 15,
+      "hits": 17,
       "total": 17
     },
     "boston": {

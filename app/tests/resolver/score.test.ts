@@ -304,3 +304,57 @@ describe("score: determinism", () => {
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
   });
 });
+
+describe("score: block-rule agreement report (16.9)", () => {
+  const mark = (rows: FixtureResult[], id: string, v: FixtureResult["block_rule"]) => {
+    rows.find((r) => r.id === id)!.block_rule = v;
+  };
+
+  it("reports agreeing, evaluated, percent, disagreeing ids and the excluded count", () => {
+    const rows = world();
+    for (const id of ["man01", "man04", "man07"]) mark(rows, id, "agree");
+    mark(rows, "man14", "disagree");
+    mark(rows, "man00", "excluded");
+    mark(rows, "man02", "excluded");
+    mark(rows, "man03", null); // does not apply
+    const rep = score(rows, { results: {} });
+    expect(rep.block_rule).toEqual({
+      agreeing: 3,
+      evaluated: 4,
+      percent: 75,
+      disagreeing: ["man14"],
+      excluded: ["man00", "man02"],
+      excluded_count: 2,
+    });
+  });
+
+  it("is empty with a null percent when nothing was evaluated, and ignores non-Manhattan rows", () => {
+    const rows = world();
+    mark(rows, "bos00", "agree");
+    expect(score(rows, { results: {} }).block_rule).toEqual({
+      agreeing: 0,
+      evaluated: 0,
+      percent: null,
+      disagreeing: [],
+      excluded: [],
+      excluded_count: 0,
+    });
+  });
+
+  it("rounds the percentage to one decimal", () => {
+    const rows = world();
+    for (const id of ["man00", "man01"]) mark(rows, id, "agree");
+    mark(rows, "man02", "disagree");
+    expect(score(rows, { results: {} }).block_rule.percent).toBe(66.7);
+  });
+
+  it("is reported only: a disagreement never changes the verdict", () => {
+    const rows = world();
+    const clean = score(rows, baselineOf(rows));
+    mark(rows, "man01", "disagree");
+    const rep = score(rows, baselineOf(rows));
+    expect(rep.block_rule.disagreeing).toEqual(["man01"]);
+    expect(rep.pass).toBe(clean.pass);
+    expect(rep.failed_checks).toEqual([]);
+  });
+});

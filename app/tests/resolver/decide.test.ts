@@ -14,6 +14,8 @@ import {
   orderCandidates,
   RESPONSE_KEYS,
   shapeDecision,
+  STREET_FALLBACK_REASONS,
+  VANISHED_MESSAGE,
 } from "../../src/lib/resolver/shape";
 import type { Candidate, CoveredCity, ResolveResponse } from "../../src/lib/resolver/types";
 import type { ValidRequest } from "../../src/lib/resolver/validate";
@@ -373,8 +375,10 @@ describe("decideFromGeocode", () => {
       expect(r.candidate_total).toBe(0);
       expect(r.address_exists_today).toBe(false);
       expect(r.map_position).toBeNull();
-      expect(r.message).toBe(MESSAGES.not_placed);
-      expect(r.message).not.toMatch(/\d/);
+      // 74 E 7th St is a Vanished_Address (16.1): no block rule here, so the street-name fallback runs (17.2) and
+      // the 16.7 message is kept (16.8). The test world has no district that names the street.
+      expect(r.message).toBe(`${VANISHED_MESSAGE} ${MESSAGES.not_placed} ${STREET_FALLBACK_REASONS.none}`);
+      expect(r.message).not.toMatch(/\d+-\d+/); // names no ED
     });
 
     it("returns not_placed when the geocoder returned no match", async () => {
@@ -646,7 +650,12 @@ function expectInvariants(r: ResolveResponse, o: Oracle): void {
     expect(r.candidate_total).toBe(0);
   }
   if (r.status === "not_placed") {
-    expect(r.message).toBe(MESSAGES.not_placed);
+    // Plain from `decide` (no Candidate found), or with the 17.2 or 17.3 reason from the street-name fallback.
+    expect([
+      MESSAGES.not_placed,
+      `${MESSAGES.not_placed} ${STREET_FALLBACK_REASONS.none}`,
+      `${MESSAGES.not_placed} ${STREET_FALLBACK_REASONS.too_many}`,
+    ]).toContain(r.message);
     for (const ed of o.allEds) expect(r.message).not.toContain(ed);
   }
 

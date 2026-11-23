@@ -2,9 +2,13 @@
 // Spec: .kiro/specs/district-resolver/design.md section 3.3 (key prefix `geo:v1:`, no expiry;
 // `get` errors are a miss, `put` errors are logged without values and ignored).
 //
-// Credentials: UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN. Only the route handler
-// should read them (requirement 19.9) and pass the result of `upstashCacheFromEnv` to the
-// resolver. Neither the token nor the URL appears in any error, log line or return value.
+// Credentials: UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN, else KV_REST_API_URL +
+// KV_REST_API_TOKEN (see `upstashCredentials`). This file never reads the process environment: only the
+// route handler does (requirement 19.9) and passes the values in. Neither the token nor the URL
+// appears in any error, log line or return value.
+//
+// No `@upstash/redis` dependency: the REST protocol is two commands (GET, SET), so this uses
+// `fetch` directly. That keeps package.json and package-lock.json in step without a network install.
 import {
   isGeographiesEntry,
   type GeocodeCache,
@@ -14,6 +18,9 @@ import {
 export const UPSTASH_KEY_PREFIX = "geo:v1:";
 export const UPSTASH_URL_VAR = "UPSTASH_REDIS_REST_URL";
 export const UPSTASH_TOKEN_VAR = "UPSTASH_REDIS_REST_TOKEN";
+/** Names Vercel's Upstash integration may inject instead. Used as a fallback pair only. */
+export const KV_URL_VAR = "KV_REST_API_URL";
+export const KV_TOKEN_VAR = "KV_REST_API_TOKEN";
 
 /** Thrown for missing or malformed configuration. The message names variables, never values. */
 export class UpstashConfigError extends Error {
@@ -166,13 +173,38 @@ export class UpstashGeocodeCache implements GeocodeCache {
   }
 }
 
+export type Env = Readonly<Record<string, string | undefined>>;
+
+function present(v: string | undefined): v is string {
+  return v !== undefined && v.trim() !== "";
+}
+
 /**
- * Builds the binding from environment variables (`process.env` by default).
- * Throws UpstashConfigError naming the missing variables. For the route handler only.
+ * Picks the store credentials from an environment object. `UPSTASH_REDIS_REST_URL` +
+ * `UPSTASH_REDIS_REST_TOKEN` win; `KV_REST_API_URL` + `KV_REST_API_TOKEN` (what Vercel's Upstash
+ * integration may inject) are the fallback. A pair counts only when both its URL and its token are
+ * non-blank; pairs are never mixed. Returns null when neither pair is complete.
+ *
+ * Pure: it reads only the object it is given. This module never touches the process environment; the route
+ * handler is the only place that does (requirement 19.9).
  */
-export function upstashCacheFromEnv(
-  env: Record<string, string | undefined> = process.env,
-  opts: UpstashCacheOptions = {},
-): UpstashGeocodeCache {
-  return new UpstashGeocodeCache(env[UPSTASH_URL_VAR], env[UPSTASH_TOKEN_VAR], opts);
+export function upstashCredentials(env: Env): { url: string; token: string } | null {
+  const pairs: [string | undefined, string | undefined][] = [
+    [env[UPSTASH_URL_VAR], env[UPSTASH_TOKEN_VAR]],
+    [env[KV_URL_VAR], env[KV_TOKEN_VAR]],
+  ];
+  for (const [url, token] of pairs) {
+    if (present(url) && present(token)) return { url, token };
+  }
+  return null;
+}
+
+/**
+ * Builds the binding from an environment object (passed in by the route handler).
+ * Throws UpstashConfigError naming the missing variables when no pair is complete.
+ */
+export function upstashCacheFromEnv(env: Env, opts: UpstashCacheOptions = {}): UpstashGeocodeCache {
+  const c = upstashCredentials(env);
+  if (c === null) return new UpstashGeocodeCache(env[UPSTASH_URL_VAR], env[UPSTASH_TOKEN_VAR], opts); // throws, naming the variables
+  return new UpstashGeocodeCache(c.url, c.token, opts);
 }

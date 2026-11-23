@@ -1,19 +1,24 @@
-// Response shaping (minimal slice).
-// Spec: .kiro/specs/district-resolver/design.md section 3.10 (requirements 10.13, 13.8, 18.1, 18.2, 18.5).
+// Response shaping.
+// Spec: .kiro/specs/district-resolver/design.md section 3.10 (requirements 10.13, 13.8, 18.1 to 18.6).
 //
 // - One envelope with every field of `ResolveResponse`, always in the same key order, so the
 //   serialized bytes depend only on the values (13.8).
 // - Fixed message strings. `not_placed` names no district (15.7).
 // - Candidate fields: ED, quality, reason, basis, confidence, whole-metre distance, sides, geometry.
-// - Final order by Confidence then distance (18.5).
+// - Final order by Confidence then distance (18.5); the 14.2/14.4, 16.4 and 17.4 orders are kept.
+// - `map_position` is the geocoded point, the vanished block segment, or null (18.2).
+// - Geometry is simplified with Douglas-Peucker (1 m, doubling to 32 m while a ring has more than 200
+//   positions); a simplified ring that is not a simple closed ring is rejected in favour of the previous
+//   tolerance. The serialized response must be at most 51,200 bytes (18.3): if it is larger, every ring is
+//   moved to the next tolerance, up to 32 m. A response still larger than that raises `ResponseTooLargeError`
+//   (the design says `shape` "asserts the byte size" and does not define another outcome).
+// - `unresolved` Candidates have null geometry and null distance (18.6).
+// - The response type has no person-data field, and race is never a field (18.4).
 //
 // `side_point` and `tie_break` are shaped per 14.7. With a side-point tie-break the first
 // Candidate stays first (14.2, 14.4).
-//
-// Not done yet (task 13.6): Douglas-Peucker simplification and the 51,200-byte check, and segment
-// `map_position`. `geometry` is the Outline's outer ring as shipped.
 import type { Decision, Decided } from "./decide";
-import type { LatLon } from "./geometry";
+import { isSimpleRing, localFrame, project, type LatLon } from "./geometry";
 import type {
   Candidate,
   CoveredCity,
@@ -77,12 +82,142 @@ export function orderResponse(r: ResolveResponse): ResolveResponse {
   return out as unknown as ResolveResponse;
 }
 
-function copyGeometry(g: NonNullable<Decided["outline"]["geometry"]>): NonNullable<Candidate["geometry"]> {
-  return { type: "Polygon", coordinates: g.coordinates.map((ring) => ring.map((pos) => [pos[0], pos[1]] as [number, number])) };
+function copyGeometry(g: NonNullable<Decided["outline"]["geometry"]>, level: number): NonNullable<Candidate["geometry"]> {
+  // Only the outer ring is shipped: the builder emits no holes (geometry.ts).
+  return { type: "Polygon", coordinates: [pickRing(g.coordinates[0], level).map((pos) => [pos[0], pos[1]] as [number, number])] };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Simplification (18.3)
+
+/** Douglas-Peucker tolerances in metres: 1 doubling to 32. */
+export const SIMPLIFY_TOLERANCES_M = [1, 2, 4, 8, 16, 32] as const;
+/** A ring with more than this many positions is simplified at the next tolerance. */
+export const MAX_RING_POSITIONS = 200;
+/** 18.3: the largest serialized response, in bytes, before transport compression. */
+export const MAX_RESPONSE_BYTES = 51_200;
+
+type Pos = readonly [number, number] | readonly number[];
+
+/** Raised when a response is still over `MAX_RESPONSE_BYTES` with every ring at 32 m. */
+export class ResponseTooLargeError extends Error {
+  readonly bytes: number;
+  constructor(bytes: number) {
+    super(`response is ${bytes} bytes after simplification at 32 m; the limit is ${MAX_RESPONSE_BYTES}`);
+    this.name = "ResponseTooLargeError";
+    this.bytes = bytes;
+  }
+}
+
+function distToSegment(p: readonly [number, number], a: readonly [number, number], b: readonly [number, number]): number {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const len2 = dx * dx + dy * dy;
+  let t = len2 === 0 ? 0 : ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]);
+}
+
+/**
+ * Douglas-Peucker on a closed ring in local metres. The ring is split at the vertex farthest from the first
+ * one, so both halves are open polylines with distinct end points. Every dropped vertex ends within `tol`
+ * metres of the result. Returns the kept positions (first equals last), or the input when it has fewer than
+ * 4 positions.
+ */
+export function douglasPeuckerRing(ring: readonly Pos[], tol: number): Pos[] {
+  const n = ring.length;
+  if (n < 4) return [...ring];
+  const f = localFrame({ lat: ring[0][1], lon: ring[0][0] });
+  const pts = ring.map((c) => project(f, c[0], c[1]));
+  let far = 1;
+  let farD = -1;
+  for (let i = 1; i < n - 1; i++) {
+    const d = Math.hypot(pts[i][0] - pts[0][0], pts[i][1] - pts[0][1]);
+    if (d > farD) {
+      farD = d;
+      far = i;
+    }
+  }
+  const keep = new Array<boolean>(n).fill(false);
+  keep[0] = keep[far] = keep[n - 1] = true;
+  const stack: [number, number][] = [
+    [0, far],
+    [far, n - 1],
+  ];
+  while (stack.length > 0) {
+    const [lo, hi] = stack.pop() as [number, number];
+    let worst = -1;
+    let worstD = tol;
+    for (let i = lo + 1; i < hi; i++) {
+      const d = distToSegment(pts[i], pts[lo], pts[hi]);
+      if (d > worstD) {
+        worstD = d;
+        worst = i;
+      }
+    }
+    if (worst >= 0) {
+      keep[worst] = true;
+      stack.push([lo, worst], [worst, hi]);
+    }
+  }
+  return ring.filter((_, i) => keep[i]);
+}
+
+/**
+ * The accepted simplifications of a ring, one per tolerance 1, 2, 4 ... 32 m. The chain stops at the first
+ * tolerance whose result is not a simple closed ring of at least 4 positions: that result is discarded and
+ * the previous one stands. When even 1 m is rejected the chain is the ring as given.
+ */
+export function simplifyChain(ring: readonly Pos[]): Pos[][] {
+  const chain: Pos[][] = [];
+  for (const tol of SIMPLIFY_TOLERANCES_M) {
+    const r = douglasPeuckerRing(ring, tol);
+    if (r.length < 4 || !isSimpleRing(r)) break;
+    chain.push(r);
+  }
+  return chain.length > 0 ? chain : [[...ring]];
+}
+
+const chains = new WeakMap<object, Pos[][]>();
+
+/**
+ * The ring to ship at `level` (0 = start at 1 m, 5 = start at 32 m): the chain entry for that tolerance, moved
+ * to coarser tolerances while the ring has more than `MAX_RING_POSITIONS` positions.
+ */
+function pickRing(ring: readonly Pos[], level: number): readonly Pos[] {
+  let chain = chains.get(ring);
+  if (chain === undefined) {
+    chain = simplifyChain(ring);
+    chains.set(ring, chain);
+  }
+  let i = Math.min(level, chain.length - 1);
+  while (i < chain.length - 1 && chain[i].length > MAX_RING_POSITIONS) i++;
+  return chain[i];
+}
+
+const encoder = new TextEncoder();
+
+/** Bytes of the response as `JSON.stringify` writes it (UTF-8, no whitespace). */
+export function responseBytes(r: ResolveResponse): number {
+  return encoder.encode(JSON.stringify(r)).length;
+}
+
+/**
+ * 18.3: builds the response at the finest tolerance, and while it is over `MAX_RESPONSE_BYTES` builds it again
+ * with every ring at the next tolerance. Throws `ResponseTooLargeError` after 32 m.
+ */
+function withinBudget(build: (level: number) => ResolveResponse): ResolveResponse {
+  let bytes = 0;
+  for (let level = 0; level < SIMPLIFY_TOLERANCES_M.length; level++) {
+    const r = build(level);
+    bytes = responseBytes(r);
+    if (bytes <= MAX_RESPONSE_BYTES) return r;
+  }
+  throw new ResponseTooLargeError(bytes);
 }
 
 /** 18.1, 18.6: one Candidate in fixed key order. Distance is rounded to whole metres; null for `unresolved`. */
-export function toCandidate(d: Decided): Candidate {
+export function toCandidate(d: Decided, level = 0): Candidate {
   const o = d.outline;
   return {
     ed: o.ed,
@@ -92,7 +227,7 @@ export function toCandidate(d: Decided): Candidate {
     confidence: d.confidence,
     distance_m: o.quality === "unresolved" || d.distance_m === null ? null : Math.round(d.distance_m),
     sides: [...o.sides],
-    geometry: o.geometry === null ? null : copyGeometry(o.geometry),
+    geometry: o.quality === "unresolved" || o.geometry === null ? null : copyGeometry(o.geometry, level),
     notes: [...d.notes],
   };
 }
@@ -130,19 +265,20 @@ export interface ShapeInput {
 /** The response for a `Decision` from `decide()`: `confident`, `candidates` or `not_placed`. */
 export function shapeDecision(input: ShapeInput): ResolveResponse {
   const { decision } = input;
-  const candidates = orderCandidates(decision.candidates.map(toCandidate), decision.tie_break);
   const mapPosition: MapPosition = { kind: "point", lat: round6(input.point.lat), lon: round6(input.point.lon) };
-  return orderResponse({
-    status: decision.status,
-    city: input.city,
-    candidates,
-    candidate_total: decision.candidate_total,
-    side_point: input.sidePoint ?? null,
-    tie_break: decision.tie_break,
-    address_exists_today: input.addressExistsToday,
-    map_position: mapPosition,
-    message: MESSAGES[decision.status],
-  });
+  return withinBudget((level) =>
+    orderResponse({
+      status: decision.status,
+      city: input.city,
+      candidates: orderCandidates(decision.candidates.map((d) => toCandidate(d, level)), decision.tie_break),
+      candidate_total: decision.candidate_total,
+      side_point: input.sidePoint ?? null,
+      tie_break: decision.tie_break,
+      address_exists_today: input.addressExistsToday,
+      map_position: mapPosition,
+      message: MESSAGES[decision.status],
+    }),
+  );
 }
 
 export interface DisambiguationInput {
@@ -165,34 +301,106 @@ export interface DisambiguationInput {
  * no `map_position`.
  */
 export function shapeNeedsDisambiguation(input: DisambiguationInput): ResolveResponse {
-  return orderResponse({
-    status: "needs_disambiguation",
-    city: input.city,
-    candidates: orderCandidates(input.candidates.map(toCandidate), "none"),
-    candidate_total: input.candidate_total,
-    matches: input.matches,
-    match_total: input.match_total,
-    side_point: null,
-    tie_break: "none",
-    address_exists_today: true,
-    map_position: null,
-    message: input.zipMissed ? MESSAGES.zip_missed : MESSAGES.needs_disambiguation,
-  });
+  return withinBudget((level) =>
+    orderResponse({
+      status: "needs_disambiguation",
+      city: input.city,
+      candidates: orderCandidates(input.candidates.map((d) => toCandidate(d, level)), "none"),
+      candidate_total: input.candidate_total,
+      matches: input.matches,
+      match_total: input.match_total,
+      side_point: null,
+      tie_break: "none",
+      address_exists_today: true,
+      map_position: null,
+      message: input.zipMissed ? MESSAGES.zip_missed : MESSAGES.needs_disambiguation,
+    }),
+  );
 }
 
-/** `not_placed` without a resolved point: no candidates, no district named (15.7). */
-export function shapeNotPlaced(city: CoveredCity | null, addressExistsToday: boolean | null): ResolveResponse {
-  return orderResponse({
-    status: "not_placed",
-    city,
-    candidates: [],
-    candidate_total: 0,
-    side_point: null,
-    tie_break: "none",
-    address_exists_today: addressExistsToday,
-    map_position: null,
-    message: MESSAGES.not_placed,
-  });
+export interface VanishedInput {
+  city: CoveredCity;
+  decision: Decision;
+  /** End points of the inferred block segment, [lat, lon] (18.2). */
+  segment: { a: readonly [number, number]; b: readonly [number, number] };
+}
+
+/** 16.7: stated in every vanished-address response, followed by the status message. */
+export const VANISHED_MESSAGE = "This address no longer exists. The 1950 district is inferred from its block position.";
+
+/**
+ * Response for a Vanished_Address resolved by the block rule (16.3 to 16.7). The Candidate order of 16.4 is
+ * kept (18.5): only a stable sort by Confidence, since distances are 0 or null by construction. There is no
+ * geocoded point, so `side_point` is null; `address_exists_today` is false and `map_position` is the segment.
+ */
+export function shapeVanished(input: VanishedInput): ResolveResponse {
+  const { decision, segment } = input;
+  const pos = (p: readonly [number, number]): [number, number] => [round6(p[0]), round6(p[1])];
+  return withinBudget((level) =>
+    orderResponse({
+      status: decision.status,
+      city: input.city,
+      candidates: decision.candidates
+        .map((d) => toCandidate(d, level))
+        .sort((x, y) => CONFIDENCE_RANK[x.confidence] - CONFIDENCE_RANK[y.confidence]),
+      candidate_total: decision.candidate_total,
+      side_point: null,
+      tie_break: "none",
+      address_exists_today: false,
+      map_position: { kind: "segment", a: pos(segment.a), b: pos(segment.b) },
+      message: `${VANISHED_MESSAGE} ${MESSAGES[decision.status]}`,
+    }),
+  );
+}
+
+/** 17.2, 17.3: the reason appended to the `not_placed` message when the street-name fallback selected 0 or too many. */
+export const STREET_FALLBACK_REASONS = {
+  none: "No 1950 district names this street.",
+  too_many: "This street name matches too many 1950 districts to offer as candidates.",
+} as const;
+
+export interface StreetFallbackInput {
+  city: CoveredCity;
+  /** `candidates` (17.4, 17.5), or `not_placed` for 0 or too many districts (17.2, 17.3). */
+  outcome: { kind: "none" | "too_many" } | { kind: "candidates"; decision: Decision };
+  /** 16.8: the address is a Vanished_Address (Manhattan numbered E/W street), so the 16.7 message is kept. */
+  vanished: boolean;
+}
+
+/**
+ * Response of the street-name fallback (17.1 to 17.6, 16.8). Never `confident`. `address_exists_today` is false
+ * (the geocoder had no match), there is no point or segment to show, `side_point` is null and `tie_break` is
+ * `none`. Candidate order is the fallback's (ascending ED, or the district then its neighbour); the 18.5 sort is
+ * stable, and every Candidate is `low` with a null distance, so it keeps that order.
+ *
+ * Message: the 16.7 vanished text first when `vanished`, then the status message, then for `not_placed` the
+ * 17.2 or 17.3 reason.
+ */
+export function shapeStreetFallback(input: StreetFallbackInput): ResolveResponse {
+  const { outcome } = input;
+  const status = outcome.kind === "candidates" ? outcome.decision.status : "not_placed";
+  const parts: string[] = [];
+  if (input.vanished) parts.push(VANISHED_MESSAGE);
+  parts.push(MESSAGES[status]);
+  if (outcome.kind !== "candidates") parts.push(STREET_FALLBACK_REASONS[outcome.kind]);
+  return withinBudget((level) =>
+    orderResponse({
+      status,
+      city: input.city,
+      candidates:
+        outcome.kind === "candidates"
+          ? outcome.decision.candidates
+              .map((d) => toCandidate(d, level))
+              .sort((x, y) => CONFIDENCE_RANK[x.confidence] - CONFIDENCE_RANK[y.confidence])
+          : [],
+      candidate_total: outcome.kind === "candidates" ? outcome.decision.candidate_total : 0,
+      side_point: null,
+      tie_break: "none",
+      address_exists_today: false,
+      map_position: null,
+      message: parts.join(" "),
+    }),
+  );
 }
 
 /**

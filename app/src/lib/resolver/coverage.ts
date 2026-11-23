@@ -98,7 +98,8 @@ export function defaultCoveragePath(): string {
 export async function loadCoverageTable(filePath: string = defaultCoveragePath()): Promise<CoverageTable> {
   let text: string;
   try {
-    text = await readFile(filePath, "utf8");
+    // The path is `<cwd>/data/coverage.json` (or a test path); next.config.ts traces ./data/** for the route.
+    text = await readFile(/* turbopackIgnore: true */ filePath, "utf8");
   } catch (err) {
     throw new CoverageTableError(`Coverage_Table ${filePath}: cannot be read (${(err as NodeJS.ErrnoException).code ?? "error"})`);
   }

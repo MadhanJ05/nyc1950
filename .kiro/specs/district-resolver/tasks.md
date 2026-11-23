@@ -272,7 +272,7 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - If a floor fails, fix the minimal core (tasks 2 and 4) until it passes before creating the Baseline. Do not weaken floors or edit fixtures
     - _Requirements: 20.8, 20.9, 21.1, 21.2, 21.7_
 
-- [ ] 8. Checkpoint: the harness passes the floors
+- [x] 8. Checkpoint: the harness passes the floors
   - Ensure all tests pass and `npm --prefix app run eval:resolver` exits 0 (Manhattan ≥ 15/17, Boston ≥ 7/18, 29/29 `not_covered`, no confident-wrong), ask the user if questions arise.
 
 - [ ] 9. Runtime improvements (each ends with a harness run; floors and Baseline must still pass)
@@ -388,16 +388,16 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - **User action after this task:** run `data/fetch_data.sh` (free TIGER downloads). Then the agent rebuilds outlines offline, commits, and runs the harness. Floors and Baseline must still pass, and the Boston hit count is reported against the 13/18 target
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9_
 
-- [ ] 12. Checkpoint: outline builder improvements
+- [x] 12. Checkpoint: outline builder improvements
   - Ensure all tests pass, the harness exits 0, and `build_report.json` shows the Boston fixture count. Ask the user if questions arise, and whether to approve a `--update-baseline` run if hits improved.
 
-- [ ] 13. Vanished addresses, fallback, response shaping and route handler
-  - [ ] 13.1 Create the Block_Rule data and its intersection filler
+- [x] 13. Vanished addresses, fallback, response shaping and route handler
+  - [x] 13.1 Create the Block_Rule data and its intersection filler
     - Create `data/ref/manhattan_block_rule.json` with the hand-written `rules` of the design. Create `pipeline/block_rule.py`, which computes each needed (street, avenue) intersection from the local TIGER network and rewrites only `intersections` (offline). Run it and commit the file. Add the file to `copy-data.mjs`
     - Test: `tests/test_block_rule.py`. It checks the schema, that rules do not overlap per side and street range, and that filling on a synthetic network writes only `intersections`
     - _Requirements: 16.2_
 
-  - [ ] 13.2 Implement the vanished-address block rule at runtime
+  - [x] 13.2 Implement the vanished-address block rule at runtime
     - Create `app/src/lib/resolver/blockRule.ts` and the `noMatchPath` in `resolve.ts` per design §3.8: Manhattan numbered E/W streets with zero matches after the flip filter, outlines intersecting the segment, Basis `block_rule`, range ordering with `range_conflict`, confident only for a single `exact` with no conflict, `address_exists_today: false`, the vanished message, and a segment `map_position`. A missing or unparseable file, no rule, or no intersecting outline falls through
     - Add the 16.9 block-rule agreement report (agreeing, evaluated, percent, disagreeing ids, excluded count) to `score.ts` and `eval-resolver.ts`
     - Test: `app/tests/resolver/vanished.test.ts`. It covers `man10`-style (118 W 103rd St) and `man19`-style examples on a synthetic dataset, a missing file, and no rule. Extend `score.test.ts` for the agreement report
@@ -409,7 +409,7 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - **Validates: Requirements 16.3, 16.4, 16.5, 16.6, 16.7**
     - fast-check, in `vanished.test.ts`
 
-  - [ ] 13.4 Implement the street-name fallback
+  - [x] 13.4 Implement the street-name fallback
     - Create `app/src/lib/resolver/streetFallback.ts` per design §3.9. It does an exact Street_Key match on the `sides` index (unresolved included): 0 or more than 4 gives `not_placed` with the 17.2 or 17.3 message, 2 to 4 gives ascending ED and `low`, and 1 gives the district plus the nearest other. Distances are null and `address_exists_today` is false. Wire it after the block rule
     - Test: extend `vanished.test.ts` with an example per row of the design table
     - Run the harness. Floors and Baseline must still pass
@@ -420,7 +420,7 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - **Validates: Requirements 17.1, 17.2, 17.3, 17.4, 17.5, 17.6**
     - fast-check, in `vanished.test.ts`
 
-  - [ ] 13.6 Complete response shaping for the page scan and map-picker backup
+  - [x] 13.6 Complete response shaping for the page scan and map-picker backup
     - In `shape.ts`, add the full Candidate fields of 18.1 (reason, whole-metre distance, `sides`), the final ordering (stable sort by Confidence then distance with nulls last, with tie-break, 16.4 and 17.4 orders kept), point, segment or null `map_position`, Douglas-Peucker simplification (1 m doubling to 32 m, rejecting invalid rings), the ≤ 51,200-byte check, and null geometry for `unresolved`
     - Test: `app/tests/resolver/shape.test.ts`. It covers ordering examples, null map position, a 4-Candidate size check on real committed outlines, and the absence of person-data fields
     - Run the harness. Floors and Baseline must still pass
@@ -436,8 +436,8 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - **Validates: Requirements 10.11, 10.13, 14.7, 18.1, 18.4, 18.6**
     - fast-check, in `decide.test.ts`
 
-  - [ ] 13.9 Implement the route handler and runtime constraints
-    - Create `app/src/lib/resolver/cache/upstash.ts` (`@upstash/redis`, `geo:v1:` prefix, `get` error treated as a miss, `put` error logged without the value). Create `app/src/app/api/resolve/route.ts` with `runtime = "nodejs"`, `maxDuration = 30`, and POST only. It reads `KV_REST_API_URL`/`KV_REST_API_TOKEN` only here and falls back to `MemoryGeocodeCache` when they are unset. It maps statuses to HTTP 200/400/503/500/405, enforces a 4 KB body limit, and logs only status, timing and codes
+  - [x] 13.9 Implement the route handler and runtime constraints
+    - Create `app/src/lib/resolver/cache/upstash.ts` (Upstash REST over `fetch`, no `@upstash/redis` package, `geo:v1:` prefix, `get` error treated as a miss, `put` error logged without the value). Create `app/src/app/api/resolve/route.ts` with `runtime = "nodejs"`, `maxDuration = 30`, and POST only. It reads `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` (else `KV_REST_API_URL`/`KV_REST_API_TOKEN`) only here and falls back to `MemoryGeocodeCache` when neither pair is complete. It maps statuses to HTTP 200/400/503/500/405, enforces a 4 KB body limit, and logs only status, timing and codes
     - Test: `app/tests/resolver/route.test.ts`. It uses a mocked fetch and Upstash and covers each HTTP mapping, that no env value appears in any body, and that dataset or coverage failure gives 500 with no Candidates. Extend `dataset.test.ts` with performance checks that run when the committed GeoJSON exists: cold load plus a cached resolve under 2 s, and 1,000 points each under 100 ms for search and ranking
     - Run the harness. Floors and Baseline must still pass
     - _Requirements: 11.7, 13.10, 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.9, 19.10_

@@ -5,8 +5,9 @@
 // (disambiguate.ts) -> search (or nearby) -> decide -> shape. No I/O. `resolve(req, deps)` (task 6.5, below) adds
 // validation, coverage, the dataset, the geocode cache and the geocoder fetch around it.
 //
-// Left for later tasks and marked here so they slot in without reshaping this function:
-//   13.2 / 13.4 vanished-address block rule and street-name fallback (replace the no-match branch)
+// No match after the flip filter goes to `noMatchPath`: the vanished-address block rule (13.2), then the
+// street-name fallback (13.4).
+import { blockRuleResult, numberedStreet, type BlockRule } from "./blockRule";
 import { cityZipConflictResponse, coverageDecision, notCoveredResponse, type CoverageDecision, type CoverageTable } from "./coverage";
 import type { Bbox, Dataset } from "./dataset";
 import { decide } from "./decide";
@@ -22,7 +23,8 @@ import {
 } from "./geocoder";
 import { cacheKey, type GeocodeCache, type GeographiesEntry } from "./geocodeCache";
 import type { LatLon } from "./geometry";
-import { shapeDecision, shapeGeocoderUnavailable, shapeNotCovered, shapeNotPlaced } from "./shape";
+import { shapeDecision, shapeGeocoderUnavailable, shapeNotCovered, shapeStreetFallback, shapeVanished } from "./shape";
+import { streetNameFallback } from "./streetFallback";
 import { sidePointTieBreak } from "./tieBreak";
 import type { ResolveResponse, SidePoint } from "./types";
 import { invalidRequestResponse, validate, type ValidRequest } from "./validate";
@@ -51,9 +53,34 @@ function toSidePoint(m: GeocodeMatch): SidePoint | null {
 }
 
 /**
+ * No Geocode_Match is left after the flip filter (16.1, design 3.8, 3.9). On a Manhattan numbered E/W street the
+ * address is a Vanished_Address and the block rule runs first; it answers `confident` or `candidates` with
+ * `address_exists_today` false and the segment as `map_position`. A missing or unparseable Block_Rule file, no
+ * rule for the street and number, or no district on the block falls through (16.8) to the street-name fallback
+ * (17), which keeps `address_exists_today` false and, for a Vanished_Address, the 16.7 message. The fallback
+ * never answers `confident`: its Status is `candidates` (all `low`) or `not_placed`.
+ *
+ * Only this path runs it: an address the geocoder knows (a match survives the flip filter) never reaches it.
+ */
+export function noMatchPath(
+  req: ValidRequest,
+  cov: Extract<CoverageDecision, { covered: true }>,
+  ds: Dataset,
+  br: BlockRule | null,
+): ResolveResponse {
+  const vanished = cov.city === "manhattan" && numberedStreet(req.street) !== null;
+  if (vanished) {
+    const hit = blockRuleResult(ds.cities.manhattan, br, req.street, req.house_number);
+    if (hit !== null) return shapeVanished({ city: cov.city, decision: hit.decision, segment: hit.segment });
+  }
+  return shapeStreetFallback({ city: cov.city, outcome: streetNameFallback(ds.cities[cov.city], req.street), vanished });
+}
+
+/**
  * Turn a geocode answer for a covered city into a response. Pure and deterministic (13.8).
  *
- * - All matches dropped by the flip filter, or none returned: `not_placed`, `address_exists_today` false.
+ * - All matches dropped by the flip filter, or none returned: `noMatchPath` (block rule, then the street-name
+ *   fallback).
  * - No remaining match inside the union bounding box of the city's Outlines: `not_covered` (10.11).
  * - Otherwise the ZIP filter and the ED-set comparison run (12). Several places, or a ZIP that matches
  *   none, give `needs_disambiguation`. Else one match is resolved (12.7): the side-point tie-break
@@ -64,9 +91,10 @@ export function decideFromGeocode(
   cov: Extract<CoverageDecision, { covered: true }>,
   geo: GeocodeResult,
   ds: Dataset,
+  br: BlockRule | null = null,
 ): ResolveResponse {
   const kept = flipFilter(geo.matches, requestedDirection(req.street));
-  if (kept.length === 0) return shapeNotPlaced(cov.city, false);
+  if (kept.length === 0) return noMatchPath(req, cov, ds, br);
 
   const cd = ds.cities[cov.city];
   const inside = kept.filter((m) => insideBbox(cd.bbox, m));
@@ -94,13 +122,15 @@ export function decideFromGeocode(
  *
  * Differences from design section 3: `fetchGeocode` is a `FetchLike` (what `fetchGeographies`
  * calls, with the per-attempt timeout signal it creates), not `(url, signal) => Promise<unknown>`.
- * `blockRule` is added with task 13 (the Block_Rule module does not exist yet).
+ * `blockRule` is optional: absent means no Block_Rule file (16.8).
  */
 export interface ResolverDeps {
   /** Loaded once per instance (19.3); rejects with `DatasetError` (19.10). */
   dataset: () => Promise<Dataset>;
   /** Rejects with `CoverageTableError` (10.14). */
   coverage: () => Promise<CoverageTable>;
+  /** The Block_Rule data, or null when the file is missing or unparseable (16.8). Must not reject; a rejection counts as null. */
+  blockRule?: () => Promise<BlockRule | null>;
   cache: GeocodeCache;
   /** Bound to a thrower by the harness, so a cache miss there is reported rather than fetched. */
   fetchGeocode: FetchLike;
@@ -123,6 +153,15 @@ export async function resolve(req: unknown, deps: ResolverDeps): Promise<Resolve
   if (!cov.covered) return cov.conflict ? cityZipConflictResponse() : notCoveredResponse();
 
   const ds = await deps.dataset();
+  // Only a Manhattan lookup can need the block rule; a broken loader is the same as a missing file (16.8).
+  let br: BlockRule | null = null;
+  if (cov.city === "manhattan" && deps.blockRule !== undefined) {
+    try {
+      br = await deps.blockRule();
+    } catch {
+      br = null;
+    }
+  }
 
   const geoReq: GeocodeRequest = {
     street: v.request.address,
@@ -138,7 +177,7 @@ export async function resolve(req: unknown, deps: ResolverDeps): Promise<Resolve
   } catch {
     cached = null; // a broken cache must not break a lookup: treat as a miss
   }
-  if (cached !== null) return decideFromGeocode(v.request, cov, cached, ds);
+  if (cached !== null) return decideFromGeocode(v.request, cov, cached, ds, br);
 
   const fetched = await fetchGeographies(buildGeocodeUrl(geoReq), deps.fetchGeocode);
   // 11.1, 11.4: 2 attempts of 10 s each (at most 20 s, within the 30 s of 19.6). A failure is never cached.
@@ -151,5 +190,5 @@ export async function resolve(req: unknown, deps: ResolverDeps): Promise<Resolve
   } catch {
     // a broken cache must not break a lookup (same rule as the read above)
   }
-  return decideFromGeocode(v.request, cov, { matches: fetched.matches }, ds);
+  return decideFromGeocode(v.request, cov, { matches: fetched.matches }, ds, br);
 }

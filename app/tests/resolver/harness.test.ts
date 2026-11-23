@@ -482,3 +482,61 @@ describe("harness on a temp repository", () => {
     }
   });
 });
+
+describe("harness: vanished fixtures and the block-rule agreement report (13.2, 16.9)", () => {
+  const rect = (x0: number, y0: number, x1: number, y1: number) => [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]];
+  const rule = {
+    schema_version: 1,
+    source: "synthetic",
+    rules: [{ side: "W", streets: [60, 109], blocks: [{ from: 100, to: 199, avenues: ["Columbus Ave", "Amsterdam Ave"] }] }],
+    intersections: { "w 103rd st|columbus ave": [40.8, -73.96], "w 103rd st|amsterdam ave": [40.8, -73.97] },
+  };
+  const match = (matched: string, pre: string, lat: number, lon: number) => ({
+    matched, zip: "10025", pre, lat, lon, side_point: null, tiger_side: null, tiger_line_id: null, block_geoid: null,
+  });
+
+  it("reports man10 as found by the block rule, counts an agreeing and an excluded address, and never calls the network", async () => {
+    const repo = makeRepo(0, 0, 0);
+    const root = repo.paths.repoRoot;
+    // man10: 118 W 103rd St, only the flipped E answer in the cache. man01: 130 W 103rd St geocodes onto the block.
+    // man02: 30 W 103rd St geocodes but no rule entry covers number 30.
+    const rows = [
+      ["man10", "NY", "Manhattan", "31-1102", "118 W 103rd St", "New York, NY"],
+      ["man01", "NY", "Manhattan", "31-1096", "130 W 103rd St", "New York, NY"],
+      ["man02", "NY", "Manhattan", "31-1097", "30 W 103rd St", "New York, NY"],
+    ];
+    const entry = (street: string, matches: unknown[]) => ({
+      kind: "geographies", v: 1, request: { street, city: "New York", state: "NY", zip: null }, matches,
+    });
+    const entries = {
+      [key("118 W 103rd St", "New York", "NY")]: entry("118 W 103rd St", [match("118 E 103RD ST, NEW YORK, NY, 10029", "e", 40.79, -73.948)]),
+      [key("130 W 103rd St", "New York", "NY")]: entry("130 W 103rd St", [match("130 W 103RD ST, NEW YORK, NY, 10025", "w", 40.8002, -73.965)]),
+      [key("30 W 103rd St", "New York", "NY")]: entry("30 W 103rd St", [match("30 W 103RD ST, NEW YORK, NY, 10025", "w", 40.8002, -73.99)]),
+    };
+    writeFileSync(repo.paths.inScopeFixtures, JSON.stringify(rows));
+    writeFileSync(repo.paths.outOfScopeFixtures, "[]");
+    writeFileSync(repo.paths.geocodeCache, JSON.stringify({ schema_version: 2, entries }));
+    const props = (ed: string, quality: string, sides: string[], ranges: unknown[]) => ({
+      ed, city: "manhattan", quality, reason: quality === "unresolved" ? "direction_flip" : null, sides, house_number_ranges: ranges, notes: [],
+    });
+    const feats = [
+      { type: "Feature", properties: props("31-1096", "exact", ["W. 103rd"], []), geometry: { type: "Polygon", coordinates: rect(-73.9695, 40.799, -73.9605, 40.8) } },
+      { type: "Feature", properties: props("31-1097", "exact", ["W. 103rd"], []), geometry: { type: "Polygon", coordinates: rect(-73.9995, 40.799, -73.9895, 40.8) } },
+      { type: "Feature", properties: props("31-1102", "unresolved", ["W. 103rd"], [{ street: "W. 103rd", low: 114, high: 138 }]), geometry: null },
+    ];
+    writeFileSync(path.join(root, "data", "outlines", "manhattan.geojson"), geojson("manhattan", feats));
+    writeFileSync(path.join(root, "data", "ref", "manhattan_block_rule.json"), JSON.stringify(rule));
+
+    const r = await runHarness(opts(repo, { expectedFixtureCount: undefined }));
+    expect(r.networkAttempts).toEqual([]);
+    expect(r.report?.vanished.man10).toBe("yes");
+    expect(r.rows.find((x) => x.id === "man10")).toMatchObject({ status: "candidates", hit: true, block_rule: null });
+    expect(r.rows.find((x) => x.id === "man10")?.candidates[0]).toBe("31-1102");
+    expect(r.rows.find((x) => x.id === "man01")?.block_rule).toBe("agree");
+    expect(r.rows.find((x) => x.id === "man02")?.block_rule).toBe("excluded");
+    expect(r.report?.block_rule).toEqual({
+      agreeing: 1, evaluated: 1, percent: 100, disagreeing: [], excluded: ["man02"], excluded_count: 1,
+    });
+    expect(r.summary).toContain("block rule agreement (16.9, reported only): 1/1 agree (100%) | disagreeing: none | excluded (no rule entry): 1 (man02)");
+  });
+});

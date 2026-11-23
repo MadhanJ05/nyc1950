@@ -4,6 +4,7 @@ import {
   UpstashConfigError,
   UpstashGeocodeCache,
   upstashCacheFromEnv,
+  upstashCredentials,
   type UpstashFailure,
 } from "../../src/lib/resolver/cache/upstash";
 import type { GeographiesEntry } from "../../src/lib/resolver/geocodeCache";
@@ -192,6 +193,31 @@ describe("UpstashGeocodeCache.put", () => {
     } finally {
       warn.mockRestore();
     }
+  });
+});
+
+describe("credential selection (upstashCredentials)", () => {
+  const U = { UPSTASH_REDIS_REST_URL: "https://u.example", UPSTASH_REDIS_REST_TOKEN: "ut" };
+  const K = { KV_REST_API_URL: "https://k.example", KV_REST_API_TOKEN: "kt" };
+
+  it("prefers the UPSTASH pair, falls back to the KV pair, else null", () => {
+    expect(upstashCredentials({ ...U, ...K })).toEqual({ url: "https://u.example", token: "ut" });
+    expect(upstashCredentials(U)).toEqual({ url: "https://u.example", token: "ut" });
+    expect(upstashCredentials(K)).toEqual({ url: "https://k.example", token: "kt" });
+    expect(upstashCredentials({})).toBeNull();
+  });
+
+  it("needs both url and token in a pair, and never mixes pairs", () => {
+    expect(upstashCredentials({ UPSTASH_REDIS_REST_URL: "https://u.example" })).toBeNull();
+    expect(upstashCredentials({ UPSTASH_REDIS_REST_TOKEN: "ut" })).toBeNull();
+    expect(upstashCredentials({ UPSTASH_REDIS_REST_URL: "https://u.example", KV_REST_API_TOKEN: "kt" })).toBeNull();
+    expect(upstashCredentials({ UPSTASH_REDIS_REST_URL: "https://u.example", ...K })).toEqual({ url: "https://k.example", token: "kt" });
+    expect(upstashCredentials({ ...U, UPSTASH_REDIS_REST_TOKEN: "  " })).toBeNull();
+  });
+
+  it("upstashCacheFromEnv builds from the KV pair and throws a variable-naming error with none", () => {
+    expect(upstashCacheFromEnv(K)).toBeInstanceOf(UpstashGeocodeCache);
+    expect(() => upstashCacheFromEnv({})).toThrow(UpstashConfigError);
   });
 });
 

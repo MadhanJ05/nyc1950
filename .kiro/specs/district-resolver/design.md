@@ -465,7 +465,7 @@ export function cacheKey(r: { street: string; city: string | null; state: string
 
 | Binding | File | Used by | Behaviour |
 |---|---|---|---|
-| `UpstashGeocodeCache` | `cache/upstash.ts` | route handler | Upstash Redis REST (`@upstash/redis`, free tier). Key prefix `geo:v1:`. No expiry. Credentials from `KV_REST_API_URL` / `KV_REST_API_TOKEN`, read only in `route.ts` (19.9). `get` errors are treated as a miss; `put` errors are logged without the key's value and ignored |
+| `UpstashGeocodeCache` | `cache/upstash.ts` | route handler | Upstash Redis REST API over `fetch` (free tier; no `@upstash/redis` package, since only GET and SET are needed and no network install is required). Key prefix `geo:v1:`. No expiry. Credentials: `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`, else `KV_REST_API_URL` + `KV_REST_API_TOKEN` (what Vercel's Upstash integration may inject); a pair counts only when both its URL and token are set. They are read only in `route.ts` (19.9). `get` errors are treated as a miss; `put` errors are logged without the key's value and ignored |
 | `FileGeocodeCache` | `cache/file.ts` | harness, refresh command | Reads `tests/fixtures/geocode_cache.json` once; harness opens it read-only (`put` throws); refresh writes it |
 | `MemoryGeocodeCache` | `cache/memory.ts` | unit tests, local dev without Upstash env | `Map` |
 
@@ -569,31 +569,38 @@ decide(found, tb, cityOutlines):
 
 #### 3.8 Vanished addresses (Requirement 16)
 
-Applies when the city is Manhattan, the street's key has `dir ∈ {e, w}` and `core` matches `^\d+(st|nd|rd|th)$`, and the geocoder answered successfully with no matches after flip rejection.
+Applies when the city is Manhattan, the street's key has `dir ∈ {e, w}`, `core` matches `^\d+(st|nd|rd|th)$` and `type ∈ {"", st}`, and the geocoder answered successfully with no matches after flip rejection. Implemented in `blockRule.ts` (`blockRuleResult`) and `resolve.ts` (`noMatchPath`).
 
 ```
 noMatchPath(v, cov, ds, br):
   vanished = cov.city == manhattan and isNumberedStreet(key)
   if vanished and br:
-     rule = br.lookup(key.dir, streetNumber(key), houseNumber(v))    # null when no covering entry
+     rule = br.lookup(key.dir, streetNumber(key), houseNumber(v))    # null when no covering entry or intersection
      if rule:
         seg = [br.intersections[street|avenueA], br.intersections[street|avenueB]]
-        sel = outlines (non-unresolved) intersecting seg              # touching counts
+        sel  = outlines (non-unresolved) whose boundary meets seg     # touching counts (within 1 m)
+        sel += unresolved districts U where U.sides names key's street AND                       # [Amended in task 13.2]
+               U has a house_number_range on that street admitting hn
         if sel:
            order: range admits hn  <  no range on this street  <  range excludes hn ('range_conflict')   16.4
-           all Basis block_rule, distance 0
+                  (unresolved members are always in the first group); ED order inside each group
+           all Basis block_rule; distance 0 for an Outline, null for an unresolved district
            if len(sel)==1 and sel[0].quality==exact and no range_conflict:
                return confident (high), address_exists_today=false, map_position=seg                    16.5
-           confidence = range_conflict ? low : medium; return candidates (first 4)                         16.6
-  fb = streetNameFallback(key, city)                                   # Requirement 17
+           confidence = range_conflict ? low : medium; return candidates (first 4, candidate_total=len(sel))   16.6
+  fb = streetNameFallback(key, city)                                   # Requirement 17 (task 13.4)
   ... address_exists_today=false, message per 16.7 when vanished (16.8)
 ```
 
-House_Number_Range on the same street = range whose `street` normalizes to the requested key. Admits = `low ≤ hn ≤ high`.
+House_Number_Range on the same street = range whose `street` normalizes to the requested key: equal direction and core name, and equal street type or no type on one side (the 1950 Side names carry no type: `W. 103rd`). Admits = `low ≤ hn ≤ high`. The house number is the digits of the number as written (`118A` → 118).
 
-`map_position` for vanished: `{kind: "segment", a: [lat, lon], b: [lat, lon]}` (18.2).
+Why `unresolved` districts are selected by range (amended in task 13.2): an `unresolved` Feature has no geometry, so it can never meet the segment. `man10` (118 W 103rd St) is in ED 31-1102, an `unresolved` outline (`direction_flip`) that carries the NARA range W 103rd 114-138. The standard house-number-to-avenue-block rule gives the block; the NARA range then places the district on it. An `unresolved` district is selected only when its range admits the number and its Sides name the street, never by street name alone. It is never `confident` by itself (the single-`exact` rule below), and with an `exact` Outline next to it the result is `candidates`.
+
+`map_position` for vanished: `{kind: "segment", a: [lat, lon], b: [lat, lon]}` (18.2). `side_point` is null and `tie_break` is `none`. The message is the vanished prefix followed by the status message (3.10). Candidate order is kept as 16.4 fixes it (18.5): the response is sorted by Confidence only, because distance is 0 or null by construction.
 
 Requirement 16.5 allows `confident` for a vanished address. It is the one confident path not covered by 15.1; the design treats 16.5 as the more specific rule. The harness counts any confident-wrong answer as a failure (21.4), so a wrong block rule shows up immediately.
+
+The agreement report (16.9) is `blockAgreement()`: for each Manhattan fixture whose geocode survives the flip filter, on a numbered E/W street, the rule's block segment contains the geocoded point when the point projects inside the segment and lies within 60 m of it. A fixture with no rule entry or intersection is `excluded`. The report is printed and written to the results file; it never changes the verdict.
 
 #### 3.9 Street-name fallback (Requirement 17)
 
@@ -608,10 +615,13 @@ At dataset load, every Feature's `sides` are normalized and indexed `Map<StreetK
 
 Distances are `null` for these Candidates (no query point). `address_exists_today: false`.
 
+**[Amended in task 13.4]** Key equality means equal direction and core, and equal type or no type on either side (`sameStreet`, as in 3.8): the 1950 Side names mostly carry no type, so strict type equality would never match `W 103rd St` or `Cambridge St`. The index is read through a per-city parsed copy of its keys. The padding Candidate of the 1-district row has Basis `nearby` (it does not name the street). ED order is `compareEd` (numeric: 15-9 before 15-10). The response is built by `shapeStreetFallback`: the 16.7 vanished text first when the address is a Vanished_Address (Manhattan numbered E/W street), then the status message, then for `not_placed` the 17.2 or 17.3 reason.
+
 #### 3.10 Response shaping (Requirement 18)
 
 - Final order (18.5): stable sort by Confidence (`high`, `medium`, `low`), then distance ascending with null last. Exception: when `tie_break` is `side_point` or `side_point_conflict`, the first Candidate stays first and the rest are sorted (14.2 and 14.4 are more specific than 18.5). Stability keeps the 16.4 and 17.4 orders among equal keys.
 - Geometry: Candidates with an Outline carry `geometry` (GeoJSON Polygon). `simplify()` runs Douglas-Peucker in local metres with tolerance 1 m, doubling up to 32 m while the ring has more than 200 vertices; a result that is self-intersecting or has fewer than 4 positions is discarded in favour of the previous tolerance. Outlines are mostly 4 to 30 corners, so a 4-Candidate response is far below 51,200 bytes; `shape` asserts the byte size and drops to the next tolerance if needed.
+- **[Amended in task 13.6]** The byte check runs on every shaped response with Candidates. When it fails, every ring moves to the next tolerance (2, 4 ... 32 m). If the response is still over 51,200 bytes at 32 m, `shape` throws `ResponseTooLargeError` (neither 18.3 nor this section defines another outcome; no committed outline comes close, the largest ring has 12 positions). Only the outer ring is shipped. The 16.4 and 17.4 orders are kept by `shapeVanished` and `shapeStreetFallback` sorting by Confidence only.
 - `unresolved` Candidates (street-name fallback only) have `geometry: null`, `distance_m: null`, and keep `ed` and `sides` (18.6).
 - `map_position`: `{kind: "point", lat, lon}` for the resolved match; `{kind: "segment", ...}` for vanished; `null` otherwise (18.2).
 - No person data exists in any input, and the response type has no field for it. The serializer writes only the fields of `ResolveResponse` in a fixed key order (determinism, 13.8).
@@ -645,10 +655,10 @@ export async function POST(req: Request): Promise<Response>
 | Any Resolve_Response with Status `confident`, `candidates`, `needs_disambiguation`, `not_placed`, `not_covered` | 200 | `ResolveResponse` |
 | Status `invalid_request` (including non-JSON body, body > 4 KB, wrong content type) | 400 | `ResolveResponse` with `invalid_request` |
 | Status `geocoder_unavailable` | 503 | `ResolveResponse` |
-| Dataset or Coverage_Table failure (19.10, 10.14, 9.10) | 500 | `{"error": {"code": "dataset_unavailable" \| "coverage_unavailable", "message": "..."}}`, no Candidates |
-| Method other than POST | 405 | `{"error": {"code": "method_not_allowed"}}` |
+| Dataset or Coverage_Table failure (19.10, 10.14, 9.10), or a response still over 51,200 bytes after simplification at 32 m (18.3), or any other unexpected error | 500 | `{"error": {"code": "dataset_unavailable" \| "coverage_unavailable" \| "response_too_large" \| "internal_error", "message": "..."}}`, fixed message, no Candidates |
+| Method other than POST | 405 | `{"error": {"code": "method_not_allowed"}}` with `Allow: POST` |
 
-The handler reads the Upstash env vars, builds `ResolverDeps`, calls `resolve`, and logs only status, timing and error codes (never the address value or credentials).
+The handler reads the Upstash env vars (`UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`, else `KV_REST_API_URL`/`KV_REST_API_TOKEN`; the in-memory cache is used when neither pair is complete, and it is per function instance), builds `ResolverDeps` (including the Block_Rule loader, so the vanished-address path runs at runtime), calls `resolve`, and logs only the HTTP code, status, timing and error code (never the address value or credentials). The HTTP mapping, the 4 KB body limit (bytes, exactly 4,096 accepted) and the logging live in `lib/resolver/handler.ts`, which reads no environment variable; `route.ts` is the only file that does.
 
 Bundling: `app/package.json` has `"prebuild": "node scripts/copy-data.mjs"` copying `data/outlines/manhattan.geojson`, `boston.geojson`, `data/ref/coverage.json` and `data/ref/manhattan_block_rule.json` into `app/data/`. `next.config.ts` sets `outputFileTracingIncludes: {"/api/resolve": ["./data/**"]}`. `dataset.ts` reads `path.join(process.cwd(), "data", ...)`; the harness passes an explicit data root (the repo's `data/`), so it always tests the committed files.
 
@@ -1268,7 +1278,7 @@ Reflection on redundancy: the prework produced about 120 testable criteria. Many
 
 ### Property 29: Vanished-address block rule
 
-*For any* generated block segment, Outline set and House_Number_Ranges, the block-rule path SHALL select exactly the non-`unresolved` Outlines intersecting the segment, all with Basis `block_rule`; order them range-admits, no-range, range-excludes (the last marked `range_conflict`, Confidence `low`, others `medium`); return `confident` iff exactly one `exact` Outline is selected and no `range_conflict` exists; and set `address_exists_today` to false with the vanished message in every Status.
+*For any* generated block segment, Outline set and House_Number_Ranges, the block-rule path SHALL select exactly the non-`unresolved` Outlines intersecting the segment plus the `unresolved` districts whose Sides name the requested street and whose House_Number_Range on it admits the house number (**amended in task 13.2**), all with Basis `block_rule`; order them range-admits, no-range, range-excludes (the last marked `range_conflict`, Confidence `low`, others `medium`); return `confident` iff exactly one district is selected, it is an `exact` Outline, and no `range_conflict` exists; and set `address_exists_today` to false with the vanished message in every Status.
 
 **Validates: Requirements 16.3, 16.4, 16.5, 16.6, 16.7**
 

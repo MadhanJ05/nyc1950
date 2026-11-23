@@ -1,7 +1,16 @@
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { createBlockRuleLoader } from "../../src/lib/resolver/blockRule";
+import { MemoryGeocodeCache } from "../../src/lib/resolver/cache/memory";
+import { loadCoverageTable } from "../../src/lib/resolver/coverage";
+import { decide } from "../../src/lib/resolver/decide";
+import { parseGeographies } from "../../src/lib/resolver/geocoder";
+import { cacheKey } from "../../src/lib/resolver/geocodeCache";
+import type { LatLon } from "../../src/lib/resolver/geometry";
+import { resolve, type ResolverDeps } from "../../src/lib/resolver/resolve";
+import { nearby, search } from "../../src/lib/resolver/search";
 import {
   compareEd,
   createDatasetLoader,
@@ -288,6 +297,81 @@ describe("index", () => {
 
   it("compareEd sorts numerically by prefix and number", () => {
     expect(["31-100", "4-2", "31-9", "31-10"].sort(compareEd)).toEqual(["4-2", "31-9", "31-10", "31-100"]);
+  });
+});
+
+describe("performance on the committed Outline_Dataset (19.4, 19.5, 13.10)", () => {
+  const dataRoot = path.join(repoRoot, "data");
+  const present =
+    existsSync(path.join(dataRoot, "outlines", "manhattan.geojson")) &&
+    existsSync(path.join(dataRoot, "outlines", "boston.geojson"));
+
+  // The 74 E 7th St geographies reply (hand-written sample): no network, no fetch.
+  const sampleBody = (): unknown =>
+    JSON.parse(readFileSync(path.join(import.meta.dirname, "samples", "geographies_74_e_7th.json"), "utf8"));
+
+  it.skipIf(!present)("a cold dataset load plus a cached resolve finishes in under 2 s with 0 geocoder calls", async () => {
+    const matches = parseGeographies(sampleBody());
+    expect(matches).not.toBeNull();
+    const cache = new MemoryGeocodeCache();
+    const geoReq = { street: "74 E 7th St", city: "New York", state: "NY", zip: null };
+    await cache.put(cacheKey(geoReq), { kind: "geographies", v: 1, request: geoReq, matches: matches! });
+    let fetchCalls = 0;
+    const deps: ResolverDeps = {
+      dataset: createDatasetLoader({ dataRoot }), // a new loader: the cold-instance case
+      coverage: () => loadCoverageTable(path.join(dataRoot, "ref", "coverage.json")),
+      blockRule: createBlockRuleLoader({ dataRoot }),
+      cache,
+      fetchGeocode: async () => {
+        fetchCalls++;
+        throw new Error("no network in this test");
+      },
+    };
+    const t0 = performance.now();
+    const res = await resolve({ address: "74 E 7th St", city: "New York" }, deps);
+    const ms = performance.now() - t0;
+    expect(fetchCalls).toBe(0);
+    expect(["confident", "candidates"]).toContain(res.status);
+    expect(ms).toBeLessThan(2000);
+  });
+
+  it.skipIf(!present)("search and ranking for 1,000 points each take under 100 ms", async () => {
+    const ds = await loadDataset({ dataRoot });
+    // Deterministic points: a seeded generator over each city's box (many land far from any
+    // Outline, which exercises the 400 m `nearby` search) plus ring vertices (which land on a boundary).
+    let seed = 12345;
+    const rnd = (): number => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 2 ** 32;
+    };
+    const points: { city: "manhattan" | "boston"; p: LatLon }[] = [];
+    for (const city of ["manhattan", "boston"] as const) {
+      const cd = ds.cities[city];
+      const b = cd.bbox as readonly number[];
+      for (let i = 0; i < 350; i++) points.push({ city, p: { lon: b[0] + rnd() * (b[2] - b[0]), lat: b[1] + rnd() * (b[3] - b[1]) } });
+      for (let i = 0; i < 150; i++) {
+        const o = cd.indexed[Math.floor(rnd() * cd.indexed.length)];
+        const ring = o.geometry!.coordinates[0];
+        const v = ring[Math.floor(rnd() * (ring.length - 1))];
+        points.push({ city, p: { lon: v[0], lat: v[1] } });
+      }
+    }
+    expect(points).toHaveLength(1000);
+    let slowest = 0;
+    let withCandidates = 0;
+    for (const { city, p } of points) {
+      const cd = ds.cities[city];
+      const t0 = performance.now();
+      let found = search(cd, p);
+      if (found.length === 0) found = nearby(cd, p);
+      const d = decide(cd, p, found);
+      const ms = performance.now() - t0;
+      if (d.candidates.length > 0) withCandidates++;
+      if (ms > slowest) slowest = ms;
+      expect(ms).toBeLessThan(100);
+    }
+    expect(withCandidates).toBeGreaterThan(100); // the loop really found districts
+    expect(slowest).toBeLessThan(100);
   });
 });
 

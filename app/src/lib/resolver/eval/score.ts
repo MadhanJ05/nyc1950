@@ -35,6 +35,12 @@ export interface FixtureResult {
    * the Outline_Dataset has no Feature for the true ED. Only read for in-scope misses.
    */
   truth_reason: ReasonCode | "no_outline" | null;
+  /**
+   * 16.9: for a Manhattan fixture that geocodes today on a numbered street, whether the Block_Rule block
+   * contains the geocoded point (`agree`, `disagree`), or `excluded` when no rule entry covers it. Absent or
+   * `null` when the check does not apply (no geocode match, not a numbered street, or not Manhattan).
+   */
+  block_rule?: "agree" | "disagree" | "excluded" | null;
 }
 
 /** The part of the committed Baseline that scoring reads (design "Baseline" data model). */
@@ -72,6 +78,19 @@ export type CheckName =
   | "error"
   | "out_of_scope";
 
+/** 16.9 report. Reported only: it never changes `pass`. */
+export interface BlockRuleReport {
+  agreeing: number;
+  evaluated: number;
+  /** 100 * agreeing / evaluated, rounded to 1 decimal; null when nothing was evaluated. */
+  percent: number | null;
+  /** Fixture ids whose geocoded point is outside the rule's block, in input order. */
+  disagreeing: string[];
+  /** Fixture ids with no rule entry (or no intersection) for the address, in input order. */
+  excluded: string[];
+  excluded_count: number;
+}
+
 export interface FailedCheck {
   check: CheckName;
   /** Fixture ids that caused the failure, in input order. */
@@ -91,6 +110,8 @@ export interface Report {
   boston_target: { required: number; hits: number; total: number; met: boolean };
   /** Reported only. Never changes `pass`. */
   vanished: Record<(typeof VANISHED_IDS)[number], "yes" | "no">;
+  /** Reported only. Never changes `pass`. */
+  block_rule: BlockRuleReport;
   failed_checks: FailedCheck[];
   pass: boolean;
 }
@@ -151,6 +172,22 @@ function isConfidentWrong(r: FixtureResult): boolean {
 /** Out-of-scope fixtures must come back `not_covered`, never `confident`. */
 function outOfScopeOk(r: FixtureResult): boolean {
   return r.outcome === "ok" && r.response !== null && r.response.status === "not_covered";
+}
+
+function scoreBlockRule(rows: readonly FixtureResult[]): BlockRuleReport {
+  const man = rows.filter((r) => r.group === "manhattan");
+  const agree = man.filter((r) => r.block_rule === "agree").map((r) => r.id);
+  const disagree = man.filter((r) => r.block_rule === "disagree").map((r) => r.id);
+  const excluded = man.filter((r) => r.block_rule === "excluded").map((r) => r.id);
+  const evaluated = agree.length + disagree.length;
+  return {
+    agreeing: agree.length,
+    evaluated,
+    percent: evaluated === 0 ? null : Math.round((1000 * agree.length) / evaluated) / 10,
+    disagreeing: disagree,
+    excluded,
+    excluded_count: excluded.length,
+  };
 }
 
 export function score(results: readonly FixtureResult[], baseline: BaselineLike): Report {
@@ -261,6 +298,7 @@ export function score(results: readonly FixtureResult[], baseline: BaselineLike)
     floors,
     boston_target,
     vanished,
+    block_rule: scoreBlockRule(results),
     failed_checks: failed,
     pass: failed.length === 0,
   };
