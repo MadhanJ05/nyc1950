@@ -48,12 +48,12 @@ export interface Decision {
   tie_break: TieBreak;
 }
 
-function toDecided(f: Found, confidence: Confidence): Decided {
+export function toDecided(f: Found, confidence: Confidence): Decided {
   return { outline: f.outline, basis: f.basis, confidence, distance_m: f.distance_m, notes: [] };
 }
 
 /** 15.3, 15.4: medium for exact with contains or within_tolerance, low for everything else. */
-function nonConfidentConfidence(f: Found): Confidence {
+export function nonConfidentConfidence(f: Found): Confidence {
   return f.outline.quality === "exact" && (f.basis === "contains" || f.basis === "within_tolerance") ? "medium" : "low";
 }
 
@@ -71,7 +71,7 @@ function soleContainingExact(cd: CityDataset, p: LatLon, found: readonly Found[]
 }
 
 /** The non-`unresolved` Outline of the city, not in `exclude`, with the smallest boundary distance (15.6). */
-function nearestOther(cd: CityDataset, p: LatLon, exclude: readonly Found[]): Found | null {
+export function nearestOther(cd: CityDataset, p: LatLon, exclude: readonly Found[]): Found | null {
   const skip = new Set<Outline>(exclude.map((f) => f.outline));
   let best: Found | null = null;
   for (const o of cd.indexed) {

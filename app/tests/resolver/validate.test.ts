@@ -1,17 +1,20 @@
 // Request validation and the city-alias coverage decision.
-// Requirements 10.1, 10.2, 10.3, 10.4, 10.5, 10.9, 10.13, 10.14.
+// Requirements 10.1 to 10.10, 10.12, 10.13, 10.14, 11.1.
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   CoverageTableError,
+  cityZipConflictResponse,
   coverageDecision,
   loadCoverageTable,
   normalizeCity,
   notCoveredResponse,
   parseCoverageTable,
+  zipCity,
 } from "../../src/lib/resolver/coverage";
+import { buildGeocodeUrl } from "../../src/lib/resolver/geocoder";
 import { invalidRequestResponse, validate, type ValidRequest } from "../../src/lib/resolver/validate";
 
 const repo = path.resolve(import.meta.dirname, "..", "..", "..");
@@ -162,7 +165,7 @@ describe("city alias normalization and coverage decision", () => {
   const table = parseCoverageTable(JSON.parse(JSON.stringify({
     cities: {
       manhattan: { state: "NY", aliases: ["Manhattan", "New York", "New York City", "NYC", "NY"], zips: [[10001, 10282]] },
-      boston: { state: "MA", aliases: ["Boston", "Jamaica Plain", "West End"], zips: [[2108, 2137]] },
+      boston: { state: "MA", aliases: ["Boston", "Jamaica Plain", "West End"], zips: [[2108, 2137], 2163] },
     },
   })));
   const decide = (city: string, zip?: string) => coverageDecision(ok({ address: "1 Main St", city, zip }), table);
@@ -178,8 +181,64 @@ describe("city alias normalization and coverage decision", () => {
     "city %s is not covered", (city) => {
       expect(decide(city)).toEqual({ covered: false });
     });
-  it("a city alias wins and the ZIP is ignored by this decision", () => {
-    expect(decide("Boston", "10003")).toMatchObject({ covered: true, city: "boston" });
+
+  describe("ZIP decision (10.6 to 10.8)", () => {
+    const req = (o: { city?: string; zip?: string }) => coverageDecision(ok({ address: "1 Main St", ...o }), table);
+
+    it("10.6: a ZIP alone decides the city, from a range or a single value", () => {
+      expect(req({ zip: "10003" })).toEqual({ covered: true, city: "manhattan", state: "NY", fromZip: true });
+      expect(req({ zip: "10001" })).toMatchObject({ city: "manhattan", fromZip: true });
+      expect(req({ zip: "10282" })).toMatchObject({ city: "manhattan", fromZip: true });
+      expect(req({ zip: "02108" })).toEqual({ covered: true, city: "boston", state: "MA", fromZip: true });
+      expect(req({ zip: "02163" })).toMatchObject({ city: "boston", fromZip: true });
+    });
+    it("10.6: only the first 5 digits of a ZIP+4 count", () => {
+      expect(req({ zip: "10003-1234" })).toMatchObject({ city: "manhattan", fromZip: true });
+      expect(req({ zip: "02137-9999" })).toMatchObject({ city: "boston", fromZip: true });
+    });
+    it("10.6: a city that matches no alias falls back to a covered ZIP", () => {
+      expect(req({ city: "Gotham", zip: "10003" })).toMatchObject({ covered: true, city: "manhattan", fromZip: true });
+    });
+    it("10.6: a ZIP just outside every entry covers nothing", () => {
+      expect(req({ zip: "10283" })).toEqual({ covered: false });
+      expect(req({ zip: "02138" })).toEqual({ covered: false });
+      expect(req({ city: "Chicago", zip: "60601" })).toEqual({ covered: false });
+    });
+    it("10.7: a city alias and a ZIP of the other city is a conflict", () => {
+      expect(req({ city: "Boston", zip: "10003" })).toEqual({ covered: false, conflict: "city_zip" });
+      expect(req({ city: "NYC", zip: "02108" })).toEqual({ covered: false, conflict: "city_zip" });
+    });
+    it("10.7: the conflict response is invalid_request naming city and zip, with no candidates", () => {
+      const r = cityZipConflictResponse();
+      expect(r.status).toBe("invalid_request");
+      expect(r.invalid_fields).toEqual(["city", "zip"]);
+      expect(r.candidates).toEqual([]);
+      expect(r.message).toContain("city");
+      expect(r.message).toContain("zip");
+      expect(r.message).toContain("different cities");
+    });
+    it("10.5, 10.8: a city alias with a matching or unknown ZIP is covered by the city", () => {
+      expect(req({ city: "Boston", zip: "02108" })).toMatchObject({ city: "boston" });
+      expect(req({ city: "Boston", zip: "99999" })).toMatchObject({ city: "boston" });
+      expect(req({ city: "New York", zip: "60601" })).toMatchObject({ city: "manhattan" });
+    });
+    it("10.8: the unknown ZIP is passed on to the geocoder URL, with the city", () => {
+      const d = req({ city: "Boston", zip: "99999" });
+      if (!d.covered) throw new Error("expected covered");
+      const url = new URL(buildGeocodeUrl({ street: "1 Main St", city: "Boston", state: d.state, zip: "99999" }));
+      expect(url.searchParams.get("address")).toBe("1 Main St, Boston, MA 99999");
+    });
+    it("11.1: the geocoder URL has no city when coverage came from the ZIP", () => {
+      const d = req({ city: "Gotham", zip: "10003" });
+      if (!d.covered) throw new Error("expected covered");
+      const city = d.fromZip ? null : "Gotham";
+      const url = new URL(buildGeocodeUrl({ street: "1 Main St", city, state: d.state, zip: "10003" }));
+      expect(url.searchParams.get("address")).toBe("1 Main St, NY 10003");
+    });
+    it("zipCity: null for a missing or non-numeric ZIP", () => {
+      expect(zipCity(null, table)).toBeNull();
+      expect(zipCity("abcde", table)).toBeNull();
+    });
   });
 
   it("not_covered response has no candidates and the fixed message", () => {

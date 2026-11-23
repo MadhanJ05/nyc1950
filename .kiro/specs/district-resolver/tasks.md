@@ -276,14 +276,14 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
   - Ensure all tests pass and `npm --prefix app run eval:resolver` exits 0 (Manhattan ≥ 15/17, Boston ≥ 7/18, 29/29 `not_covered`, no confident-wrong), ask the user if questions arise.
 
 - [ ] 9. Runtime improvements (each ends with a harness run; floors and Baseline must still pass)
-  - [ ] 9.1 Implement the side-of-street tie-break
+  - [x] 9.1 Implement the side-of-street tie-break
     - Create `app/src/lib/resolver/tieBreak.ts` per design §3.6: the 14.2 reorder with `tie_break: side_point`, the 14.3 side-point choice (`exact` and ≤ 150 m), the 14.4 `side_point_conflict` (adds B as `nearby`/`low`, forces `candidates`), and 14.5 `none`
     - Wire it into `decideFromGeocode` and `decide.ts`. Shape `side_point` and `tie_break` per 14.7. In `shape.ts`, keep the tie-break Candidate first
     - Test: `app/tests/resolver/tieBreak.test.ts` with fixed examples for each branch, including 14.8 (`approximate` winner, or more than 150 m)
     - Run `npm --prefix app run eval:resolver`. Floors and Baseline must still pass, and the `side_point` counts are reported
     - _Requirements: 14.2, 14.3, 14.4, 14.5, 14.7, 14.8, 15.1_
 
-  - [ ] 9.2 Write property test for side-point permutation and no-op (required)
+  - [x] 9.2 Write property test for side-point permutation and no-op (required)
     - **Property 26: Side-point tie-break permutes and never invents**
     - **Validates: Requirements 14.2, 14.5, 14.6**
     - fast-check, in `tieBreak.test.ts`
@@ -293,7 +293,7 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - **Validates: Requirements 14.3, 14.4, 14.8**
     - fast-check, in `tieBreak.test.ts`
 
-  - [ ] 9.4 Implement multi-match disambiguation
+  - [x] 9.4 Implement multi-match disambiguation
     - Create `app/src/lib/resolver/disambiguate.ts` per design §3.4: the ZIP filter with the `zipMissed` flag, ED sets (falling back to nearby IDs when the search is empty), `needs_disambiguation` with sorted `matches` (at most 10, stable `m_` ids, `match_total`), union Candidates (2 to 4, `medium`/`low`, `candidate_total`), and `chooseResolved` for equal ED sets
     - Wire it into `decideFromGeocode`, replacing "first remaining match"
     - Test: `app/tests/resolver/disambiguate.test.ts` with examples for Boston-style Green St duplicates, the ZIP match, a ZIP missing all matches, equal ED sets and more than 10 matches
@@ -305,7 +305,7 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - **Validates: Requirements 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.8**
     - fast-check, in `disambiguate.test.ts`
 
-  - [ ] 9.6 Complete the coverage decision with ZIPs
+  - [x] 9.6 Complete the coverage decision with ZIPs
     - In `coverage.ts`, add the ZIP decision (first 5 digits, ranges and single values), the city/ZIP conflict giving `invalid_request` with `city` and `zip`, and a city with an unknown ZIP passing the ZIP through
     - In `geocoder.ts`, omit `city` from the URL when coverage came from the ZIP
     - Test: extend `validate.test.ts` with examples for each of 10.6 to 10.8 and the URL city omission
@@ -317,7 +317,7 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - **Validates: Requirements 10.1, 10.2, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9**
     - fast-check with a mocked geocoder call counter, in `validate.test.ts`
 
-  - [ ] 9.8 Complete the Census geocoder client path in `resolve()`
+  - [x] 9.8 Complete the Census geocoder client path in `resolve()`
     - On a cache miss, write every parseable response (including zero matches) to the cache before returning. Never cache failures. Map two failed attempts to `geocoder_unavailable` (never `not_placed`). Worst case is 2 × 10 s, well within 30 s
     - Test: extend `resolve.test.ts` with fake timers. It covers both attempts timing out (status `geocoder_unavailable`, total under 30 s, no cache write), a zero-match response being cached, and a repeat lookup making 0 calls
     - Run the harness. Floors and Baseline must still pass

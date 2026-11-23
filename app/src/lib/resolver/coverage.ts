@@ -1,7 +1,5 @@
-// Coverage_Table loading, alias normalization and the city-alias coverage decision
-// (Requirements 10.3, 10.4, 10.5, 10.9, 10.14).
-// The ZIP decision (10.6 to 10.8, 10.10) is added in task 9.6; until then a request with
-// no matching city alias is `not_covered`, even when its ZIP is covered.
+// Coverage_Table loading, alias normalization and the coverage decision from the city alias
+// and the ZIP (Requirements 10.3 to 10.10, 10.14).
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { CoveredCity, ResolveResponse } from "./types";
@@ -33,8 +31,11 @@ export class CoverageTableError extends Error {
 }
 
 export type CoverageDecision =
-  | { covered: true; city: CoveredCity; state: string }
-  | { covered: false };
+  /** `fromZip` is true when the ZIP, not a city alias, decided the city (then the geocoder gets no city, 11.1). */
+  | { covered: true; city: CoveredCity; state: string; fromZip?: true }
+  | { covered: false; conflict?: undefined }
+  /** The city alias and the ZIP point to different Covered_Cities (10.7). */
+  | { covered: false; conflict: "city_zip" };
 
 /**
  * Normalize a place name for alias comparison (10.4): lowercase, remove punctuation,
@@ -110,13 +111,47 @@ export async function loadCoverageTable(filePath: string = defaultCoveragePath()
   return parseCoverageTable(raw, filePath);
 }
 
-/** City-alias coverage decision (10.5, 10.9). The ZIP decision comes with task 9.6. */
-export function coverageDecision(req: ValidRequest, table: CoverageTable): CoverageDecision {
-  if (req.city !== null) {
-    const city = table.aliasIndex.get(normalizeCity(req.city));
-    if (city !== undefined) return { covered: true, city, state: table.cities[city].state };
+/**
+ * The Covered_City whose ZIP entries contain the first 5 digits of `zip` (10.6), or null.
+ * A ZIP entry is a single value or an inclusive `[low, high]` range.
+ */
+export function zipCity(zip: string | null, table: CoverageTable): CoveredCity | null {
+  if (zip === null) return null;
+  const m = /^(\d{5})/.exec(zip);
+  if (!m) return null;
+  const n = Number(m[1]);
+  for (const city of COVERED_CITIES) {
+    for (const e of table.cities[city].zips) {
+      if (typeof e === "number" ? n === e : n >= e[0] && n <= e[1]) return city;
+    }
   }
+  return null;
+}
+
+/**
+ * Coverage decision (10.5 to 10.9):
+ * - city alias and ZIP in different Covered_Cities: conflict (10.7), the caller returns `invalid_request`;
+ * - city alias matches: that city (10.5), also when the ZIP is in no entry; the ZIP still goes to the geocoder (10.8);
+ * - no alias, ZIP in a Covered_City: that city, `fromZip` (10.6);
+ * - otherwise not covered (10.9).
+ */
+export function coverageDecision(req: ValidRequest, table: CoverageTable): CoverageDecision {
+  const byCity = req.city !== null ? table.aliasIndex.get(normalizeCity(req.city)) : undefined;
+  const byZip = zipCity(req.zip, table);
+  if (byCity !== undefined) {
+    if (byZip !== null && byZip !== byCity) return { covered: false, conflict: "city_zip" };
+    return { covered: true, city: byCity, state: table.cities[byCity].state };
+  }
+  if (byZip !== null) return { covered: true, city: byZip, state: table.cities[byZip].state, fromZip: true };
   return { covered: false };
+}
+
+/** `invalid_request` for a city and ZIP in different cities: names both fields, no candidates (10.7). */
+export function cityZipConflictResponse(): ResolveResponse {
+  return {
+    ...emptyResponse("invalid_request", "Invalid request: city, zip. The city and the ZIP point to different cities."),
+    invalid_fields: ["city", "zip"],
+  };
 }
 
 /** `not_covered` response: no candidates, no geocoder call (10.9). */

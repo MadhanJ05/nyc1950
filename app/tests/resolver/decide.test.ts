@@ -5,6 +5,7 @@ import { loadDataset, type CityDataset, type Dataset } from "../../src/lib/resol
 import { decide, NO_TIE_BREAK, type Decision } from "../../src/lib/resolver/decide";
 import type { GeocodeMatch } from "../../src/lib/resolver/geocoder";
 import { M_PER_DEG_LAT, pointVsRing, type LatLon } from "../../src/lib/resolver/geometry";
+import { analyseMatch, chooseResolved } from "../../src/lib/resolver/disambiguate";
 import { decideFromGeocode, insideBbox } from "../../src/lib/resolver/resolve";
 import { nearby, search, type Found } from "../../src/lib/resolver/search";
 import {
@@ -735,7 +736,21 @@ describe("Property 28: status and confidence invariants", () => {
             return;
           }
           const cd = ds.cities[w.city];
-          const first = matches.find((m) => insideBbox(cd.bbox, m));
+          const inside = matches.filter((m) => insideBbox(cd.bbox, m));
+          if (r.status === "needs_disambiguation") {
+            // 12.1, 12.5: several places. Union Candidates are never `high`, at most 4, and no point was resolved.
+            expect(inside.length).toBeGreaterThan(1);
+            expect(r.candidates.length).toBeLessThanOrEqual(4);
+            expect(r.candidates.every((c) => c.confidence !== "high")).toBe(true);
+            expect(r.candidate_total).toBeGreaterThanOrEqual(r.candidates.length);
+            expect(r.matches!.length).toBe(Math.min(10, inside.length));
+            expect(r.match_total).toBe(inside.length);
+            expect(r.side_point).toBeNull();
+            expect(r.tie_break).toBe("none");
+            return;
+          }
+          // 12.7: the match that is resolved is the one nearest to an Outline of the shared ED set.
+          const first = inside.length === 0 ? undefined : chooseResolved(inside.map((q) => analyseMatch(cd, q))).match;
           if (first === undefined) {
             // Every match was filtered out before a point was resolved.
             expect(r.status).toBe("not_placed");

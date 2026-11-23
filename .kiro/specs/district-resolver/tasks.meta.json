@@ -325,6 +325,41 @@
         "chatSessionId": "sess_25751606-f536-4ae9-9c22-6812f3c472d6",
         "timestamp": 1795465090870
       }
+    ],
+    "9.1 Implement the side-of-street tie-break": [
+      {
+        "executionId": "4805705b-f077-4e07-b463-d83e06b787da",
+        "chatSessionId": "sess_8076844a-8167-4614-9444-b8b479b91d60",
+        "timestamp": 1795465173049
+      }
+    ],
+    "9.2 Write property test for side-point permutation and no-op (required)": [
+      {
+        "executionId": "4805705b-f077-4e07-b463-d83e06b787da",
+        "chatSessionId": "sess_8076844a-8167-4614-9444-b8b479b91d60",
+        "timestamp": 1795465375604
+      }
+    ],
+    "9.4 Implement multi-match disambiguation": [
+      {
+        "executionId": "4805705b-f077-4e07-b463-d83e06b787da",
+        "chatSessionId": "sess_8076844a-8167-4614-9444-b8b479b91d60",
+        "timestamp": 1795465526562
+      }
+    ],
+    "9.6 Complete the coverage decision with ZIPs": [
+      {
+        "executionId": "4805705b-f077-4e07-b463-d83e06b787da",
+        "chatSessionId": "sess_8076844a-8167-4614-9444-b8b479b91d60",
+        "timestamp": 1795465895809
+      }
+    ],
+    "9.8 Complete the Census geocoder client path in `resolve()`": [
+      {
+        "executionId": "4805705b-f077-4e07-b463-d83e06b787da",
+        "chatSessionId": "sess_8076844a-8167-4614-9444-b8b479b91d60",
+        "timestamp": 1795466044973
+      }
     ]
   }
 }

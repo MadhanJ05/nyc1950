@@ -7,16 +7,20 @@
 // - Candidate fields: ED, quality, reason, basis, confidence, whole-metre distance, sides, geometry.
 // - Final order by Confidence then distance (18.5).
 //
-// Not done yet (task 13.6): Douglas-Peucker simplification and the 51,200-byte check, segment
-// `map_position`, and the `tie_break` and `side_point` shaping of task 9.1. `geometry` is the
-// Outline's outer ring as shipped.
+// `side_point` and `tie_break` are shaped per 14.7. With a side-point tie-break the first
+// Candidate stays first (14.2, 14.4).
+//
+// Not done yet (task 13.6): Douglas-Peucker simplification and the 51,200-byte check, and segment
+// `map_position`. `geometry` is the Outline's outer ring as shipped.
 import type { Decision, Decided } from "./decide";
 import type { LatLon } from "./geometry";
 import type {
   Candidate,
   CoveredCity,
   MapPosition,
+  Match,
   ResolveResponse,
+  SidePoint,
   TieBreak,
 } from "./types";
 
@@ -26,6 +30,9 @@ export const MESSAGES = {
   candidates: "This address could be in one of these 1950 districts. We'll check the census pages of each.",
   not_placed: "We couldn't place this address.",
   not_covered: "This address isn't covered yet. We cover Manhattan and Boston.",
+  needs_disambiguation: "This address exists in more than one place. Please choose the one you mean.",
+  zip_missed: "The ZIP code you gave matched none of the places we found for this address. Please choose the one you mean.",
+  geocoder_unavailable: "The address service could not be reached. Please try again.",
 } as const;
 
 /** Key order of every response. `matches`, `match_total` and `invalid_fields` are written only when set. */
@@ -116,6 +123,8 @@ export interface ShapeInput {
   point: LatLon;
   /** `true` when a Geocode_Match was used. */
   addressExistsToday: boolean | null;
+  /** 14.7: the resolved match's Side_Point, already rounded; default null. */
+  sidePoint?: SidePoint | null;
 }
 
 /** The response for a `Decision` from `decide()`: `confident`, `candidates` or `not_placed`. */
@@ -128,11 +137,46 @@ export function shapeDecision(input: ShapeInput): ResolveResponse {
     city: input.city,
     candidates,
     candidate_total: decision.candidate_total,
-    side_point: null,
+    side_point: input.sidePoint ?? null,
     tie_break: decision.tie_break,
     address_exists_today: input.addressExistsToday,
     map_position: mapPosition,
     message: MESSAGES[decision.status],
+  });
+}
+
+export interface DisambiguationInput {
+  city: CoveredCity;
+  /** 12.5: union Candidates, already cut to 4 with `medium`/`low` Confidence. */
+  candidates: readonly Decided[];
+  /** 12.5: size of the union (plus one when a second Candidate was added per 15.6). */
+  candidate_total: number;
+  /** 12.2 to 12.4: sorted, at most 10. */
+  matches: Match[];
+  /** 12.4: number of qualifying matches. */
+  match_total: number;
+  /** 12.8: the request's ZIP matched no match. */
+  zipMissed: boolean;
+}
+
+/**
+ * `needs_disambiguation` (12.1, 12.5, 12.8): the matches to pick from plus the union Candidates.
+ * No single point was resolved, so `side_point` is null, `tie_break` is `none` (14.7) and there is
+ * no `map_position`.
+ */
+export function shapeNeedsDisambiguation(input: DisambiguationInput): ResolveResponse {
+  return orderResponse({
+    status: "needs_disambiguation",
+    city: input.city,
+    candidates: orderCandidates(input.candidates.map(toCandidate), "none"),
+    candidate_total: input.candidate_total,
+    matches: input.matches,
+    match_total: input.match_total,
+    side_point: null,
+    tie_break: "none",
+    address_exists_today: true,
+    map_position: null,
+    message: input.zipMissed ? MESSAGES.zip_missed : MESSAGES.needs_disambiguation,
   });
 }
 
@@ -148,6 +192,24 @@ export function shapeNotPlaced(city: CoveredCity | null, addressExistsToday: boo
     address_exists_today: addressExistsToday,
     map_position: null,
     message: MESSAGES.not_placed,
+  });
+}
+
+/**
+ * `geocoder_unavailable` (11.4): every allowed Census_Geocoder attempt failed. No Candidates, and
+ * never `not_placed`: nothing is known about the address, so `address_exists_today` is null.
+ */
+export function shapeGeocoderUnavailable(city: CoveredCity | null): ResolveResponse {
+  return orderResponse({
+    status: "geocoder_unavailable",
+    city,
+    candidates: [],
+    candidate_total: 0,
+    side_point: null,
+    tie_break: "none",
+    address_exists_today: null,
+    map_position: null,
+    message: MESSAGES.geocoder_unavailable,
   });
 }
 

@@ -30,3 +30,4 @@
 | 2026-11-23 | Task 4: Next.js scaffold, TS normalizer, dataset index, candidate search, validation, coverage, status/confidence rule (Sonnet 5.5, high; one run interrupted by laptop sleep and resumed) | ~40 |
 | 2026-11-23 | Task 6: geocode cache bindings (memory/file/Upstash REST), Census geographies client, resolve() orchestration, refresh command (Sonnet 5.5, high). Coordinator ran the refresh: 64/64 fixtures, 36 s, free | ~26 |
 | 2026-11-23 | Task 7: evaluation harness (offline, deterministic) and initial baseline (Sonnet 5.5, high). Manhattan 15/17, Boston 12/18, 29/29 out-of-scope correct; checkpoint 8 fails on one confident-wrong (bos30, duplicate Green St) | ~22.6 |
+| 2026-11-23 | Task 9: side-of-street tie-break, multi-match disambiguation, ZIP coverage, geocoder path (Sonnet 5.5, high). Manhattan 15/17 with 11 confident (0 wrong), Boston 12 -> 14/18 (target met), confident-wrong 1 -> 0, harness PASS | ~47.9 |
