@@ -1,0 +1,57 @@
+{
+  "result": {
+    "input": {
+      "address": { "address": "74 E 7th St, New York, NY" },
+      "benchmark": { "id": "4", "benchmarkName": "Public_AR_Current", "isDefault": false },
+      "vintage": { "id": "4", "vintageName": "Current_Current", "isDefault": true }
+    },
+    "addressMatches": [
+      {
+        "tigerLine": { "tigerLineId": "59653255", "side": "L" },
+        "coordinates": { "x": -73.98780, "y": 40.72706 },
+        "addressComponents": {
+          "fromAddress": "2",
+          "toAddress": "98",
+          "preQualifier": "",
+          "preDirection": "E",
+          "preType": "",
+          "streetName": "7TH",
+          "suffixType": "ST",
+          "suffixDirection": "",
+          "suffixQualifier": "",
+          "city": "NEW YORK",
+          "state": "NY",
+          "zip": "10003"
+        },
+        "matchedAddress": "74 E 7TH ST, NEW YORK, NY, 10003",
+        "geographies": {
+          "2020 Census Blocks": [
+            {
+              "GEOID": "360610057002001",
+              "CENTLAT": "+40.7272300",
+              "CENTLON": "-073.9871000",
+              "AREAWATER": 0,
+              "BLKGRP": "2",
+              "STATE": "36",
+              "BASENAME": "2001",
+              "OID": 210403794021212,
+              "LSADC": "BK",
+              "FUNCSTAT": "S",
+              "INTPTLAT": "+40.7271968",
+              "NAME": "Block 2001",
+              "OBJECTID": 7205351,
+              "TRACT": "005700",
+              "COUNTY": "061",
+              "AREALAND": 6012,
+              "INTPTLON": "-073.9871476",
+              "MTFCC": "G5040",
+              "LUCI": "",
+              "HU100": 24,
+              "POP100": 41
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

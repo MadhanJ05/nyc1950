@@ -205,16 +205,16 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - **Validates: Requirements 13.8, 21.10**
     - fast-check, in `decide.test.ts`. It calls twice and with shuffled Feature order, and compares the serialized bytes
 
-- [ ] 5. Checkpoint: TypeScript core
+- [x] 5. Checkpoint: TypeScript core
   - Ensure all tests pass (pytest and `npm --prefix app run test -- --run`), ask the user if questions arise.
 
-- [ ] 6. Geocode cache and Geocode_Refresh_Command
-  - [ ] 6.1 Implement the GeocodeCache interface and bindings
+- [x] 6. Geocode cache and Geocode_Refresh_Command
+  - [x] 6.1 Implement the GeocodeCache interface and bindings
     - Create `app/src/lib/resolver/geocodeCache.ts` (`GeographiesEntry`, `GeocodeCache`, `cacheKey()`), `cache/memory.ts`, and `cache/file.ts`. `cache/file.ts` reads `tests/fixtures/geocode_cache.json` once and has a read-only mode in which `put` throws, plus a writable mode with sorted keys and LF
     - Test: `app/tests/resolver/cache.test.ts`. It covers the key format, read-only `put` throwing, writable round trip, and that a non-`geographies` entry is reported as such
     - _Requirements: 11.5, 11.7_
 
-  - [ ] 6.2 Implement the Census geographies URL builder, response parser and fetch
+  - [x] 6.2 Implement the Census geographies URL builder, response parser and fetch
     - In `geocoder.ts`, add `buildGeocodeUrl()` (URLSearchParams, the parameters of design §3.2), `parseGeographies()` (GeocodeMatch fields, Side_Point from `2020 Census Blocks[0]` with the regex and range check, `tigerLine` side and id or null), and `fetchGeographies(url, fetch)` (10 s `AbortSignal.timeout`, 2 attempts, failure on non-2xx, network error or missing `result.addressMatches`)
     - Test: `geocoder.test.ts` with a committed sample response in `app/tests/resolver/samples/geographies_74_e_7th.json` (hand-written in the documented shape, not fetched) and a mocked `fetch` with fake timers. It checks the attempt count, timeouts and parameters
     - _Requirements: 10.12, 11.1, 11.4, 14.1_
@@ -229,12 +229,12 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - **Validates: Requirements 14.1**
     - fast-check, in `geocoder.test.ts`
 
-  - [ ] 6.5 Implement `resolve(req, deps)` orchestration
+  - [x] 6.5 Implement `resolve(req, deps)` orchestration
     - In `resolve.ts`, add `resolve()` and `ResolverDeps` per design §3. It chains validate → coverage → dataset → `cache.get` → on a miss, `fetchGeographies` through `deps.fetchGeocode` → `decideFromGeocode`. `DatasetError` and `CoverageTableError` propagate to the caller
     - Test: `app/tests/resolver/resolve.test.ts`. It checks that a cache hit makes 0 fetch calls, that `invalid_request` and `not_covered` make 0 fetch calls, and that dataset and coverage errors propagate
     - _Requirements: 10.2, 10.9, 10.10, 11.5, 19.10_
 
-  - [ ] 6.6 Implement the Geocode_Refresh_Command (network; the user runs it)
+  - [x] 6.6 Implement the Geocode_Refresh_Command (network; the user runs it)
     - Create `app/scripts/refresh-geocode-cache.ts`. For each of the 64 fixtures, it builds the request with `buildGeocodeUrl` (city and state from `"City, ST"`, no ZIP), calls `fetchGeographies`, replaces the entry on success, keeps the old entry and lists the address on failure, waits 250 ms between requests, and exits 1 on any failure. It writes the `schema_version: 2` file
     - It is not imported by the harness, vitest or pytest. Add a header comment and a README line saying the user runs it explicitly
     - Test: `app/tests/resolver/refresh.test.ts`. It uses a mocked fetch and a temp cache file to check replacement, keeping an entry on failure, the exit code and 64 requests. No real network

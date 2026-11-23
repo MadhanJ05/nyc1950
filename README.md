@@ -39,6 +39,8 @@ bash data/fetch_data.sh          # ~140 MB of public metadata + street files
 cp .env.example .env             # only for scripts that call Claude (these cost money)
 ```
 
+One step uses the network on purpose and is never run by tests, hooks or the harness: `npm --prefix app run geocode:refresh` sends 64 free US Census Geocoder requests and rewrites `tests/fixtures/geocode_cache.json`. Run it yourself, explicitly, when the fixture geocodes need rebuilding.
+
 ## Data and credits
 - 1950 Census population schedules, enumeration-district descriptions and maps: U.S. National Archives (public domain), via the AWS Open Data Registry (`nara-1950-census`).
 - TIGER/Line street, railroad and water files: U.S. Census Bureau (public domain).

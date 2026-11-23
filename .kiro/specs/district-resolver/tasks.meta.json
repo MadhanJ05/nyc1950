@@ -225,6 +225,63 @@
         "chatSessionId": "sess_91bcf2da-2d9a-488c-bcf7-a385b39a8cd0",
         "timestamp": 1795463958280
       }
+    ],
+    "5. Checkpoint: TypeScript core": [
+      {
+        "executionId": "fd33ebe7-0be6-4c5d-9a91-adc02ec430ea",
+        "chatSessionId": "sess_cae1de80-e051-4d6b-ba6f-d64490e34208",
+        "timestamp": 1795464026312
+      }
+    ],
+    "6.1 Implement the GeocodeCache interface and bindings": [
+      {
+        "executionId": "fd33ebe7-0be6-4c5d-9a91-adc02ec430ea",
+        "chatSessionId": "sess_cae1de80-e051-4d6b-ba6f-d64490e34208",
+        "timestamp": 1795464034109
+      },
+      {
+        "executionId": "fd33ebe7-0be6-4c5d-9a91-adc02ec430ea",
+        "chatSessionId": "sess_cae1de80-e051-4d6b-ba6f-d64490e34208",
+        "timestamp": 1795464207963
+      }
+    ],
+    "6.2 Implement the Census geographies URL builder, response parser and fetch": [
+      {
+        "executionId": "fd33ebe7-0be6-4c5d-9a91-adc02ec430ea",
+        "chatSessionId": "sess_cae1de80-e051-4d6b-ba6f-d64490e34208",
+        "timestamp": 1795464034117
+      }
+    ],
+    "6.5 Implement `resolve(req, deps)` orchestration": [
+      {
+        "executionId": "fd33ebe7-0be6-4c5d-9a91-adc02ec430ea",
+        "chatSessionId": "sess_cae1de80-e051-4d6b-ba6f-d64490e34208",
+        "timestamp": 1795464218686
+      },
+      {
+        "executionId": "fd33ebe7-0be6-4c5d-9a91-adc02ec430ea",
+        "chatSessionId": "sess_cae1de80-e051-4d6b-ba6f-d64490e34208",
+        "timestamp": 1795464386556
+      }
+    ],
+    "6.6 Implement the Geocode_Refresh_Command (network; the user runs it)": [
+      {
+        "executionId": "fd33ebe7-0be6-4c5d-9a91-adc02ec430ea",
+        "chatSessionId": "sess_cae1de80-e051-4d6b-ba6f-d64490e34208",
+        "timestamp": 1795464218692
+      },
+      {
+        "executionId": "fd33ebe7-0be6-4c5d-9a91-adc02ec430ea",
+        "chatSessionId": "sess_cae1de80-e051-4d6b-ba6f-d64490e34208",
+        "timestamp": 1795464387236
+      }
+    ],
+    "6. Geocode cache and Geocode_Refresh_Command": [
+      {
+        "executionId": "fd33ebe7-0be6-4c5d-9a91-adc02ec430ea",
+        "chatSessionId": "sess_cae1de80-e051-4d6b-ba6f-d64490e34208",
+        "timestamp": 1795464387239
+      }
     ]
   }
 }

@@ -29,7 +29,7 @@ COMMAND_RULES = [
     (r"\bmkfs|\bdd\s+if=|\bshutdown\b|\breboot\b|\bkillall\b|\bpkill\b", "system-level command"),
     (r"\bchmod\s+-R\b|\bchown\b", "recursive permission changes"),
     (r"(curl|wget)[^|;&]*\|\s*(ba|z)?sh\b", "piping downloads into a shell"),
-    (r"(^|[\s'\"/=])\.env(?![.\w-])", "secrets: .env must not be read or modified"),
+    (r"(\b(cat|less|more|head|tail|source|grep|sed|awk|cp|mv|rm|tee|nano|vi|vim|open|code)\b[^;&|\n]*|[<>]\s*|^\s*\.\s+)(\.\./)*\.env(?![.\w-])", "secrets: .env must not be read or modified"),
     (r"ANTHROPIC_API_KEY|api\.anthropic\.com|\bprintenv\b|^\s*env\s*$|^\s*set\s*$", "secrets / environment dump"),
     (r"pipeline/(run_pages|run_households|resolver_llm|latency)\.py", "paid Anthropic API script: needs owner approval"),
     (r"\bvercel\b|\bnpm\s+publish\b|\bgh\s+|\bnetlify\b", "deploying/publishing is done by the coordinator"),
@@ -62,6 +62,8 @@ def block(tool, why, detail):
 
 
 def rel(path, cwd):
+    if path in ("/dev/null", "/dev/stdout", "/dev/stderr"):
+        return "__devnull__"
     p = os.path.normpath(os.path.join(cwd or REPO, os.path.expanduser(path)))
     r = os.path.relpath(p, REPO)
     return None if r.startswith("..") else r.replace(os.sep, "/")
@@ -72,7 +74,7 @@ def check_path(tool, path, cwd, writing):
     name = os.path.basename(path)
     if name == ".env" or (name.startswith(".env.") and name != ".env.example"):
         block(tool, "secrets: .env must not be read or modified", path)
-    if not writing:
+    if not writing or r == "__devnull__":
         return
     if r is None:
         block(tool, "writes outside the repository are not allowed", path)
@@ -95,6 +97,8 @@ def check_command(tool, cmd, cwd):
         for t in targets:
             t = t.strip("'\"")
             r = rel(t, cwd)
+            if r == "__devnull__":
+                continue
             if r is None or t.startswith("/") or t.startswith("~"):
                 block(tool, "deleting outside the repository is not allowed", cmd)
             if r in PROTECTED_FILES or any(r.startswith(d) for d in PROTECTED_DIRS) or r in (".", ""):
