@@ -28,3 +28,6 @@ out/
 *.swp
 .idea/
 .vscode/
+
+# Kiro CLI lock file
+.kiro/settings/*.lock

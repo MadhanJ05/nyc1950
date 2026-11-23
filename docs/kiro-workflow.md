@@ -1,0 +1,25 @@
+# How this project is built with Kiro
+
+## Roles
+- **Kiro builds.** Specs (requirements → design → tasks) are written in Kiro spec mode, and every implementation task is executed by Kiro. Kiro runs headless via `kiro-cli chat --v3 --no-interactive`, task by task.
+- **Claude Code (Anthropic) coordinates and reviews.** It writes the steering files and findings from the feasibility research, briefs Kiro, reviews each change, runs the test suites and accuracy checks, and reports to the human owner.
+- **The human owner approves.** They approve every spec before implementation, every paid API run, and anything published.
+
+## Model policy (Kiro credits)
+| Work | Model | Effort |
+|---|---|---|
+| Specs: requirements, design, task planning | `claude-opus-5.5` | high |
+| Implementation tasks | `claude-sonnet-5.5` (workspace default, `.kiro/settings/cli.json`) | high |
+| Hard algorithmic tasks (outline geometry, corner/cluster logic), or a task Sonnet fails twice | `claude-opus-5.5` | high |
+| Mechanical chores (docs, renames, formatting) | `claude-haiku-5.5` | low |
+
+## Guardrails
+- **Tool trust:** headless runs trust only file tools. Shell access is granted only for implementation runs, behind a PreToolUse guard hook.
+- **Cost:** no Anthropic API calls (runtime Claude) during development without the owner's approval. Offline tests are free.
+- **Accuracy:** answer keys in `tests/fixtures/` are hand-made and never edited to make a test pass. Accuracy floors live in `.kiro/steering/structure-and-testing.md`.
+
+## Log
+| Date | Step | Kiro credits |
+|---|---|---|
+| 2026-11-23 | Spec 1 `district-resolver`: requirements (Sonnet 5.5, medium) | ~32 |
+| 2026-11-23 | Spec 1: owner's 4 review changes, design and tasks (Opus 5.5, high) | ~65 |
