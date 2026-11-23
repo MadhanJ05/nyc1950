@@ -8,71 +8,147 @@ usage: tiger2.py <targets.json> <out.json>
 """
 import json, math, os, re, sys, time
 from collections import defaultdict
+from typing import NamedTuple, Optional
 import requests
-from resolver import TYPES, DIRS, same, city_index, UA
+import street_key
+from resolver import DIRS, same, city_index, UA
 from tiger_test import read_shp, read_dbf, TIGER, COUNTY
 from lib import find_ed
 
 RADIUS = {"Manhattan": 900, "Boston": 2500, "Chicago": 1500, "Detroit": 1500}
 NEAR = {"Manhattan": 350, "Boston": 1500, "Chicago": 900, "Detroit": 900}
-ALIASES = {"Manhattan": {("", "4th", "ave"): [("", "park", "ave")], ("", "6th", "ave"): [("", "avenue of the americas", "")]}}
-DIRMAP = {"north": "n", "south": "s", "east": "e", "west": "w", "northeast": "ne", "northwest": "nw",
-          "southeast": "se", "southwest": "sw"}
+
+
+def _alias(old, new):
+    """Alias entry built by the normalizer, so keys and targets cannot drift from street_key.normalize()."""
+    return tuple(street_key.normalize(old)), [tuple(street_key.normalize(new))]
+
+
+ALIASES = {"Manhattan": dict([_alias("4th Ave", "Park Ave S"), _alias("6th Ave", "Avenue of the Americas")])}
 
 
 def nd(name):
-    """(dir, core, type): 'W. 103rd' -> ('w','103rd',''), 'S Huntington Ave' -> ('s','huntington','ave')."""
-    s = name.lower().replace("saint ", "st ")
-    s = re.sub(r"[^a-z0-9 ]", " ", s)
-    toks = s.split()
-    out = []
-    for t in toks:
-        if out and out[-1] in {"n", "s"} and t in {"e", "w"}:
-            out[-1] += t
-        else:
-            out.append(t)
-    toks = out
-    typ, d = "", ""
-    changed = True
-    while changed and len(toks) > 1:
-        changed = False
-        if toks[-1] in DIRS:
-            toks.pop(); changed = True
-        elif toks[-1] in TYPES:
-            t_ = TYPES[toks.pop()]; typ = typ or t_; changed = True
-    if len(toks) > 1 and toks[0] in DIRS:
-        d = DIRMAP.get(toks[0], toks[0]); toks.pop(0)
-    return d, " ".join(toks), typ
+    """(dir, core, type): 'W. 103rd' -> ('w','103rd',''), 'S Huntington Ave' -> ('s','huntington','ave').
+    Delegates to street_key.normalize(); an invalid name gives ('', '', '') (callers test for an empty core)."""
+    k = street_key.normalize(name)
+    return tuple(k) if k else ("", "", "")
 
 
 # ---------- network ----------
-def load(county):
-    base = f"tl_2024_{county}_edges"
-    r = read_shp(os.path.join(TIGER, base + ".zip"), base)
-    fields = [f[0] for f in r.fields[1:]]
+# TIGER network index: design section 1.3, Requirement 3.
+class Edge(NamedTuple):
+    tnid_a: int          # TNIDF, node at the first shape point
+    tnid_b: int          # TNIDT, node at the last shape point
+    polyline: tuple      # ((lat, lon), ...) rounded to 6 dp
+
+
+class LineEdge(NamedTuple):
+    """A railroad or water edge. name_norm is the primary name; names also holds every featnames alternate."""
+    tnid_a: int
+    tnid_b: int
+    polyline: tuple
+    name_norm: str
+    names: frozenset
+
+
+def name_norm(name):
+    """Name compared ignoring case and punctuation (Requirements 7.3, 7.4): 'N.Y. & Harlem R.R.' -> 'n y harlem r r'."""
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", (name or "").lower()).split())
+
+
+class Network:
+    """node_xy[tnid] -> (lat, lon); street[key] -> set[tnid]; edges[key] -> [Edge]; rail, water -> [LineEdge];
+    street_line[key] -> set[tnid].
+    `street` / `edges` hold S-class edges only. `street_line` holds the end nodes of R- and H-class edges whose
+    name normalizes to a Street_Key with a street type (TIGER names the uptown Park Ave viaduct "Park Ave" and
+    codes it R1011); street lookups merge it with `street`. Railroads and water named as such ("New York Central
+    R.R.") are only in `rail` / `water` (Requirement 3.3).
+
+    `nodes` and `idx` are the prototype's point-based index, kept so `nodes, idx = load(county)` and
+    local() / street_nodes() / resolve() keep working unchanged."""
+
+    def __init__(self):
+        self.node_xy = {}
+        self.street = defaultdict(set)
+        self.edges = defaultdict(list)
+        self.street_line = defaultdict(set)
+        self.rail = []
+        self.water = []
+        self.nodes = set()
+        self.idx = defaultdict(set)
+
+    def __iter__(self):  # legacy unpacking: nodes, idx = load(county)
+        return iter((self.nodes, self.idx))
+
+    def street_lookup(self, name_or_key):
+        """TIGER node IDs of the S-class edges under one Street_Key (exact key, no fuzzy fallback)."""
+        k = name_or_key if isinstance(name_or_key, tuple) else street_key.normalize(name_or_key)
+        return set(self.street.get(tuple(k), ())) if k else set()
+
+    def _line_nodes(self, coll, name):
+        n = name_norm(name)
+        return {t for e in coll if not n or n in e.names for t in (e.tnid_a, e.tnid_b)}
+
+    def rail_nodes(self, name=""):
+        """Node IDs of railroad edges whose primary or alternate name equals `name`; all railroads when empty."""
+        return self._line_nodes(self.rail, name)
+
+    def water_nodes(self, name=""):
+        """Node IDs of water edges whose primary or alternate name equals `name`; all water edges when empty."""
+        return self._line_nodes(self.water, name)
+
+
+def index_network(edge_rows, featname_rows):
+    """Build a Network from TIGER rows. Pure, so tests can pass a small synthetic network.
+    edge_rows: iterable of (record, points), record holding TLID, MTFCC, FULLNAME, TNIDF, TNIDT and
+    points the shape's (x=lon, y=lat) pairs. featname_rows: iterable of records holding TLID and FULLNAME."""
     alt = defaultdict(set)
-    fb = f"tl_2024_{county}_featnames"
-    fr = read_dbf(os.path.join(TIGER, fb + ".zip"), fb)
-    ff = [f[0] for f in fr.fields[1:]]
-    for rec in fr.iterRecords():
-        d = dict(zip(ff, rec))
+    for d in featname_rows:
         if d.get("FULLNAME"):
-            alt[d["TLID"]].add(d["FULLNAME"])
-    nodes = set()
-    idx = defaultdict(set)
-    for sr in r.iterShapeRecords():
-        d = dict(zip(fields, sr.record))
-        m = d.get("MTFCC", "")
-        ids = [(round(y, 6), round(x, 6)) for (x, y) in sr.shape.points]
-        nodes.update(ids)
+            alt[int(d["TLID"])].add(d["FULLNAME"])
+    net = Network()
+    for d, points in edge_rows:
+        m = d.get("MTFCC") or ""
+        poly = tuple((round(y, 6), round(x, 6)) for (x, y) in points)
+        names = set(alt.get(int(d["TLID"]), ())) | ({d["FULLNAME"]} if d.get("FULLNAME") else set())
+        # legacy point index, exactly as the prototype built it
+        net.nodes.update(poly)
         if m.startswith("R"):
-            idx["__rail__"].update(ids)
+            net.idx["__rail__"].update(poly)
         if m.startswith("H"):
-            idx["__river__"].update(ids)
-        if m[:1] in "SRH":
-            for nm in set(alt.get(d["TLID"], ())) | ({d["FULLNAME"]} if d.get("FULLNAME") else set()):
-                idx[nd(nm)].update(ids)
-    return nodes, idx
+            net.idx["__river__"].update(poly)
+        if m[:1] in "SRH":  # as in the prototype ('' matches too)
+            for nm in names:
+                net.idx[nd(nm)].update(poly)
+        if not poly:
+            continue
+        a, b = int(d["TNIDF"]), int(d["TNIDT"])
+        net.node_xy.setdefault(a, poly[0])
+        net.node_xy.setdefault(b, poly[-1])
+        if m.startswith("S"):
+            keys = {tuple(k) for k in map(street_key.normalize, names) if k}
+            for k in keys:
+                net.street[k].update((a, b))
+                net.edges[k].append(Edge(a, b, poly))
+        elif m.startswith("R") or m.startswith("H"):
+            e = LineEdge(a, b, poly, name_norm(d.get("FULLNAME")), frozenset(filter(None, map(name_norm, names))))
+            (net.rail if m.startswith("R") else net.water).append(e)
+            for k in {tuple(k) for k in map(street_key.normalize, names) if k and k.type}:
+                net.street_line[k].update((a, b))
+    return net
+
+
+def load(county, tiger_dir=None):
+    """Network for one county (36061 Manhattan, 25025 Suffolk) from the local TIGER edges and featnames zips."""
+    tiger_dir = tiger_dir or TIGER
+    base = f"tl_2024_{county}_edges"
+    r = read_shp(os.path.join(tiger_dir, base + ".zip"), base)
+    fields = [f[0] for f in r.fields[1:]]
+    fb = f"tl_2024_{county}_featnames"
+    fr = read_dbf(os.path.join(tiger_dir, fb + ".zip"), fb)
+    ff = [f[0] for f in fr.fields[1:]]
+    return index_network(((dict(zip(fields, sr.record)), sr.shape.points) for sr in r.iterShapeRecords()),
+                         (dict(zip(ff, rec)) for rec in fr.iterRecords()))
 
 
 def local(nodes, idx, lat, lon, radius):
@@ -132,43 +208,111 @@ def _street_nodes(name, lidx, city):
 
 
 # ---------- descriptions ----------
-HN = re.compile(r"\b(from|to)\s+and\s+(?:including|excluding)\s+dwelling\s+at\s+house\s+number\s+(\d+[A-Za-z]?)", re.I)
+# Boundary_Parser: design section 1.1, Requirement 1.
+HN = re.compile(r"\b(from|to)\s+and\s+(including|excluding)\s+dwelling\s+at\s+house\s+number\s+(\d+[A-Za-z]?)", re.I)
+SPAN = re.compile(r"Bounded\s+by(.*?)(?:This\s+Enumeration|$)", re.S | re.I)
+INSTITUTION = re.compile(r"\bcompris(?:ing|es)\b", re.I)
+TRAIL_COMPASS = re.compile(r"(?:[\s.,]*\b(?:north|south|east|west)\b)+[\s.,]*$", re.I)
+
+
+class ParseResult(NamedTuple):
+    """sides: list of {name, from, to, from_kw, to_kw}; reason: a Reason_Code when there are no sides, else None."""
+    sides: list
+    reason: Optional[str]
+
+
+def _no_text_reason(desc):
+    """Reason_Code for a text without 'Bounded by' (Requirement 1.7 takes precedence over 1.6)."""
+    return "institution_only" if INSTITUTION.search(desc) else "no_boundary_text"
+
+
+def _segment(raw):
+    """One comma segment -> Side dict, or None when it is empty or only a compass direction (Requirement 1.3)."""
+    side = {"name": None, "from": None, "to": None, "from_kw": None, "to_kw": None}
+    found = False
+    for which, kw, n in HN.findall(raw):  # Requirement 1.2: N exactly as written plus the keyword pair
+        which = which.lower()
+        side[which], side[which + "_kw"] = n, kw.lower()
+        found = True
+    name = HN.sub("", raw).strip()
+    if found:  # Requirement 1.2: drop the trailing compass word(s) that introduced the phrase
+        name = TRAIL_COMPASS.sub("", name).strip()
+    # an incomplete or misspelt phrase (no house number matched) is cut off, as in the prototype
+    name = re.sub(r"\s+(to|from)\s+and\s+(including|excluding).*$", "", name, flags=re.I).strip().rstrip(".").strip()
+    k = street_key.normalize(name)
+    if not k or k.core in DIRS:  # DIRS covers north..west and the merged pairs 'n w' -> 'nw' etc.
+        return None
+    side["name"] = name
+    return side
+
+
+def _has_split(s):
+    return bool(s["from"] or s["to"])
 
 
 def parse_sides(desc):
-    m = re.search(r"Bounded by(.*?)(This Enumeration|$)", desc, re.S | re.I)
+    """Parse NARA Boundary_Text into ParseResult(sides, reason). Never raises."""
+    if not isinstance(desc, str) or not desc.strip() or desc.strip().upper() in ("N/A", "VOID"):
+        return ParseResult([], "no_boundary_text")  # none of these can name an institution (1.6)
+    m = SPAN.search(desc)
     if not m:
-        return None
+        return ParseResult([], _no_text_reason(desc))
     seq = []
-    for side in m.group(1).split(";"):
-        for seg in side.split(","):
-            raw = seg.strip()
-            if not raw:
+    for part in m.group(1).split(";"):
+        for seg in part.split(","):
+            s = _segment(seg.strip())
+            if s is None:
                 continue
-            hns = {k.lower(): v for k, v in HN.findall(raw)}
-            name = HN.sub("", raw)
-            name = re.sub(r"\b(north|south|east|west)\s*$", "", name.strip(), flags=re.I) if hns else name
-            name = re.sub(r"\s+(to|from)\s+and\s+(including|excluding).*$", "", name, flags=re.I).strip().rstrip(".").strip()
-            d, c, t = nd(name)
-            if not c or c in DIRS or c in {"n w", "n e", "s w", "s e"}:
+            # Requirement 1.4: merge consecutive equal Street_Keys when neither has a Split_Point (keep the first)
+            if seq and nd(seq[-1]["name"]) == nd(s["name"]) and not _has_split(seq[-1]) and not _has_split(s):
                 continue
-            if seq and nd(seq[-1]["name"]) == (d, c, t) and not hns:
-                continue
-            seq.append({"name": name, "from": hns.get("from"), "to": hns.get("to")})
+            seq.append(s)
+    # Requirement 1.5: the closing side repeats the first
     if len(seq) > 2 and nd(seq[0]["name"]) == nd(seq[-1]["name"]) and not (seq[0]["from"] or seq[-1]["to"]):
         seq.pop()
-    return seq
+    return ParseResult(seq, None if seq else "no_streets_parsed")
 
 
 # ---------- geocoding ----------
+# Adapter (task 2.8): corner lookups are read from the Corner_Cache, data/ref/corner_cache.json, converted
+# back to the old match-list shape; the fixture addresses themselves come from the Geocode_Cache
+# (tests/fixtures/geocode_cache.json, old or schema_version 2 shape) so every Census candidate is kept.
+# GCACHE is keyed by corners.normalize_key(address).
+import corners
 from lib import FIXTURES
-GCACHE_PATH = os.path.join(FIXTURES, "geocode_cache.json")
-GCACHE = json.load(open(GCACHE_PATH)) if os.path.exists(GCACHE_PATH) else {}
+GCACHE_PATH = corners.CACHE_PATH
+GEOCODE_CACHE_PATH = os.path.join(FIXTURES, "geocode_cache.json")
+FIXTURE_FILES = ("resolver_addresses_nyc_boston.json", "resolver_addresses_round1.json")
+
+
+def _fixture_keys():
+    keys = set()
+    for name in FIXTURE_FILES:
+        p = os.path.join(FIXTURES, name)
+        if os.path.exists(p):
+            with open(p, encoding="utf-8") as f:
+                keys.update(corners.normalize_key(f"{row[4]}, {row[5]}") for row in json.load(f))
+    return keys
+
+
+GCACHE = corners.legacy_view(GCACHE_PATH, GEOCODE_CACHE_PATH, _fixture_keys())
+GCACHE_NEW = {}  # lookups fetched during this run (CLI only); merged into the Corner_Cache by save_gcache()
+
+
+def save_gcache():
+    """Add this run's new lookups to the Corner_Cache. Existing entries are never overwritten."""
+    if not GCACHE_NEW:
+        return
+    entries = dict(corners.CornerCache.load(GCACHE_PATH).items())
+    for k, ms in GCACHE_NEW.items():
+        entries.setdefault(k, corners.from_legacy(k, ms))
+    corners.write_cache(GCACHE_PATH, entries)
 
 
 def geocode_all(addr):
-    if addr in GCACHE:
-        return GCACHE[addr]
+    key = corners.normalize_key(addr)
+    if key in GCACHE:
+        return GCACHE[key]
     url = "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress"
     ms = None
     for attempt in range(4):
@@ -182,7 +326,7 @@ def geocode_all(addr):
         return []
     out = [{"lat": m["coordinates"]["y"], "lon": m["coordinates"]["x"], "matched": m["matchedAddress"],
             "pre": (m["addressComponents"].get("preDirection") or "").lower()} for m in ms]
-    GCACHE[addr] = out
+    GCACHE[key] = GCACHE_NEW[key] = out
     return out
 
 
@@ -274,7 +418,7 @@ def resolve(state, city, cityst, lat, lon, lidx, truth=None):
     near_m = NEAR.get(city, 900)
     exact, approx, tfail = [], [], None
     for ed, _ in city_index(state, city):
-        seq = parse_sides(find_ed(state, ed)[1]["description"])
+        seq = parse_sides(find_ed(state, ed)[1]["description"]).sides
         if not seq or any("limit" in s["name"].lower() for s in seq) and len(seq) < 4:
             if ed == truth: tfail = "no usable boundary text"
             continue
@@ -325,7 +469,7 @@ if __name__ == "__main__":
                "hit": truth in cands, "n_cands": len(cands), "method": "exact" if exact else ("approx" if approx else "none"),
                "truth_fail": per[0]["truth_fail"], "secs": round(time.time() - t0, 1)}
         out.append(row); print(json.dumps(row), flush=True)
-        json.dump(GCACHE, open(GCACHE_PATH, "w"))
+        save_gcache()
     json.dump(out, open(sys.argv[2], "w"), indent=1)
     for city in sorted({t[2] for t in targets}):
         rs = [r for r, t in zip(out, targets) if t[2] == city]

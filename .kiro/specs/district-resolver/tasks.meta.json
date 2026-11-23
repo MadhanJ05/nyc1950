@@ -1,0 +1,104 @@
+{
+  "pbtResults": {
+    "2.14 Write property test for byte-identical output (required)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795457631920
+    }
+  },
+  "executionHistory": {
+    "1.1 Create the street-name golden file and the Python Street_Normalizer": [
+      {
+        "executionId": "9b8dbc90-e3d6-4f27-818c-7a4e68218ca2",
+        "chatSessionId": "sess_f477e65c-7a4c-41f0-91fc-db149344b3c0",
+        "timestamp": 1795454809934
+      },
+      {
+        "executionId": "9b8dbc90-e3d6-4f27-818c-7a4e68218ca2",
+        "chatSessionId": "sess_f477e65c-7a4c-41f0-91fc-db149344b3c0",
+        "timestamp": 1795454907661
+      }
+    ],
+    "1.5 Create the Coverage_Table and Alias_Table with validation": [
+      {
+        "executionId": "9b8dbc90-e3d6-4f27-818c-7a4e68218ca2",
+        "chatSessionId": "sess_f477e65c-7a4c-41f0-91fc-db149344b3c0",
+        "timestamp": 1795454907668
+      },
+      {
+        "executionId": "9b8dbc90-e3d6-4f27-818c-7a4e68218ca2",
+        "chatSessionId": "sess_f477e65c-7a4c-41f0-91fc-db149344b3c0",
+        "timestamp": 1795454969041
+      }
+    ],
+    "1. Shared foundations: street names and reference data": [
+      {
+        "executionId": "9b8dbc90-e3d6-4f27-818c-7a4e68218ca2",
+        "chatSessionId": "sess_f477e65c-7a4c-41f0-91fc-db149344b3c0",
+        "timestamp": 1795454969043
+      }
+    ],
+    "2.1 Extend the Boundary_Parser with keyword pairs and Reason_Codes": [
+      {
+        "executionId": "5ec04617-1bc4-4840-800b-1143386c2e47",
+        "chatSessionId": "sess_9f45b72b-3697-49d5-9f9c-037f75c8b4a8",
+        "timestamp": 1795455333908
+      }
+    ],
+    "2.5 Add the real-metadata parser coverage check": [
+      {
+        "executionId": "5ec04617-1bc4-4840-800b-1143386c2e47",
+        "chatSessionId": "sess_9f45b72b-3697-49d5-9f9c-037f75c8b4a8",
+        "timestamp": 1795455599010
+      }
+    ],
+    "2.6 Index the TIGER network and add the builder preflight": [
+      {
+        "executionId": "5ec04617-1bc4-4840-800b-1143386c2e47",
+        "chatSessionId": "sess_9f45b72b-3697-49d5-9f9c-037f75c8b4a8",
+        "timestamp": 1795455717460
+      }
+    ],
+    "2.8 Resolve corners from intersections and the offline Corner_Cache": [
+      {
+        "executionId": "5ec04617-1bc4-4840-800b-1143386c2e47",
+        "chatSessionId": "sess_9f45b72b-3697-49d5-9f9c-037f75c8b4a8",
+        "timestamp": 1795455959350
+      }
+    ],
+    "2.10 Implement outline assembly, quality classification and geometry validation": [
+      {
+        "executionId": "5ec04617-1bc4-4840-800b-1143386c2e47",
+        "chatSessionId": "sess_9f45b72b-3697-49d5-9f9c-037f75c8b4a8",
+        "timestamp": 1795456382249
+      }
+    ],
+    "2.13 Write the GeoJSON files, the build report and the CLI": [
+      {
+        "executionId": "5ec04617-1bc4-4840-800b-1143386c2e47",
+        "chatSessionId": "sess_9f45b72b-3697-49d5-9f9c-037f75c8b4a8",
+        "timestamp": 1795456672948
+      }
+    ],
+    "2.14 Write property test for byte-identical output (required)": [
+      {
+        "executionId": "5ec04617-1bc4-4840-800b-1143386c2e47",
+        "chatSessionId": "sess_9f45b72b-3697-49d5-9f9c-037f75c8b4a8",
+        "timestamp": 1795457395236
+      }
+    ],
+    "2.15 Generate and commit the first Outline_Dataset": [
+      {
+        "executionId": "5ec04617-1bc4-4840-800b-1143386c2e47",
+        "chatSessionId": "sess_9f45b72b-3697-49d5-9f9c-037f75c8b4a8",
+        "timestamp": 1795457792720
+      }
+    ],
+    "2. Minimal outline builder, end to end": [
+      {
+        "executionId": "5ec04617-1bc4-4840-800b-1143386c2e47",
+        "chatSessionId": "sess_9f45b72b-3697-49d5-9f9c-037f75c8b4a8",
+        "timestamp": 1795457989578
+      }
+    ]
+  }
+}

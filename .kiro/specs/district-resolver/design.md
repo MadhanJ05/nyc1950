@@ -23,7 +23,7 @@ Design principles, in priority order:
 | `tiger2.py` builds outlines around a geocoded anchor (`local()` radius). There is no anchor when building all EDs offline | `pipeline/tiger2.py` | Duplicate street names are handled by city-wide clustering (Requirement 6), not by a search radius |
 | `tiger2.nd()` drops a trailing direction (`Huntington Ave S` loses `s`) | `pipeline/tiger2.py` | Normalizer is fixed to read a trailing direction (Requirement 2.2) |
 | `tests/fixtures/geocode_cache.json` exists, has 810 entries in the old `locations` shape (`[{lat, lon, matched, pre}]`, keyed by raw `"addr, City, ST"`), and holds mostly split-point corner lookups. It holds 35 of the 64 fixture addresses (no out-of-scope ones) and no side data | local inspection | Old entries are migrated into the new Corner_Cache. The Geocode_Cache is rebuilt in the new geographies shape by one explicit Geocode_Refresh_Command run |
-| Manhattan has 2,445 EDs, 2,297 with `Bounded by`; Boston 1,308, 1,215 with `Bounded by`. Boston has 69 descriptions with `limit`, 104 with `park` | local inspection of `data/nara/` | Non-street boundary support (Requirement 7) targets Boston. **Requirement 1.9 floors (2,298 and 1,217) are above the number of descriptions that contain `Bounded by`; see Risks** |
+| Manhattan has 2,445 EDs, 2,297 with `Bounded by`; Boston 1,308 metadata records (1,307 distinct EDs; 15-346 is listed twice), 1,215 with `Bounded by`. Boston has 69 descriptions with `limit`, 104 with `park` | local inspection of `data/nara/` | Non-street boundary support (Requirement 7) targets Boston. **Requirement 1.9 floors (2,298 and 1,217) are above the number of descriptions that contain `Bounded by`; see Risks** |
 | Census batch endpoint takes up to 10,000 addresses per request and returns a CSV with matched address, coordinates, `tigerLineId` and side, but no separate pre-direction field | Census Geocoder documentation | Builder sends batches of 1,000 and reads the pre-direction from the matched address with the Street_Normalizer |
 | TIGER edges carry start and end node IDs (`TNIDF`, `TNIDT`) | TIGER/Line technical documentation | Corners are TIGER node IDs, which gives the deterministic tie-break of Requirement 4.8 |
 | Vercel Hobby functions run on Node with a 250 MB uncompressed bundle limit | Vercel limits documentation | The outline files (budget 5 MB each) are copied into the app at build time and traced into the route handler bundle |
@@ -212,11 +212,12 @@ normalize(name) -> StreetKey(dir, core, type) | INVALID
 |---|---|
 | `node_xy[tnid]` | `(lat, lon)` rounded to 6 dp, from the first or last shape point of each edge (`TNIDF`, `TNIDT`) |
 | `street[key] -> set[tnid]` | every S-class edge under its `FULLNAME` and every featnames `FULLNAME` for the same `TLID`, keyed by Street_Key |
+| `street_line[key] -> set[tnid]` | end nodes of R- and H-class edges whose `FULLNAME` or a featnames `FULLNAME` normalizes to a Street_Key with a non-empty street type (uptown Park Ave is `R1011` "Park Ave"), keyed by Street_Key |
 | `edges[key] -> list[(tnid_a, tnid_b, polyline)]` | edge geometry per key, for clustering and segment tests |
 | `rail -> list[(tnid_a, tnid_b, polyline, name_norm)]` | R-class edges, separate collection |
 | `water -> list[(..., name_norm)]` | H-class edges, separate collection |
 
-`street_nodes()` never consults `rail` or `water` (Requirement 3.3). Railroad and water lookups filter their collection by `name_norm` equality (Requirements 7.3, 7.4). The prototype's fuzzy `same()` fallback for long names is kept but only when an exact key lookup is empty, and its use is recorded in the ED notes.
+`street_nodes()` never consults the `rail` or `water` collections (Requirement 3.3). It reads `street[key] ∪ street_line[key]` for every matching key, so a street-named railroad or water edge (`Park Ave`, `R1011`) is found as a street, while a name with no street type (`New York Central R.R.`, `East River`) never is. Railroad and water lookups filter their collection by `name_norm` equality (Requirements 7.3, 7.4); `rail` and `water` still hold every R and H edge, street-named or not. The prototype's fuzzy `same()` fallback for long names is kept but only when an exact key lookup is empty, and its use is recorded in the ED notes.
 
 #### 1.4 Alias_Table application
 
@@ -225,7 +226,9 @@ normalize(name) -> StreetKey(dir, core, type) | INVALID
 1. `k = normalize(side_name)`.
 2. Find alias entries of the city where `k` equals `old` or `new`.
 3. If an entry is `vanished` → return `Vanished` (Reason_Code `street_vanished`, recorded once per ED).
-4. Union of `street[k]`, `street[old]`, `street[new]` node sets (set union, so a node is counted once).
+4. Union of the node sets of `k`, `old` and `new`, each looked up the way a Side is (the `street[key] ∪ street_line[key]` rule of 1.3 and the type rule of `street_nodes()`: equal direction and core name, equal street type or none on one side). A node is counted once. Vanished entries add nothing to the union; they are handled by step 3.
+
+Implemented in `build_outlines.street_nodes(net, name, aliases)`, `alias_entries()` and `vanished_alias()`; `build()` reads the table through `LocalSources.aliases()` (`ref_data.load_aliases`) and passes the city's entries to `build_ed()`. An alias that matches a Side adds a `matched <keys>` note to the ED. Misses and the `street_misses` report (steps 5 and the Requirement 5.5 report) are task 11.5.
 5. Empty → `Miss`; the name is added to the city's miss list with the ED ID.
 
 Miss report (Requirement 5.5): `{name, ed_count}` per city, sorted by `(-ed_count, name)`, vanished names excluded.
@@ -271,9 +274,12 @@ For Sides `a = seq[i]`, `b = seq[(i+1) % n]`:
 ```
 if a.to is None and b.from is None:
     nodes = nodes(a) ∩ nodes(b)                  # shared TIGER node IDs (after cluster selection)
-    if not nodes:          corner unresolved: corner_no_intersection
-    elif len(nodes) == 1:  corner = nodes[0]      (unambiguous)
-    else:                  deferred: choose later by 4.8
+    if len(nodes) == 1:    corner = nodes[0]      (unambiguous)
+    elif nodes:            deferred: choose later by 4.8
+    else:
+        (d, na, nb) = closest pair of nodes(a) x nodes(b)    # lowest ids on a tie
+        if d <= 150 m:     corner = midpoint(na, nb); reason corner_near_miss     (4.12; not unambiguous)
+        else:              corner unresolved: corner_no_intersection              (4.9)
 else:
     for each split point (a.to on a, b.from on b):
         entry = corner_cache.get(key(hn, street, city, state))
@@ -282,6 +288,8 @@ else:
         no_match / failed  -> unresolved: corner_geocode_failed
         missing (offline)  -> unresolved: corner_not_cached
 ```
+
+A `corner_near_miss` corner is a resolved point with a Reason_Code: its midpoint joins the ring, the code is recorded in Boundary_Text order like any other (note `corner <a> x <b>: corner_near_miss (<d> m)`), and `classify()` therefore returns `approximate` (convex hull) with the first recorded code, or `unresolved` with it when fewer than 3 distinct corners exist. It never gives `exact`. The midpoint is not an unambiguous corner, so it is not used for the centroid below or for cluster reference points. The closest pair is found with a 150 m grid hash over one node set, so a long street costs near-linear time.
 
 Deferred multi-node corners: centroid `c` of the ED's unambiguous corners. If there are none → `corner_ambiguous` (Requirement 4.11). Else pick `argmin(haversine(node, c), tnid)` (Requirement 4.8).
 
@@ -306,7 +314,7 @@ For each ED:
 if parse.reason in {no_boundary_text, institution_only}:  unresolved, that reason          (8.5)
 resolved_sides = sides with geometry; unresolved_codes = [code per unresolved side/corner, in Boundary_Text order]
 corners = resolved corners after 4.8 choice; distinct = dedupe corners closer than 1 m
-if any side or corner unresolved:
+if any side or corner unresolved, or any corner is corner_near_miss:
     if ambiguous_street recorded: unresolved, ambiguous_street                              (6.2)
     elif len(distinct) >= 3: approximate, convex hull, reason = unresolved_codes[0]          (8.3)
     else: unresolved, reason = unresolved_codes[0] or too_few_corners                         (8.4)
@@ -325,7 +333,7 @@ City bounding boxes (used for 8.6 and as the runtime's in-scope check): Manhatta
 
 Fixture check (Requirement 8.8): for each Boston fixture, take the first non-flip match point from the Geocode_Cache and test it against the true ED's outline (contains or within the 13.2/13.3 tolerance). Report `N of 18` plus the ids not counted, with `no_geocode` for fixtures missing from the cache.
 
-ED count check (Requirement 8.9): expected 2,445 and 1,308 are constants. A difference is printed and the process exits 3 after writing.
+ED count check (Requirement 8.9): expected 2,445 and 1,307 are constants (Boston's metadata has 1,308 records and lists ED 15-346 twice, so 1,307 distinct EDs). A difference is printed and the process exits 3 after writing.
 
 ### 2. Block_Rule filler (`pipeline/block_rule.py`)
 
@@ -772,7 +780,7 @@ Rules:
 }
 ```
 
-All 16 Reason_Codes appear in each `reasons` map (0 when none). No timestamps or paths (9.4).
+All 17 Reason_Codes appear in each `reasons` map (0 when none). No timestamps or paths (9.4).
 
 ### Alias_Table: `data/ref/aliases.json`
 
@@ -972,7 +980,7 @@ export type ReasonCode =
   | "no_boundary_text" | "institution_only" | "street_not_found" | "street_vanished"
   | "ambiguous_street" | "corner_not_found" | "corner_not_cached" | "city_limits_unresolved"
   | "non_street_boundary_unresolved" | "too_few_corners" | "invalid_geometry" | "no_streets_parsed"
-  | "direction_flip" | "corner_no_intersection" | "corner_geocode_failed" | "corner_ambiguous";
+  | "direction_flip" | "corner_no_intersection" | "corner_near_miss" | "corner_geocode_failed" | "corner_ambiguous";
 export type CoveredCity = "manhattan" | "boston";
 
 export interface ResolveRequest { address: string; city?: string; zip?: string; }
@@ -1119,9 +1127,9 @@ Reflection on redundancy: the prework produced about 120 testable criteria. Many
 
 **Validates: Requirements 2.5**
 
-### Property 7: Street lookups never return rail or water
+### Property 7: Street lookups return rail or water only when street-named
 
-*For any* synthetic TIGER network mixing S-, R- and H-class edges with overlapping names, every named-street lookup SHALL return only nodes of S-class edges, and railroad or water lookups SHALL return only nodes of their own class.
+*For any* synthetic TIGER network mixing S-, R- and H-class edges with overlapping names, every named-street lookup SHALL return only nodes of S-class edges and of R- or H-class edges whose own name normalizes to a Street_Key with a street type (and that Street_Key equals the looked-up one), and railroad or water lookups SHALL return only nodes of their own class.
 
 **Validates: Requirements 3.3**
 
@@ -1286,11 +1294,12 @@ Reflection on redundancy: the prework produced about 120 testable criteria. Many
 | Split_Point not cached, offline | Outline_Builder | Corner `corner_not_cached`; 0 requests | 4.7 |
 | Census batch chunk fails after 3 × 300 s | Outline_Builder | Keys cached as `failed`, corners `corner_geocode_failed`, continue | 4.10 |
 | E/W flip in corner geocode | Outline_Builder | Cached `direction_flip`, corner `direction_flip` | 4.5 |
-| Streets share no node | Outline_Builder | `corner_no_intersection`, continue | 4.9 |
+| Streets share no node, closest nodes more than 150 m apart | Outline_Builder | `corner_no_intersection`, continue | 4.9 |
+| Streets share no node, closest nodes at most 150 m apart | Outline_Builder | Midpoint is the corner, `corner_near_miss`, ED never `exact`, continue | 4.12 |
 | Several nodes, no centroid | Outline_Builder | `corner_ambiguous` | 4.11 |
 | Duplicate street too close to call | Outline_Builder | ED `unresolved`, `ambiguous_street`, notes | 6.2, 6.4 |
 | Bad polygon | Outline_Builder | `unresolved`, `invalid_geometry` | 8.6 |
-| ED count differs from 2,445 / 1,308 | Outline_Builder | Emit all, print counts, exit 3 | 8.9 |
+| ED count differs from 2,445 / 1,307 | Outline_Builder | Emit all, print counts, exit 3 | 8.9 |
 | Output check fails (9.1–9.4, 9.6, 9.7) | Outline_Builder | Exit 4, names file and criterion; temp dir discarded; committed files unchanged | 9.9 |
 | Malformed request / bad JSON body | Route + validate | 400, `invalid_request`, `invalid_fields`, no geocode | 10.2 |
 | City and ZIP name different cities | coverage | 400, `invalid_request` naming `city` and `zip` | 10.7 |

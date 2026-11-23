@@ -11,12 +11,7 @@ import requests
 from lib import eds
 
 UA = {"User-Agent": "census-ed-resolver-test/0.1"}
-TYPES = {"ave": "ave", "avenue": "ave", "av": "ave", "st": "st", "street": "st", "blvd": "blvd", "boulevard": "blvd",
-         "rd": "rd", "road": "rd", "pl": "pl", "place": "pl", "ct": "ct", "court": "ct", "dr": "dr", "drive": "dr",
-         "pkwy": "pkwy", "parkway": "pkwy", "ter": "ter", "terrace": "ter", "hwy": "hwy", "highway": "hwy",
-         "way": "way", "ln": "ln", "lane": "ln", "cir": "cir", "circle": "cir", "sq": "sq", "square": "sq"}
-DIRS = {"n", "s", "e", "w", "ne", "nw", "se", "sw", "north", "south", "east", "west", "northeast", "northwest",
-        "southeast", "southwest"}
+from street_key import TYPES, DIRS  # single source for the street-type and direction tables
 
 
 def norm(name):

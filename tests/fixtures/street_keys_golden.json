@@ -1,0 +1,423 @@
+{
+  "schema_version": 1,
+  "types": {
+    "ave": "ave",
+    "avenue": "ave",
+    "av": "ave",
+    "st": "st",
+    "street": "st",
+    "blvd": "blvd",
+    "boulevard": "blvd",
+    "rd": "rd",
+    "road": "rd",
+    "pl": "pl",
+    "place": "pl",
+    "ct": "ct",
+    "court": "ct",
+    "dr": "dr",
+    "drive": "dr",
+    "pkwy": "pkwy",
+    "parkway": "pkwy",
+    "ter": "ter",
+    "terrace": "ter",
+    "hwy": "hwy",
+    "highway": "hwy",
+    "way": "way",
+    "ln": "ln",
+    "lane": "ln",
+    "cir": "cir",
+    "circle": "cir",
+    "sq": "sq",
+    "square": "sq"
+  },
+  "entries": [
+    {
+      "in": "E 7th St",
+      "key": [
+        "e",
+        "7th",
+        "st"
+      ]
+    },
+    {
+      "in": "W 7th St",
+      "key": [
+        "w",
+        "7th",
+        "st"
+      ]
+    },
+    {
+      "in": "7th St",
+      "key": [
+        "",
+        "7th",
+        "st"
+      ]
+    },
+    {
+      "in": "East 7th Street",
+      "key": [
+        "e",
+        "7th",
+        "st"
+      ]
+    },
+    {
+      "in": "West 7th Street",
+      "key": [
+        "w",
+        "7th",
+        "st"
+      ]
+    },
+    {
+      "in": "E. 103rd",
+      "key": [
+        "e",
+        "103rd",
+        ""
+      ]
+    },
+    {
+      "in": "W. 103rd",
+      "key": [
+        "w",
+        "103rd",
+        ""
+      ]
+    },
+    {
+      "in": "east 103rd street",
+      "key": [
+        "e",
+        "103rd",
+        "st"
+      ]
+    },
+    {
+      "in": "S Huntington Ave",
+      "key": [
+        "s",
+        "huntington",
+        "ave"
+      ]
+    },
+    {
+      "in": "Huntington Ave S",
+      "key": [
+        "s",
+        "huntington",
+        "ave"
+      ]
+    },
+    {
+      "in": "Huntington Avenue",
+      "key": [
+        "",
+        "huntington",
+        "ave"
+      ]
+    },
+    {
+      "in": "N Huntington Ave",
+      "key": [
+        "n",
+        "huntington",
+        "ave"
+      ]
+    },
+    {
+      "in": "N.E. Main St",
+      "key": [
+        "ne",
+        "main",
+        "st"
+      ]
+    },
+    {
+      "in": "Main St NE",
+      "key": [
+        "ne",
+        "main",
+        "st"
+      ]
+    },
+    {
+      "in": "Northwest Main Street",
+      "key": [
+        "nw",
+        "main",
+        "st"
+      ]
+    },
+    {
+      "in": "SW Main St.",
+      "key": [
+        "sw",
+        "main",
+        "st"
+      ]
+    },
+    {
+      "in": "S E Elm Ave",
+      "key": [
+        "se",
+        "elm",
+        "ave"
+      ]
+    },
+    {
+      "in": "Elm Avenue South",
+      "key": [
+        "s",
+        "elm",
+        "ave"
+      ]
+    },
+    {
+      "in": "Park Ave S",
+      "key": [
+        "s",
+        "park",
+        "ave"
+      ]
+    },
+    {
+      "in": "Park Ave",
+      "key": [
+        "",
+        "park",
+        "ave"
+      ]
+    },
+    {
+      "in": "Central Park West",
+      "key": [
+        "w",
+        "central park",
+        ""
+      ]
+    },
+    {
+      "in": "Saint Nicholas Ave",
+      "key": [
+        "",
+        "st nicholas",
+        "ave"
+      ]
+    },
+    {
+      "in": "St. Nicholas Av.",
+      "key": [
+        "",
+        "st nicholas",
+        "ave"
+      ]
+    },
+    {
+      "in": "St Nicholas Avenue",
+      "key": [
+        "",
+        "st nicholas",
+        "ave"
+      ]
+    },
+    {
+      "in": "ST NICHOLAS AVE",
+      "key": [
+        "",
+        "st nicholas",
+        "ave"
+      ]
+    },
+    {
+      "in": "St. Marks Pl",
+      "key": [
+        "",
+        "st marks",
+        "pl"
+      ]
+    },
+    {
+      "in": "Saint Marks Place",
+      "key": [
+        "",
+        "st marks",
+        "pl"
+      ]
+    },
+    {
+      "in": "St. Botolph St",
+      "key": [
+        "",
+        "st botolph",
+        "st"
+      ]
+    },
+    {
+      "in": "Nicholas St",
+      "key": [
+        "",
+        "nicholas",
+        "st"
+      ]
+    },
+    {
+      "in": "Ocean Blvd",
+      "key": [
+        "",
+        "ocean",
+        "blvd"
+      ]
+    },
+    {
+      "in": "Ocean Boulevard",
+      "key": [
+        "",
+        "ocean",
+        "blvd"
+      ]
+    },
+    {
+      "in": "Beacon Pkwy",
+      "key": [
+        "",
+        "beacon",
+        "pkwy"
+      ]
+    },
+    {
+      "in": "Washington Sq.",
+      "key": [
+        "",
+        "washington",
+        "sq"
+      ]
+    },
+    {
+      "in": "Dover Terrace",
+      "key": [
+        "",
+        "dover",
+        "ter"
+      ]
+    },
+    {
+      "in": "Riverside Drive",
+      "key": [
+        "",
+        "riverside",
+        "dr"
+      ]
+    },
+    {
+      "in": "Marlborough Ln",
+      "key": [
+        "",
+        "marlborough",
+        "ln"
+      ]
+    },
+    {
+      "in": "Pleasant Court",
+      "key": [
+        "",
+        "pleasant",
+        "ct"
+      ]
+    },
+    {
+      "in": "West St",
+      "key": [
+        "",
+        "west",
+        "st"
+      ]
+    },
+    {
+      "in": "Avenue of the Americas",
+      "key": [
+        "",
+        "avenue of the americas",
+        ""
+      ]
+    },
+    {
+      "in": "Avenue A",
+      "key": [
+        "",
+        "avenue a",
+        ""
+      ]
+    },
+    {
+      "in": "Broadway",
+      "key": [
+        "",
+        "broadway",
+        ""
+      ]
+    },
+    {
+      "in": "1st Ave",
+      "key": [
+        "",
+        "1st",
+        "ave"
+      ]
+    },
+    {
+      "in": "  W 103rd   St  ",
+      "key": [
+        "w",
+        "103rd",
+        "st"
+      ]
+    },
+    {
+      "in": "Pearl  St",
+      "key": [
+        "",
+        "pearl",
+        "st"
+      ]
+    },
+    {
+      "in": "O'Brien St",
+      "key": [
+        "",
+        "o brien",
+        "st"
+      ]
+    },
+    {
+      "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "key": [
+        "",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        ""
+      ]
+    },
+    {
+      "in": "",
+      "key": null
+    },
+    {
+      "in": "   ",
+      "key": null
+    },
+    {
+      "in": "...",
+      "key": null
+    },
+    {
+      "in": "-- , !",
+      "key": null
+    },
+    {
+      "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "key": null
+    }
+  ]
+}

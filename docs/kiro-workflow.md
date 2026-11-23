@@ -23,3 +23,7 @@
 |---|---|---|
 | 2026-11-23 | Spec 1 `district-resolver`: requirements (Sonnet 5.5, medium) | ~32 |
 | 2026-11-23 | Spec 1: owner's 4 review changes, design and tasks (Opus 5.5, high) | ~65 |
+| 2026-11-23 | Task 1: street normalizer, golden file, coverage and alias tables (Sonnet 5.5, high) | ~8.7 |
+| 2026-11-23 | Task 1 review fix: alias targets from normalizer (regression caught by slow test), unsupported alias note removed (Sonnet 5.5, high) | ~0.9 |
+| 2026-11-23 | Task 2: offline outline builder, corner cache, GeoJSON + build report (Opus 5.5, high) | ~144.5 |
+| 2026-11-23 | Task 2 review fix: TIGER codes uptown Park Ave as railroad; near-miss corners; aliases in lookups (Sonnet 5.5, high). Manhattan unresolved 776 -> 596, Boston 368 -> 289 | ~19.3 |

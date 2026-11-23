@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Project guard",
+      "description": "Blocks risky shell commands, edits to hand-made answer keys, baselines, steering and this guard, secret access, publishing, paid API scripts, and writes outside the repo.",
+      "trigger": "PreToolUse",
+      "action": { "type": "command", "command": "python3 .kiro/hooks/guard.py" },
+      "timeout": 10
+    }
+  ]
+}

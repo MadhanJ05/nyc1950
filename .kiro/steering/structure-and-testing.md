@@ -10,7 +10,7 @@ data/fetch_data.sh   downloads public NARA metadata + TIGER files into data/ (gi
 data/outlines/       generated district outlines (GeoJSON), committed
 tests/fixtures/      hand-made answer keys + 64 real 1950 addresses with known districts
 tests/baselines/     measured results; new versions must match or beat them
-tests/results/       local run outputs (gitignored)
+tests/results/       local run outputs (gitignored); scratch files go in tests/results/tmp/, never /tmp
 docs/                findings and design notes
 .kiro/               steering, specs, hooks
 ```

@@ -4,3 +4,4 @@ pillow>=13.0
 requests>=2.32
 pyshp>=3.0
 pytest>=8.0
+hypothesis>=6.100

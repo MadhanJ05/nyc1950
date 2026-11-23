@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "cities": {
+    "manhattan": {
+      "state": "NY",
+      "aliases": ["Manhattan", "New York", "New York City", "NYC", "NY"],
+      "zips": [[10001, 10282]]
+    },
+    "boston": {
+      "state": "MA",
+      "aliases": ["Boston", "Allston", "Brighton", "Charlestown", "Dorchester", "East Boston", "Hyde Park",
+                  "Jamaica Plain", "Mattapan", "Roslindale", "Roxbury", "South Boston", "West Roxbury",
+                  "Back Bay", "Beacon Hill", "South End", "North End", "West End", "Mission Hill", "Fenway"],
+      "zips": [[2108, 2137], 2163, 2199, 2203, 2210, 2215]
+    }
+  }
+}

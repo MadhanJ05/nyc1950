@@ -1,0 +1,88 @@
+{
+ "schema_version": 1,
+ "builder_version": "outline-builder 1.0.0",
+ "cities": {
+  "manhattan": {
+   "expected_eds": 2445,
+   "actual_eds": 2445,
+   "metadata_records": 2445,
+   "duplicate_eds": [],
+   "quality": {
+    "exact": 1579,
+    "approximate": 270,
+    "unresolved": 596
+   },
+   "reasons": {
+    "no_boundary_text": 19,
+    "institution_only": 129,
+    "street_not_found": 150,
+    "street_vanished": 0,
+    "ambiguous_street": 0,
+    "corner_not_found": 0,
+    "corner_not_cached": 239,
+    "city_limits_unresolved": 2,
+    "non_street_boundary_unresolved": 13,
+    "too_few_corners": 2,
+    "invalid_geometry": 17,
+    "no_streets_parsed": 0,
+    "direction_flip": 30,
+    "corner_no_intersection": 130,
+    "corner_near_miss": 119,
+    "corner_geocode_failed": 11,
+    "corner_ambiguous": 5
+   },
+   "street_misses": []
+  },
+  "boston": {
+   "expected_eds": 1307,
+   "actual_eds": 1307,
+   "metadata_records": 1308,
+   "duplicate_eds": [
+    {
+     "ed": "15-346",
+     "records": 2
+    }
+   ],
+   "quality": {
+    "exact": 538,
+    "approximate": 480,
+    "unresolved": 289
+   },
+   "reasons": {
+    "no_boundary_text": 4,
+    "institution_only": 88,
+    "street_not_found": 115,
+    "street_vanished": 1,
+    "ambiguous_street": 0,
+    "corner_not_found": 0,
+    "corner_not_cached": 0,
+    "city_limits_unresolved": 20,
+    "non_street_boundary_unresolved": 91,
+    "too_few_corners": 3,
+    "invalid_geometry": 8,
+    "no_streets_parsed": 0,
+    "direction_flip": 0,
+    "corner_no_intersection": 194,
+    "corner_near_miss": 230,
+    "corner_geocode_failed": 0,
+    "corner_ambiguous": 15
+   },
+   "street_misses": []
+  }
+ },
+ "boston_fixture_check": {
+  "count": 11,
+  "of": 18,
+  "summary": "11 of 18",
+  "not_counted": [
+   "bos24",
+   "bos26",
+   "bos30",
+   "bos32",
+   "bos33",
+   "bos36",
+   "bos37"
+  ],
+  "no_geocode": []
+ }
+}

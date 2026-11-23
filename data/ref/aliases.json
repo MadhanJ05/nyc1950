@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "cities": {
+    "manhattan": [
+      { "old": "4th Ave", "new": "Park Ave S", "source": "Renamed Park Avenue South in 1959" },
+      { "old": "6th Ave", "new": "Avenue of the Americas", "source": "Officially renamed Avenue of the Americas in 1945" },
+      { "old": "Central Park West", "new": "8th Ave", "source": "Central Park West is the name of 8th Ave north of 59th St" }
+    ],
+    "boston": [
+      { "old": "Colon St", "vanished": true, "source": "Brighton; not found in TIGER/Line 2024 edges or featnames (resolver run 2026-11-21). Historical fate not verified." },
+      { "old": "S. Crescent Circle", "vanished": true, "source": "Brighton; not found in TIGER/Line 2024 edges or featnames (resolver run 2026-11-21). Historical fate not verified." }
+    ]
+  }
+}

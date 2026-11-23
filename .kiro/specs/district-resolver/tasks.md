@@ -19,8 +19,8 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
 
 ## Tasks
 
-- [ ] 1. Shared foundations: street names and reference data
-  - [ ] 1.1 Create the street-name golden file and the Python Street_Normalizer
+- [x] 1. Shared foundations: street names and reference data
+  - [x] 1.1 Create the street-name golden file and the Python Street_Normalizer
     - Create `tests/fixtures/street_keys_golden.json` with a `types` table and at least 40 entries, following the design's "Street-name golden file" section. Include at least 8 direction-only pairs, at least 8 `St`/`Saint`/abbreviation cases, and at least 4 invalid inputs (empty, whitespace only, punctuation only, 201 characters)
     - Create `pipeline/street_key.py` with `normalize()` (design §1.2, including reading a trailing direction) and `format()`
     - Make `tiger2.nd()` delegate to `street_key.normalize()`. Existing `tests/test_parsing.py` and `tests/test_scoring.py` must keep passing
@@ -42,15 +42,15 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - **Validates: Requirements 2.5**
     - hypothesis, in `tests/test_street_key.py`
 
-  - [ ] 1.5 Create the Coverage_Table and Alias_Table with validation
+  - [x] 1.5 Create the Coverage_Table and Alias_Table with validation
     - Create `data/ref/coverage.json` and `data/ref/aliases.json` in the shapes given in the design's Data Models section
     - The Alias_Table holds at least the `4th Ave` → `Park Ave S` and `6th Ave` → `Avenue of the Americas` entries. Each entry has exactly one of `new` or `vanished`, and a `source` of 1 to 500 characters
     - Create `pipeline/ref_data.py` with `load_aliases(path)`. It raises an error naming the file, the city and the `old` key for a missing file, invalid JSON, or a missing, empty or invalid field (normalizer INVALID counts as invalid)
     - Test: `tests/test_ref_data.py`. It covers the required alias entries, the required coverage aliases and ZIP ranges, and each error case of 5.6, using temp files
     - _Requirements: 5.1, 5.2, 5.6, 10.3_
 
-- [ ] 2. Minimal outline builder, end to end
-  - [ ] 2.1 Extend the Boundary_Parser with keyword pairs and Reason_Codes
+- [x] 2. Minimal outline builder, end to end
+  - [x] 2.1 Extend the Boundary_Parser with keyword pairs and Reason_Codes
     - Change `tiger2.parse_sides(desc)` to return `ParseResult(sides, reason)`, with `from_kw`/`to_kw` per Side, following the algorithm in design §1.1 (`N/A`, `VOID`, non-text, `institution_only` precedence, `no_streets_parsed`)
     - Update the existing call sites to use `.sides`
     - Test: extend `tests/test_parsing.py` with examples for each Reason_Code, the keyword pairs, the compass-word strip, merge and closing-side drop. Existing examples keep passing
@@ -71,34 +71,34 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - **Validates: Requirements 1.6, 1.8**
     - hypothesis, in `tests/test_parsing.py`
 
-  - [ ] 2.5 Add the real-metadata parser coverage check
-    - Test: `tests/test_parsing_metadata.py`, skipped when `data/nara/ny.json` or `ma.json` is absent. It parses all 2,445 Manhattan and 1,308 Boston EDs, asserts no exception, asserts Sides for every `Bounded by` text not covered by 1.8 (at least 2,297 and 1,215 minus the 1.8 cases), and asserts a Reason_Code for every zero-Side ED
+  - [x] 2.5 Add the real-metadata parser coverage check
+    - Test: `tests/test_parsing_metadata.py`, skipped when `data/nara/ny.json` or `ma.json` is absent. It parses all 2,445 Manhattan EDs and the 1,308 Boston metadata records (1,307 distinct EDs; 15-346 is listed twice), asserts no exception, asserts Sides for every `Bounded by` text not covered by 1.8 (at least 2,297 and 1,215 minus the 1.8 cases), and asserts a Reason_Code for every zero-Side ED
     - _Requirements: 1.9_
 
-  - [ ] 2.6 Index the TIGER network and add the builder preflight
-    - Extend `tiger2.load()` per design §1.3: `node_xy` from `TNIDF`/`TNIDT`, `street[key]` from primary and featnames alternate names, `edges[key]`, and separate `rail` and `water` collections. Street lookups never consult `rail` or `water`
+  - [x] 2.6 Index the TIGER network and add the builder preflight
+    - Extend `tiger2.load()` per design §1.3: `node_xy` from `TNIDF`/`TNIDT`, `street[key]` from primary and featnames alternate names, `edges[key]`, and separate `rail` and `water` collections. Street lookups never consult the `rail` or `water` collections, except that R and H edges whose own name has a street type (uptown Park Ave is `R1011` "Park Ave") are also indexed in `street_line[key]` and merged into street lookups (Requirement 3.3, design §1.3)
     - Create `pipeline/build_outlines.py` with `preflight(tiger_dir)`. It checks that the 4 edges and featnames zips exist and open as archives, and exits with code 2 naming each bad file and `data/fetch_data.sh`
     - Test: `tests/test_outline_builder.py`. It uses a synthetic in-memory network of 5 to 30 edges covering alternate names and E/W keys, and checks the preflight against missing and corrupt zips in a temp dir
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5_
 
   - [ ]* 2.7 Write property test for street lookups excluding rail and water
-    - **Property 7: Street lookups never return rail or water**
+    - **Property 7: Street lookups return rail or water only when street-named**
     - **Validates: Requirements 3.3**
     - hypothesis, in `tests/test_outline_builder.py`
 
-  - [ ] 2.8 Resolve corners from intersections and the offline Corner_Cache
-    - Create `pipeline/corners.py` with the Corner_Cache key function (4.4), read-only cache lookup (all statuses count as present; offline miss gives `corner_not_cached`), intersection corners (`corner_no_intersection`), and node choice by centroid distance with lowest-TNID tie-break (`corner_ambiguous` when there is no centroid). Follow design §1.7
+  - [x] 2.8 Resolve corners from intersections and the offline Corner_Cache
+    - Create `pipeline/corners.py` with the Corner_Cache key function (4.4), read-only cache lookup (all statuses count as present; offline miss gives `corner_not_cached`), intersection corners (`corner_no_intersection`, or `corner_near_miss` with the midpoint of the closest node pair when the nodes are at most 150 m apart, Requirement 4.12), and node choice by centroid distance with lowest-TNID tie-break (`corner_ambiguous` when there is no centroid). Follow design §1.7
     - Create `pipeline/migrate_corner_cache.py` (offline). It converts the old `tests/fixtures/geocode_cache.json` entries into `data/ref/corner_cache.json` (`matched`/`direction_flip`/`no_match`, sorted keys, LF). Run it once and commit the output
     - Add the adapter so `tiger2.GCACHE_PATH` and `tests/test_resolver_regression.py` read legacy entries from `data/ref/corner_cache.json`
     - Test: `tests/test_corners.py`. It checks the key format, cache hits make 0 network calls (a socket guard fixture), offline misses, the no-intersection case, and migration of a small sample
-    - _Requirements: 4.1, 4.2, 4.4, 4.6, 4.7, 4.8, 4.9, 4.11_
+    - _Requirements: 4.1, 4.2, 4.4, 4.6, 4.7, 4.8, 4.9, 4.11, 4.12_
 
   - [ ]* 2.9 Write property test for corner node choice
     - **Property 10: Corner node choice**
     - **Validates: Requirements 4.8, 4.11**
     - hypothesis, in `tests/test_corners.py`
 
-  - [ ] 2.10 Implement outline assembly, quality classification and geometry validation
+  - [x] 2.10 Implement outline assembly, quality classification and geometry validation
     - In `pipeline/build_outlines.py`, add `classify()`, `validate_ring()` and `house_number_ranges()` per design §1.9. These cover the distinct-corner 1 m rule, convex hull for `approximate`, a self-intersecting `exact` ring becoming `approximate` with `invalid_geometry`, 6-dp rounding before checks, and the city bounding boxes
     - Test: examples in `tests/test_outline_builder.py` for each branch of 8.2 to 8.6, and for ranges with one or two Split_Points
     - _Requirements: 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 9.6_
@@ -113,21 +113,21 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - **Validates: Requirements 8.6, 9.6**
     - hypothesis, in `tests/test_outline_builder.py`
 
-  - [ ] 2.13 Write the GeoJSON files, the build report and the CLI
-    - Add the CLI `build_outlines.py [--city] [--out]`, offline by default. It writes one Feature per ED with the 7 properties, the top-level metadata and `quality_counts`, ED ordering, compact one-Feature-per-line UTF-8/LF serialization, and `build_report.json` (per-city quality counts, all 16 Reason_Codes, street misses as an empty list for now, Boston fixture check "N of 18", no timestamps or paths)
+  - [x] 2.13 Write the GeoJSON files, the build report and the CLI
+    - Add the CLI `build_outlines.py [--city] [--out]`, offline by default. It writes one Feature per ED with the 7 properties, the top-level metadata and `quality_counts`, ED ordering, compact one-Feature-per-line UTF-8/LF serialization, and `build_report.json` (per-city quality counts, all 17 Reason_Codes, street misses as an empty list for now, Boston fixture check "N of 18", no timestamps or paths)
     - The Boston fixture check reads the new Geocode_Cache shape and falls back to the legacy shape until the refresh has been run. Fixtures with no geocode are listed as `no_geocode`
     - Write to a temp dir, validate 9.1 to 9.4, 9.6 and 9.7, then `os.replace` into place. Exit 4 naming the file and criterion on failure, leaving committed files unchanged. On an ED-count mismatch, emit everything, print the counts and exit 3
     - Test: `tests/test_outline_builder.py`. It builds a tiny synthetic city into a temp dir, then checks feature count and properties, the null geometry rule, the forced 9.9 failure leaving the old files intact, the 8.9 exit code, and a report with no run-dependent values
     - _Requirements: 8.1, 8.8, 8.9, 9.1, 9.2, 9.3, 9.4, 9.6, 9.7, 9.9_
 
-  - [ ] 2.14 Write property test for byte-identical output (required)
+  - [x] 2.14 Write property test for byte-identical output (required)
     - **Property 16: Outline file invariants and byte-identical output**
     - **Validates: Requirements 8.1, 9.1, 9.2, 9.3, 9.5, 9.6**
     - hypothesis, in `tests/test_outline_builder.py`. Also add `tests/test_outline_build_slow.py` (`RUN_SLOW=1`). It runs the full offline build twice into temp dirs with network blocked and compares the bytes of all three files
 
-  - [ ] 2.15 Generate and commit the first Outline_Dataset
+  - [x] 2.15 Generate and commit the first Outline_Dataset
     - Run `.venv/bin/python pipeline/build_outlines.py --city all` offline. This makes no network calls, and uncached corners become `corner_not_cached`. Commit `data/outlines/manhattan.geojson`, `boston.geojson` and `build_report.json`
-    - Test: `tests/test_outline_dataset.py` (fast, reads the committed files). It checks 2,445 and 1,308 Features, ordering, the 9.2 properties, the 9.3 metadata, the 9.4 report shape, and that each file is at most 5,000,000 bytes
+    - Test: `tests/test_outline_dataset.py` (fast, reads the committed files). It checks 2,445 and 1,307 Features, ordering, the 9.2 properties, the 9.3 metadata, the 9.4 report shape, and that each file is at most 5,000,000 bytes
     - _Requirements: 8.1, 9.1, 9.2, 9.3, 9.4, 9.7_
 
 - [ ] 3. Checkpoint: outline builder
@@ -354,8 +354,9 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - hypothesis, in `tests/test_corners.py`. Idempotence is part of the property
 
   - [ ] 11.5 Apply the Alias_Table and report street misses
-    - In `tiger2.py`/`build_outlines.py`, add `lookup(side_name, city)` per design §1.4: the union of the old and new key node sets, vanished → `street_vanished` once per ED with the build continuing from the remaining Sides, and misses collected. Fill `street_misses` in `build_report.json`, sorted by `(-ed_count, name)` with vanished names excluded
-    - Test: examples in `tests/test_outline_builder.py` (`4th Ave`/`Park Ave S` union, a vanished street, a miss report)
+    - **Alias part done early (outline-builder review fix):** `build_outlines.street_nodes(net, name, aliases)`, `alias_entries()` and `vanished_alias()` apply `data/ref/aliases.json` per city: the union of the old and new key node sets, and vanished → `street_vanished` once per ED with the build continuing from the remaining Sides. `LocalSources.aliases()` loads the table and `build()` passes it on; an `AliasTableError` aborts before any output. Tests for the union and the vanished street are in `tests/test_outline_builder.py`. Remaining here: collect misses and fill `street_misses` in `build_report.json`, sorted by `(-ed_count, name)` with vanished names excluded
+    - In `tiger2.py`/`build_outlines.py`, add `lookup(side_name, city)` per design §1.4 (the alias part above), misses collected. Fill `street_misses` in `build_report.json`, sorted by `(-ed_count, name)` with vanished names excluded
+    - Test: examples in `tests/test_outline_builder.py` (a miss report; the `4th Ave`/`Park Ave S` union and a vanished street are already tested)
     - Rebuild outlines offline, commit, and run the harness. Floors and Baseline must still pass
     - _Requirements: 5.3, 5.4, 5.5_
 

@@ -1,5 +1,7 @@
 """Slow regression: offline TIGER resolver on the 35 Manhattan/Boston addresses (Census geocoder, cached).
-Run with: RUN_SLOW=1 .venv/bin/pytest -q tests/test_resolver_regression.py   (free; takes a few minutes)"""
+Run with: RUN_SLOW=1 .venv/bin/pytest -q tests/test_resolver_regression.py   (free; takes a few minutes)
+Lookups go through tiger2.GCACHE: corners from data/ref/corner_cache.json (tiger2.GCACHE_PATH), the fixture
+addresses from tests/fixtures/geocode_cache.json. An address in neither is fetched from the Census geocoder."""
 import json, os
 import pytest
 from lib import FIXTURES, TIGER_DIR
