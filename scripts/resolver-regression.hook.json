@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Regression self-check",
+      "description": "When Kiro finishes a turn it runs the offline, free regression check (pytest, vitest, typecheck, resolver accuracy harness) and fixes failures it caused. Verified 2026-11-23: an agent-type Stop hook makes Kiro run the check, react to failures and re-run until it passes.",
+      "trigger": "Stop",
+      "action": {
+        "type": "agent",
+        "prompt": "Before you finish: run `bash scripts/regression-check.sh` from the repository root (offline and free, about 10 s). If it fails because of code you changed in this session, fix it and run the check again until it passes. If a failure would need lowering an accuracy floor, editing a hand-made fixture or baseline, or any other owner decision, do not change those: stop and report the failing check instead. Report the final result of the check in one line."
+      },
+      "timeout": 60
+    }
+  ]
+}

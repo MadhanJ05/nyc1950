@@ -13,6 +13,11 @@
 | Hard algorithmic tasks (outline geometry, corner/cluster logic), or a task Sonnet fails twice | `claude-opus-5.5` | high |
 | Mechanical chores (docs, renames, formatting) | `claude-haiku-5.5` | low |
 
+## Hooks
+- **Project guard** (`.kiro/hooks/guard.json`, PreToolUse): blocks risky commands, secrets, publishing, paid API scripts, edits to answer keys, baselines, steering and the guard, and writes outside the repo. Every decision is logged to `tests/results/guard.log`.
+- **Regression self-check** (`.kiro/hooks/resolver-regression.json`, Stop, agent action): when Kiro finishes a turn it runs `scripts/regression-check.sh` (pytest, vitest, typecheck, resolver accuracy harness) and fixes failures it caused, stopping to report anything that needs an owner decision.
+- **Verified behaviour (23 Nov):** a command-type Stop hook runs but its result never reaches the headless agent; an agent-type Stop hook makes Kiro run the check, react to the failure and re-run it until it passes.
+
 ## Guardrails
 - **Tool trust:** headless runs trust only file tools. Shell access is granted only for implementation runs, behind a PreToolUse guard hook.
 - **Cost:** no Anthropic API calls (runtime Claude) during development without the owner's approval. Offline tests are free.
@@ -34,3 +39,4 @@
 | 2026-11-23 | Task 11: split-point batch geocoding, Python flip filter, alias/street-miss report, cluster selection, non-street boundaries + landmark downloads (Sonnet 5.5, high) | ~90.4 |
 | 2026-11-23 | Task 11 fixes: 1 km cluster rule + minimum-distance reference, Mt/Mount, 'extended', NARA typo alias; then unique-node corners (Kiro's proposal, verified). Coordinator ran downloads + 273 live corner geocodes. Manhattan unresolved 596 -> 373; Boston fixtures 14 -> 15/18 | ~31.3 |
 | 2026-11-23 | Task 13: Manhattan block rule (vanished addresses), street-name fallback, response shaping, POST /api/resolve route (Sonnet 5.5, high). Manhattan 15 -> 17/17 (both demolished addresses found), Boston 15/18, 0 confident-wrong; live route smoke test by coordinator: 6/6 sensible | ~112.4 |
+| 2026-11-23 | Task 14-15: static checks, scripts/regression-check.sh (~8 s, offline), final checkpoint (Sonnet 5.5, high). Coordinator verified hook semantics and installed an agent-type Stop hook so Kiro self-checks at the end of every turn | ~15.1 |

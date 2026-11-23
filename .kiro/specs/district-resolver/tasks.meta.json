@@ -519,6 +519,42 @@
         "chatSessionId": "sess_ea4ddf3c-3299-4588-9c97-7b20bdbf45fe",
         "timestamp": 1795472166281
       }
+    ],
+    "14.1 Add the static smoke checks": [
+      {
+        "executionId": "3c36bfd4-9a8f-453b-a073-6652cb4fca12",
+        "chatSessionId": "sess_9b09397d-a077-4b74-8aa6-7c59c8af088d",
+        "timestamp": 1795472390161
+      },
+      {
+        "executionId": "3c36bfd4-9a8f-453b-a073-6652cb4fca12",
+        "chatSessionId": "sess_9b09397d-a077-4b74-8aa6-7c59c8af088d",
+        "timestamp": 1795472398102
+      }
+    ],
+    "14.2 Create the offline regression hook": [
+      {
+        "executionId": "3c36bfd4-9a8f-453b-a073-6652cb4fca12",
+        "chatSessionId": "sess_9b09397d-a077-4b74-8aa6-7c59c8af088d",
+        "timestamp": 1795472390164
+      },
+      {
+        "executionId": "3c36bfd4-9a8f-453b-a073-6652cb4fca12",
+        "chatSessionId": "sess_9b09397d-a077-4b74-8aa6-7c59c8af088d",
+        "timestamp": 1795472521034
+      }
+    ],
+    "15. Final checkpoint": [
+      {
+        "executionId": "3c36bfd4-9a8f-453b-a073-6652cb4fca12",
+        "chatSessionId": "sess_9b09397d-a077-4b74-8aa6-7c59c8af088d",
+        "timestamp": 1795472390165
+      },
+      {
+        "executionId": "3c36bfd4-9a8f-453b-a073-6652cb4fca12",
+        "chatSessionId": "sess_9b09397d-a077-4b74-8aa6-7c59c8af088d",
+        "timestamp": 1795472612066
+      }
     ]
   }
 }

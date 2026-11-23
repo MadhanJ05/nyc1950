@@ -442,18 +442,18 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - Run the harness. Floors and Baseline must still pass
     - _Requirements: 11.7, 13.10, 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.9, 19.10_
 
-- [ ] 14. Final harness checks and automation
-  - [ ] 14.1 Add the static smoke checks
+- [x] 14. Final harness checks and automation
+  - [x] 14.1 Add the static smoke checks
     - Test: `app/tests/resolver/static.test.ts`. It checks that no file in `app/src/lib/resolver/` imports `@anthropic-ai/sdk` or references `overpass`, that the resolver reads only the allowed data files (a grep for `readFile` paths), that the runtime data files total well under 250 MB, and that the Coverage_Table and Alias_Table contain their required entries
     - Run the harness. Floors and Baseline must still pass
     - _Requirements: 3.5, 5.2, 10.3, 19.1, 19.2, 19.8_
 
-  - [ ] 14.2 Create the offline regression hook
+  - [x] 14.2 Create the offline regression hook
     - Create `.kiro/hooks/resolver-regression.json`, a `PostFileSave` hook with matcher `^(pipeline/|app/src/lib/resolver/|data/(outlines|ref)/)` that runs `.venv/bin/pytest -q && npm --prefix app run test -- --run && npm --prefix app run eval:resolver`. All three are offline and free
     - Test: `tests/test_hooks.py`. It checks that the hook JSON parses and its command contains none of `geocode:refresh`, `--geocode`, `fetch_data.sh` or any Anthropic-calling script
     - _Requirements: 20.8, 20.14_
 
-- [ ] 15. Final checkpoint
+- [x] 15. Final checkpoint
   - Ensure all tests pass, ask the user if questions arise:
     - `.venv/bin/pytest -q` (offline, about 2 s)
     - `npm --prefix app run test -- --run`
