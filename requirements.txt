@@ -1,0 +1,6 @@
+# Offline pipeline + evaluation harness (pipeline/, tests/)
+anthropic>=2.12
+pillow>=13.0
+requests>=2.32
+pyshp>=3.0
+pytest>=8.0

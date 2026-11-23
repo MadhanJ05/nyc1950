@@ -1,0 +1,674 @@
+[
+ {
+  "id": "chi00",
+  "addr": "331 E 55th St",
+  "truth": "103-2013",
+  "matched": "331 E 55TH PL, CHICAGO, IL, 60637",
+  "street": "E 55TH PL",
+  "cross_a": [
+   "South Prairie Avenue"
+  ],
+  "cross_b": [
+   "South Doctor Martin Luther King Junior Drive"
+  ],
+  "top_score": 2,
+  "n_top": 2,
+  "cand": [
+   "103-2014",
+   "103-2015"
+  ],
+  "truth_score": 1,
+  "hit_top": false,
+  "n_score3": 0,
+  "n_ge2": 2,
+  "secs": 19.0
+ },
+ {
+  "id": "chi01",
+  "addr": "5621 N Artesian Ave",
+  "truth": "103-5021",
+  "matched": "5621 N ARTESIAN AVE, CHICAGO, IL, 60659",
+  "street": "N ARTESIAN AVE",
+  "cross_a": [
+   "West Hollywood Avenue"
+  ],
+  "cross_b": [
+   "West Bryn Mawr Avenue"
+  ],
+  "top_score": 2,
+  "n_top": 8,
+  "cand": [
+   "103-3694",
+   "103-4914",
+   "103-4917",
+   "103-4920",
+   "103-4923",
+   "103-5019",
+   "103-5020",
+   "103-5021"
+  ],
+  "truth_score": 2,
+  "hit_top": true,
+  "n_score3": 0,
+  "n_ge2": 8,
+  "secs": 16.9
+ },
+ {
+  "id": "chi02",
+  "addr": "819 W 56th St",
+  "truth": "103-1601",
+  "matched": "819 W 56TH ST, CHICAGO, IL, 60636",
+  "street": "W 56TH ST",
+  "cross_a": [
+   "South Green Street"
+  ],
+  "cross_b": [
+   "South Halsted Street"
+  ],
+  "top_score": 3,
+  "n_top": 1,
+  "cand": [
+   "103-1601"
+  ],
+  "truth_score": 3,
+  "hit_top": true,
+  "n_score3": 1,
+  "n_ge2": 11,
+  "secs": 375.0
+ },
+ {
+  "id": "chi04",
+  "addr": "1153 W Superior St",
+  "truth": "103-2495",
+  "status": "geocode failed"
+ },
+ {
+  "id": "chi05",
+  "addr": "5040 N Central Park Ave",
+  "truth": "103-3608",
+  "matched": "5040 N CENTRAL PARK AVE, CHICAGO, IL, 60625",
+  "street": "N CENTRAL PARK AVE",
+  "cross_a": [
+   "West Carmen Avenue"
+  ],
+  "cross_b": [
+   "West Argyle Street"
+  ],
+  "top_score": 2,
+  "n_top": 12,
+  "cand": [
+   "103-3598",
+   "103-3599",
+   "103-3604",
+   "103-3612",
+   "103-3614",
+   "103-3703",
+   "103-3705",
+   "103-3711"
+  ],
+  "truth_score": 1,
+  "hit_top": false,
+  "n_score3": 0,
+  "n_ge2": 12,
+  "secs": 425.8
+ },
+ {
+  "id": "chi06",
+  "addr": "5055 N Sheridan Rd",
+  "truth": "103-4707",
+  "matched": "5055 N SHERIDAN RD, CHICAGO, IL, 60640",
+  "street": "N SHERIDAN RD",
+  "cross_a": [
+   "West Winona Street"
+  ],
+  "cross_b": [
+   "West Carmen Avenue"
+  ],
+  "top_score": 3,
+  "n_top": 1,
+  "cand": [
+   "103-4707"
+  ],
+  "truth_score": 3,
+  "hit_top": true,
+  "n_score3": 1,
+  "n_ge2": 10,
+  "secs": 22.5
+ },
+ {
+  "id": "chi07",
+  "addr": "3657 N Janssen Ave",
+  "truth": "103-4304",
+  "matched": "3657 N JANSSEN AVE, CHICAGO, IL, 60613",
+  "street": "N JANSSEN AVE",
+  "cross_a": [
+   "West Addison Street"
+  ],
+  "cross_b": [
+   "West Waveland Avenue"
+  ],
+  "top_score": 2,
+  "n_top": 34,
+  "cand": [
+   "103-3070",
+   "103-3072",
+   "103-3124",
+   "103-3520",
+   "103-3524",
+   "103-3525",
+   "103-3560",
+   "103-3562"
+  ],
+  "truth_score": 2,
+  "hit_top": true,
+  "n_score3": 0,
+  "n_ge2": 34,
+  "secs": 26.0
+ },
+ {
+  "id": "chi09",
+  "addr": "4453 W Adams St",
+  "truth": "103-2890",
+  "matched": "4453 W ADAMS ST, CHICAGO, IL, 60624",
+  "street": "W ADAMS ST",
+  "cross_a": [
+   "South Kilbourn Avenue"
+  ],
+  "cross_b": [
+   "South Kostner Avenue"
+  ],
+  "top_score": 2,
+  "n_top": 18,
+  "cand": [
+   "103-2193",
+   "103-2848",
+   "103-2849",
+   "103-2888",
+   "103-2890",
+   "103-2891",
+   "103-2892",
+   "103-3287"
+  ],
+  "truth_score": 2,
+  "hit_top": true,
+  "n_score3": 0,
+  "n_ge2": 18,
+  "secs": 18.6
+ },
+ {
+  "id": "det10",
+  "addr": "2001 E Alexandrine St",
+  "truth": "85-761",
+  "matched": "2001 E ALEXANDRINE ST, DETROIT, MI, 48207",
+  "street": "E ALEXANDRINE ST",
+  "cross_a": [
+   "Dubois Street"
+  ],
+  "cross_b": [
+   "Saint Aubin Street"
+  ],
+  "top_score": 1,
+  "n_top": 0,
+  "cand": [],
+  "truth_score": 1,
+  "hit_top": false,
+  "n_score3": 0,
+  "n_ge2": 0,
+  "secs": 129.1
+ },
+ {
+  "id": "det11",
+  "addr": "1212 Montclair St",
+  "truth": "85-2436",
+  "matched": "1212 MONTCLAIR ST, DETROIT, MI, 48214",
+  "street": "MONTCLAIR ST",
+  "cross_a": [
+   "East Jefferson Avenue"
+  ],
+  "cross_b": [
+   "Edlie Street"
+  ],
+  "top_score": 2,
+  "n_top": 4,
+  "cand": [
+   "85-2431",
+   "85-2432",
+   "85-2435",
+   "85-2436"
+  ],
+  "truth_score": 2,
+  "hit_top": true,
+  "n_score3": 0,
+  "n_ge2": 4,
+  "secs": 35.4
+ },
+ {
+  "id": "det12",
+  "addr": "2628 Virginia Park St",
+  "truth": "85-826",
+  "matched": "2628 VIRGINIA PARK ST, DETROIT, MI, 48206",
+  "street": "VIRGINIA PARK ST",
+  "cross_a": [
+   "Lawton Street"
+  ],
+  "cross_b": [
+   "Linwood Street"
+  ],
+  "top_score": 0,
+  "n_top": 0,
+  "cand": [],
+  "truth_score": 0,
+  "hit_top": false,
+  "n_score3": 0,
+  "n_ge2": 0,
+  "secs": 34.0
+ },
+ {
+  "id": "det13",
+  "addr": "237 E Kirby St",
+  "truth": "85-70",
+  "matched": "237 E KIRBY ST, DETROIT, MI, 48202",
+  "street": "E KIRBY ST",
+  "cross_a": [
+   "John R Street"
+  ],
+  "cross_b": [
+   "Woodward Avenue"
+  ],
+  "top_score": 2,
+  "n_top": 31,
+  "cand": [
+   "85-102",
+   "85-103",
+   "85-109",
+   "85-110",
+   "85-116",
+   "85-13",
+   "85-21",
+   "85-22"
+  ],
+  "truth_score": 1,
+  "hit_top": false,
+  "n_score3": 0,
+  "n_ge2": 31,
+  "secs": 31.0
+ },
+ {
+  "id": "det14",
+  "addr": "5522 Buffalo St",
+  "truth": "85-1092A",
+  "status": "geocode failed"
+ },
+ {
+  "id": "det15",
+  "addr": "603 Lillibridge St",
+  "truth": "85-2442",
+  "matched": "603 LILLIBRIDGE ST, DETROIT, MI, 48214",
+  "street": "LILLIBRIDGE ST",
+  "cross_a": [
+   "Edlie Street"
+  ],
+  "cross_b": [
+   "Lysette Street"
+  ],
+  "top_score": 1,
+  "n_top": 0,
+  "cand": [],
+  "truth_score": 1,
+  "hit_top": false,
+  "n_score3": 0,
+  "n_ge2": 0,
+  "secs": 25.1
+ },
+ {
+  "id": "det16",
+  "addr": "5615 Military St",
+  "truth": "85-1576",
+  "matched": "5615 MILITARY ST, DETROIT, MI, 48210",
+  "street": "MILITARY ST",
+  "cross_a": [],
+  "cross_b": [
+   "G.A.R. Street"
+  ],
+  "top_score": 0,
+  "n_top": 0,
+  "cand": [],
+  "truth_score": 0,
+  "hit_top": false,
+  "n_score3": 0,
+  "n_ge2": 0,
+  "secs": 111.5
+ },
+ {
+  "id": "det17",
+  "addr": "4041 W Vernor Hwy",
+  "truth": "85-1287",
+  "matched": "4041 W VERNOR HWY, DETROIT, MI, 48209",
+  "street": "W VERNOR HWY",
+  "cross_a": [
+   "Palms Street"
+  ],
+  "cross_b": [
+   "Hubbard Street"
+  ],
+  "top_score": 1,
+  "n_top": 0,
+  "cand": [],
+  "truth_score": 1,
+  "hit_top": false,
+  "n_score3": 0,
+  "n_ge2": 0,
+  "secs": 84.9
+ },
+ {
+  "id": "det18",
+  "addr": "5604 25th St",
+  "truth": "85-1014",
+  "matched": "5604 25TH ST, DETROIT, MI, 48208",
+  "street": "25TH ST",
+  "cross_a": [
+   "McGraw Street"
+  ],
+  "cross_b": [
+   "Hudson Street"
+  ],
+  "top_score": 1,
+  "n_top": 0,
+  "cand": [],
+  "truth_score": 0,
+  "hit_top": false,
+  "n_score3": 0,
+  "n_ge2": 0,
+  "secs": 107.6
+ },
+ {
+  "id": "was19",
+  "addr": "1519 Marion St NW",
+  "truth": "1-76",
+  "matched": "1519 MARION ST NW, WASHINGTON, DC, 20001",
+  "street": "MARION ST NW",
+  "cross_a": [
+   "P Street Northwest"
+  ],
+  "cross_b": [
+   "Q Street Northwest"
+  ],
+  "top_score": 2,
+  "n_top": 11,
+  "cand": [
+   "1-110",
+   "1-111",
+   "1-126",
+   "1-155",
+   "1-502",
+   "1-511",
+   "1-556",
+   "1-67"
+  ],
+  "truth_score": 2,
+  "hit_top": true,
+  "n_score3": 0,
+  "n_ge2": 11,
+  "secs": 95.7
+ },
+ {
+  "id": "was21",
+  "addr": "1417 Newton St NW",
+  "truth": "1-857",
+  "matched": "1417 NEWTON ST NW, WASHINGTON, DC, 20010",
+  "street": "NEWTON ST NW",
+  "cross_a": [
+   "16th Street Northwest"
+  ],
+  "cross_b": [
+   "14th Street Northwest"
+  ],
+  "top_score": 3,
+  "n_top": 1,
+  "cand": [
+   "1-858"
+  ],
+  "truth_score": 2,
+  "hit_top": false,
+  "n_score3": 1,
+  "n_ge2": 15,
+  "secs": 18.7
+ },
+ {
+  "id": "was23",
+  "addr": "4019 Blaine St NE",
+  "truth": "1-1257",
+  "matched": "4019 BLAINE ST NE, WASHINGTON, DC, 20019",
+  "street": "BLAINE ST NE",
+  "cross_a": [
+   "Flint Place Northeast"
+  ],
+  "cross_b": [
+   "40th Street Northeast"
+  ],
+  "top_score": 1,
+  "n_top": 0,
+  "cand": [],
+  "truth_score": 1,
+  "hit_top": false,
+  "n_score3": 0,
+  "n_ge2": 0,
+  "secs": 17.3
+ },
+ {
+  "id": "was24",
+  "addr": "1524 C St NE",
+  "truth": "1-745",
+  "matched": "1524 C ST NE, WASHINGTON, DC, 20002",
+  "street": "C ST NE",
+  "cross_a": [
+   "15th Street Northeast"
+  ],
+  "cross_b": [
+   "16th Street Northeast"
+  ],
+  "top_score": 2,
+  "n_top": 16,
+  "cand": [
+   "1-1136",
+   "1-1201",
+   "1-1209",
+   "1-1210",
+   "1-154",
+   "1-155",
+   "1-156",
+   "1-157"
+  ],
+  "truth_score": 2,
+  "hit_top": true,
+  "n_score3": 0,
+  "n_ge2": 16,
+  "secs": 35.9
+ },
+ {
+  "id": "min26",
+  "addr": "1711 Fillmore St NE",
+  "truth": "89-57",
+  "matched": "1711 NE FILLMORE ST, MINNEAPOLIS, MN, 55413",
+  "street": "NE FILLMORE ST",
+  "cross_a": [
+   "Northeast 14th Avenue"
+  ],
+  "cross_b": [],
+  "top_score": 1,
+  "n_top": 0,
+  "cand": [],
+  "truth_score": 1,
+  "hit_top": false,
+  "n_score3": 0,
+  "n_ge2": 0,
+  "secs": 82.0
+ },
+ {
+  "id": "min27",
+  "addr": "2527 Washington St NE",
+  "truth": "89-34",
+  "matched": "2527 WASHINGTON ST NE, MINNEAPOLIS, MN, 55418",
+  "street": "WASHINGTON ST NE",
+  "cross_a": [
+   "Northeast 26th Avenue"
+  ],
+  "cross_b": [
+   "Northeast Lowry Avenue"
+  ],
+  "top_score": 2,
+  "n_top": 7,
+  "cand": [
+   "89-15",
+   "89-190",
+   "89-222",
+   "89-29",
+   "89-32",
+   "89-34",
+   "89-37"
+  ],
+  "truth_score": 2,
+  "hit_top": true,
+  "n_score3": 0,
+  "n_ge2": 7,
+  "secs": 82.8
+ },
+ {
+  "id": "min29",
+  "addr": "1337 Newton Ave N",
+  "truth": "89-386",
+  "matched": "1337 NEWTON AVE N, MINNEAPOLIS, MN, 55411",
+  "street": "NEWTON AVE N",
+  "cross_a": [
+   "North 14th Avenue"
+  ],
+  "cross_b": [
+   "North Plymouth Avenue"
+  ],
+  "top_score": 2,
+  "n_top": 4,
+  "cand": [
+   "89-381",
+   "89-388",
+   "89-408",
+   "89-409"
+  ],
+  "truth_score": 0,
+  "hit_top": false,
+  "n_score3": 0,
+  "n_ge2": 4,
+  "secs": 29.0
+ },
+ {
+  "id": "min30",
+  "addr": "1212 Yale Pl",
+  "truth": "89-559",
+  "matched": "1212 YALE PL, MINNEAPOLIS, MN, 55403",
+  "street": "YALE PL",
+  "cross_a": [
+   "13th Street South"
+  ],
+  "cross_b": [
+   "South 12th Street"
+  ],
+  "top_score": 2,
+  "n_top": 2,
+  "cand": [
+   "89-584",
+   "89-592"
+  ],
+  "truth_score": 1,
+  "hit_top": false,
+  "n_score3": 0,
+  "n_ge2": 2,
+  "secs": 31.9
+ },
+ {
+  "id": "min31",
+  "addr": "96 Emerald St SE",
+  "truth": "89-132",
+  "matched": "96 EMERALD ST SE, MINNEAPOLIS, MN, 55414",
+  "street": "EMERALD ST SE",
+  "cross_a": [
+   "Franklin Avenue",
+   "Southeast Franklin Avenue"
+  ],
+  "cross_b": [
+   "Ellis Avenue"
+  ],
+  "top_score": 1,
+  "n_top": 0,
+  "cand": [],
+  "truth_score": 1,
+  "hit_top": false,
+  "n_score3": 0,
+  "n_ge2": 0,
+  "secs": 27.8
+ },
+ {
+  "id": "hut32",
+  "addr": "539 2nd Ave SW",
+  "truth": "43-16",
+  "matched": "539 2ND AVE SW, HUTCHINSON, MN, 55350",
+  "street": "2ND AVE SW",
+  "cross_a": [
+   "Lynn Road Southwest"
+  ],
+  "cross_b": [
+   "Pishney Lane Southwest"
+  ],
+  "top_score": 2,
+  "n_top": 2,
+  "cand": [
+   "43-17",
+   "43-18"
+  ],
+  "truth_score": 1,
+  "hit_top": false,
+  "n_score3": 0,
+  "n_ge2": 2,
+  "secs": 92.9
+ },
+ {
+  "id": "hut33",
+  "addr": "145 1st Ave NE",
+  "truth": "43-15",
+  "matched": "145 1ST AVE NE, HUTCHINSON, MN, 55350",
+  "street": "1ST AVE NE",
+  "cross_a": [
+   "Hassan Street Northeast"
+  ],
+  "cross_b": [
+   "Jefferson Street Northeast"
+  ],
+  "top_score": 0,
+  "n_top": 0,
+  "cand": [],
+  "truth_score": 0,
+  "hit_top": false,
+  "n_score3": 0,
+  "n_ge2": 0,
+  "secs": 14.3
+ },
+ {
+  "id": "hut34",
+  "addr": "416 Monroe St S",
+  "truth": "43-19",
+  "matched": "416 MONROE ST SE, HUTCHINSON, MN, 55350",
+  "street": "MONROE ST SE",
+  "cross_a": [
+   "4th Avenue Southeast"
+  ],
+  "cross_b": [
+   "5th Avenue Southeast"
+  ],
+  "top_score": 1,
+  "n_top": 0,
+  "cand": [],
+  "truth_score": 1,
+  "hit_top": false,
+  "n_score3": 0,
+  "n_ge2": 0,
+  "secs": 15.0
+ }
+]

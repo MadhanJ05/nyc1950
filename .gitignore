@@ -1,0 +1,30 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+
+# Downloaded public data (re-create with data/fetch_data.sh)
+data/nara/
+data/tiger/
+data/cache/
+
+# Local run outputs (committed reference results live in tests/baselines/)
+tests/results/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node / Next.js / Vercel
+node_modules/
+.next/
+out/
+.vercel/
+
+# OS / editors
+.DS_Store
+*.swp
+.idea/
+.vscode/

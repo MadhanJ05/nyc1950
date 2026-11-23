@@ -1,0 +1,746 @@
+{
+ "il_01": [
+  {
+   "line": 1,
+   "surname": "?",
+   "given": "Doris",
+   "relationship": "head",
+   "age": 67,
+   "birthplace": "Illinois",
+   "occupation": ""
+  },
+  {
+   "line": 2,
+   "surname": "?",
+   "given": "Maria",
+   "relationship": "sister",
+   "age": 54,
+   "birthplace": "Illinois",
+   "occupation": ""
+  },
+  {
+   "line": 3,
+   "surname": "Hellrig",
+   "given": "Marie",
+   "relationship": "sister",
+   "age": 50,
+   "birthplace": "Illinois",
+   "occupation": "clerical work"
+  },
+  {
+   "line": 4,
+   "surname": "?",
+   "given": "Emil W",
+   "relationship": "brother in law",
+   "age": 60,
+   "birthplace": "Illinois",
+   "occupation": "electrical eng"
+  },
+  {
+   "line": 5,
+   "surname": "Benz",
+   "given": "Raymond",
+   "relationship": "head",
+   "age": 35,
+   "birthplace": "Illinois",
+   "occupation": "shipping room"
+  },
+  {
+   "line": 6,
+   "surname": "Benz",
+   "given": "Marsella",
+   "relationship": "wife",
+   "age": 25,
+   "birthplace": "Wisconsin",
+   "occupation": ""
+  },
+  {
+   "line": 7,
+   "surname": "Benz",
+   "given": "Barbrba",
+   "relationship": "daughter",
+   "age": 3,
+   "birthplace": "Illinois",
+   "occupation": ""
+  },
+  {
+   "line": 8,
+   "surname": "Benz",
+   "given": "William",
+   "relationship": "son",
+   "age": 2,
+   "birthplace": "Illinois",
+   "occupation": ""
+  },
+  {
+   "line": 9,
+   "surname": "Benz",
+   "given": "Linda May",
+   "relationship": "daughter",
+   "age": "?",
+   "birthplace": "Illinois",
+   "occupation": ""
+  },
+  {
+   "line": 10,
+   "surname": "Connely",
+   "given": "Mary",
+   "relationship": "roomer",
+   "age": 13,
+   "birthplace": "Illinois",
+   "occupation": ""
+  },
+  {
+   "line": 11,
+   "surname": "Osterberg",
+   "given": "?",
+   "relationship": "head",
+   "age": 55,
+   "birthplace": "Germany",
+   "occupation": ""
+  },
+  {
+   "line": 12,
+   "surname": "Osterberg",
+   "given": "Auto",
+   "relationship": "son",
+   "age": 24,
+   "birthplace": "Illinois",
+   "occupation": "slits steel"
+  },
+  {
+   "line": 13,
+   "surname": "Eader",
+   "given": "Evealyn",
+   "relationship": "daughter",
+   "age": 24,
+   "birthplace": "Illinois",
+   "occupation": ""
+  },
+  {
+   "line": 14,
+   "surname": "Osterberg",
+   "given": "Richard",
+   "relationship": "grandson",
+   "age": 7,
+   "birthplace": "Illinois",
+   "occupation": ""
+  },
+  {
+   "line": 17,
+   "surname": "Adams",
+   "given": "Charles",
+   "relationship": "head",
+   "age": 65,
+   "birthplace": "Illinois",
+   "occupation": ""
+  },
+  {
+   "line": 18,
+   "surname": "Adams",
+   "given": "Miltilda",
+   "relationship": "wife",
+   "age": 62,
+   "birthplace": "Illinois",
+   "occupation": ""
+  },
+  {
+   "line": 19,
+   "surname": "Sauverius",
+   "given": "Ameila",
+   "relationship": "sister in law",
+   "age": 53,
+   "birthplace": "Illinois",
+   "occupation": ""
+  },
+  {
+   "line": 20,
+   "surname": "Lorenze",
+   "given": "?",
+   "relationship": "head",
+   "age": 44,
+   "birthplace": "Illinois",
+   "occupation": "?"
+  },
+  {
+   "line": 21,
+   "surname": "Lorenze",
+   "given": "Frances",
+   "relationship": "wife",
+   "age": 42,
+   "birthplace": "Illinois",
+   "occupation": ""
+  },
+  {
+   "line": 22,
+   "surname": "Lorenze",
+   "given": "Rose Marie",
+   "relationship": "daughter",
+   "age": 20,
+   "birthplace": "Illinois",
+   "occupation": "clerical work"
+  },
+  {
+   "line": 25,
+   "surname": "Wronkiewicz",
+   "given": "Joseph L",
+   "relationship": "head",
+   "age": 32,
+   "birthplace": "New Jersey",
+   "occupation": "punch press op"
+  },
+  {
+   "line": 26,
+   "surname": "Wronkiewicz",
+   "given": "Angela",
+   "relationship": "wife",
+   "age": 27,
+   "birthplace": "Kansas",
+   "occupation": ""
+  },
+  {
+   "line": 27,
+   "surname": "Wronkiewicz",
+   "given": "Angela J",
+   "relationship": "daughter",
+   "age": 8,
+   "birthplace": "Illinois",
+   "occupation": ""
+  },
+  {
+   "line": 28,
+   "surname": "Wronkiewicz",
+   "given": "Patricia",
+   "relationship": "daughter",
+   "age": 4,
+   "birthplace": "Illinois",
+   "occupation": ""
+  },
+  {
+   "line": 29,
+   "surname": "Herr",
+   "given": "John",
+   "relationship": "brother in law",
+   "age": 24,
+   "birthplace": "Illinois",
+   "occupation": "asemble caskets"
+  },
+  {
+   "line": 30,
+   "surname": "Herr",
+   "given": "Esther",
+   "relationship": "sister in law",
+   "age": 26,
+   "birthplace": "Wisconsin",
+   "occupation": "sodering"
+  }
+ ],
+ "mi_01": [
+  {
+   "line": 1,
+   "surname": "Lundy",
+   "given": "Hattie",
+   "relationship": "head",
+   "age": 46,
+   "birthplace": "Georgia",
+   "occupation": "inspector"
+  },
+  {
+   "line": 2,
+   "surname": "Williams",
+   "given": "Morrice",
+   "relationship": "lodger",
+   "age": 45,
+   "birthplace": "West Virginia",
+   "occupation": "waiter"
+  },
+  {
+   "line": 3,
+   "surname": "Williams",
+   "given": "Etta",
+   "relationship": "lodger's wife",
+   "age": 40,
+   "birthplace": "Ohio",
+   "occupation": ""
+  },
+  {
+   "line": 4,
+   "surname": "?",
+   "given": "?",
+   "relationship": "head",
+   "age": 57,
+   "birthplace": "Oregon",
+   "occupation": "maid"
+  },
+  {
+   "line": 6,
+   "surname": "Mason",
+   "given": "David",
+   "relationship": "head",
+   "age": 48,
+   "birthplace": "Tennessee",
+   "occupation": "wheel molder"
+  },
+  {
+   "line": 7,
+   "surname": "Mason",
+   "given": "Rebecca",
+   "relationship": "wife",
+   "age": 44,
+   "birthplace": "Tennessee",
+   "occupation": "dayworker"
+  },
+  {
+   "line": 8,
+   "surname": "Gaines",
+   "given": "Ardella",
+   "relationship": "?",
+   "age": 35,
+   "birthplace": "Georgia",
+   "occupation": "assembler"
+  },
+  {
+   "line": 9,
+   "surname": "Gaines",
+   "given": "Gilbert",
+   "relationship": "?",
+   "age": 37,
+   "birthplace": "Georgia",
+   "occupation": "sand blocker"
+  },
+  {
+   "line": 10,
+   "surname": "Howell",
+   "given": "Noah",
+   "relationship": "nephew",
+   "age": 17,
+   "birthplace": "Michigan",
+   "occupation": "clerk"
+  },
+  {
+   "line": 11,
+   "surname": "Howell",
+   "given": "Jerry",
+   "relationship": "nephew",
+   "age": 15,
+   "birthplace": "Michigan",
+   "occupation": "paper boy"
+  },
+  {
+   "line": 12,
+   "surname": "Mitchell",
+   "given": "John",
+   "relationship": "head",
+   "age": 31,
+   "birthplace": "Tennessee",
+   "occupation": "welder"
+  },
+  {
+   "line": 13,
+   "surname": "Mitchell",
+   "given": "Marie",
+   "relationship": "wife",
+   "age": 29,
+   "birthplace": "Michigan",
+   "occupation": ""
+  },
+  {
+   "line": 14,
+   "surname": "Mitchell",
+   "given": "Yvonne",
+   "relationship": "daughter",
+   "age": 9,
+   "birthplace": "Michigan",
+   "occupation": ""
+  },
+  {
+   "line": 15,
+   "surname": "Mitchell",
+   "given": "Larry",
+   "relationship": "son",
+   "age": 7,
+   "birthplace": "Michigan",
+   "occupation": ""
+  },
+  {
+   "line": 16,
+   "surname": "Mitchell",
+   "given": "Bernice",
+   "relationship": "daughter",
+   "age": 3,
+   "birthplace": "Michigan",
+   "occupation": ""
+  },
+  {
+   "line": 17,
+   "surname": "Mitchell",
+   "given": "Sylvia Jean",
+   "relationship": "daughter",
+   "age": 1,
+   "birthplace": "Michigan",
+   "occupation": ""
+  },
+  {
+   "line": 18,
+   "surname": "Howard",
+   "given": "Thomas",
+   "relationship": "head",
+   "age": 60,
+   "birthplace": "Mississippi",
+   "occupation": "freight handler"
+  },
+  {
+   "line": 19,
+   "surname": "Howard",
+   "given": "Emily",
+   "relationship": "wife",
+   "age": 54,
+   "birthplace": "South Carolina",
+   "occupation": "maid"
+  },
+  {
+   "line": 21,
+   "surname": "?",
+   "given": "Willie M",
+   "relationship": "head",
+   "age": 44,
+   "birthplace": "South Carolina",
+   "occupation": ""
+  },
+  {
+   "line": 22,
+   "surname": "Carswell",
+   "given": "?",
+   "relationship": "lodger",
+   "age": 34,
+   "birthplace": "Alabama",
+   "occupation": "clerk"
+  },
+  {
+   "line": 23,
+   "surname": "Fincher",
+   "given": "Jessie",
+   "relationship": "head",
+   "age": 47,
+   "birthplace": "Georgia",
+   "occupation": ""
+  },
+  {
+   "line": 24,
+   "surname": "Garnett",
+   "given": "?",
+   "relationship": "son in law",
+   "age": 21,
+   "birthplace": "Michigan",
+   "occupation": "launderer"
+  },
+  {
+   "line": 25,
+   "surname": "Garnett",
+   "given": "Cassie L",
+   "relationship": "daughter",
+   "age": 18,
+   "birthplace": "Michigan",
+   "occupation": ""
+  },
+  {
+   "line": 26,
+   "surname": "Fincher",
+   "given": "Anna Mae",
+   "relationship": "daughter",
+   "age": 13,
+   "birthplace": "Michigan",
+   "occupation": ""
+  },
+  {
+   "line": 27,
+   "surname": "Fincher",
+   "given": "Jacqueline E",
+   "relationship": "daughter",
+   "age": 10,
+   "birthplace": "Michigan",
+   "occupation": ""
+  },
+  {
+   "line": 28,
+   "surname": "Williams",
+   "given": "Mildred",
+   "relationship": "head",
+   "age": 28,
+   "birthplace": "Missouri",
+   "occupation": "press operator"
+  },
+  {
+   "line": 29,
+   "surname": "Blanchard",
+   "given": "Ida",
+   "relationship": "mother",
+   "age": 56,
+   "birthplace": "Mississippi",
+   "occupation": ""
+  },
+  {
+   "line": 30,
+   "surname": "Howell",
+   "given": "Elsie",
+   "relationship": "cousin",
+   "age": 20,
+   "birthplace": "Arkansas",
+   "occupation": "janitor"
+  }
+ ],
+ "mi_04": [
+  {
+   "line": 1,
+   "surname": "?",
+   "given": "Eunice",
+   "relationship": "head",
+   "age": 45,
+   "birthplace": "Alabama",
+   "occupation": "repairman"
+  },
+  {
+   "line": 2,
+   "surname": "?",
+   "given": "Alberta",
+   "relationship": "wife",
+   "age": 39,
+   "birthplace": "Illinois",
+   "occupation": ""
+  },
+  {
+   "line": 3,
+   "surname": "Caviett",
+   "given": "Josephine",
+   "relationship": "lodger",
+   "age": 34,
+   "birthplace": "South Carolina",
+   "occupation": ""
+  },
+  {
+   "line": 4,
+   "surname": "?",
+   "given": "Gilbert",
+   "relationship": "son",
+   "age": 9,
+   "birthplace": "Michigan",
+   "occupation": ""
+  },
+  {
+   "line": 5,
+   "surname": "Ellison",
+   "given": "?",
+   "relationship": "head",
+   "age": 26,
+   "birthplace": "Georgia",
+   "occupation": "foundry"
+  },
+  {
+   "line": 6,
+   "surname": "Ellison",
+   "given": "?",
+   "relationship": "wife",
+   "age": 23,
+   "birthplace": "Michigan",
+   "occupation": ""
+  },
+  {
+   "line": 7,
+   "surname": "Ellison",
+   "given": "Ella",
+   "relationship": "grandmother",
+   "age": 69,
+   "birthplace": "Georgia",
+   "occupation": ""
+  },
+  {
+   "line": 8,
+   "surname": "Shaw",
+   "given": "David",
+   "relationship": "head",
+   "age": 40,
+   "birthplace": "Virginia",
+   "occupation": "rubber line"
+  },
+  {
+   "line": 9,
+   "surname": "Shaw",
+   "given": "Florence",
+   "relationship": "wife",
+   "age": 37,
+   "birthplace": "Virginia",
+   "occupation": ""
+  },
+  {
+   "line": 10,
+   "surname": "Shaw",
+   "given": "Paul Edward",
+   "relationship": "brother",
+   "age": 33,
+   "birthplace": "Virginia",
+   "occupation": "frame line"
+  },
+  {
+   "line": 11,
+   "surname": "?",
+   "given": "Albert",
+   "relationship": "head",
+   "age": 47,
+   "birthplace": "Georgia",
+   "occupation": "laborer"
+  },
+  {
+   "line": 12,
+   "surname": "?",
+   "given": "Annie",
+   "relationship": "wife",
+   "age": 37,
+   "birthplace": "Georgia",
+   "occupation": ""
+  },
+  {
+   "line": 13,
+   "surname": "Smith",
+   "given": "Gary",
+   "relationship": "lodger",
+   "age": 32,
+   "birthplace": "Georgia",
+   "occupation": "assembler"
+  },
+  {
+   "line": 14,
+   "surname": "Carrington",
+   "given": "Emily",
+   "relationship": "?",
+   "age": 38,
+   "birthplace": "Louisiana",
+   "occupation": ""
+  },
+  {
+   "line": 15,
+   "surname": "Carrington",
+   "given": "Arthur",
+   "relationship": "?",
+   "age": 39,
+   "birthplace": "Louisiana",
+   "occupation": "janitor"
+  },
+  {
+   "line": 16,
+   "surname": "Booker",
+   "given": "Gertrude",
+   "relationship": "head",
+   "age": 42,
+   "birthplace": "South Carolina",
+   "occupation": "janitor"
+  },
+  {
+   "line": 17,
+   "surname": "Jones",
+   "given": "Ralph",
+   "relationship": "son",
+   "age": 25,
+   "birthplace": "South Carolina",
+   "occupation": "parking lot"
+  },
+  {
+   "line": 18,
+   "surname": "Jones",
+   "given": "Alberta",
+   "relationship": "daughter in law",
+   "age": 25,
+   "birthplace": "Georgia",
+   "occupation": ""
+  },
+  {
+   "line": 19,
+   "surname": "Jones",
+   "given": "George T",
+   "relationship": "grandson",
+   "age": 6,
+   "birthplace": "Ohio",
+   "occupation": ""
+  },
+  {
+   "line": 20,
+   "surname": "Jones",
+   "given": "Philip R",
+   "relationship": "grandson",
+   "age": 3,
+   "birthplace": "Ohio",
+   "occupation": ""
+  },
+  {
+   "line": 21,
+   "surname": "McDaniel",
+   "given": "Allen",
+   "relationship": "head",
+   "age": 35,
+   "birthplace": "Georgia",
+   "occupation": "porter"
+  },
+  {
+   "line": 22,
+   "surname": "McDaniel",
+   "given": "Lucy",
+   "relationship": "wife",
+   "age": 30,
+   "birthplace": "Georgia",
+   "occupation": ""
+  },
+  {
+   "line": 24,
+   "surname": "?",
+   "given": "James E",
+   "relationship": "?",
+   "age": 65,
+   "birthplace": "Alabama",
+   "occupation": ""
+  },
+  {
+   "line": 25,
+   "surname": "Tucker",
+   "given": "Velma",
+   "relationship": "lodger",
+   "age": 37,
+   "birthplace": "Mississippi",
+   "occupation": ""
+  },
+  {
+   "line": 26,
+   "surname": "Hood",
+   "given": "Ella",
+   "relationship": "lodger",
+   "age": 32,
+   "birthplace": "Texas",
+   "occupation": "janitor"
+  },
+  {
+   "line": 27,
+   "surname": "?",
+   "given": "Gilbert",
+   "relationship": "lodger",
+   "age": 29,
+   "birthplace": "Illinois",
+   "occupation": "assembler"
+  },
+  {
+   "line": 28,
+   "surname": "Ridley",
+   "given": "Elizabeth",
+   "relationship": "lodger",
+   "age": 26,
+   "birthplace": "Tennessee",
+   "occupation": ""
+  },
+  {
+   "line": 29,
+   "surname": "Ridley",
+   "given": "Charles",
+   "relationship": "lodger's husband",
+   "age": 37,
+   "birthplace": "Georgia",
+   "occupation": "laborer"
+  }
+ ]
+}

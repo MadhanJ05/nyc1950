@@ -1,0 +1,2643 @@
+{
+ "il_01": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "1692 1/2",
+    "unit": "",
+    "street": "Bank Ave",
+    "confidence": "low"
+   },
+   {
+    "line": 5,
+    "house_number": "1644",
+    "unit": "Base",
+    "street": "Bank Ave",
+    "confidence": "high"
+   },
+   {
+    "line": 11,
+    "house_number": "1644",
+    "unit": "3",
+    "street": "Bank Ave",
+    "confidence": "low"
+   },
+   {
+    "line": 16,
+    "house_number": "1644",
+    "unit": "27",
+    "street": "Bank Ave",
+    "confidence": "low"
+   },
+   {
+    "line": 17,
+    "house_number": "1648",
+    "unit": "Base",
+    "street": "Bank Ave",
+    "confidence": "low"
+   },
+   {
+    "line": 20,
+    "house_number": "1648",
+    "unit": "3 Fl",
+    "street": "Bank Ave",
+    "confidence": "low"
+   },
+   {
+    "line": 23,
+    "house_number": "1698",
+    "unit": "21",
+    "street": "Bank Ave",
+    "confidence": "low"
+   },
+   {
+    "line": 24,
+    "house_number": "1650",
+    "unit": "Rear",
+    "street": "Bank Ave",
+    "confidence": "low"
+   },
+   {
+    "line": 25,
+    "house_number": "1650",
+    "unit": "Base",
+    "street": "Bank Ave",
+    "confidence": "low"
+   }
+  ],
+  "secs": 7.81,
+  "in": 5569,
+  "out": 1543,
+  "cost": 0.0013284000000000002,
+  "stop": "end_turn"
+ },
+ "il_02": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "1650",
+    "unit": "3 Fl",
+    "street": "Ave.",
+    "confidence": "low"
+   },
+   {
+    "line": 5,
+    "house_number": "1650",
+    "unit": "2 Fl",
+    "street": "Ave.",
+    "confidence": "low"
+   },
+   {
+    "line": 6,
+    "house_number": "1637",
+    "unit": "",
+    "street": "Ave.",
+    "confidence": "low"
+   },
+   {
+    "line": 10,
+    "house_number": "1652",
+    "unit": "2 Fl",
+    "street": "Ave.",
+    "confidence": "low"
+   },
+   {
+    "line": 13,
+    "house_number": "1654",
+    "unit": "1 Fl",
+    "street": "Ave.",
+    "confidence": "low"
+   },
+   {
+    "line": 15,
+    "house_number": "1654",
+    "unit": "2 Fl",
+    "street": "Ave.",
+    "confidence": "low"
+   },
+   {
+    "line": 16,
+    "house_number": "3117",
+    "unit": "Base",
+    "street": "Ave.",
+    "confidence": "low"
+   },
+   {
+    "line": 17,
+    "house_number": "3117",
+    "unit": "1 Fl",
+    "street": "Ave.",
+    "confidence": "low"
+   },
+   {
+    "line": 19,
+    "house_number": "3117",
+    "unit": "2 Fl",
+    "street": "Ave.",
+    "confidence": "low"
+   },
+   {
+    "line": 21,
+    "house_number": "3119",
+    "unit": "2 Fl",
+    "street": "Ave.",
+    "confidence": "low"
+   },
+   {
+    "line": 24,
+    "house_number": "3119",
+    "unit": "3 Fl",
+    "street": "Ave.",
+    "confidence": "low"
+   },
+   {
+    "line": 26,
+    "house_number": "3123",
+    "unit": "1 Fl",
+    "street": "Ave.",
+    "confidence": "low"
+   }
+  ],
+  "secs": 2.88,
+  "in": 5569,
+  "out": 494,
+  "cost": 0.0008039,
+  "stop": "end_turn"
+ },
+ "il_03": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "3123",
+    "unit": "32",
+    "street": "Pauline",
+    "confidence": "low"
+   },
+   {
+    "line": 4,
+    "house_number": "3125",
+    "unit": "23",
+    "street": "Pauline",
+    "confidence": "low"
+   },
+   {
+    "line": 8,
+    "house_number": "3125",
+    "unit": "24",
+    "street": "Pauline",
+    "confidence": "low"
+   },
+   {
+    "line": 11,
+    "house_number": "3125",
+    "unit": "25",
+    "street": "Pauline",
+    "confidence": "low"
+   },
+   {
+    "line": 13,
+    "house_number": "3125",
+    "unit": "26",
+    "street": "Pauline",
+    "confidence": "low"
+   },
+   {
+    "line": 16,
+    "house_number": "1147",
+    "unit": "27",
+    "street": "Pauline",
+    "confidence": "low"
+   },
+   {
+    "line": 20,
+    "house_number": "1147",
+    "unit": "28",
+    "street": "Pauline",
+    "confidence": "low"
+   },
+   {
+    "line": 22,
+    "house_number": "1142",
+    "unit": "28",
+    "street": "Pauline",
+    "confidence": "low"
+   },
+   {
+    "line": 23,
+    "house_number": "1145",
+    "unit": "30",
+    "street": "Pauline",
+    "confidence": "low"
+   },
+   {
+    "line": 25,
+    "house_number": "1145",
+    "unit": "31",
+    "street": "Pauline",
+    "confidence": "low"
+   },
+   {
+    "line": 27,
+    "house_number": "1143",
+    "unit": "33",
+    "street": "Pauline",
+    "confidence": "low"
+   },
+   {
+    "line": 30,
+    "house_number": "1147",
+    "unit": "34",
+    "street": "Pauline",
+    "confidence": "low"
+   }
+  ],
+  "secs": 6.68,
+  "in": 5569,
+  "out": 1355,
+  "cost": 0.0012344,
+  "stop": "end_turn"
+ },
+ "il_04": {
+  "entries": [
+   {
+    "line": 2,
+    "house_number": "1643",
+    "unit": "",
+    "street": "Fletcher",
+    "confidence": "low"
+   },
+   {
+    "line": 3,
+    "house_number": "1643",
+    "unit": "",
+    "street": "Fletcher",
+    "confidence": "low"
+   },
+   {
+    "line": 4,
+    "house_number": "35",
+    "unit": "",
+    "street": "Fletcher",
+    "confidence": "low"
+   },
+   {
+    "line": 5,
+    "house_number": "36",
+    "unit": "2 Fl",
+    "street": "Fletcher",
+    "confidence": "low"
+   },
+   {
+    "line": 9,
+    "house_number": "1647",
+    "unit": "",
+    "street": "Fletcher",
+    "confidence": "low"
+   },
+   {
+    "line": 10,
+    "house_number": "37",
+    "unit": "",
+    "street": "Fletcher",
+    "confidence": "low"
+   },
+   {
+    "line": 11,
+    "house_number": "38",
+    "unit": "",
+    "street": "Fletcher",
+    "confidence": "low"
+   },
+   {
+    "line": 12,
+    "house_number": "39",
+    "unit": "",
+    "street": "Fletcher",
+    "confidence": "low"
+   },
+   {
+    "line": 13,
+    "house_number": "40",
+    "unit": "",
+    "street": "Fletcher",
+    "confidence": "low"
+   },
+   {
+    "line": 14,
+    "house_number": "41",
+    "unit": "",
+    "street": "Fletcher",
+    "confidence": "low"
+   },
+   {
+    "line": 15,
+    "house_number": "42",
+    "unit": "",
+    "street": "Phillips",
+    "confidence": "low"
+   },
+   {
+    "line": 18,
+    "house_number": "43",
+    "unit": "",
+    "street": "Phillips",
+    "confidence": "low"
+   },
+   {
+    "line": 21,
+    "house_number": "44",
+    "unit": "",
+    "street": "Phillips",
+    "confidence": "low"
+   },
+   {
+    "line": 25,
+    "house_number": "45",
+    "unit": "",
+    "street": "Phillips",
+    "confidence": "low"
+   },
+   {
+    "line": 26,
+    "house_number": "46",
+    "unit": "",
+    "street": "Phillips",
+    "confidence": "low"
+   },
+   {
+    "line": 28,
+    "house_number": "47",
+    "unit": "",
+    "street": "Phillips",
+    "confidence": "low"
+   },
+   {
+    "line": 30,
+    "house_number": "48",
+    "unit": "",
+    "street": "Phillips",
+    "confidence": "low"
+   },
+   {
+    "line": 31,
+    "house_number": "49",
+    "unit": "",
+    "street": "Phillips",
+    "confidence": "low"
+   }
+  ],
+  "secs": 3.13,
+  "in": 5569,
+  "out": 658,
+  "cost": 0.0008859,
+  "stop": "end_turn"
+ },
+ "il_05": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "3141",
+    "unit": "Base",
+    "street": "Paulina",
+    "confidence": "low"
+   },
+   {
+    "line": 4,
+    "house_number": "3144",
+    "unit": "2 Fl",
+    "street": "Paulina",
+    "confidence": "low"
+   },
+   {
+    "line": 6,
+    "house_number": "3147",
+    "unit": "",
+    "street": "Paulina",
+    "confidence": "low"
+   },
+   {
+    "line": 9,
+    "house_number": "3145",
+    "unit": "2 Fl",
+    "street": "Paulina",
+    "confidence": "low"
+   },
+   {
+    "line": 13,
+    "house_number": "3145",
+    "unit": "Base",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 18,
+    "house_number": "3147",
+    "unit": "2 Fl",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 19,
+    "house_number": "3147",
+    "unit": "2 Fl",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 23,
+    "house_number": "3149",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 26,
+    "house_number": "3139",
+    "unit": "2 Fl",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 29,
+    "house_number": "3143",
+    "unit": "2 Fl",
+    "street": "",
+    "confidence": "low"
+   }
+  ],
+  "secs": 7.87,
+  "in": 5569,
+  "out": 1455,
+  "cost": 0.0012844,
+  "stop": "end_turn"
+ },
+ "il_06": {
+  "entries": [
+   {
+    "line": 2,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 3,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 4,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 5,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 6,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 8,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 10,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 13,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 15,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 16,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 17,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 18,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 19,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 20,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 21,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 22,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 24,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 25,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 26,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 27,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 28,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 29,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 30,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   }
+  ],
+  "secs": 8.32,
+  "in": 5569,
+  "out": 1745,
+  "cost": 0.0014294000000000002,
+  "stop": "end_turn"
+ },
+ "il_07": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 2,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 4,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 5,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 6,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 7,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 8,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 9,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 10,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 11,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 13,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 14,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 18,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 19,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 20,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 21,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 24,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 25,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 27,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 29,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 30,
+    "house_number": "1623",
+    "unit": "",
+    "street": "Belmont",
+    "confidence": "low"
+   }
+  ],
+  "secs": 8.85,
+  "in": 5569,
+  "out": 1968,
+  "cost": 0.0015409,
+  "stop": "end_turn"
+ },
+ "il_08": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "1623",
+    "unit": "G4",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 4,
+    "house_number": "1623",
+    "unit": "G3",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 6,
+    "house_number": "1623",
+    "unit": "G2",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 9,
+    "house_number": "1623",
+    "unit": "G1",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 12,
+    "house_number": "1623",
+    "unit": "H6",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 14,
+    "house_number": "1623",
+    "unit": "H3",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 18,
+    "house_number": "1623",
+    "unit": "I3",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 20,
+    "house_number": "1623",
+    "unit": "F6",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 23,
+    "house_number": "1623",
+    "unit": "I5",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 25,
+    "house_number": "1623",
+    "unit": "I3",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 28,
+    "house_number": "1623",
+    "unit": "I4",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 30,
+    "house_number": "1623",
+    "unit": "I7",
+    "street": "",
+    "confidence": "low"
+   }
+  ],
+  "secs": 8.17,
+  "in": 5569,
+  "out": 1565,
+  "cost": 0.0013394000000000001,
+  "stop": "end_turn"
+ },
+ "il_09": {
+  "entries": [
+   {
+    "line": 2,
+    "house_number": "1623",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 4,
+    "house_number": "1623",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 7,
+    "house_number": "1623",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 9,
+    "house_number": "1623",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 10,
+    "house_number": "1623",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 14,
+    "house_number": "1623",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 17,
+    "house_number": "1623",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 20,
+    "house_number": "1623",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 23,
+    "house_number": "1623",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 26,
+    "house_number": "1623",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 28,
+    "house_number": "1623",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   }
+  ],
+  "secs": 7.08,
+  "in": 5569,
+  "out": 1401,
+  "cost": 0.0012574,
+  "stop": "end_turn"
+ },
+ "il_10": {
+  "entries": [
+   {
+    "line": 3,
+    "house_number": "3/30",
+    "unit": "2FL",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 5,
+    "house_number": "3/30",
+    "unit": "1FL",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 6,
+    "house_number": "3/30",
+    "unit": "3FL",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 8,
+    "house_number": "3/14",
+    "unit": "1FL",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 10,
+    "house_number": "3/14",
+    "unit": "3FL",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 11,
+    "house_number": "3/14",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 23,
+    "house_number": "3/10",
+    "unit": "2FL",
+    "street": "",
+    "confidence": "low"
+   }
+  ],
+  "secs": 6.32,
+  "in": 5569,
+  "out": 1236,
+  "cost": 0.0011749,
+  "stop": "end_turn"
+ },
+ "il_11": {
+  "entries": [
+   {
+    "line": 2,
+    "house_number": "1623",
+    "unit": "F2",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 3,
+    "house_number": "1623",
+    "unit": "F2",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 4,
+    "house_number": "3116",
+    "unit": "2F",
+    "street": "Belmont",
+    "confidence": "low"
+   }
+  ],
+  "secs": 8.16,
+  "in": 5569,
+  "out": 1385,
+  "cost": 0.0012494000000000001,
+  "stop": "end_turn"
+ },
+ "il_12": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "1623",
+    "unit": "B2",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 2,
+    "house_number": "1623",
+    "unit": "B3",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 5,
+    "house_number": "1623",
+    "unit": "B9",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 7,
+    "house_number": "1623",
+    "unit": "B12",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 8,
+    "house_number": "1623",
+    "unit": "E2",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 9,
+    "house_number": "1623",
+    "unit": "A6",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 11,
+    "house_number": "1623",
+    "unit": "C5",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 14,
+    "house_number": "1623",
+    "unit": "B10",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 20,
+    "house_number": "1623",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 22,
+    "house_number": "1623",
+    "unit": "A5",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 24,
+    "house_number": "1623",
+    "unit": "B8",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 25,
+    "house_number": "1644",
+    "unit": "2 FL",
+    "street": "",
+    "confidence": "low"
+   }
+  ],
+  "secs": 6.48,
+  "in": 5569,
+  "out": 1323,
+  "cost": 0.0012184000000000001,
+  "stop": "end_turn"
+ },
+ "il_13": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "108",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 5,
+    "house_number": "104",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 7,
+    "house_number": "130",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 8,
+    "house_number": "1650",
+    "unit": "Rear",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 11,
+    "house_number": "1647",
+    "unit": "3 Fl",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 16,
+    "house_number": "3119",
+    "unit": "Base",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 17,
+    "house_number": "1643",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 19,
+    "house_number": "",
+    "unit": "Rear",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 21,
+    "house_number": "1644",
+    "unit": "2 Fl",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 25,
+    "house_number": "1644",
+    "unit": "2 Fl",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 28,
+    "house_number": "1643",
+    "unit": "3 Fl",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 30,
+    "house_number": "1623",
+    "unit": "3 Fl",
+    "street": "",
+    "confidence": "low"
+   }
+  ],
+  "secs": 2.41,
+  "in": 5569,
+  "out": 422,
+  "cost": 0.0007679,
+  "stop": "end_turn"
+ },
+ "il_14": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "1644",
+    "unit": "2 Fl",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 3,
+    "house_number": "3136",
+    "unit": "2 Fl",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 5,
+    "house_number": "3117",
+    "unit": "Base",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 10,
+    "house_number": "3139",
+    "unit": "2 Fl",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 12,
+    "house_number": "3145",
+    "unit": "1 Fl",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 17,
+    "house_number": "1649",
+    "unit": "2 Fl",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 18,
+    "house_number": "1623",
+    "unit": "D1",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 20,
+    "house_number": "1623",
+    "unit": "D2",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 22,
+    "house_number": "1623",
+    "unit": "E6",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 23,
+    "house_number": "1623",
+    "unit": "J3",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 26,
+    "house_number": "1639",
+    "unit": "3 Fl",
+    "street": "",
+    "confidence": "low"
+   }
+  ],
+  "secs": 7.16,
+  "in": 5569,
+  "out": 1517,
+  "cost": 0.0013154,
+  "stop": "end_turn"
+ },
+ "il_15": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "1623",
+    "unit": "32",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 3,
+    "house_number": "1643",
+    "unit": "35",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 4,
+    "house_number": "1643",
+    "unit": "85",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 6,
+    "house_number": "1623",
+    "unit": "43",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 8,
+    "house_number": "1623",
+    "unit": "90",
+    "street": "",
+    "confidence": "low"
+   }
+  ],
+  "secs": 7.24,
+  "in": 5569,
+  "out": 1262,
+  "cost": 0.0011879000000000002,
+  "stop": "end_turn"
+ },
+ "il_16": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "1648",
+    "unit": "2ND",
+    "street": "BARRY",
+    "confidence": "low"
+   },
+   {
+    "line": 5,
+    "house_number": "1648",
+    "unit": "2ND",
+    "street": "FLETCHER",
+    "confidence": "low"
+   },
+   {
+    "line": 8,
+    "house_number": "3141",
+    "unit": "3F",
+    "street": "PAULINA",
+    "confidence": "low"
+   },
+   {
+    "line": 10,
+    "house_number": "3144",
+    "unit": "3F",
+    "street": "PAULINA",
+    "confidence": "low"
+   },
+   {
+    "line": 13,
+    "house_number": "1623",
+    "unit": "E5",
+    "street": "BELMONT",
+    "confidence": "low"
+   },
+   {
+    "line": 16,
+    "house_number": "1623",
+    "unit": "B13",
+    "street": "BELMONT",
+    "confidence": "low"
+   },
+   {
+    "line": 17,
+    "house_number": "1623",
+    "unit": "I2",
+    "street": "BELMONT",
+    "confidence": "low"
+   },
+   {
+    "line": 20,
+    "house_number": "1623",
+    "unit": "D3",
+    "street": "BELMONT",
+    "confidence": "low"
+   },
+   {
+    "line": 21,
+    "house_number": "1623",
+    "unit": "A4",
+    "street": "BELMONT",
+    "confidence": "low"
+   },
+   {
+    "line": 24,
+    "house_number": "1623",
+    "unit": "F1",
+    "street": "BELMONT",
+    "confidence": "low"
+   },
+   {
+    "line": 25,
+    "house_number": "1623",
+    "unit": "F2",
+    "street": "BELMONT",
+    "confidence": "low"
+   },
+   {
+    "line": 26,
+    "house_number": "1623",
+    "unit": "F4",
+    "street": "BELMONT",
+    "confidence": "low"
+   }
+  ],
+  "secs": 9.42,
+  "in": 5569,
+  "out": 2310,
+  "cost": 0.0017119000000000001,
+  "stop": "end_turn"
+ },
+ "il_17": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "3130",
+    "unit": "1st",
+    "street": "Ashland",
+    "confidence": "high"
+   },
+   {
+    "line": 3,
+    "house_number": "3116",
+    "unit": "3F",
+    "street": "Ashland",
+    "confidence": "low"
+   },
+   {
+    "line": 5,
+    "house_number": "3110",
+    "unit": "2F",
+    "street": "Ashland",
+    "confidence": "low"
+   },
+   {
+    "line": 9,
+    "house_number": "1650",
+    "unit": "2F",
+    "street": "Barry",
+    "confidence": "high"
+   },
+   {
+    "line": 12,
+    "house_number": "1623",
+    "unit": "B3",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 13,
+    "house_number": "1623",
+    "unit": "P6",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 14,
+    "house_number": "1623",
+    "unit": "B7",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 16,
+    "house_number": "1623",
+    "unit": "P8",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 18,
+    "house_number": "1623",
+    "unit": "99",
+    "street": "Belmont",
+    "confidence": "low"
+   },
+   {
+    "line": 19,
+    "house_number": "1623",
+    "unit": "100",
+    "street": "Belmont",
+    "confidence": "low"
+   }
+  ],
+  "secs": 6.33,
+  "in": 5569,
+  "out": 1298,
+  "cost": 0.0012059,
+  "stop": "end_turn"
+ },
+ "mi_01": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "688",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 4,
+    "house_number": "690",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 5,
+    "house_number": "688",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 6,
+    "house_number": "680",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 8,
+    "house_number": "690",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 12,
+    "house_number": "688",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 18,
+    "house_number": "688",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 20,
+    "house_number": "",
+    "unit": "4",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 21,
+    "house_number": "698",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 23,
+    "house_number": "",
+    "unit": "2",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 28,
+    "house_number": "",
+    "unit": "3",
+    "street": "",
+    "confidence": "low"
+   }
+  ],
+  "secs": 7.8,
+  "in": 5558,
+  "out": 1556,
+  "cost": 0.0013338000000000002,
+  "stop": "end_turn"
+ },
+ "mi_02": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "4",
+    "unit": "",
+    "street": "Ferris",
+    "confidence": "low"
+   },
+   {
+    "line": 5,
+    "house_number": "6",
+    "unit": "",
+    "street": "Ferris",
+    "confidence": "low"
+   },
+   {
+    "line": 7,
+    "house_number": "7",
+    "unit": "",
+    "street": "Ferris",
+    "confidence": "low"
+   },
+   {
+    "line": 3,
+    "house_number": "5",
+    "unit": "",
+    "street": "Ferris",
+    "confidence": "low"
+   },
+   {
+    "line": 14,
+    "house_number": "8",
+    "unit": "",
+    "street": "Ferris",
+    "confidence": "low"
+   },
+   {
+    "line": 20,
+    "house_number": "10",
+    "unit": "",
+    "street": "Ferris",
+    "confidence": "low"
+   },
+   {
+    "line": 23,
+    "house_number": "9",
+    "unit": "",
+    "street": "Ferris",
+    "confidence": "low"
+   },
+   {
+    "line": 25,
+    "house_number": "11",
+    "unit": "",
+    "street": "Ferris",
+    "confidence": "low"
+   },
+   {
+    "line": 29,
+    "house_number": "12",
+    "unit": "",
+    "street": "Ferris",
+    "confidence": "low"
+   },
+   {
+    "line": 30,
+    "house_number": "13",
+    "unit": "",
+    "street": "Ferris",
+    "confidence": "low"
+   }
+  ],
+  "secs": 2.24,
+  "in": 5558,
+  "out": 360,
+  "cost": 0.0007358000000000001,
+  "stop": "end_turn"
+ },
+ "mi_03": {
+  "entries": [
+   {
+    "line": 3,
+    "house_number": "3",
+    "unit": "",
+    "street": "Hilburn",
+    "confidence": "low"
+   },
+   {
+    "line": 6,
+    "house_number": "4",
+    "unit": "",
+    "street": "Hilburn",
+    "confidence": "low"
+   },
+   {
+    "line": 8,
+    "house_number": "10",
+    "unit": "",
+    "street": "Hilburn",
+    "confidence": "low"
+   },
+   {
+    "line": 13,
+    "house_number": "5",
+    "unit": "",
+    "street": "Hilburn",
+    "confidence": "low"
+   },
+   {
+    "line": 15,
+    "house_number": "6",
+    "unit": "",
+    "street": "Hilburn",
+    "confidence": "low"
+   },
+   {
+    "line": 17,
+    "house_number": "7",
+    "unit": "",
+    "street": "Hilburn",
+    "confidence": "low"
+   },
+   {
+    "line": 20,
+    "house_number": "8",
+    "unit": "",
+    "street": "Hilburn",
+    "confidence": "low"
+   },
+   {
+    "line": 22,
+    "house_number": "9",
+    "unit": "",
+    "street": "Hilburn",
+    "confidence": "low"
+   }
+  ],
+  "secs": 7.93,
+  "in": 5558,
+  "out": 1559,
+  "cost": 0.0013353000000000002,
+  "stop": "end_turn"
+ },
+ "mi_04": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "532",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 5,
+    "house_number": "5241",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 6,
+    "house_number": "",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 8,
+    "house_number": "",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 11,
+    "house_number": "5225",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 14,
+    "house_number": "5219",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 15,
+    "house_number": "36",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 16,
+    "house_number": "",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 21,
+    "house_number": "5211",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 23,
+    "house_number": "5209",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 24,
+    "house_number": "202",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 29,
+    "house_number": "687",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   }
+  ],
+  "secs": 3.2,
+  "in": 5558,
+  "out": 384,
+  "cost": 0.0007478000000000001,
+  "stop": "end_turn"
+ },
+ "mi_05": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "693",
+    "unit": "",
+    "street": "Hermitage",
+    "confidence": "low"
+   },
+   {
+    "line": 4,
+    "house_number": "691",
+    "unit": "",
+    "street": "Hermitage",
+    "confidence": "low"
+   },
+   {
+    "line": 5,
+    "house_number": "43",
+    "unit": "",
+    "street": "Hermitage",
+    "confidence": "low"
+   },
+   {
+    "line": 9,
+    "house_number": "685",
+    "unit": "",
+    "street": "Hermitage",
+    "confidence": "low"
+   },
+   {
+    "line": 10,
+    "house_number": "44",
+    "unit": "",
+    "street": "Hermitage",
+    "confidence": "low"
+   },
+   {
+    "line": 11,
+    "house_number": "45",
+    "unit": "3",
+    "street": "Hermitage",
+    "confidence": "low"
+   },
+   {
+    "line": 16,
+    "house_number": "679",
+    "unit": "",
+    "street": "Hermitage",
+    "confidence": "low"
+   }
+  ],
+  "secs": 7.41,
+  "in": 5558,
+  "out": 1257,
+  "cost": 0.0011843000000000001,
+  "stop": "end_turn"
+ },
+ "mi_06": {
+  "entries": [
+   {
+    "line": 19,
+    "house_number": "669",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   }
+  ],
+  "secs": 4.1,
+  "in": 5558,
+  "out": 568,
+  "cost": 0.0008398,
+  "stop": "end_turn"
+ },
+ "mi_07": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "124",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   }
+  ],
+  "secs": 4.29,
+  "in": 5558,
+  "out": 634,
+  "cost": 0.0008728000000000001,
+  "stop": "end_turn"
+ },
+ "mi_08": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 2,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 3,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 4,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 5,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 6,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 7,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 8,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 9,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 10,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 11,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 12,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "low"
+   },
+   {
+    "line": 13,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 14,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 15,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 16,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 17,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 18,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 19,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 20,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 21,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 22,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 23,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 24,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 25,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 26,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 27,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 28,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 29,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   },
+   {
+    "line": 30,
+    "house_number": "5224",
+    "unit": "",
+    "street": "Stillwater Rd",
+    "confidence": "high"
+   }
+  ],
+  "secs": 9.64,
+  "in": 5558,
+  "out": 2176,
+  "cost": 0.0016438000000000002,
+  "stop": "end_turn"
+ },
+ "mi_09": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 2,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 3,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 4,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 5,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 6,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 7,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 8,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 9,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 10,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 11,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 12,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 13,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 14,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 15,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 16,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 17,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 18,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 19,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 20,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 21,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 22,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 23,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 24,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 25,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 26,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 27,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 28,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 29,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 30,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   }
+  ],
+  "secs": 8.09,
+  "in": 5558,
+  "out": 1627,
+  "cost": 0.0013693000000000002,
+  "stop": "end_turn"
+ },
+ "mi_10": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "5224",
+    "unit": "",
+    "street": "St. Antoine",
+    "confidence": "low"
+   }
+  ],
+  "secs": 6.38,
+  "in": 5558,
+  "out": 1045,
+  "cost": 0.0010783000000000001,
+  "stop": "end_turn"
+ },
+ "mi_11": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 2,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 3,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 4,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 5,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 6,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 7,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 8,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 9,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 10,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 11,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 12,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 13,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 14,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 15,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 16,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 17,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 18,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 19,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 20,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 21,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 22,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 23,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 24,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 25,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 26,
+    "house_number": "5224",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   }
+  ],
+  "secs": 5.85,
+  "in": 5558,
+  "out": 1322,
+  "cost": 0.0012168,
+  "stop": "end_turn"
+ },
+ "mi_12": {
+  "entries": [
+   {
+    "line": 1,
+    "house_number": "697",
+    "unit": "",
+    "street": "",
+    "confidence": "high"
+   },
+   {
+    "line": 24,
+    "house_number": "580",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   },
+   {
+    "line": 25,
+    "house_number": "28",
+    "unit": "",
+    "street": "",
+    "confidence": "low"
+   }
+  ],
+  "secs": 4.54,
+  "in": 5558,
+  "out": 727,
+  "cost": 0.0009193000000000001,
+  "stop": "end_turn"
+ }
+}

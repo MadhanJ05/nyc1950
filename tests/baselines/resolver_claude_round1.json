@@ -1,0 +1,429 @@
+[
+ {
+  "id": "chi00",
+  "method": "llm",
+  "n_cands": 120,
+  "ranked": [
+   "103-2014",
+   "103-2015",
+   "103-2013"
+  ],
+  "truth": "103-2013",
+  "top1": false,
+  "top3": true,
+  "secs": 4.1,
+  "reason": "331 E 55th Pl lies between S. Prairie Ave. (about 300 E) and S. Dr. Martin Luther King Jr. Dr. (South Parkway, about 400 E). Addresses at 331 are east of Prairie and west of South Parkway, so the block would be bounded by Prairie and South Parkway. Of the candidates, 103-2015 (E. 55th; S. South Park"
+ },
+ {
+  "id": "chi01",
+  "method": "llm",
+  "n_cands": 80,
+  "ranked": [
+   "103-5020",
+   "103-5019",
+   "103-5021"
+  ],
+  "truth": "103-5021",
+  "top1": false,
+  "top3": true,
+  "secs": 3.2,
+  "reason": "5621 N Artesian Ave sits between Hollywood (5600 N) and Bryn Mawr (5600 N is Hollywood; Bryn Mawr is 5600... ) in the Ward 50 area near Western Ave. District 103-5020 is bounded by Thorndale, Western, Hollywood, Campbell/Ardmore/Artesian, so it covers the area east of Artesian and north of Hollywood"
+ },
+ {
+  "id": "chi02",
+  "method": "text",
+  "top1": true,
+  "top3": true
+ },
+ {
+  "id": "chi04",
+  "method": "llm",
+  "n_cands": 24,
+  "ranked": [
+   "103-2481",
+   "103-2480",
+   "103-2478"
+  ],
+  "truth": "103-2495",
+  "top1": false,
+  "top3": false,
+  "secs": 3.7,
+  "reason": "1153 W Superior St: Chicago addresses on W Superior (an east-west street) at 1153 W lie near N Noble/Armour area. Chicago's numbering: 1200 W is Racine, 1000 W is Morgan, 1100 W approx Aberdeen/Carpenter. Wait, Ashland is 1600 W, Noble about 1500 W... Actually Ashland is 1600 W, so 1153 W is between"
+ },
+ {
+  "id": "chi05",
+  "method": "llm",
+  "n_cands": 120,
+  "ranked": [
+   "103-3711",
+   "103-3705",
+   "103-3712"
+  ],
+  "truth": "103-3608",
+  "top1": false,
+  "top3": false,
+  "secs": 4.4,
+  "reason": "5040 N Central Park Ave is on the Chicago north side, between W Carmen (5000 N) and W Argyle (5100 N), so the block is bounded by Carmen on the south and Argyle on the north. Central Park Ave is the 3600 W line. Ward 40 EDs lie east of Central Park Ave and Ward 39 EDs lie west of it. Odd house numbe"
+ },
+ {
+  "id": "chi06",
+  "method": "text",
+  "top1": true,
+  "top3": true
+ },
+ {
+  "id": "chi07",
+  "method": "llm",
+  "n_cands": 120,
+  "ranked": [
+   "103-4303",
+   "103-4302",
+   "103-4301"
+  ],
+  "truth": "103-4304",
+  "top1": false,
+  "top3": false,
+  "secs": 3.8,
+  "reason": "3657 N Janssen Ave lies between W Addison (3600 N) and W Waveland (3700 N), so it is in the block bounded by Janssen on the west and Bosworth on the east. Grace is 3800 N, so the 3600-3700 block is south of Grace. Waveland is 3700 N, and the district is described as bounded by Grace, Janssen, Wavela"
+ },
+ {
+  "id": "chi09",
+  "method": "llm",
+  "n_cands": 118,
+  "ranked": [
+   "103-2889",
+   "103-2888",
+   "103-2892"
+  ],
+  "truth": "103-2890",
+  "top1": false,
+  "top3": false,
+  "secs": 5.2,
+  "reason": "4453 W Adams is between Kilbourn (4400 W) and Kostner (4400-4400?) \u2014 Kostner is 4400 W and Kilbourn 4500 W? Actually Kilbourn is 4500 W... Address 4453 lies between Kilbourn and Kostner, south side of Adams numbering is even/odd irrelevant. Adams is between Monroe and Jackson (Adams is a block south"
+ },
+ {
+  "id": "det10",
+  "method": "llm",
+  "n_cands": 31,
+  "ranked": [
+   "85-761",
+   "85-762",
+   "85-760"
+  ],
+  "truth": "85-761",
+  "top1": true,
+  "top3": true,
+  "secs": 3.5,
+  "reason": "2001 E Alexandrine is between Dubois and St. Aubin, so it lies west of Dubois and east of St. Aubin. In the 1950 numbering, 2001 falls in the block between Dubois (~1900-2000 range) and St. Aubin. District 85-761 is bounded by Superior, Dubois, E. Alexandrine, and Dequindre, which is north of Alexan"
+ },
+ {
+  "id": "det11",
+  "method": "llm",
+  "n_cands": 120,
+  "ranked": [
+   "85-2437",
+   "85-2436",
+   "85-2441"
+  ],
+  "truth": "85-2436",
+  "top1": false,
+  "top3": true,
+  "secs": 6.0,
+  "reason": "Montclair St is the boundary between two districts. 85-2436 lies west of it (Fairview to Montclair, Jefferson to Edlie), and 85-2437 lies east of it (Montclair to Meadowbrook, Jefferson to Freud). I'm not certain which side the even number 1212 falls on. I assumed even numbers are on the east side, "
+ },
+ {
+  "id": "det12",
+  "method": "llm",
+  "n_cands": 120,
+  "ranked": [],
+  "truth": "85-826",
+  "top1": false,
+  "top3": false,
+  "secs": 2.5,
+  "reason": "None of the candidate districts can contain 2628 Virginia Park St. That address is in Detroit's Virginia Park / Linwood area on the west side (zip 48206), between Lawton and Linwood. All of the candidates are in Ward 1 along the Woodward corridor, and those districts are bounded by Woodward, John R,"
+ },
+ {
+  "id": "det13",
+  "method": "llm",
+  "n_cands": 120,
+  "ranked": [
+   "85-72",
+   "85-73",
+   "85-70"
+  ],
+  "truth": "85-70",
+  "top1": false,
+  "top3": true,
+  "secs": 3.2,
+  "reason": "E Kirby St between John R and Woodward lies in the block bounded by Kirby, John R, Woodward and Farnsworth/Warren. Address 237 E Kirby is east of Woodward, on the block between Woodward and John R. Districts bounded by 'E. Kirby Ave.; John R ... Woodward Ave.' include 85-72, which has Kirby as its s"
+ },
+ {
+  "id": "det14",
+  "method": "llm",
+  "n_cands": 120,
+  "ranked": [
+   "85-10",
+   "85-9",
+   "85-11"
+  ],
+  "truth": "85-1092A",
+  "top1": false,
+  "top3": false,
+  "secs": 3.2,
+  "reason": "Buffalo St in Detroit's far northwest area is not identifiable with certainty. I assume it was a renamed street near W. Seven Mile Rd and Lantz, which would put it in the Tract 610 districts west of Woodward. The 5500 block suggests a location between Lantz and Seven Mile, west of Charleston/Exeter."
+ },
+ {
+  "id": "det15",
+  "method": "llm",
+  "n_cands": 8,
+  "ranked": [
+   "85-2433",
+   "85-2442",
+   "85-2441"
+  ],
+  "truth": "85-2442",
+  "top1": false,
+  "top3": true,
+  "secs": 3.2,
+  "reason": "Lillibridge St lies between Edlie and Lysette, south of Freud and north of Jefferson on Detroit's east side. In the candidate descriptions, 'Edlie' appears as the boundary between the Jefferson-side districts and the Freud-side districts, so Edlie is probably a renamed or alternate name for Lillibri"
+ },
+ {
+  "id": "det16",
+  "method": "llm",
+  "n_cands": 120,
+  "ranked": [
+   "85-1",
+   "85-2",
+   "85-5"
+  ],
+  "truth": "85-1576",
+  "top1": false,
+  "top3": false,
+  "secs": 2.3,
+  "reason": "Low confidence: the candidate list does not include any district clearly matching 5615 Military St (zip 48210, Southwest Detroit near Vernor/Michigan Ave area). The listed districts all cover Ward 1 (Woodward corridor), so none contain the address. The three given are only the least-unlikely guesses"
+ },
+ {
+  "id": "det17",
+  "method": "llm",
+  "n_cands": 115,
+  "ranked": [
+   "85-1282",
+   "85-1283",
+   "85-1284"
+  ],
+  "truth": "85-1287",
+  "top1": false,
+  "top3": false,
+  "secs": 3.7,
+  "reason": "The address is on W Vernor Hwy between Palms and Hubbard. ED 85-1283 is bounded by Toledo Ave, Hubbard Ave, W. Vernor Hwy and Palms Ave, so it matches that segment on the Vernor Hwy block. Its boundaries are on the north side of Vernor, though. The Toledo-side EDs are the ones bounded by W. Vernor o"
+ },
+ {
+  "id": "det18",
+  "method": "llm",
+  "n_cands": 8,
+  "ranked": [
+   "85-1019",
+   "85-1020",
+   "85-1027"
+  ],
+  "truth": "85-1014",
+  "top1": false,
+  "top3": false,
+  "secs": 3.2,
+  "reason": "Best guess from memory of Detroit's grid, not a verified lookup. 5604 25th St (48208) sits in the 5600 block of 25th St, between McGraw and Hudson. This is near Merrick Ave and W. Kirby, in the Tract 13 area. In Detroit's numbering, 5600 on the north-south 25th St would be around Merrick/Kirby, with"
+ },
+ {
+  "id": "was19",
+  "method": "llm",
+  "n_cands": 72,
+  "ranked": [
+   "1-126",
+   "1-155",
+   "1-125"
+  ],
+  "truth": "1-76",
+  "top1": false,
+  "top3": false,
+  "secs": 3.1,
+  "reason": "Marion St NW runs north-south between P and Q Streets, in the area near 14th Street (Marion St NW lies between 14th and 15th? In fact, Marion Street is a short street between 14th and 15th, now part of the Logan Circle/Shaw area, east of 15th St). Block 1519 would be on the 1500 block, which is east"
+ },
+ {
+  "id": "was21",
+  "method": "llm",
+  "n_cands": 120,
+  "ranked": [
+   "1-858",
+   "1-857",
+   "1-859"
+  ],
+  "truth": "1-857",
+  "top1": false,
+  "top3": true,
+  "secs": 2.6,
+  "reason": "1417 Newton St NW is on the block between 14th and 16th Streets NW, in the Mount Pleasant/Columbia Heights area. ED 1-858 is bounded by Newton, 14th, Monroe and 16th, so it covers the block just south of Newton, and the 1400 block of Newton falls on its north edge. ED 1-857 (Meridian Place, 14th, Ne"
+ },
+ {
+  "id": "was23",
+  "method": "llm",
+  "n_cands": 15,
+  "ranked": [
+   "1-1258",
+   "1-1264",
+   "1-1257"
+  ],
+  "truth": "1-1257",
+  "top1": false,
+  "top3": true,
+  "secs": 9.6,
+  "reason": "4019 Blaine St NE lies between 40th and 41st Streets NE. The 35th\u201341st block of Blaine is split between two districts: 1-1258 is bounded by Benning Road, 41st, Blaine, 35th, Clay Place and Minnesota Avenue, so it sits south of Blaine. 1-1264 sits north of Blaine. I believe odd house numbers fall on "
+ },
+ {
+  "id": "was24",
+  "method": "llm",
+  "n_cands": 120,
+  "ranked": [
+   "1-756",
+   "1-745",
+   "1-751"
+  ],
+  "truth": "1-745",
+  "top1": false,
+  "top3": true,
+  "secs": 9.7,
+  "reason": "The 1500 block of C St NE lies between 15th and 16th Streets NE, so the likely candidates are the two districts that border C St NE on that stretch. District 1-745 covers the blocks north of C St, and its description appears to have a typo (\"18th\" for \"16th\"). District 1-756 covers the blocks south "
+ },
+ {
+  "id": "min26",
+  "method": "llm",
+  "n_cands": 60,
+  "ranked": [
+   "89-57",
+   "89-56",
+   "89-52"
+  ],
+  "truth": "89-57",
+  "top1": true,
+  "top3": true,
+  "secs": 2.9,
+  "reason": "1711 Fillmore St NE lies just south of 18th Ave NE, in the block between 17th and 18th Ave NE. Fillmore is the dividing line between east and west sides. ED 89-57 is bounded by 18\u00bd Ave NE, Filmore, 18th Ave NE, Buchanan, 16th Ave NE, Filmore, Summer, Polk, so it covers the area between Buchanan and "
+ },
+ {
+  "id": "min27",
+  "method": "llm",
+  "n_cands": 120,
+  "ranked": [
+   "89-34",
+   "89-35",
+   "89-178"
+  ],
+  "truth": "89-34",
+  "top1": true,
+  "top3": true,
+  "secs": 9.0,
+  "reason": "Washington St NE forms the boundary between 89-34 (to the west, bounded by Monroe/Jefferson and Washington, 24th to 27th Ave NE) and 89-35 (to the east, bounded by Washington and 5th NE, 24th to 27th). Number 2527 falls in the 25th-26th Ave NE block, so one of these two EDs is most likely. Which sid"
+ },
+ {
+  "id": "min29",
+  "method": "llm",
+  "n_cands": 83,
+  "ranked": [
+   "89-387",
+   "89-388",
+   "89-409"
+  ],
+  "truth": "89-386",
+  "top1": false,
+  "top3": false,
+  "secs": 3.1,
+  "reason": "1337 Newton Ave N lies between 14th and Plymouth Aves, on the block between 13th and 14th... Plymouth Ave N is at about 1500 N (a bit north of 14th) in this area, so 1337 is south of Plymouth and north of 13th. Candidates with Newton on the boundary: 89-387 (15th Ave to Plymouth, Newton to Penn) cov"
+ },
+ {
+  "id": "min30",
+  "method": "llm",
+  "n_cands": 13,
+  "ranked": [
+   "89-592",
+   "89-584",
+   "89-594"
+  ],
+  "truth": "89-559",
+  "top1": false,
+  "top3": false,
+  "secs": 3.0,
+  "reason": "Yale Pl runs diagonally in the Loring Park area, between 12th St S and 13th St S, southwest of Hennepin Ave and near La Salle. The 1200 block of Yale Pl lies south of 12th St and north of 13th St. District 89-584 is bounded by Hennepin, 13th S, Yale Pl and Spruce Pl, so it lies on the west/north sid"
+ },
+ {
+  "id": "min31",
+  "method": "llm",
+  "n_cands": 55,
+  "ranked": [
+   "89-134",
+   "89-133",
+   "89-125"
+  ],
+  "truth": "89-132",
+  "top1": false,
+  "top3": false,
+  "secs": 3.4,
+  "reason": "Emerald St SE runs north-south in Prospect Park/Southeast Minneapolis, south of Franklin Ave SE and north of the city limits area. 96 Emerald St SE is near Franklin Ave, in the first block south of Franklin, between Franklin and Ellis, close to the river/Seymour area. Tract 50 districts lie south of"
+ },
+ {
+  "id": "hut32",
+  "method": "llm",
+  "n_cands": 5,
+  "ranked": [
+   "43-17",
+   "43-18",
+   "43-16"
+  ],
+  "truth": "43-16",
+  "top1": false,
+  "top3": true,
+  "secs": 3.0,
+  "reason": "The address is on 2nd Ave SW between Lynn Rd and Pishney Lane, which is southwest of Main St. District 43-17 is bounded by 2nd Ave SW and Lynn Rd (plus city limits), so it fits a house on the 2nd Ave SW segment near Lynn Rd. District 43-18 is also in Ward 3, borders 2nd Ave S and Lynn Rd, and is the"
+ },
+ {
+  "id": "hut33",
+  "method": "llm",
+  "n_cands": 6,
+  "ranked": [
+   "43-15",
+   "43-16",
+   "43-17"
+  ],
+  "truth": "43-15",
+  "top1": true,
+  "top3": true,
+  "secs": 2.8,
+  "reason": "145 1st Ave NE lies between Hassan St and Jefferson St, east of Main St (Main St is the north-south divider; Hassan is the main street east of Main... actually Hassan St NE is east of Main, Jefferson further east). Ward 1 is described as north and east of Main (bounded by Main N, Main N.E.) and nort"
+ },
+ {
+  "id": "hut34",
+  "method": "llm",
+  "n_cands": 2,
+  "ranked": [
+   "43-19",
+   "43-20"
+  ],
+  "truth": "43-19",
+  "top1": true,
+  "top3": true,
+  "secs": 2.0,
+  "reason": "The address is on Monroe St between 4th Ave SE and 5th Ave SE. District 43-19 is bounded by 2nd Ave S on the north and 5th Ave S on the south, so it contains the 4th-5th block. District 43-20 starts at 5th Ave S and runs south, so it does not include this block. This rests on my general knowledge of"
+ },
+ {
+  "id": "det99",
+  "method": "llm",
+  "n_cands": 62,
+  "ranked": [
+   "85-258",
+   "85-257",
+   "85-259"
+  ],
+  "truth": "85-254",
+  "top1": false,
+  "top3": false,
+  "secs": 3.1,
+  "reason": "Hastings St in Detroit was numbered with the 5000 block roughly in the area north of E. Forest (Detroit address grid: Forest ~ 3700 N? ). Estimated: Hastings numbering starts at Jefferson (0) and runs north; Grand Blvd is about 4000+ in Hastings (E. Grand Blvd ~ 5500?). In Detroit, 5200 block of Has"
+ }
+]

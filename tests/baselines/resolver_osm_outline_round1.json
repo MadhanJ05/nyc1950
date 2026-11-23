@@ -1,0 +1,287 @@
+[
+ {
+  "id": "chi00",
+  "truth": "103-2013",
+  "n_hits": 0,
+  "hits": [],
+  "hit": false,
+  "built": 66,
+  "truth_fail": "no crossing E. Garfield Blvd x E. 55th Pl"
+ },
+ {
+  "id": "chi01",
+  "truth": "103-5021",
+  "n_hits": 1,
+  "hits": [
+   "103-5021"
+  ],
+  "hit": true,
+  "built": 35,
+  "truth_fail": null
+ },
+ {
+  "id": "chi02",
+  "truth": "103-1601",
+  "n_hits": 1,
+  "hits": [
+   "103-1598"
+  ],
+  "hit": false,
+  "built": 42,
+  "truth_fail": "no crossing S. Halsted x Pennsylvania Railroad"
+ },
+ {
+  "id": "chi04",
+  "status": "no geocode"
+ },
+ {
+  "id": "chi05",
+  "truth": "103-3608",
+  "n_hits": 0,
+  "hits": [],
+  "hit": false,
+  "built": 48,
+  "truth_fail": "no crossing North Branch of Chicago River x N. Central Park Ave"
+ },
+ {
+  "id": "chi06",
+  "truth": "103-4707",
+  "n_hits": 2,
+  "hits": [
+   "103-4707",
+   "103-4696"
+  ],
+  "hit": true,
+  "built": 70,
+  "truth_fail": null
+ },
+ {
+  "id": "chi07",
+  "truth": "103-4304",
+  "n_hits": 1,
+  "hits": [
+   "103-4304"
+  ],
+  "hit": true,
+  "built": 128,
+  "truth_fail": null
+ },
+ {
+  "id": "chi09",
+  "truth": "103-2890",
+  "n_hits": 1,
+  "hits": [
+   "103-2890"
+  ],
+  "hit": true,
+  "built": 69,
+  "truth_fail": null
+ },
+ {
+  "id": "det10",
+  "truth": "85-761",
+  "n_hits": 0,
+  "hits": [],
+  "hit": false,
+  "built": 42,
+  "truth_fail": "no crossing E. Alexandrine Ave x Dequindre"
+ },
+ {
+  "id": "det11",
+  "truth": "85-2436",
+  "n_hits": 3,
+  "hits": [
+   "85-2436",
+   "85-2437",
+   "85-2441"
+  ],
+  "hit": true,
+  "built": 42,
+  "truth_fail": null
+ },
+ {
+  "id": "det12",
+  "truth": "85-826",
+  "n_hits": 1,
+  "hits": [
+   "85-826"
+  ],
+  "hit": true,
+  "built": 99,
+  "truth_fail": null
+ },
+ {
+  "id": "det13",
+  "truth": "85-70",
+  "n_hits": 1,
+  "hits": [
+   "85-70"
+  ],
+  "hit": true,
+  "built": 31,
+  "truth_fail": null
+ },
+ {
+  "id": "det14",
+  "status": "no geocode"
+ },
+ {
+  "id": "det15",
+  "truth": "85-2442",
+  "n_hits": 0,
+  "hits": [],
+  "hit": false,
+  "built": 35,
+  "truth_fail": "no crossing Beniteau Ave x Freud Ave"
+ },
+ {
+  "id": "det16",
+  "truth": "85-1576",
+  "n_hits": 1,
+  "hits": [
+   "85-1576"
+  ],
+  "hit": true,
+  "built": 59,
+  "truth_fail": null
+ },
+ {
+  "id": "det17",
+  "truth": "85-1287",
+  "n_hits": 2,
+  "hits": [
+   "85-1287",
+   "85-1283"
+  ],
+  "hit": true,
+  "built": 34,
+  "truth_fail": null
+ },
+ {
+  "id": "det18",
+  "truth": "85-1014",
+  "n_hits": 1,
+  "hits": [
+   "85-1014"
+  ],
+  "hit": true,
+  "built": 60,
+  "truth_fail": null
+ },
+ {
+  "id": "was19",
+  "truth": "1-76",
+  "n_hits": 1,
+  "hits": [
+   "1-76"
+  ],
+  "hit": true,
+  "built": 108,
+  "truth_fail": null
+ },
+ {
+  "id": "was21",
+  "truth": "1-857",
+  "n_hits": 1,
+  "hits": [
+   "1-858"
+  ],
+  "hit": false,
+  "built": 91,
+  "truth_fail": "no crossing Newton x Center"
+ },
+ {
+  "id": "was23",
+  "truth": "1-1257",
+  "n_hits": 0,
+  "hits": [],
+  "hit": false,
+  "built": 14,
+  "truth_fail": "boundary street not in local map: ['E. Capitol extended']"
+ },
+ {
+  "id": "was24",
+  "truth": "1-745",
+  "n_hits": 0,
+  "hits": [],
+  "hit": false,
+  "built": 58,
+  "truth_fail": null
+ },
+ {
+  "id": "min26",
+  "truth": "89-57",
+  "n_hits": 0,
+  "hits": [],
+  "hit": false,
+  "built": 19,
+  "truth_fail": "boundary street not in local map: ['18\ufffd Ave. N.E']"
+ },
+ {
+  "id": "min27",
+  "truth": "89-34",
+  "n_hits": 1,
+  "hits": [
+   "89-34"
+  ],
+  "hit": true,
+  "built": 34,
+  "truth_fail": null
+ },
+ {
+  "id": "min29",
+  "truth": "89-386",
+  "n_hits": 1,
+  "hits": [
+   "89-388"
+  ],
+  "hit": false,
+  "built": 33,
+  "truth_fail": "boundary street not in local map: []"
+ },
+ {
+  "id": "min30",
+  "truth": "89-559",
+  "n_hits": 0,
+  "hits": [],
+  "hit": false,
+  "built": 33,
+  "truth_fail": "no crossing La Salle Ave x 13th S"
+ },
+ {
+  "id": "min31",
+  "truth": "89-132",
+  "n_hits": 0,
+  "hits": [],
+  "hit": false,
+  "built": 1,
+  "truth_fail": "unusable description"
+ },
+ {
+  "id": "hut32",
+  "truth": "43-16",
+  "n_hits": 0,
+  "hits": [],
+  "hit": false,
+  "built": 0,
+  "truth_fail": "unusable description"
+ },
+ {
+  "id": "hut33",
+  "truth": "43-15",
+  "n_hits": 0,
+  "hits": [],
+  "hit": false,
+  "built": 0,
+  "truth_fail": "unusable description"
+ },
+ {
+  "id": "hut34",
+  "truth": "43-19",
+  "n_hits": 0,
+  "hits": [],
+  "hit": false,
+  "built": 0,
+  "truth_fail": "unusable description"
+ }
+]

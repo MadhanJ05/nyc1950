@@ -1,0 +1,677 @@
+[
+ {
+  "id": "man00",
+  "addr": "74 E 7th St",
+  "truth": "31-533",
+  "n_geocodes": 1,
+  "matched": [
+   "74 E 7TH ST, NEW YORK, NY, 10003"
+  ],
+  "exact": [
+   "31-533",
+   "31-532"
+  ],
+  "approx": [],
+  "hit_exact": true,
+  "hit": true,
+  "n_cands": 2,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 26.8
+ },
+ {
+  "id": "man01",
+  "addr": "150 E 103rd St",
+  "truth": "31-1450",
+  "n_geocodes": 1,
+  "matched": [
+   "150 E 103RD ST, NEW YORK, NY, 10029"
+  ],
+  "exact": [
+   "31-1450",
+   "31-1449",
+   "31-2091",
+   "31-2089"
+  ],
+  "approx": [],
+  "hit_exact": true,
+  "hit": true,
+  "n_cands": 4,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 37.1
+ },
+ {
+  "id": "man02",
+  "addr": "620 W 182nd St",
+  "truth": "31-2216",
+  "n_geocodes": 1,
+  "matched": [
+   "620 W 182ND ST, NEW YORK, NY, 10033"
+  ],
+  "exact": [
+   "31-2216"
+  ],
+  "approx": [],
+  "hit_exact": true,
+  "hit": true,
+  "n_cands": 1,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 9.4
+ },
+ {
+  "id": "man03",
+  "addr": "612 W 177th St",
+  "truth": "31-2254",
+  "n_geocodes": 1,
+  "matched": [
+   "612 W 177TH ST, NEW YORK, NY, 10033"
+  ],
+  "exact": [
+   "31-2255",
+   "31-2254"
+  ],
+  "approx": [],
+  "hit_exact": true,
+  "hit": true,
+  "n_cands": 2,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 4.5
+ },
+ {
+  "id": "man04",
+  "addr": "421 W 18th St",
+  "truth": "31-462",
+  "n_geocodes": 1,
+  "matched": [
+   "421 W 18TH ST, NEW YORK, NY, 10011"
+  ],
+  "exact": [
+   "31-462",
+   "31-489"
+  ],
+  "approx": [],
+  "hit_exact": true,
+  "hit": true,
+  "n_cands": 2,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 14.8
+ },
+ {
+  "id": "man07",
+  "addr": "242 E 112th St",
+  "truth": "31-2417",
+  "n_geocodes": 1,
+  "matched": [
+   "242 E 112TH ST, NEW YORK, NY, 10029"
+  ],
+  "exact": [
+   "31-2417",
+   "31-2414"
+  ],
+  "approx": [],
+  "hit_exact": true,
+  "hit": true,
+  "n_cands": 2,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 12.3
+ },
+ {
+  "id": "man09",
+  "addr": "450 St Nicholas Ave",
+  "truth": "31-1958",
+  "n_geocodes": 1,
+  "matched": [
+   "450 ST NICHOLAS AVE, NEW YORK, NY, 10027"
+  ],
+  "exact": [
+   "31-1958"
+  ],
+  "approx": [
+   "31-1956"
+  ],
+  "hit_exact": true,
+  "hit": true,
+  "n_cands": 1,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 32.9
+ },
+ {
+  "id": "man10",
+  "addr": "118 W 103rd St",
+  "truth": "31-1102",
+  "status": "no geocode"
+ },
+ {
+  "id": "man11",
+  "addr": "800 8th Ave",
+  "truth": "31-11",
+  "n_geocodes": 1,
+  "matched": [
+   "800 8TH AVE, NEW YORK, NY, 10019"
+  ],
+  "exact": [
+   "31-11",
+   "31-369",
+   "31-370"
+  ],
+  "approx": [],
+  "hit_exact": true,
+  "hit": true,
+  "n_cands": 3,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 13.4
+ },
+ {
+  "id": "man12",
+  "addr": "786 9th Ave",
+  "truth": "31-365",
+  "n_geocodes": 1,
+  "matched": [
+   "786 9TH AVE, NEW YORK, NY, 10019"
+  ],
+  "exact": [
+   "31-365"
+  ],
+  "approx": [
+   "31-363"
+  ],
+  "hit_exact": true,
+  "hit": true,
+  "n_cands": 1,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 3.5
+ },
+ {
+  "id": "man13",
+  "addr": "607 Hudson St",
+  "truth": "31-495",
+  "n_geocodes": 1,
+  "matched": [
+   "607 HUDSON ST, NEW YORK, NY, 10014"
+  ],
+  "exact": [
+   "31-495",
+   "31-94",
+   "31-491"
+  ],
+  "approx": [],
+  "hit_exact": true,
+  "hit": true,
+  "n_cands": 3,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 2.0
+ },
+ {
+  "id": "man14",
+  "addr": "106 E 85th St",
+  "truth": "31-1311",
+  "n_geocodes": 1,
+  "matched": [
+   "106 E 85TH ST, NEW YORK, NY, 10028"
+  ],
+  "exact": [
+   "31-1311",
+   "31-1309"
+  ],
+  "approx": [],
+  "hit_exact": true,
+  "hit": true,
+  "n_cands": 2,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 22.8
+ },
+ {
+  "id": "man15",
+  "addr": "225 W 23rd St",
+  "truth": "31-443",
+  "n_geocodes": 1,
+  "matched": [
+   "225 W 23RD ST, NEW YORK, NY, 10011"
+  ],
+  "exact": [
+   "31-443",
+   "31-444"
+  ],
+  "approx": [],
+  "hit_exact": true,
+  "hit": true,
+  "n_cands": 2,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 1.9
+ },
+ {
+  "id": "man16",
+  "addr": "140 W 116th St",
+  "truth": "31-1995",
+  "n_geocodes": 1,
+  "matched": [
+   "140 W 116TH ST, NEW YORK, NY, 10026"
+  ],
+  "exact": [
+   "31-1995",
+   "31-1998",
+   "31-1999"
+  ],
+  "approx": [],
+  "hit_exact": true,
+  "hit": true,
+  "n_cands": 3,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 20.9
+ },
+ {
+  "id": "man17",
+  "addr": "105 E 24th St",
+  "truth": "31-52",
+  "n_geocodes": 1,
+  "matched": [
+   "105 E 24TH ST, NEW YORK, NY, 10010"
+  ],
+  "exact": [
+   "31-52",
+   "31-55",
+   "31-56"
+  ],
+  "approx": [],
+  "hit_exact": true,
+  "hit": true,
+  "n_cands": 3,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 3.9
+ },
+ {
+  "id": "man18",
+  "addr": "1 Arden St",
+  "truth": "31-2165",
+  "n_geocodes": 1,
+  "matched": [
+   "1 ARDEN ST, NEW YORK, NY, 10040"
+  ],
+  "exact": [
+   "31-2165",
+   "31-2164"
+  ],
+  "approx": [],
+  "hit_exact": true,
+  "hit": true,
+  "n_cands": 2,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 9.5
+ },
+ {
+  "id": "man19",
+  "addr": "233 E 100th St",
+  "truth": "31-1429",
+  "status": "no geocode"
+ },
+ {
+  "id": "bos20",
+  "addr": "1393 Blue Hill Ave",
+  "truth": "15-1029",
+  "n_geocodes": 1,
+  "matched": [
+   "1393 BLUE HILL AVE, BOSTON, MA, 02126"
+  ],
+  "exact": [
+   "15-1029"
+  ],
+  "approx": [
+   "15-1030"
+  ],
+  "hit_exact": true,
+  "hit": true,
+  "n_cands": 1,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 0.7
+ },
+ {
+  "id": "bos22",
+  "addr": "70 Shawmut Ave",
+  "truth": "15-206",
+  "n_geocodes": 1,
+  "matched": [
+   "70 SHAWMUT AVE, BOSTON, MA, 02118"
+  ],
+  "exact": [],
+  "approx": [
+   "15-223",
+   "15-547",
+   "15-548",
+   "15-206"
+  ],
+  "hit_exact": false,
+  "hit": true,
+  "n_cands": 4,
+  "method": "approx",
+  "truth_fail": null,
+  "secs": 0.6
+ },
+ {
+  "id": "bos23",
+  "addr": "33 Robinson St",
+  "truth": "15-896",
+  "n_geocodes": 1,
+  "matched": [
+   "33 ROBINSON ST, BOSTON, MA, 02122"
+  ],
+  "exact": [
+   "15-895"
+  ],
+  "approx": [],
+  "hit_exact": false,
+  "hit": false,
+  "n_cands": 1,
+  "method": "exact",
+  "truth_fail": "streets not found: ['Ronan Park north boundary line', 'Mt. Ida Rd']",
+  "secs": 0.6
+ },
+ {
+  "id": "bos24",
+  "addr": "156 Brayton Rd",
+  "truth": "15-1295",
+  "n_geocodes": 1,
+  "matched": [
+   "156 BRAYTON RD, BOSTON, MA, 02135"
+  ],
+  "exact": [],
+  "approx": [],
+  "hit_exact": false,
+  "hit": false,
+  "n_cands": 0,
+  "method": "none",
+  "truth_fail": "streets not found: ['Brayton Way', 'S. Crescent Circle', 'City limits']",
+  "secs": 0.4
+ },
+ {
+  "id": "bos25",
+  "addr": "110 Warren St",
+  "truth": "15-1227",
+  "n_geocodes": 3,
+  "matched": [
+   "110 WARREN ST, BOSTON, MA, 02135",
+   "110 WARREN ST, BOSTON, MA, 02129",
+   "110 WARREN ST, BOSTON, MA, 02119"
+  ],
+  "exact": [
+   "15-124",
+   "15-98",
+   "15-671",
+   "15-672"
+  ],
+  "approx": [
+   "15-1227",
+   "15-123",
+   "15-677"
+  ],
+  "hit_exact": false,
+  "hit": false,
+  "n_cands": 4,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 1.1
+ },
+ {
+  "id": "bos26",
+  "addr": "415 Pond St",
+  "truth": "15-1107",
+  "n_geocodes": 1,
+  "matched": [
+   "415 POND ST, BOSTON, MA, 02130"
+  ],
+  "exact": [],
+  "approx": [],
+  "hit_exact": false,
+  "hit": false,
+  "n_cands": 0,
+  "method": "none",
+  "truth_fail": "streets not found: ['City limits', 'Unnamed street']",
+  "secs": 0.5
+ },
+ {
+  "id": "bos28",
+  "addr": "22 Rowena St",
+  "truth": "15-954",
+  "n_geocodes": 1,
+  "matched": [
+   "22 ROWENA ST, BOSTON, MA, 02124"
+  ],
+  "exact": [
+   "15-955"
+  ],
+  "approx": [
+   "15-954"
+  ],
+  "hit_exact": false,
+  "hit": false,
+  "n_cands": 1,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 0.6
+ },
+ {
+  "id": "bos29",
+  "addr": "31 Lindall St",
+  "truth": "15-1126",
+  "n_geocodes": 1,
+  "matched": [
+   "31 LINDALL ST, BOSTON, MA, 02131"
+  ],
+  "exact": [
+   "15-1126"
+  ],
+  "approx": [],
+  "hit_exact": true,
+  "hit": true,
+  "n_cands": 1,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 0.6
+ },
+ {
+  "id": "bos30",
+  "addr": "26 Green St",
+  "truth": "15-1091",
+  "n_geocodes": 2,
+  "matched": [
+   "26 GREEN ST, BOSTON, MA, 02129",
+   "26 GREEN ST, BOSTON, MA, 02130"
+  ],
+  "exact": [
+   "15-99"
+  ],
+  "approx": [],
+  "hit_exact": false,
+  "hit": false,
+  "n_cands": 1,
+  "method": "exact",
+  "truth_fail": "streets not found: ['Centre', 'St. John', 'Rockview']",
+  "secs": 0.6
+ },
+ {
+  "id": "bos31",
+  "addr": "6 Draper St",
+  "truth": "15-895",
+  "n_geocodes": 1,
+  "matched": [
+   "6 DRAPER ST, BOSTON, MA, 02122"
+  ],
+  "exact": [
+   "15-895"
+  ],
+  "approx": [],
+  "hit_exact": true,
+  "hit": true,
+  "n_cands": 1,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 0.3
+ },
+ {
+  "id": "bos32",
+  "addr": "125 Maple St",
+  "truth": "15-1164",
+  "n_geocodes": 2,
+  "matched": [
+   "125 MAPLE ST, BOSTON, MA, 02121",
+   "125 MAPLE ST, BOSTON, MA, 02132"
+  ],
+  "exact": [],
+  "approx": [
+   "15-1164",
+   "15-1178"
+  ],
+  "hit_exact": false,
+  "hit": true,
+  "n_cands": 2,
+  "method": "approx",
+  "truth_fail": null,
+  "secs": 0.6
+ },
+ {
+  "id": "bos33",
+  "addr": "63 S Huntington Ave",
+  "truth": "15-596",
+  "n_geocodes": 1,
+  "matched": [
+   "63 S HUNTINGTON AVE, BOSTON, MA, 02130"
+  ],
+  "exact": [
+   "15-594"
+  ],
+  "approx": [],
+  "hit_exact": false,
+  "hit": false,
+  "n_cands": 1,
+  "method": "exact",
+  "truth_fail": "no corner S. Huntington Ave x Jamaicaway",
+  "secs": 0.6
+ },
+ {
+  "id": "bos34",
+  "addr": "652 Adams St",
+  "truth": "15-943",
+  "n_geocodes": 1,
+  "matched": [
+   "652 ADAMS ST, BOSTON, MA, 02122"
+  ],
+  "exact": [
+   "15-943",
+   "15-957"
+  ],
+  "approx": [
+   "15-944"
+  ],
+  "hit_exact": true,
+  "hit": true,
+  "n_cands": 2,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 0.5
+ },
+ {
+  "id": "bos35",
+  "addr": "42 Strathmore Rd",
+  "truth": "15-1250",
+  "n_geocodes": 1,
+  "matched": [
+   "42 STRATHMORE RD, BOSTON, MA, 02135"
+  ],
+  "exact": [],
+  "approx": [
+   "15-1249"
+  ],
+  "hit_exact": false,
+  "hit": false,
+  "n_cands": 1,
+  "method": "approx",
+  "truth_fail": "streets not found: ['City limits', 'Cleveland Circle']",
+  "secs": 0.5
+ },
+ {
+  "id": "bos36",
+  "addr": "1830 Hyde Park Ave",
+  "truth": "15-1066",
+  "n_geocodes": 1,
+  "matched": [
+   "1830 HYDE PARK AVE, BOSTON, MA, 02136"
+  ],
+  "exact": [],
+  "approx": [],
+  "hit_exact": false,
+  "hit": false,
+  "n_cands": 0,
+  "method": "none",
+  "truth_fail": null,
+  "secs": 0.4
+ },
+ {
+  "id": "bos37",
+  "addr": "25 Farquhar St",
+  "truth": "15-1139",
+  "n_geocodes": 1,
+  "matched": [
+   "25 FARQUHAR ST, BOSTON, MA, 02131"
+  ],
+  "exact": [],
+  "approx": [],
+  "hit_exact": false,
+  "hit": false,
+  "n_cands": 0,
+  "method": "none",
+  "truth_fail": null,
+  "secs": 0.6
+ },
+ {
+  "id": "bos38",
+  "addr": "188 Birch St",
+  "truth": "15-1149",
+  "n_geocodes": 1,
+  "matched": [
+   "188 BIRCH ST, BOSTON, MA, 02131"
+  ],
+  "exact": [],
+  "approx": [],
+  "hit_exact": false,
+  "hit": false,
+  "n_cands": 0,
+  "method": "none",
+  "truth_fail": "streets not found: ['Pinehurst', 'Haslett', 'Roslindale Ave', 'Albano', 'Durnell']",
+  "secs": 0.3
+ },
+ {
+  "id": "bos39",
+  "addr": "200 Bremen St",
+  "truth": "15-53",
+  "n_geocodes": 1,
+  "matched": [
+   "200 BREMEN ST, BOSTON, MA, 02128"
+  ],
+  "exact": [
+   "15-53"
+  ],
+  "approx": [
+   "15-46"
+  ],
+  "hit_exact": true,
+  "hit": true,
+  "n_cands": 1,
+  "method": "exact",
+  "truth_fail": null,
+  "secs": 0.5
+ }
+]

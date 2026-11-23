@@ -1,0 +1,282 @@
+[
+ {
+  "id": "man00",
+  "state": "NY",
+  "city": "Manhattan",
+  "ed": "31-533",
+  "idx": 7
+ },
+ {
+  "id": "man01",
+  "state": "NY",
+  "city": "Manhattan",
+  "ed": "31-1450",
+  "idx": 13
+ },
+ {
+  "id": "man02",
+  "state": "NY",
+  "city": "Manhattan",
+  "ed": "31-2216",
+  "idx": 9
+ },
+ {
+  "id": "man03",
+  "state": "NY",
+  "city": "Manhattan",
+  "ed": "31-2254",
+  "idx": 12
+ },
+ {
+  "id": "man04",
+  "state": "NY",
+  "city": "Manhattan",
+  "ed": "31-462",
+  "idx": 12
+ },
+ {
+  "id": "man05",
+  "state": "NY",
+  "city": "Manhattan",
+  "ed": "31-1029",
+  "idx": 13
+ },
+ {
+  "id": "man06",
+  "state": "NY",
+  "city": "Manhattan",
+  "ed": "31-1872",
+  "idx": 5
+ },
+ {
+  "id": "man07",
+  "state": "NY",
+  "city": "Manhattan",
+  "ed": "31-2417",
+  "idx": 11
+ },
+ {
+  "id": "man08",
+  "state": "NY",
+  "city": "Manhattan",
+  "ed": "31-2167",
+  "idx": 3
+ },
+ {
+  "id": "man09",
+  "state": "NY",
+  "city": "Manhattan",
+  "ed": "31-1958",
+  "idx": 18
+ },
+ {
+  "id": "man10",
+  "state": "NY",
+  "city": "Manhattan",
+  "ed": "31-1102",
+  "idx": 18
+ },
+ {
+  "id": "man11",
+  "state": "NY",
+  "city": "Manhattan",
+  "ed": "31-11",
+  "idx": 10
+ },
+ {
+  "id": "man12",
+  "state": "NY",
+  "city": "Manhattan",
+  "ed": "31-365",
+  "idx": 10
+ },
+ {
+  "id": "man13",
+  "state": "NY",
+  "city": "Manhattan",
+  "ed": "31-495",
+  "idx": 30
+ },
+ {
+  "id": "man14",
+  "state": "NY",
+  "city": "Manhattan",
+  "ed": "31-1311",
+  "idx": 5
+ },
+ {
+  "id": "man15",
+  "state": "NY",
+  "city": "Manhattan",
+  "ed": "31-443",
+  "idx": 21
+ },
+ {
+  "id": "man16",
+  "state": "NY",
+  "city": "Manhattan",
+  "ed": "31-1995",
+  "idx": 10
+ },
+ {
+  "id": "man17",
+  "state": "NY",
+  "city": "Manhattan",
+  "ed": "31-52",
+  "idx": 1
+ },
+ {
+  "id": "man18",
+  "state": "NY",
+  "city": "Manhattan",
+  "ed": "31-2165",
+  "idx": 12
+ },
+ {
+  "id": "man19",
+  "state": "NY",
+  "city": "Manhattan",
+  "ed": "31-1429",
+  "idx": 12
+ },
+ {
+  "id": "bos20",
+  "state": "MA",
+  "city": "Boston",
+  "ed": "15-1029",
+  "idx": 10
+ },
+ {
+  "id": "bos21",
+  "state": "MA",
+  "city": "Boston",
+  "ed": "15-947",
+  "idx": 4
+ },
+ {
+  "id": "bos22",
+  "state": "MA",
+  "city": "Boston",
+  "ed": "15-206",
+  "idx": 5
+ },
+ {
+  "id": "bos23",
+  "state": "MA",
+  "city": "Boston",
+  "ed": "15-896",
+  "idx": 1
+ },
+ {
+  "id": "bos24",
+  "state": "MA",
+  "city": "Boston",
+  "ed": "15-1295",
+  "idx": 12
+ },
+ {
+  "id": "bos25",
+  "state": "MA",
+  "city": "Boston",
+  "ed": "15-1227",
+  "idx": 17
+ },
+ {
+  "id": "bos26",
+  "state": "MA",
+  "city": "Boston",
+  "ed": "15-1107",
+  "idx": 4
+ },
+ {
+  "id": "bos27",
+  "state": "MA",
+  "city": "Boston",
+  "ed": "15-267",
+  "idx": 12
+ },
+ {
+  "id": "bos28",
+  "state": "MA",
+  "city": "Boston",
+  "ed": "15-954",
+  "idx": 10
+ },
+ {
+  "id": "bos29",
+  "state": "MA",
+  "city": "Boston",
+  "ed": "15-1126",
+  "idx": 14
+ },
+ {
+  "id": "bos30",
+  "state": "MA",
+  "city": "Boston",
+  "ed": "15-1091",
+  "idx": 8
+ },
+ {
+  "id": "bos31",
+  "state": "MA",
+  "city": "Boston",
+  "ed": "15-895",
+  "idx": 3
+ },
+ {
+  "id": "bos32",
+  "state": "MA",
+  "city": "Boston",
+  "ed": "15-1164",
+  "idx": 16
+ },
+ {
+  "id": "bos33",
+  "state": "MA",
+  "city": "Boston",
+  "ed": "15-596",
+  "idx": 4
+ },
+ {
+  "id": "bos34",
+  "state": "MA",
+  "city": "Boston",
+  "ed": "15-943",
+  "idx": 2
+ },
+ {
+  "id": "bos35",
+  "state": "MA",
+  "city": "Boston",
+  "ed": "15-1250",
+  "idx": 15
+ },
+ {
+  "id": "bos36",
+  "state": "MA",
+  "city": "Boston",
+  "ed": "15-1066",
+  "idx": 22
+ },
+ {
+  "id": "bos37",
+  "state": "MA",
+  "city": "Boston",
+  "ed": "15-1139",
+  "idx": 16
+ },
+ {
+  "id": "bos38",
+  "state": "MA",
+  "city": "Boston",
+  "ed": "15-1149",
+  "idx": 12
+ },
+ {
+  "id": "bos39",
+  "state": "MA",
+  "city": "Boston",
+  "ed": "15-53",
+  "idx": 15
+ }
+]
