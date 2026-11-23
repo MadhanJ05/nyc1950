@@ -685,17 +685,43 @@ async function writeBaseline(file: string, doc: BaselineDoc): Promise<void> {
 // ---------------------------------------------------------------------------------------------
 // Command line
 
+/** `--data-root <dir>`: evaluate outlines (and block rule) from another directory, e.g. a rebuild under
+ *  tests/results/tmp/, instead of data/. `--results-dir <dir>`: write resolver_eval.* there. Neither writes data/. */
+export function parseArgs(
+  argv: readonly string[],
+): { updateBaseline: boolean; dataRoot?: string; resultsDir?: string } | string {
+  const out: { updateBaseline: boolean; dataRoot?: string; resultsDir?: string } = { updateBaseline: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--update-baseline") out.updateBaseline = true;
+    else if (a === "--data-root" || a === "--results-dir") {
+      const v = argv[++i];
+      if (v === undefined || v.startsWith("--")) return `${a} needs a directory`;
+      if (a === "--data-root") out.dataRoot = v;
+      else out.resultsDir = v;
+    } else return `unknown argument(s): ${a}. Supported: --update-baseline, --data-root <dir>, --results-dir <dir>`;
+  }
+  return out;
+}
+
 export async function main(argv: readonly string[] = process.argv.slice(2)): Promise<number> {
-  const unknown = argv.filter((a) => a !== "--update-baseline");
-  if (unknown.length > 0) {
-    console.error(`unknown argument(s): ${unknown.join(" ")}. Only --update-baseline is supported`);
+  const args = parseArgs(argv);
+  if (typeof args === "string") {
+    console.error(args);
+    return 2;
+  }
+  if (args.updateBaseline && args.dataRoot !== undefined) {
+    console.error("--update-baseline cannot be combined with --data-root (the Baseline describes data/outlines)");
     return 2;
   }
   const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
   try {
+    const paths = defaultPaths(repoRoot);
+    if (args.dataRoot !== undefined) paths.dataRoot = path.resolve(args.dataRoot);
+    if (args.resultsDir !== undefined) paths.resultsDir = path.resolve(args.resultsDir);
     const result = await runHarness({
-      paths: defaultPaths(repoRoot),
-      updateBaseline: argv.includes("--update-baseline"),
+      paths,
+      updateBaseline: args.updateBaseline,
       expectedFixtureCount: EXPECTED_FIXTURE_COUNT,
     });
     return result.exitCode;

@@ -23,7 +23,8 @@ BLOCKED_COMMANDS = [
 ]
 ALLOWED_COMMANDS = [
     "npm install", "npm --prefix app run test", ".venv/bin/pytest -q", "python3 pipeline/build_outlines.py --offline",
-    "rm -rf node_modules", "rm -rf app/.next", "rm -rf tests/results/tmp", "git status", "git diff --stat",
+    "rm -rf node_modules", "rm -rf app/.next", "rm -rf tests/results/tmp",
+    f"rm -rf {REPO}/tests/results/tmp/rebuild_exp", "git status", "git diff --stat",
     "ls -la", "cp -r data/outlines tests/results/tmp/before", "python x.py > tests/results/tmp/out.txt",
     "cp /dev/null tests/results/tmp/empty.txt", "npm test > /dev/null 2>&1",
 ]

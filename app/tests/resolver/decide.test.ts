@@ -705,6 +705,19 @@ function expectInvariants(r: ResolveResponse, o: Oracle): void {
 
 const edsOf = (ds: Dataset): string[] => [...ds.cities.manhattan.byEd.keys(), ...ds.cities.boston.byEd.keys()];
 
+// Determinism of this suite: a fixed fast-check seed, plus explicit examples that reach every status
+// the coverage checks below demand (confident, candidates, not_placed, not_covered). Without them,
+// about 1 run in 30 never generated a `confident` case and the coverage check failed. The properties
+// themselves are unchanged and still run `numRuns` generated cases after the examples.
+const SEED = 20261121;
+const px = (n: number): number => LON + n * 1e-5;
+const py = (n: number): number => LAT + n * 1e-5;
+/** A point 50 steps (about 0.0005 deg) into the base square: inside the square at (LON, LAT). */
+const INSIDE_BASE: LatLon = { lon: px(50), lat: py(50) };
+const SQUARE_A: Spec = { ed: "31-1", quality: "exact", at: [LON, LAT] };
+const SQUARE_B: Spec = { ed: "31-2", quality: "exact", at: [LON, LAT] };
+const SQUARE_C: Spec = { ed: "31-3", quality: "approximate", at: [LON, LAT] };
+
 describe("Property 28: status and confidence invariants", () => {
   it("holds for decideFromGeocode over generated datasets and geocode entries (0 to 12 matches)", async () => {
     const seen = new Set<string>();
@@ -770,7 +783,29 @@ describe("Property 28: status and confidence invariants", () => {
           });
         },
       ),
-      { numRuns: 300 },
+      {
+        numRuns: 300,
+        seed: SEED,
+        examples: [
+          // confident: one exact square contains the only match
+          [
+            { manhattan: [SQUARE_A], boston: [], city: "manhattan" },
+            [{ near: INSIDE_BASE, far: { lon: 0, lat: 0 }, useFar: 1, pre: "", side: null }],
+          ],
+          // candidates: two exact squares contain the match
+          [
+            { manhattan: [SQUARE_A, SQUARE_B], boston: [], city: "manhattan" },
+            [{ near: INSIDE_BASE, far: { lon: 0, lat: 0 }, useFar: 1, pre: "", side: null }],
+          ],
+          // not_placed: the geocoder returned nothing
+          [{ manhattan: [SQUARE_A], boston: [], city: "manhattan" }, []],
+          // not_covered: the only match is outside the city's bbox
+          [
+            { manhattan: [SQUARE_A], boston: [], city: "manhattan" },
+            [{ near: INSIDE_BASE, far: { lon: 0, lat: 0 }, useFar: 0, pre: "", side: null }],
+          ],
+        ],
+      },
     );
     // The generators must reach every status this path can return, or the property would be vacuous.
     for (const s of ["confident", "candidates", "not_placed", "not_covered"]) expect([s, seen.has(s)]).toEqual([s, true]);
@@ -816,7 +851,15 @@ describe("Property 28: status and confidence invariants", () => {
           }
         },
       ),
-      { numRuns: 300 },
+      {
+        numRuns: 300,
+        seed: SEED,
+        examples: [
+          [[SQUARE_A], INSIDE_BASE, "none", 0], // confident
+          [[SQUARE_A, SQUARE_B], INSIDE_BASE, "none", 0], // candidates
+          [[], INSIDE_BASE, "none", 0], // not_placed
+        ],
+      },
     );
     for (const s of ["confident", "candidates", "not_placed"]) expect([s, seen.has(s)]).toEqual([s, true]);
   });
@@ -920,7 +963,18 @@ describe("Property 25: determinism", () => {
           expect(b.cities[city].indexed.map((o) => o.ed)).toEqual(a.cities[city].indexed.map((o) => o.ed));
         },
       ),
-      { numRuns: 300 },
+      {
+        numRuns: 300,
+        seed: SEED,
+        examples: [
+          // confident
+          [{ manhattan: [SQUARE_A], boston: [], point: INSIDE_BASE }, "manhattan", [0], [0], [], false, "", BROADWAY],
+          // candidates with 3 Candidates
+          [{ manhattan: [SQUARE_A, SQUARE_B, SQUARE_C], boston: [], point: INSIDE_BASE }, "manhattan", [0], [0], [], false, "", BROADWAY],
+          // not_placed: an E request whose only match points west (a flip)
+          [{ manhattan: [SQUARE_A], boston: [], point: INSIDE_BASE }, "manhattan", [0], [0], [], false, "w", REQ],
+        ],
+      },
     );
     // The generators must reach several statuses and multi-Candidate responses, or the property would be vacuous.
     for (const s of ["confident", "candidates", "not_placed"]) expect([s, seen.has(s)]).toEqual([s, true]);
@@ -954,7 +1008,7 @@ describe("Property 25: determinism", () => {
           expect(await run1(permute(specs, keys))).toBe(await run1(specs));
         },
       ),
-      { numRuns: 200 },
+      { numRuns: 200, seed: SEED },
     );
   });
 

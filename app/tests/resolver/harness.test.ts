@@ -11,6 +11,7 @@ import {
   defaultPaths,
   installNetworkGuard,
   main,
+  parseArgs,
   runHarness,
   type HarnessOptions,
   type HarnessPaths,
@@ -454,6 +455,21 @@ describe("harness on a temp repository", () => {
     expect(r.addressesRun).toBe(0);
     expect(r.checks[0]).toMatchObject({ check: "fixture_count" });
     expect(existsSync(repo.paths.baseline)).toBe(false);
+  });
+
+  it("parses --data-root and --results-dir, and refuses them without a value or with --update-baseline", async () => {
+    expect(parseArgs(["--data-root", "a", "--results-dir", "b"])).toEqual({
+      updateBaseline: false, dataRoot: "a", resultsDir: "b",
+    });
+    expect(typeof parseArgs(["--data-root"])).toBe("string");
+    expect(typeof parseArgs(["--data-root", "--results-dir", "x"])).toBe("string");
+    const err = console.error;
+    console.error = () => {};
+    try {
+      expect(await main(["--update-baseline", "--data-root", "x"])).toBe(2);
+    } finally {
+      console.error = err;
+    }
   });
 
   it("exits 2 for an unknown argument", async () => {

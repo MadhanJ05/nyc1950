@@ -39,6 +39,7 @@ def normalize(name) -> Optional[StreetKey]:
     toks = s.split()
     if not toks:
         return None
+    toks = ["mount" if t == "mt" else t for t in toks]  # "Mt. Morris Park W" and TIGER "Mount Morris Park W"
     merged = []
     for t in toks:  # 'n' 'e' -> 'ne' (handles "N.E." and "N E")
         if merged and merged[-1] in ("n", "s") and t in ("e", "w"):

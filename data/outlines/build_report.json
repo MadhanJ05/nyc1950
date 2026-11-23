@@ -8,30 +8,559 @@
    "metadata_records": 2445,
    "duplicate_eds": [],
    "quality": {
-    "exact": 1579,
-    "approximate": 270,
-    "unresolved": 596
+    "exact": 1796,
+    "approximate": 276,
+    "unresolved": 373
    },
    "reasons": {
     "no_boundary_text": 19,
     "institution_only": 129,
-    "street_not_found": 150,
+    "street_not_found": 89,
     "street_vanished": 0,
-    "ambiguous_street": 0,
+    "ambiguous_street": 3,
     "corner_not_found": 0,
-    "corner_not_cached": 239,
-    "city_limits_unresolved": 2,
-    "non_street_boundary_unresolved": 13,
-    "too_few_corners": 2,
+    "corner_not_cached": 0,
+    "city_limits_unresolved": 0,
+    "non_street_boundary_unresolved": 18,
+    "too_few_corners": 4,
     "invalid_geometry": 17,
     "no_streets_parsed": 0,
-    "direction_flip": 30,
-    "corner_no_intersection": 130,
-    "corner_near_miss": 119,
-    "corner_geocode_failed": 11,
-    "corner_ambiguous": 5
+    "direction_flip": 43,
+    "corner_no_intersection": 174,
+    "corner_near_miss": 121,
+    "corner_geocode_failed": 24,
+    "corner_ambiguous": 8
    },
-   "street_misses": []
+   "street_misses": [
+    {
+     "name": "A New Street",
+     "ed_count": 5
+    },
+    {
+     "name": "Corlears",
+     "ed_count": 3
+    },
+    {
+     "name": "Franklin D. Roosevelt Dr",
+     "ed_count": 3
+    },
+    {
+     "name": "Livingston Pl",
+     "ed_count": 3
+    },
+    {
+     "name": "Moylan Pl",
+     "ed_count": 3
+    },
+    {
+     "name": "Approach to Queensborough Bridge",
+     "ed_count": 2
+    },
+    {
+     "name": "Corlear Pl",
+     "ed_count": 2
+    },
+    {
+     "name": "E. 83rd . E. 82nd . 1st Ave",
+     "ed_count": 2
+    },
+    {
+     "name": "E. 9th extended through Tompkins Square",
+     "ed_count": 2
+    },
+    {
+     "name": "Ferry",
+     "ed_count": 2
+    },
+    {
+     "name": "Ft. George Ave",
+     "ed_count": 2
+    },
+    {
+     "name": "Gouverneur Slip",
+     "ed_count": 2
+    },
+    {
+     "name": "Gouverneur Slip extended",
+     "ed_count": 2
+    },
+    {
+     "name": "High Bridge",
+     "ed_count": 2
+    },
+    {
+     "name": "High Bridge extended",
+     "ed_count": 2
+    },
+    {
+     "name": "Macombs Dam Bridge",
+     "ed_count": 2
+    },
+    {
+     "name": "Madison Ave. Bridge",
+     "ed_count": 2
+    },
+    {
+     "name": "N. 190th",
+     "ed_count": 2
+    },
+    {
+     "name": "Queens Midtown Tunnel Approach",
+     "ed_count": 2
+    },
+    {
+     "name": "Riverside Ter",
+     "ed_count": 2
+    },
+    {
+     "name": "Roosevelt",
+     "ed_count": 2
+    },
+    {
+     "name": "Rutgers Pl",
+     "ed_count": 2
+    },
+    {
+     "name": "Scammel",
+     "ed_count": 2
+    },
+    {
+     "name": "Washington Bridge",
+     "ed_count": 2
+    },
+    {
+     "name": "102nd",
+     "ed_count": 1
+    },
+    {
+     "name": "104th",
+     "ed_count": 1
+    },
+    {
+     "name": "111th",
+     "ed_count": 1
+    },
+    {
+     "name": "115th",
+     "ed_count": 1
+    },
+    {
+     "name": "1st Ave. E. 29th",
+     "ed_count": 1
+    },
+    {
+     "name": "7",
+     "ed_count": 1
+    },
+    {
+     "name": "7th Ave.. W. [illegible]",
+     "ed_count": 1
+    },
+    {
+     "name": "8th Ave. W. 29th",
+     "ed_count": 1
+    },
+    {
+     "name": "90th Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "Amsterdam Ave.. W. 64th. West End Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "Atlantic Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "AvEnumeration District",
+     "ed_count": 1
+    },
+    {
+     "name": "Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "Bayard to",
+     "ed_count": 1
+    },
+    {
+     "name": "Center drive Riverside Dr",
+     "ed_count": 1
+    },
+    {
+     "name": "Chathan Sq",
+     "ed_count": 1
+    },
+    {
+     "name": "Columbus Ciricle",
+     "ed_count": 1
+    },
+    {
+     "name": "Dyckmen",
+     "ed_count": 1
+    },
+    {
+     "name": "E. 10th E. 9th Ave. C",
+     "ed_count": 1
+    },
+    {
+     "name": "E. 134th extended",
+     "ed_count": 1
+    },
+    {
+     "name": "E. 1st Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "E. 45th. Vanderbilt Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "E. 72nd and including dwelling at house number 416",
+     "ed_count": 1
+    },
+    {
+     "name": "E. 81st from and exlucing dwelling at house number 523",
+     "ed_count": 1
+    },
+    {
+     "name": "E. 85th to and indluding dwelling at house mumber 427",
+     "ed_count": 1
+    },
+    {
+     "name": "E. 93th",
+     "ed_count": 1
+    },
+    {
+     "name": "E. 95th from and excludding dwelling at house number 221",
+     "ed_count": 1
+    },
+    {
+     "name": "East Drive Riverside Dr",
+     "ed_count": 1
+    },
+    {
+     "name": "East drive Riverside Dr",
+     "ed_count": 1
+    },
+    {
+     "name": "Fence enclosing swimming pool",
+     "ed_count": 1
+    },
+    {
+     "name": "Ferayth",
+     "ed_count": 1
+    },
+    {
+     "name": "Fort Washingten Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "Irving Pl.. E. 20th",
+     "ed_count": 1
+    },
+    {
+     "name": "Lenex Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "Lerington Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "Lexington Ave. E. 110th",
+     "ed_count": 1
+    },
+    {
+     "name": "Millian",
+     "ed_count": 1
+    },
+    {
+     "name": "Mormingside Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "N. 10th",
+     "ed_count": 1
+    },
+    {
+     "name": "N. 117th",
+     "ed_count": 1
+    },
+    {
+     "name": "N. 172nd",
+     "ed_count": 1
+    },
+    {
+     "name": "N. 184th",
+     "ed_count": 1
+    },
+    {
+     "name": "N. 187th",
+     "ed_count": 1
+    },
+    {
+     "name": "N. 192nd",
+     "ed_count": 1
+    },
+    {
+     "name": "N. 3rd",
+     "ed_count": 1
+    },
+    {
+     "name": "N. 45th",
+     "ed_count": 1
+    },
+    {
+     "name": "N. 5lat",
+     "ed_count": 1
+    },
+    {
+     "name": "N. 66th",
+     "ed_count": 1
+    },
+    {
+     "name": "N. 70th",
+     "ed_count": 1
+    },
+    {
+     "name": "N. Broadway",
+     "ed_count": 1
+    },
+    {
+     "name": "Nangin",
+     "ed_count": 1
+    },
+    {
+     "name": "New Chambers",
+     "ed_count": 1
+    },
+    {
+     "name": "New Chambers St",
+     "ed_count": 1
+    },
+    {
+     "name": "Nicholas Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "Peck Slip. Peck Slip extended",
+     "ed_count": 1
+    },
+    {
+     "name": "Ridgecombe Ave.",
+     "ed_count": 1
+    },
+    {
+     "name": "Riverside Dr. W. 81st",
+     "ed_count": 1
+    },
+    {
+     "name": "Riverside Dr.. W. 83rd",
+     "ed_count": 1
+    },
+    {
+     "name": "Scamel",
+     "ed_count": 1
+    },
+    {
+     "name": "Seamen Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "Seamen Ave.",
+     "ed_count": 1
+    },
+    {
+     "name": "This",
+     "ed_count": 1
+    },
+    {
+     "name": "This Ennumeration District consists of the following block: 6 - part",
+     "ed_count": 1
+    },
+    {
+     "name": "This Enumeratino District consists of the following blocks: 6",
+     "ed_count": 1
+    },
+    {
+     "name": "This consists of the following block: 17",
+     "ed_count": 1
+    },
+    {
+     "name": "Tiomann Pl",
+     "ed_count": 1
+    },
+    {
+     "name": "University Pl.. Washington Sq. E",
+     "ed_count": 1
+    },
+    {
+     "name": "Vashington Sq. M.. W. Washington Pl",
+     "ed_count": 1
+    },
+    {
+     "name": "Vermilyen Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 112th from and exeluding dwelling at house number 251",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 117th . Lenox Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 121st . W. 120th",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 122nd . 7th Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 125th . Broadway",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 128th . 7th Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 128th Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 12th. Washington",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 130th to and dwelling at house number 239",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 135th . Lenox Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 137th 5th Ave. W. 136th Lenox Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 13th. Horatio",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 141st . W. 140th",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 145th . Amsterdam Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 146th Broadway",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 149th . Amsterdam Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 149th Riverside Dr",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 159th . Broadway",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 159th . W. 158th",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 161st . Fort Washington Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 161st . W. 160th",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 171st Audubon Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 204th Broadway Academy Cooper",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 27th Dr",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 44th from excluding dwelling at house number 422",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 45th. 7th Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 48 th",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 64th to and includind dwelling at house number 15",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 71st West End Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 74th Amsterdam Ave. V. 72nd West Ind Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 77th from and excluiding dwelling at house number 150",
+     "ed_count": 1
+    },
+    {
+     "name": "W. 90th West End Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "W. Houston. Varick",
+     "ed_count": 1
+    },
+    {
+     "name": "Wadsworth Ter. . W. 188th. Wadsworth Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "Washington Sq. S.. Thompson",
+     "ed_count": 1
+    },
+    {
+     "name": "West End Ave. W. 74th",
+     "ed_count": 1
+    },
+    {
+     "name": "[illegible] Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "[illegible] Sq",
+     "ed_count": 1
+    },
+    {
+     "name": "fence enclosing swimming pool",
+     "ed_count": 1
+    }
+   ]
   },
   "boston": {
    "expected_eds": 1307,
@@ -44,39 +573,846 @@
     }
    ],
    "quality": {
-    "exact": 538,
-    "approximate": 480,
-    "unresolved": 289
+    "exact": 565,
+    "approximate": 466,
+    "unresolved": 276
    },
    "reasons": {
     "no_boundary_text": 4,
     "institution_only": 88,
-    "street_not_found": 115,
+    "street_not_found": 98,
     "street_vanished": 1,
-    "ambiguous_street": 0,
+    "ambiguous_street": 23,
     "corner_not_found": 0,
     "corner_not_cached": 0,
-    "city_limits_unresolved": 20,
-    "non_street_boundary_unresolved": 91,
+    "city_limits_unresolved": 1,
+    "non_street_boundary_unresolved": 85,
     "too_few_corners": 3,
-    "invalid_geometry": 8,
+    "invalid_geometry": 6,
     "no_streets_parsed": 0,
     "direction_flip": 0,
-    "corner_no_intersection": 194,
-    "corner_near_miss": 230,
+    "corner_no_intersection": 191,
+    "corner_near_miss": 229,
     "corner_geocode_failed": 0,
-    "corner_ambiguous": 15
+    "corner_ambiguous": 13
    },
-   "street_misses": []
+   "street_misses": [
+    {
+     "name": "Dover",
+     "ed_count": 10
+    },
+    {
+     "name": "Old Colony Pkwy",
+     "ed_count": 8
+    },
+    {
+     "name": "Unnamed street",
+     "ed_count": 7
+    },
+    {
+     "name": "Compton",
+     "ed_count": 6
+    },
+    {
+     "name": "St. Stephens",
+     "ed_count": 6
+    },
+    {
+     "name": "Linden Pk",
+     "ed_count": 5
+    },
+    {
+     "name": "New York",
+     "ed_count": 5
+    },
+    {
+     "name": "Wm. F. McClellan Hwy",
+     "ed_count": 5
+    },
+    {
+     "name": "Agassis Rd",
+     "ed_count": 4
+    },
+    {
+     "name": "Bainbridge",
+     "ed_count": 4
+    },
+    {
+     "name": "Foot Bridge",
+     "ed_count": 4
+    },
+    {
+     "name": "Gen. L. J. Logan Way",
+     "ed_count": 4
+    },
+    {
+     "name": "Sheridan Sq",
+     "ed_count": 4
+    },
+    {
+     "name": "Warren Bridge",
+     "ed_count": 4
+    },
+    {
+     "name": "Adams Sq",
+     "ed_count": 3
+    },
+    {
+     "name": "Alphonsus",
+     "ed_count": 3
+    },
+    {
+     "name": "Bald Knob Rd",
+     "ed_count": 3
+    },
+    {
+     "name": "Bournside",
+     "ed_count": 3
+    },
+    {
+     "name": "Chardon",
+     "ed_count": 3
+    },
+    {
+     "name": "Charlestown Bridge",
+     "ed_count": 3
+    },
+    {
+     "name": "Chickatawbut Ave",
+     "ed_count": 3
+    },
+    {
+     "name": "Cleveland Circle",
+     "ed_count": 3
+    },
+    {
+     "name": "Eaton Sq",
+     "ed_count": 3
+    },
+    {
+     "name": "Falmouth",
+     "ed_count": 3
+    },
+    {
+     "name": "Gen. Wm. H. Devine Way",
+     "ed_count": 3
+    },
+    {
+     "name": "Harborview",
+     "ed_count": 3
+    },
+    {
+     "name": "Harvard Bridge",
+     "ed_count": 3
+    },
+    {
+     "name": "Haymarket Sq",
+     "ed_count": 3
+    },
+    {
+     "name": "Kingsbury",
+     "ed_count": 3
+    },
+    {
+     "name": "Msgr. Denis F. O'Callaghan Way",
+     "ed_count": 3
+    },
+    {
+     "name": "N. Russell",
+     "ed_count": 3
+    },
+    {
+     "name": "Popeshill",
+     "ed_count": 3
+    },
+    {
+     "name": "Roxbury Pkwy",
+     "ed_count": 3
+    },
+    {
+     "name": "Snowhill",
+     "ed_count": 3
+    },
+    {
+     "name": "Trumbull",
+     "ed_count": 3
+    },
+    {
+     "name": "Willowood",
+     "ed_count": 3
+    },
+    {
+     "name": "(West Roxbury Branch)",
+     "ed_count": 2
+    },
+    {
+     "name": "Arcadia Pk",
+     "ed_count": 2
+    },
+    {
+     "name": "Ashby",
+     "ed_count": 2
+    },
+    {
+     "name": "Ashby extended",
+     "ed_count": 2
+    },
+    {
+     "name": "Assabet",
+     "ed_count": 2
+    },
+    {
+     "name": "Ave. G",
+     "ed_count": 2
+    },
+    {
+     "name": "Ave. H",
+     "ed_count": 2
+    },
+    {
+     "name": "Ball",
+     "ed_count": 2
+    },
+    {
+     "name": "Barton",
+     "ed_count": 2
+    },
+    {
+     "name": "Bellevista Rd",
+     "ed_count": 2
+    },
+    {
+     "name": "Bellmore",
+     "ed_count": 2
+    },
+    {
+     "name": "Bellmore extended",
+     "ed_count": 2
+    },
+    {
+     "name": "Bismark",
+     "ed_count": 2
+    },
+    {
+     "name": "Blackington",
+     "ed_count": 2
+    },
+    {
+     "name": "Brayton Way",
+     "ed_count": 2
+    },
+    {
+     "name": "Bromley Pk",
+     "ed_count": 2
+    },
+    {
+     "name": "Brookstone",
+     "ed_count": 2
+    },
+    {
+     "name": "Byers",
+     "ed_count": 2
+    },
+    {
+     "name": "Casper",
+     "ed_count": 2
+    },
+    {
+     "name": "Centervale Pk",
+     "ed_count": 2
+    },
+    {
+     "name": "Chiswick Rd. W",
+     "ed_count": 2
+    },
+    {
+     "name": "Claremont Pk",
+     "ed_count": 2
+    },
+    {
+     "name": "Columbia Pk",
+     "ed_count": 2
+    },
+    {
+     "name": "Copley Sq",
+     "ed_count": 2
+    },
+    {
+     "name": "Corning",
+     "ed_count": 2
+    },
+    {
+     "name": "Cranford",
+     "ed_count": 2
+    },
+    {
+     "name": "Damrell Ave",
+     "ed_count": 2
+    },
+    {
+     "name": "Dock Sq",
+     "ed_count": 2
+    },
+    {
+     "name": "Dr. M. Gavin Way",
+     "ed_count": 2
+    },
+    {
+     "name": "Dungarvan Rd",
+     "ed_count": 2
+    },
+    {
+     "name": "Dunlow",
+     "ed_count": 2
+    },
+    {
+     "name": "Edward Everett Sq",
+     "ed_count": 2
+    },
+    {
+     "name": "Euston Path",
+     "ed_count": 2
+    },
+    {
+     "name": "Farewell Ave",
+     "ed_count": 2
+    },
+    {
+     "name": "Fenner",
+     "ed_count": 2
+    },
+    {
+     "name": "Floydell",
+     "ed_count": 2
+    },
+    {
+     "name": "Forest Hill Ave",
+     "ed_count": 2
+    },
+    {
+     "name": "Francis G. Kane Sq",
+     "ed_count": 2
+    },
+    {
+     "name": "Galena",
+     "ed_count": 2
+    },
+    {
+     "name": "Greenwich Pk",
+     "ed_count": 2
+    },
+    {
+     "name": "Grinnell",
+     "ed_count": 2
+    },
+    {
+     "name": "Haskins",
+     "ed_count": 2
+    },
+    {
+     "name": "Haslett",
+     "ed_count": 2
+    },
+    {
+     "name": "Hewlet",
+     "ed_count": 2
+    },
+    {
+     "name": "Highrock Way",
+     "ed_count": 2
+    },
+    {
+     "name": "Hillburn",
+     "ed_count": 2
+    },
+    {
+     "name": "Horton",
+     "ed_count": 2
+    },
+    {
+     "name": "Irvington",
+     "ed_count": 2
+    },
+    {
+     "name": "Johnswood Footway",
+     "ed_count": 2
+    },
+    {
+     "name": "Joiner",
+     "ed_count": 2
+    },
+    {
+     "name": "Kendell",
+     "ed_count": 2
+    },
+    {
+     "name": "Lehigh",
+     "ed_count": 2
+    },
+    {
+     "name": "Lockley",
+     "ed_count": 2
+    },
+    {
+     "name": "Maj. M. J. O'Connor Way",
+     "ed_count": 2
+    },
+    {
+     "name": "Maryknoll Rd",
+     "ed_count": 2
+    },
+    {
+     "name": "Mattapan Sq",
+     "ed_count": 2
+    },
+    {
+     "name": "McLean",
+     "ed_count": 2
+    },
+    {
+     "name": "Mother Brook",
+     "ed_count": 2
+    },
+    {
+     "name": "Motte",
+     "ed_count": 2
+    },
+    {
+     "name": "Orchard Pk",
+     "ed_count": 2
+    },
+    {
+     "name": "Ormand",
+     "ed_count": 2
+    },
+    {
+     "name": "Oswego",
+     "ed_count": 2
+    },
+    {
+     "name": "Ottawa",
+     "ed_count": 2
+    },
+    {
+     "name": "Paisley Pk",
+     "ed_count": 2
+    },
+    {
+     "name": "Park Sq",
+     "ed_count": 2
+    },
+    {
+     "name": "Parleyvale",
+     "ed_count": 2
+    },
+    {
+     "name": "Raleigh Rd",
+     "ed_count": 2
+    },
+    {
+     "name": "Rapid Transit (Dorchester Branch)",
+     "ed_count": 2
+    },
+    {
+     "name": "Rochdale",
+     "ed_count": 2
+    },
+    {
+     "name": "Royal Rd",
+     "ed_count": 2
+    },
+    {
+     "name": "S. Margin",
+     "ed_count": 2
+    },
+    {
+     "name": "Sanford Ave",
+     "ed_count": 2
+    },
+    {
+     "name": "Scollay Sq",
+     "ed_count": 2
+    },
+    {
+     "name": "Shrimpton",
+     "ed_count": 2
+    },
+    {
+     "name": "St. Alphonsus Ave",
+     "ed_count": 2
+    },
+    {
+     "name": "St. Ann",
+     "ed_count": 2
+    },
+    {
+     "name": "St. Edwards Rd",
+     "ed_count": 2
+    },
+    {
+     "name": "St. Peters",
+     "ed_count": 2
+    },
+    {
+     "name": "Texas",
+     "ed_count": 2
+    },
+    {
+     "name": "Tilton",
+     "ed_count": 2
+    },
+    {
+     "name": "Union Square",
+     "ed_count": 2
+    },
+    {
+     "name": "Venice",
+     "ed_count": 2
+    },
+    {
+     "name": "Venice extended",
+     "ed_count": 2
+    },
+    {
+     "name": "W. Border Rd",
+     "ed_count": 2
+    },
+    {
+     "name": "Wakefield Way",
+     "ed_count": 2
+    },
+    {
+     "name": "Walnut Pk",
+     "ed_count": 2
+    },
+    {
+     "name": "Walpole",
+     "ed_count": 2
+    },
+    {
+     "name": "Waupello Rd",
+     "ed_count": 2
+    },
+    {
+     "name": "Wellington Hill Footway",
+     "ed_count": 2
+    },
+    {
+     "name": "Western Ave. Bridge",
+     "ed_count": 2
+    },
+    {
+     "name": "Weston",
+     "ed_count": 2
+    },
+    {
+     "name": "Whitney",
+     "ed_count": 2
+    },
+    {
+     "name": "Wilder",
+     "ed_count": 2
+    },
+    {
+     "name": "Woodhaven Ave",
+     "ed_count": 2
+    },
+    {
+     "name": "Zeller Rd",
+     "ed_count": 2
+    },
+    {
+     "name": "(Midland Div.)",
+     "ed_count": 1
+    },
+    {
+     "name": "49",
+     "ed_count": 1
+    },
+    {
+     "name": "65",
+     "ed_count": 1
+    },
+    {
+     "name": "73 and 89",
+     "ed_count": 1
+    },
+    {
+     "name": "Adans",
+     "ed_count": 1
+    },
+    {
+     "name": "Ashville Rd",
+     "ed_count": 1
+    },
+    {
+     "name": "Beech Ashville Rd",
+     "ed_count": 1
+    },
+    {
+     "name": "Bird Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "Bowdoin Sq",
+     "ed_count": 1
+    },
+    {
+     "name": "Bristol",
+     "ed_count": 1
+    },
+    {
+     "name": "Bristol Albany Union",
+     "ed_count": 1
+    },
+    {
+     "name": "Brock Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "Clarendon Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "Clarendon Pk",
+     "ed_count": 1
+    },
+    {
+     "name": "Codman Pk",
+     "ed_count": 1
+    },
+    {
+     "name": "Commonwealth Ave. Gordon",
+     "ed_count": 1
+    },
+    {
+     "name": "Corlise",
+     "ed_count": 1
+    },
+    {
+     "name": "Corliss",
+     "ed_count": 1
+    },
+    {
+     "name": "E. 3rd. I",
+     "ed_count": 1
+    },
+    {
+     "name": "E. Broadway. O",
+     "ed_count": 1
+    },
+    {
+     "name": "East Boundry Rd",
+     "ed_count": 1
+    },
+    {
+     "name": "Eim",
+     "ed_count": 1
+    },
+    {
+     "name": "Freepor.t",
+     "ed_count": 1
+    },
+    {
+     "name": "Garnet Rd. Weld",
+     "ed_count": 1
+    },
+    {
+     "name": "Gen. Wim. H. Devine Way",
+     "ed_count": 1
+    },
+    {
+     "name": "Germain",
+     "ed_count": 1
+    },
+    {
+     "name": "Gleharm",
+     "ed_count": 1
+    },
+    {
+     "name": "Grady Ct. including numbers 17 and 25",
+     "ed_count": 1
+    },
+    {
+     "name": "Grady Ct. including numbers 41",
+     "ed_count": 1
+    },
+    {
+     "name": "Granfield Ave. Washington",
+     "ed_count": 1
+    },
+    {
+     "name": "Granite Bridge",
+     "ed_count": 1
+    },
+    {
+     "name": "Gr�enwich",
+     "ed_count": 1
+    },
+    {
+     "name": "Harvard Norwell",
+     "ed_count": 1
+    },
+    {
+     "name": "Hewitt Rd",
+     "ed_count": 1
+    },
+    {
+     "name": "Hill Blue Hill Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "Justin Rd.: Bigelow",
+     "ed_count": 1
+    },
+    {
+     "name": "Kelten",
+     "ed_count": 1
+    },
+    {
+     "name": "Kent",
+     "ed_count": 1
+    },
+    {
+     "name": "Lambert Ave. Lambert",
+     "ed_count": 1
+    },
+    {
+     "name": "Lanson",
+     "ed_count": 1
+    },
+    {
+     "name": "Maverick including number 25 but excluding number 41",
+     "ed_count": 1
+    },
+    {
+     "name": "Maverick including number 41 but excluding number 25",
+     "ed_count": 1
+    },
+    {
+     "name": "Minct",
+     "ed_count": 1
+    },
+    {
+     "name": "Mont�bello Rd",
+     "ed_count": 1
+    },
+    {
+     "name": "Mosart",
+     "ed_count": 1
+    },
+    {
+     "name": "N. Beacon Market Rd Faneuil",
+     "ed_count": 1
+    },
+    {
+     "name": "N. Broadway",
+     "ed_count": 1
+    },
+    {
+     "name": "New York New Haven & Hartford Railroad (Needham Branch) Veterans of Foreign Wars Pkwy",
+     "ed_count": 1
+    },
+    {
+     "name": "Noman",
+     "ed_count": 1
+    },
+    {
+     "name": "Nowhall",
+     "ed_count": 1
+    },
+    {
+     "name": "Park Ave. Centre",
+     "ed_count": 1
+    },
+    {
+     "name": "Park Harrison Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "Park: Washington",
+     "ed_count": 1
+    },
+    {
+     "name": "Radford Lane Carruth",
+     "ed_count": 1
+    },
+    {
+     "name": "Rowell. Hancock",
+     "ed_count": 1
+    },
+    {
+     "name": "Ruggles Auburn",
+     "ed_count": 1
+    },
+    {
+     "name": "Savin Hill Ave. Playstead Rd. Springdale",
+     "ed_count": 1
+    },
+    {
+     "name": "Secanar Rd",
+     "ed_count": 1
+    },
+    {
+     "name": "Seeanar Rd",
+     "ed_count": 1
+    },
+    {
+     "name": "Shawmut Ave. Roxbury Kent",
+     "ed_count": 1
+    },
+    {
+     "name": "South Chestnut Hill Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "Southbourne Rd. Hyde Park Ave",
+     "ed_count": 1
+    },
+    {
+     "name": "Sumner including number 42 but excluding number 66",
+     "ed_count": 1
+    },
+    {
+     "name": "Sumner including number 66 but excluding number 42",
+     "ed_count": 1
+    },
+    {
+     "name": "Union Park. Tremont",
+     "ed_count": 1
+    },
+    {
+     "name": "Union Sq",
+     "ed_count": 1
+    },
+    {
+     "name": "Union Ter",
+     "ed_count": 1
+    },
+    {
+     "name": "Wach�sett",
+     "ed_count": 1
+    },
+    {
+     "name": "West Roxbury Pkwy. Pelton",
+     "ed_count": 1
+    },
+    {
+     "name": "Willians",
+     "ed_count": 1
+    },
+    {
+     "name": "Wm. Jackson Ave",
+     "ed_count": 1
+    }
+   ]
   }
  },
  "boston_fixture_check": {
-  "count": 11,
+  "count": 13,
   "of": 18,
-  "summary": "11 of 18",
+  "summary": "13 of 18",
   "not_counted": [
-   "bos24",
-   "bos26",
    "bos30",
    "bos32",
    "bos33",

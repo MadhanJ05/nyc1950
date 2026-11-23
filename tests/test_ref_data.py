@@ -33,6 +33,8 @@ def test_committed_aliases_have_required_entries():
     assert e4.new_key == normalize("Park Ave S") and not e4.vanished
     e6 = by_old[normalize("6th Ave")]
     assert e6.new_key == normalize("Avenue of the Americas")
+    am = by_old[normalize("Amsterdan Ave")]       # typo in the NARA text
+    assert am.new_key == normalize("Amsterdam Ave") and am.source == "Typo in NARA description; same avenue"
     assert all(e.source and len(e.source) <= 500 for c in a.values() for e in c)
     assert all(e.vanished == (e.new is None) for c in a.values() for e in c)
 

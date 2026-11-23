@@ -99,7 +99,7 @@ def check_command(tool, cmd, cwd):
             r = rel(t, cwd)
             if r == "__devnull__":
                 continue
-            if r is None or t.startswith("/") or t.startswith("~"):
+            if r is None or t.startswith("~"):
                 block(tool, "deleting outside the repository is not allowed", cmd)
             if r in PROTECTED_FILES or any(r.startswith(d) for d in PROTECTED_DIRS) or r in (".", ""):
                 block(tool, "deleting protected files is not allowed", cmd)

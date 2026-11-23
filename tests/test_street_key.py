@@ -58,3 +58,11 @@ def test_tiger2_nd_delegates():
     import tiger2
     assert tiger2.nd("Huntington Ave S") == ("s", "huntington", "ave")
     assert tiger2.nd("") == ("", "", "")
+
+
+def test_mt_and_mount_are_the_same_core_word():
+    k = SK.StreetKey("w", "mount morris park", "")
+    for n in ("Mt. Morris Park West", "Mt Morris Park W", "Mount Morris Park W", "MT. MORRIS PARK W."):
+        assert SK.normalize(n) == k
+    assert SK.normalize("Mt. Eden Ave") == SK.normalize("Mount Eden Avenue") == SK.StreetKey("", "mount eden", "ave")
+    assert SK.normalize("Mt") == SK.normalize("Mount")

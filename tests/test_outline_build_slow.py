@@ -21,8 +21,8 @@ FILES = ("manhattan.geojson", "boston.geojson", "build_report.json")
 NARA_FILES = [os.path.join(CENSUS, B.CITIES[c].nara_file) for c in B.CITY_ORDER]
 
 pytestmark = pytest.mark.skipif(
-    os.environ.get("RUN_SLOW") != "1" or B.check_tiger(TIGER_DIR) or not all(map(os.path.isfile, NARA_FILES)),
-    reason="slow; set RUN_SLOW=1 and run data/fetch_data.sh")
+    os.environ.get("RUN_SLOW") != "1" or B.check_inputs(TIGER_DIR) or not all(map(os.path.isfile, NARA_FILES)),
+    reason="slow; set RUN_SLOW=1 and run data/fetch_data.sh (network and landmark TIGER files, NARA metadata)")
 
 
 @pytest.fixture

@@ -30,7 +30,7 @@
       "candidates": [
         "31-2216"
       ],
-      "tie_break": "side_point"
+      "tie_break": "none"
     },
     "man03": {
       "hit": true,
@@ -175,10 +175,13 @@
       "tie_break": "side_point"
     },
     "bos24": {
-      "hit": false,
-      "status": "not_covered",
-      "candidates": [],
-      "tie_break": "none"
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "15-1295",
+        "15-1294"
+      ],
+      "tie_break": "side_point"
     },
     "bos25": {
       "hit": true,
@@ -196,7 +199,7 @@
       "status": "candidates",
       "candidates": [
         "15-1107",
-        "15-1108"
+        "15-1106"
       ],
       "tie_break": "none"
     },
@@ -280,8 +283,7 @@
       "status": "candidates",
       "candidates": [
         "15-1067",
-        "15-1069",
-        "15-1068"
+        "15-1069"
       ],
       "tie_break": "none"
     },
@@ -307,13 +309,11 @@
     },
     "bos39": {
       "hit": true,
-      "status": "candidates",
+      "status": "confident",
       "candidates": [
-        "15-53",
-        "15-46",
-        "15-18"
+        "15-53"
       ],
-      "tie_break": "none"
+      "tie_break": "side_point"
     },
     "chi00": {
       "hit": null,
@@ -496,7 +496,7 @@
       "total": 17
     },
     "boston": {
-      "hits": 14,
+      "hits": 15,
       "total": 18
     }
   }

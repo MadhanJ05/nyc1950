@@ -1,19 +1,24 @@
 """Outline_Builder entry point. Spec: .kiro/specs/district-resolver/design.md section 1, Requirements 8 and 9.
 
 usage: .venv/bin/python pipeline/build_outlines.py [--city manhattan|boston|all] [--out data/outlines]
+                                                   [--geocode [--retry-failed]]
 
-Offline: reads only local TIGER files, local NARA metadata, the Corner_Cache, the Alias_Table and the fixture Geocode_Cache
+Offline by default: reads only local TIGER files, local NARA metadata, the Corner_Cache, the Alias_Table and the fixture Geocode_Cache
 (no OpenStreetMap / Overpass, no network at all). Uncached Split_Point corners become corner_not_cached.
+--geocode (NETWORK, run by the user): first sends the uncached Split_Point addresses the build needs to the Census
+batch geocoder (chunks of 1,000; 300 s timeout, 3 retries, 10 s backoff) and stores every outcome in
+data/ref/corner_cache.json (rewritten after each chunk), then builds. --retry-failed also re-sends `failed` entries.
 Writes <out>/manhattan.geojson, <out>/boston.geojson and <out>/build_report.json through a temp dir, validates
 them (Requirements 9.1-9.4, 9.6, 9.7) and only then moves them into place.
 
-Exit codes: 0 ok; 2 preflight (missing TIGER/NARA file, bad Corner_Cache); 3 ED count differs from the
+Exit codes: 0 ok; 2 preflight (missing TIGER network or landmark file, missing NARA file, bad Corner_Cache); 3 ED count differs from the
 expected 2,445 / 1,307 distinct EDs (files are still written, 8.9); 4 output check failed (nothing written, 9.9).
 """
 import argparse, json, math, os, re, shutil, sys, tempfile, time, zipfile
 from collections import Counter
 from typing import NamedTuple, Optional
 import corners
+import landmarks
 import ref_data
 import street_key
 import tiger2
@@ -23,7 +28,7 @@ from lib import CENSUS, DATA, FIXTURES, TIGER_DIR
 COUNTIES = ("36061", "25025")  # New York County (Manhattan), Suffolk County (Boston)
 # members each zip must contain to be usable (edges are read as a shapefile, featnames as a bare dbf)
 REQUIRED_MEMBERS = {"edges": (".shp", ".shx", ".dbf"), "featnames": (".dbf",)}
-FETCH_HINT = "Run data/fetch_data.sh to download the TIGER/Line files."
+FETCH_HINT = "Run data/fetch_data.sh to download the TIGER/Line files (network and landmark layers)."
 PREFLIGHT_EXIT = 2
 COUNT_EXIT = 3      # Requirement 8.9
 INVALID_EXIT = 4    # Requirement 9.9
@@ -38,26 +43,22 @@ def check_tiger(tiger_dir):
     """One problem string per missing or unreadable TIGER network file; empty when all 4 are usable."""
     problems = []
     for fname, kind in required_tiger_files():
-        path = os.path.join(tiger_dir, fname)
-        if not os.path.isfile(path):
-            problems.append(f"missing: {path}")
-            continue
-        try:
-            with zipfile.ZipFile(path) as z:
-                names = set(z.namelist())
-        except (zipfile.BadZipFile, OSError) as ex:
-            problems.append(f"unreadable: {path} ({type(ex).__name__}: {ex})")
-            continue
-        base = fname[:-len(".zip")]
-        lacking = [base + ext for ext in REQUIRED_MEMBERS[kind] if base + ext not in names]
-        if lacking:
-            problems.append(f"unreadable: {path} (archive lacks {', '.join(lacking)})")
+        p = landmarks.zip_problem(os.path.join(tiger_dir, fname), fname[:-len(".zip")], REQUIRED_MEMBERS[kind])
+        if p:
+            problems.append(p)
     return problems
 
 
+def check_inputs(tiger_dir):
+    """Every problem of the 8 TIGER files the builder reads: the 4 network files (Requirement 3.4) and the 4
+    landmark files (cousub and arealm for Massachusetts and New York; Requirement 7.9)."""
+    return check_tiger(tiger_dir) + landmarks.check_files(tiger_dir)
+
+
 def preflight(tiger_dir=TIGER_DIR):
-    """Exit with code 2 before any output is written if a required TIGER file is missing or unreadable."""
-    problems = check_tiger(tiger_dir)
+    """Exit with code 2 before any output is written if a required TIGER file is missing or unreadable. Names each
+    file and points to data/fetch_data.sh (Requirements 3.4, 7.9); the existing Outline_Dataset is not touched."""
+    problems = check_inputs(tiger_dir)
     if problems:
         print("Outline_Builder preflight failed:", file=sys.stderr)
         for p in problems:
@@ -307,27 +308,11 @@ CITIES = {
 }
 CITY_ORDER = ("manhattan", "boston")
 
-# Non-street Sides (design 1.6). Their geometry (cousub, arealm, rail and water polylines with the 15 m corner
-# rule) is task 11.10; until then such a Side is omitted with its Requirement 7.5 / 7.6 Reason_Code instead of
-# being reported as a missing street. A name with a street type ('River St', 'Railroad Ave') is always a street.
-_LIMITS = re.compile(r"\blimits?\b")
-_RAIL = re.compile(r"\brail ?road\b|\brailway\b|\br r\b")
-_WATER = re.compile(r"\b(?:river|creek|channel|harbor|bay|pond)\b")
-_LANDMARK = re.compile(r"\bboundary\b|\bline\b|\b(?:park|cemetery|common|playground|arboretum)$")
-NON_STREET_CODE = {"city_limits": "city_limits_unresolved", "rail": "non_street_boundary_unresolved",
-                   "water": "non_street_boundary_unresolved", "landmark": "non_street_boundary_unresolved"}
-
-
-def side_kind(name):
-    """'street', 'city_limits', 'rail', 'water' or 'landmark' for one Side name (first rule that matches)."""
-    k = street_key.normalize(name)
-    if k is None or k.type:
-        return "street"
-    n = tiger2.name_norm(name)
-    for kind, rx in (("city_limits", _LIMITS), ("rail", _RAIL), ("water", _WATER), ("landmark", _LANDMARK)):
-        if rx.search(n):
-            return kind
-    return "street"
+# Non-street Sides (design 1.6): classification and geometry live in landmarks.py. Without `bounds` (the
+# cousub/arealm layers; tests, or sources that provide none) such a Side is omitted with its Requirement 7.5 / 7.6
+# Reason_Code. A name with a street type ('River St', 'Railroad Ave') is always a street.
+side_kind = landmarks.side_kind
+NON_STREET_CODE = landmarks.NON_STREET_CODE
 
 
 def _compatible(k, other):
@@ -346,10 +331,20 @@ def _matching_keys(net, k):
     return sorted(kk for kk in by.get((k.dir, k.core), ()) if not k.type or not kk[2] or kk[2] == k.type)
 
 
+_EXTENDED = re.compile(r"\s+(?:extended|ext\.?)\s*$", re.I)
+
+
+def strip_extended(name):
+    """A trailing 'Extended' / 'Ext.' on a Side name is the same street ('Amsterdam Ave Extended'): the name
+    without it, which is what the lookup uses. A name that is only that word is left alone."""
+    out = _EXTENDED.sub("", name) if isinstance(name, str) else name
+    return out if out.strip() else name
+
+
 def alias_entries(aliases, name):
     """Alias_Table entries (of one city) whose 1950 or modern Street_Key the Side name matches (Requirement 5.3),
     in table order. The type rule is the one of street_nodes()."""
-    k = street_key.normalize(name)
+    k = street_key.normalize(strip_extended(name))
     if k is None:
         return []
     return [e for e in aliases or () if _compatible(k, e.old_key) or (e.new_key and _compatible(k, e.new_key))]
@@ -365,8 +360,8 @@ def street_nodes(net, name, aliases=()):
     3.3). Railroads and water named as such are never returned. With `aliases` (the city's Alias_Table entries)
     the Side is also looked up under the other name of every entry it matches: the union of the 1950 and the
     modern key's nodes, a node counted once (Requirement 5.3). Vanished entries are skipped here; see
-    vanished_alias()."""
-    k = street_key.normalize(name)
+    vanished_alias(). A trailing 'Extended' / 'Ext.' on the name is dropped first (strip_extended)."""
+    k = street_key.normalize(strip_extended(name))
     if k is None:
         return set(), []
     lookups = [k]
@@ -387,6 +382,182 @@ def vanished_alias(aliases, name):
     return next((e for e in alias_entries(aliases, name) if e.vanished), None)
 
 
+class SideLookup(NamedTuple):
+    """Outcome of lookup(): `found` (nodes, keys), `vanished` (entry) or `miss`."""
+    outcome: str
+    nodes: set = frozenset()
+    keys: list = ()
+    entry: object = None
+
+
+def lookup(net, name, aliases=()):
+    """Design 1.4: one Side street name against the network and the city's Alias_Table entries. A name that an
+    entry marks vanished is `vanished` and the network is not consulted (Requirement 5.4); a name whose lookup,
+    with the alias union, yields no node is a `miss` (Requirement 5.5); otherwise `found`."""
+    gone = vanished_alias(aliases, name)
+    if gone is not None:
+        return SideLookup("vanished", entry=gone)
+    nodes, keys = street_nodes(net, name, aliases)
+    return SideLookup("found" if nodes else "miss", nodes, keys)
+
+
+def street_miss_report(records):
+    """The street_misses list of one city (Requirement 5.5) from (ed, side name, outcome) records, outcome being
+    `found`, `miss` or `vanished`. Each missed name once, with its number of distinct EDs; sorted by count
+    descending, then name by code point; a name that is marked vanished (in any ED) is left out."""
+    vanished = {n for _, n, o in records if o == "vanished"}
+    eds = {}
+    for ed, n, o in records:
+        if o == "miss" and n not in vanished:
+            eds.setdefault(n, set()).add(ed)
+    return [{"name": n, "ed_count": len(e)} for n, e in sorted(eds.items(), key=lambda t: (-len(t[1]), t[0]))]
+
+
+# ---------- duplicate street names (design 1.5, Requirement 6) ----------
+LINK_M = 1000.0         # 6.1: edges within this distance of each other belong to one cluster. TIGER streets have
+#                         gaps of a few hundred metres; real duplicates (Green St in Charlestown / Jamaica Plain) are km apart
+AMBIGUOUS_GAP_M = 200.0  # 6.2: the two nearest clusters must differ by at least this much
+
+
+class Cluster(NamedTuple):
+    nodes: frozenset    # TIGER node IDs of the cluster
+    lines: tuple        # one polyline ((lat, lon), ...) per edge; a node of a street-named R/H edge is a 1-vertex line
+
+
+def _cluster_elements(net, keys):
+    """(node ids, polyline) of every edge of the given Street_Keys: the S-class edges, plus a one-vertex element
+    for each node that only a street-named R/H edge gives (the uptown Park Ave viaduct; Requirement 3.3)."""
+    edges, line = getattr(net, "edges", {}), getattr(net, "street_line", {})
+    els, covered, wanted = set(), set(), set()
+    for kk in keys:
+        for e in edges.get(kk, ()):
+            els.add(((e.tnid_a, e.tnid_b), tuple(e.polyline)))
+            covered.update((e.tnid_a, e.tnid_b))
+        wanted |= net.street.get(kk, set()) | line.get(kk, set())
+    for t in wanted - covered:
+        if t in net.node_xy:
+            els.add(((t,), (tuple(net.node_xy[t]),)))
+    return sorted(els)
+
+
+def street_clusters(net, keys):
+    """Clusters of the edges of the Street_Keys `keys` (one key, or the keys one Side name matches): single
+    linkage, two edges joining when a vertex of one lies within LINK_M of a vertex of the other (design 1.5).
+    A grid of cells at least LINK_M wide keeps it near-linear. Sorted by lowest node ID; computed once per key
+    set and city (memoized on the network)."""
+    memo = getattr(net, "_clusters", None)
+    if memo is None:
+        memo = net._clusters = {}
+    keys = tuple(sorted(keys))
+    if keys in memo:
+        return memo[keys]
+    els = _cluster_elements(net, keys)
+    parent = list(range(len(els)))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    if len(els) > 1:
+        max_lat = max(abs(v[0]) for _, vs in els for v in vs)
+        dlat = LINK_M / (math.radians(1) * EARTH_RADIUS_M)
+        dlon = dlat / max(math.cos(math.radians(max_lat)), 1e-6)    # >= LINK_M wide at every latitude present
+        grid = {}
+        for i, (_, vs) in enumerate(els):
+            for v in vs:
+                grid.setdefault((math.floor(v[0] / dlat), math.floor(v[1] / dlon)), []).append((i, v))
+        for (cy, cx), items in grid.items():
+            for i, v in items:
+                for ny in (cy - 1, cy, cy + 1):
+                    for nx in (cx - 1, cx, cx + 1):
+                        for j, w in grid.get((ny, nx), ()):
+                            ri, rj = find(i), find(j)
+                            if ri != rj and haversine(v, w) <= LINK_M:
+                                parent[max(ri, rj)] = min(ri, rj)
+    groups = {}
+    for i, el in enumerate(els):
+        groups.setdefault(find(i), []).append(el)
+    out = sorted((Cluster(frozenset(n for ns, _ in g for n in ns), tuple(p for _, p in g)) for g in groups.values()),
+                 key=lambda c: min(c.nodes))
+    memo[keys] = out
+    return out
+
+
+def distance_to_cluster_m(point, cluster):
+    """Metres from `point` to the nearest point of any edge of the cluster (Requirement 6.1), in a local
+    equirectangular projection around `point` (the distances involved are a few km)."""
+    ky = math.radians(1) * EARTH_RADIUS_M
+    kx = ky * math.cos(math.radians(point[0]))
+    best = math.inf
+    for line in cluster.lines:
+        xy = [((lo - point[1]) * kx, (la - point[0]) * ky) for la, lo in line]
+        if len(xy) == 1:
+            best = min(best, math.hypot(*xy[0]))
+        for (x1, y1), (x2, y2) in zip(xy, xy[1:]):
+            dx, dy = x2 - x1, y2 - y1
+            L = dx * dx + dy * dy
+            t = 0.0 if L == 0 else max(0.0, min(1.0, -(x1 * dx + y1 * dy) / L))
+            best = min(best, math.hypot(x1 + t * dx, y1 + t * dy))
+    return best
+
+
+def select_clusters(net, sides, node_sets, key_lists, cache, conf):
+    """Cluster selection for the duplicate street names of one ED (Requirement 6, design 1.5).
+
+    sides: the ED's kept Side dicts; node_sets: their node IDs; key_lists: the Street_Keys each Side matched.
+    Returns (node_sets, picks): the node sets with every multi-cluster Side reduced to its selected cluster (left
+    whole when the ED is ambiguous), and picks = [(side index, Reason_Code or None, build note)] for each
+    multi-cluster Side. A Side whose keys form one cluster is single-cluster and is not touched or noted.
+
+    The reference points are the ED's unambiguous corners (matched Split_Point corners in the Corner_Cache, and the
+    one shared node of two consecutive Sides, whether or not either is single-cluster), else the nodes of the ED's other single-cluster
+    Sides, else none. The distance of a cluster is the MINIMUM over the reference points of the distance from the
+    point to the cluster's nearest edge point (not the distance to a centroid, which a long street can pull off
+    the street)."""
+    n = len(sides)
+    clusters = [street_clusters(net, ks) for ks in key_lists]
+    multi = [i for i, c in enumerate(clusters) if len(c) > 1]
+    if not multi:
+        return list(node_sets), []
+    single = [len(c) == 1 for c in clusters]
+    fixed = []
+    for i in range(n if n >= 2 else 0):          # the corner loop of corners.resolve_corners()
+        a, b = sides[i], sides[(i + 1) % n]
+        if a["to"] is None and b["from"] is None:
+            if n == 2 and i == 1:
+                break
+            # two consecutive Sides that share exactly one node meet at one corner, single-cluster or not
+            shared = set(node_sets[i]) & set(node_sets[(i + 1) % n])
+            if len(shared) == 1:
+                fixed.append(tuple(net.node_xy[next(iter(shared))]))
+            continue
+        for hn, side in ((a["to"], a), (b["from"], b)):
+            if hn is not None:
+                c = corners.split_point_corner(cache, hn, side["name"], conf.geo_city, conf.state)
+                if c.resolved:
+                    fixed.append(tuple(c.point))
+    refs = sorted(set(fixed)) or sorted({tuple(net.node_xy[t]) for i in range(n) if single[i]
+                                         for t in node_sets[i] if t in net.node_xy})
+    out, picks = list(node_sets), []
+    for i in multi:
+        key = ", ".join(street_key.format(street_key.StreetKey(*kk)) for kk in key_lists[i])
+        count = len(clusters[i])
+        if not refs:
+            picks.append((i, "ambiguous_street", f"ambiguous_street {key}: clusters={count} no reference point"))
+            continue
+        ranked = sorted((min(distance_to_cluster_m(r, c) for r in refs), k) for k, c in enumerate(clusters[i]))
+        (d1, k1), (d2, _) = ranked[0], ranked[1]
+        if d2 - d1 < AMBIGUOUS_GAP_M:
+            picks.append((i, "ambiguous_street",
+                          f"ambiguous_street {key}: clusters={count} d1={round(d1)} d2={round(d2)}"))
+        else:
+            out[i] = set(clusters[i][k1].nodes)
+            picks.append((i, None, f"cluster {key}: clusters={count} selected={round(d1)}"))
+    return out, picks
+
+
 def corner_positions(sides):
     """For each corner corners.resolve_corners() returns, the index of the Side it follows (same loop)."""
     n, pos = len(sides), []
@@ -401,29 +572,41 @@ def corner_positions(sides):
     return pos
 
 
-def build_ed(parse, net, cache, city, aliases=()):
+def build_ed(parse, net, cache, city, aliases=(), outcomes=None, bounds=None):
     """Outline of one ED from its ParseResult (design 1.9). Unresolved Sides are omitted and the corners are
     taken between the remaining Sides; every Side and corner code is kept in Boundary_Text order (a corner
     follows the Side it starts from), with one note each. Pure given the network, the Corner_Cache and the city's
-    Alias_Table entries."""
+    Alias_Table entries. `outcomes`, if a list, receives one (Side name, lookup outcome) per street Side.
+    A Side whose street name forms several clusters is reduced to the cluster nearest the ED's reference point, or
+    the ED becomes unresolved/ambiguous_street (select_clusters, Requirement 6).
+    `bounds` (landmarks.Boundaries) gives the non-street Sides their geometry (Requirement 7): a matched city limit,
+    town line, landmark, railroad or water Side is kept as a polyline and its corners follow the 15 m rule. One
+    that matches nothing, or several different geometries, is omitted with city_limits_unresolved or
+    non_street_boundary_unresolved (7.5, 7.6), as every non-street Side is when `bounds` is None."""
     if parse.reason is not None:
         return classify(parse.reason, [], [], city)
     conf = CITIES[city]
     found = []          # (Boundary_Text position, code or None, note or None)
-    kept, kept_nodes, kept_at = [], [], []
+    kept, kept_nodes, kept_at, kept_keys, kept_lines = [], [], [], [], []
     vanished_seen = set()
+    towns = bounds.town_names if bounds is not None else ()
     for i, s in enumerate(parse.sides):
-        kind = side_kind(s["name"])
+        kind = side_kind(s["name"], towns)
         if kind == "street":
-            gone = vanished_alias(aliases, s["name"])
-            if gone is not None:                    # 5.4: no TIGER lookup; one code per vanished street and ED
-                if gone.old_key not in vanished_seen:
-                    vanished_seen.add(gone.old_key)
+            res = lookup(net, s["name"], aliases)
+            if outcomes is not None:
+                outcomes.append((s["name"], res.outcome))
+            if res.outcome == "vanished":           # 5.4: no TIGER lookup; one code per vanished street and ED
+                if res.entry.old_key not in vanished_seen:
+                    vanished_seen.add(res.entry.old_key)
                     found.append(((i, 0, 0), "street_vanished", f"side {s['name']!r}: street_vanished"))
                 continue
-            nodes, keys = street_nodes(net, s["name"], aliases)
+            nodes, keys = res.nodes, res.keys
             if nodes:
-                kept.append(s); kept_nodes.append(nodes); kept_at.append(i)
+                kept.append(s); kept_nodes.append(nodes); kept_at.append(i); kept_keys.append(keys)
+                kept_lines.append(None)
+                if strip_extended(s["name"]) != s["name"]:
+                    found.append(((i, 0, 0), None, f"side {s['name']!r}: looked up as {strip_extended(s['name'])!r}"))
                 if len(keys) > 1 or alias_entries(aliases, s["name"]):
                     found.append(((i, 0, 0), None, f"side {s['name']!r}: matched "
                                   + ", ".join(street_key.format(street_key.StreetKey(*kk)) for kk in keys)))
@@ -431,10 +614,23 @@ def build_ed(parse, net, cache, city, aliases=()):
             code = "street_not_found"
         else:
             code = NON_STREET_CODE[kind]
+            if bounds is not None:
+                res = bounds.resolve(kind, s["name"], net)
+                if res.ok:                      # a polyline Side: no node set, no cluster, corners by the 15 m rule
+                    kept.append(s); kept_nodes.append(set()); kept_at.append(i); kept_keys.append([])
+                    kept_lines.append(res.index)
+                    found.append(((i, 0, 0), None, f"side {s['name']!r}: {kind} boundary, {res.detail}"))
+                    continue
+                found.append(((i, 0, 0), code, f"side {s['name']!r}: {code} ({res.problem})"))
+                continue
         found.append(((i, 0, 0), code, f"side {s['name']!r}: {code}"))
+    kept_nodes, picks = select_clusters(net, kept, kept_nodes, kept_keys, cache, conf)   # Requirement 6
+    for j, code, note in picks:
+        found.append(((kept_at[j], 0, 0), code, note))
     points = []
-    if len(kept) >= 2:
-        cs = corners.resolve_corners(kept, kept_nodes, cache, net.node_xy, conf.geo_city, conf.state)
+    if len(kept) >= 2 and not any(code for _, code, _ in picks):    # an ambiguous_street ED has no outline (6.2)
+        cs = corners.resolve_corners(kept, kept_nodes, cache, net.node_xy, conf.geo_city, conf.state,
+                                     kept_lines if any(l is not None for l in kept_lines) else None)
         pos = corner_positions(kept)
         if len(pos) != len(cs):
             raise AssertionError(f"corner bookkeeping: {len(pos)} positions for {len(cs)} corners")
@@ -445,7 +641,7 @@ def build_ed(parse, net, cache, city, aliases=()):
                 found.append(((kept_at[p], 1, k), c.reason, f"corner {c.source}: {c.reason} ({c.gap_m:.1f} m)"))
             elif not c.resolved:
                 code = c.reason or "corner_not_found"
-                extra = f" ({len(c.candidates)} nodes)" if c.candidates else ""
+                extra = f" ({len(c.candidates or c.points)} nodes)" if c.candidates or c.points else ""
                 found.append(((kept_at[p], 1, k), code, f"corner {c.source}: {code}{extra}"))
     found.sort(key=lambda t: t[0])
     o = classify(None, [c for _, c, _ in found if c], points, city)
@@ -521,8 +717,20 @@ class LocalSources:
     def network(self, city):
         return tiger2.load(CITIES[city].fips, self.tiger_dir)
 
+    def boundaries(self, city):
+        """landmarks.Boundaries of the city (cousub and arealm layers of its state), read once. A missing landmark
+        file raises FileNotFoundError naming it, before the builder writes anything (Requirement 7.9)."""
+        cache = self.__dict__.setdefault("_boundaries", {})
+        if city not in cache:
+            cache[city] = landmarks.load_boundaries(city, self.tiger_dir)
+        return cache[city]
+
     def corner_cache(self):
         return corners.CornerCache.load(self.corner_path)
+
+    def save_corner_cache(self, entries):
+        """Write the whole Corner_Cache (sorted, atomic). Only --geocode calls this."""
+        corners.write_cache(self.corner_path, entries)
 
     def aliases(self):
         """The Alias_Table, {city: [AliasEntry]}. A missing or invalid file raises AliasTableError (5.6)."""
@@ -636,7 +844,7 @@ def build_report(city_builds, expected, fixture_check):
             "metadata_records": cb.records, "duplicate_eds": cb.duplicates,
             "quality": quality_counts(cb.features),
             "reasons": {r: reasons.get(r, 0) for r in REASON_CODES},
-            "street_misses": [],  # Requirement 5.5, filled by task 11.5
+            "street_misses": [dict(m) for m in cb.street_misses],     # Requirement 5.5
         }
     return {"schema_version": SCHEMA_VERSION, "builder_version": BUILDER_VERSION, "cities": cities,
             "boston_fixture_check": fixture_check}
@@ -840,9 +1048,17 @@ def validate_report(path, city_docs, expected, roots=()):
             if any(rs[r] != want.get(r, 0) for r in REASON_CODES):
                 bad(f"{city}: reason counts differ from {city_file(city)}")
         sm = c.get("street_misses")
-        if not isinstance(sm, list) or not all(isinstance(e, dict) and isinstance(e.get("name"), str)
-                                               and _is_int(e.get("ed_count")) for e in sm):
+        if not isinstance(sm, list) or not all(isinstance(e, dict) and list(e) == ["name", "ed_count"]
+                                               and isinstance(e["name"], str) and e["name"].strip()
+                                               and _is_int(e["ed_count"]) and e["ed_count"] >= 1 for e in sm):
             bad(f"{city}: street_misses is not a list of {{name, ed_count}}")
+        else:
+            if len({e["name"] for e in sm}) != len(sm):
+                bad(f"{city}: street_misses lists a name more than once")
+            if sm != sorted(sm, key=lambda e: (-e["ed_count"], e["name"])):
+                bad(f"{city}: street_misses is not sorted by ed_count descending, then name")
+            if any(e["ed_count"] > len(fc["features"]) for e in sm):
+                bad(f"{city}: a street miss affects more EDs than the city has")
     fx = rep.get("boston_fixture_check")
     if "boston" in city_docs:
         ok = isinstance(fx, dict) and _is_int(fx.get("count")) and _is_int(fx.get("of")) \
@@ -853,7 +1069,10 @@ def validate_report(path, city_docs, expected, roots=()):
             bad(f"boston_fixture_check {fx!r} is not a count from 0 to 18 with the ids not counted")
     elif fx is not None:
         bad("boston_fixture_check present although Boston was not built")
-    for msg in _run_dependent(rep, [r for r in roots if r]):
+    # Street names come from the NARA metadata, so they are inputs, not run data: only the rest is scanned.
+    scan = dict(rep, cities={c: dict(v, street_misses=[]) if isinstance(v, dict) else v
+                             for c, v in rep["cities"].items()})
+    for msg in _run_dependent(scan, [r for r in roots if r]):
         bad(msg)
     return problems
 
@@ -864,18 +1083,22 @@ class CityBuild(NamedTuple):
     ids: list
     records: int
     duplicates: list
+    street_misses: list = ()    # Requirement 5.5: [{"name", "ed_count"}], see street_miss_report()
 
 
 def build_city(city, sources, cache, aliases=()):
     records = sources.records(city)
     entries, dups = dedupe(records)
     net = sources.network(city)
-    feats = []
+    bounds = sources.boundaries(city) if hasattr(sources, "boundaries") else None   # none: Requirement 7.5/7.6 codes
+    feats, outcomes = [], []
     for ed, desc, notes in entries:
         parse = tiger2.parse_sides(desc)
-        feats.append(make_feature(ed, city, parse, build_ed(parse, net, cache, city, aliases), notes))
+        mine = []
+        feats.append(make_feature(ed, city, parse, build_ed(parse, net, cache, city, aliases, mine, bounds), notes))
+        outcomes += [(ed, " ".join(n.split()), o) for n, o in mine]
     feats.sort(key=lambda f: ed_sort_key(f["properties"]["ed"]))
-    return CityBuild(feats, [e for e, _, _ in entries], len(records), dups)
+    return CityBuild(feats, [e for e, _, _ in entries], len(records), dups, street_miss_report(outcomes))
 
 
 def _write(path, text):
@@ -883,13 +1106,61 @@ def _write(path, text):
         f.write(text)
 
 
-def build(cities, out_dir, sources, expected=EXPECTED_EDS, max_bytes=MAX_FILE_BYTES, out=None, err=None):
+class GeocodeOptions(NamedTuple):
+    """Network geocoding of uncached Split_Points (--geocode). Tests inject `post` and `sleep`."""
+    post: object = None                 # callable(csv_text, timeout) -> response text; None = corners.http_post
+    retry_failed: bool = False          # also re-send entries stored as `failed`
+    chunk_size: int = corners.CHUNK_SIZE
+    sleep: object = time.sleep
+
+
+class _MissRecorder:
+    """A Corner_Cache stand-in for the planning pass: answers like the real cache and remembers the keys that
+    the build asked for and found missing (or `failed`, with retry_failed)."""
+
+    def __init__(self, cache, retry_failed=False):
+        self.cache, self.retry_failed, self.wanted = cache, retry_failed, set()
+
+    def get(self, key):
+        e = self.cache.get(key)
+        if e is None or (self.retry_failed and e.get("status") == "failed"):
+            self.wanted.add(corners.normalize_key(key))
+        return e
+
+
+def geocode_split_points(cities, sources, cache, aliases, opts, out):
+    """Planning pass plus Census batch geocoding (Requirements 4.3, 4.4, 4.5, 4.10). For each city, build it once
+    against a _MissRecorder to learn which Split_Point corners the build really needs and the cache lacks, geocode
+    those in chunks, and store every outcome in the Corner_Cache file after each chunk. Returns the updated
+    CornerCache. A failed chunk is stored as `failed` and the rest go on."""
+    entries = dict(cache.items())
+    save = getattr(sources, "save_corner_cache", None)
+    post = opts.post or corners.http_post
+    for city in CITY_ORDER:
+        if city not in cities:
+            continue
+        rec = _MissRecorder(corners.CornerCache(entries), opts.retry_failed)
+        build_city(city, sources, rec, aliases.get(city, ()))
+        stats = corners.geocode_missing(sorted(rec.wanted), entries, post, opts.retry_failed, opts.chunk_size,
+                                        opts.sleep, save, lambda t: print(t, file=out, flush=True), f"{city} ")
+        c = {s: n for s, n in stats.counts.items() if n}
+        print(f"{city}: {len(rec.wanted):,} Split_Point address(es) to geocode; {stats.chunks} chunk(s), "
+              f"{stats.requests} request(s), {stats.failed_chunks} failed chunk(s); stored {c or 'nothing'}",
+              file=out, flush=True)
+    return corners.CornerCache(entries)
+
+
+def build(cities, out_dir, sources, expected=EXPECTED_EDS, max_bytes=MAX_FILE_BYTES, out=None, err=None, geocode=None):
     """Build the given cities into out_dir and return the exit code (0, 3 or 4). Files are written to a temp
     dir inside out_dir, checked, and only then moved into place with os.replace; on a failed check nothing in
-    out_dir changes (9.9). An ED-count difference (8.9) still writes everything and returns 3."""
+    out_dir changes (9.9). An ED-count difference (8.9) still writes everything and returns 3.
+    `geocode` (a GeocodeOptions) is the --geocode switch: uncached Split_Points are first sent to the Census batch
+    geocoder and stored in the Corner_Cache. Without it the build makes no network request (4.7)."""
     out, err = out or sys.stdout, err or sys.stderr
     cache = sources.corner_cache()
     aliases = sources.aliases() if hasattr(sources, "aliases") else {}   # AliasTableError aborts before any output
+    if geocode is not None:
+        cache = geocode_split_points(cities, sources, cache, aliases, geocode, out)
     builds = {c: build_city(c, sources, cache, aliases.get(c, ())) for c in CITY_ORDER if c in cities}
     fixture = (boston_fixture_check(builds["boston"].features, sources.fixtures(), sources.geocode_doc())
                if "boston" in builds else None)
@@ -935,6 +1206,9 @@ def print_summary(report, out):
         print(f"{city}: {r['actual_eds']:,} EDs (expected {r['expected_eds']:,}) | exact {q['exact']:,} "
               f"approximate {q['approximate']:,} unresolved {q['unresolved']:,} | top reasons: "
               + ", ".join(f"{c} {n}" for n, c in top), file=out)
+        if r["street_misses"]:
+            print(f"  {city}: {len(r['street_misses']):,} street name(s) found nowhere; most EDs: "
+                  + ", ".join(f"{m['name']} ({m['ed_count']})" for m in r["street_misses"][:5]), file=out)
         for d in r["duplicate_eds"]:
             print(f"  {city}: ED {d['ed']} is listed {d['records']} times in the NARA metadata; one Feature written",
                   file=out)
@@ -945,15 +1219,23 @@ def print_summary(report, out):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Build the 1950 ED outlines (offline).")
+    ap = argparse.ArgumentParser(description="Build the 1950 ED outlines (offline unless --geocode).")
     ap.add_argument("--city", choices=CITY_ORDER + ("all",), default="all")
     ap.add_argument("--out", default=OUTLINES_DIR, help="output directory (default data/outlines)")
+    ap.add_argument("--geocode", action="store_true",
+                    help="NETWORK: send uncached Split_Point addresses to the Census batch geocoder and store the "
+                         "results in data/ref/corner_cache.json before building")
+    ap.add_argument("--retry-failed", action="store_true",
+                    help="with --geocode: also re-send Corner_Cache entries stored as `failed`")
     a = ap.parse_args(argv)
+    if a.retry_failed and not a.geocode:
+        ap.error("--retry-failed needs --geocode")
     preflight(TIGER_DIR)
     cities = CITY_ORDER if a.city == "all" else (a.city,)
     t0 = time.monotonic()
     try:
-        code = build(cities, a.out, LocalSources())
+        code = build(cities, a.out, LocalSources(),
+                     geocode=GeocodeOptions(retry_failed=a.retry_failed) if a.geocode else None)
     except (FileNotFoundError, corners.CornerCacheError, ref_data.AliasTableError) as ex:
         print(f"Outline_Builder preflight failed: {ex}", file=sys.stderr)
         code = PREFLIGHT_EXIT

@@ -48,6 +48,7 @@ export function normalize(name: unknown): StreetKey | null {
   s = s.replace(/[^a-z0-9 ]/g, " ");
   let toks = s.split(PY_SPLIT).filter((t) => t !== "");
   if (toks.length === 0) return null;
+  toks = toks.map((t) => (t === "mt" ? "mount" : t)); // "Mt. Morris Park W" and TIGER "Mount Morris Park W"
   const merged: string[] = []; // 'n' 'e' -> 'ne' (handles "N.E." and "N E")
   for (const t of toks) {
     const last = merged[merged.length - 1];

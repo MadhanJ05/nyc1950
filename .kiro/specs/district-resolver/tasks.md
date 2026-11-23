@@ -328,11 +328,11 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - **Validates: Requirements 11.4, 11.5, 11.6**
     - fast-check, in `cache.test.ts`
 
-- [ ] 10. Checkpoint: runtime improvements
+- [x] 10. Checkpoint: runtime improvements
   - Ensure all tests pass and the harness exits 0 with the Baseline unchanged or improved, ask the user if questions arise. If hits improved, ask the user whether to approve a `--update-baseline` run.
 
-- [ ] 11. Outline builder improvements (each ends with an offline rebuild and a harness run)
-  - [ ] 11.1 Add split-point batch geocoding to the Corner_Cache (network mode; the user runs it)
+- [x] 11. Outline builder improvements (each ends with an offline rebuild and a harness run)
+  - [x] 11.1 Add split-point batch geocoding to the Corner_Cache (network mode; the user runs it)
     - In `pipeline/corners.py`, add the batch planner (sorted, de-duplicated, chunks of 1,000), a multipart CSV client for `locations/addressbatch` (300 s timeout, 3 retries, 10 s backoff), and CSV row parsing (`Match` with a flip check through the Street_Normalizer, `No_Match`/`Tie`, chunk failure → `failed`). Add `--geocode` and `--retry-failed` to `build_outlines.py`
     - Test: `tests/test_corners.py` with a mocked HTTP client and canned CSV. It covers each outcome, retry counting, and that the build continues after a failed chunk. No real network
     - **User action after this task:** run `.venv/bin/python pipeline/build_outlines.py --geocode` once (free Census batch). Then the agent rebuilds offline, commits `data/ref/corner_cache.json` and `data/outlines/`, and runs the harness. Floors and Baseline must still pass
@@ -348,12 +348,12 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - **Validates: Requirements 4.4, 4.5, 4.6, 4.7, 4.10**
     - hypothesis with a mocked batch client, in `tests/test_corners.py`
 
-  - [ ] 11.4 Write property test for the Python direction-flip filter (required)
+  - [x] 11.4 Write property test for the Python direction-flip filter (required)
     - **Property 20: Direction-flip filter**
     - **Validates: Requirements 4.5, 11.8**
     - hypothesis, in `tests/test_corners.py`. Idempotence is part of the property
 
-  - [ ] 11.5 Apply the Alias_Table and report street misses
+  - [x] 11.5 Apply the Alias_Table and report street misses
     - **Alias part done early (outline-builder review fix):** `build_outlines.street_nodes(net, name, aliases)`, `alias_entries()` and `vanished_alias()` apply `data/ref/aliases.json` per city: the union of the old and new key node sets, and vanished → `street_vanished` once per ED with the build continuing from the remaining Sides. `LocalSources.aliases()` loads the table and `build()` passes it on; an `AliasTableError` aborts before any output. Tests for the union and the vanished street are in `tests/test_outline_builder.py`. Remaining here: collect misses and fill `street_misses` in `build_report.json`, sorted by `(-ed_count, name)` with vanished names excluded
     - In `tiger2.py`/`build_outlines.py`, add `lookup(side_name, city)` per design §1.4 (the alias part above), misses collected. Fill `street_misses` in `build_report.json`, sorted by `(-ed_count, name)` with vanished names excluded
     - Test: examples in `tests/test_outline_builder.py` (a miss report; the `4th Ave`/`Park Ave S` union and a vanished street are already tested)
@@ -370,9 +370,9 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - **Validates: Requirements 5.5**
     - hypothesis, in `tests/test_outline_builder.py`
 
-  - [ ] 11.8 Select clusters for duplicate street names
-    - Per design §1.5, add 100 m single-linkage clustering with a grid hash, single-cluster Sides, unambiguous corners, the reference-point fallbacks, and the < 200 m or no-reference rule giving `unresolved`/`ambiguous_street`. Add the build notes of 6.3 and 6.4
-    - Test: examples in `tests/test_outline_builder.py` with a synthetic two-Green-St network (selected, ambiguous, no reference point) and the note text
+  - [x] 11.8 Select clusters for duplicate street names
+    - Per design §1.5, add 1,000 m single-linkage clustering with a grid hash (TIGER gaps of a few hundred metres must not split a street), single-cluster Sides, unambiguous corners, the reference-point fallbacks (cluster distance = minimum over the reference points, not a centroid), and the < 200 m or no-reference rule giving `unresolved`/`ambiguous_street`. Add the build notes of 6.3 and 6.4. Also: `Mt.`/`Mt` and `Mount` normalize to one core word (Python and TypeScript, golden file), a trailing `Extended`/`Ext.` on a Side name is dropped before lookup, and the `Amsterdan Ave` alias
+    - Test: examples in `tests/test_outline_builder.py` with a synthetic two-Green-St network (selected, ambiguous, no reference point, a few-hundred-metre gap that does not split a street) and the note text
     - Rebuild outlines offline, commit, and run the harness. Floors and Baseline must still pass
     - _Requirements: 6.1, 6.2, 6.3, 6.4_
 
@@ -381,7 +381,7 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - **Validates: Requirements 6.1, 6.2**
     - hypothesis, in `tests/test_outline_builder.py`
 
-  - [ ] 11.10 Support non-street boundaries and the landmark downloads
+  - [x] 11.10 Support non-street boundaries and the landmark downloads
     - Extend `data/fetch_data.sh` to download `tl_2024_25_cousub.zip`, `tl_2024_36_cousub.zip`, `tl_2024_25_arealm.zip` and `tl_2024_36_arealm.zip`. It exits non-zero naming any failed file
     - Create `pipeline/landmarks.py` (cousub city ring and shared town boundary, arealm by exact name) and add the Side classification table of design §1.6 (city limits, town line, rail, water, landmark, street). Corners against boundary polylines use the 15 m rule. Unresolved boundaries give `city_limits_unresolved` or `non_street_boundary_unresolved`. Extend `preflight()` to require the 4 landmark files and leave the dataset unchanged when one is missing
     - Test: `tests/test_outline_builder.py` with synthetic in-memory polygons and lines for each kind and each unresolved case, and the preflight with a missing landmark file. Also `tests/test_fetch_data.py`, which statically checks that the script lists the 4 files and uses `set -e` or a per-file check (it does not execute downloads)

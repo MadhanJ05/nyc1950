@@ -7,6 +7,10 @@
     "4.11 Write property test for the direction-flip filter (TypeScript, required)": {
       "status": "passed",
       "lastRunTimestamp": 1795463722425
+    },
+    "11.4 Write property test for the Python direction-flip filter (required)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795466877115
     }
   },
   "executionHistory": {
@@ -359,6 +363,80 @@
         "executionId": "4805705b-f077-4e07-b463-d83e06b787da",
         "chatSessionId": "sess_8076844a-8167-4614-9444-b8b479b91d60",
         "timestamp": 1795466044973
+      }
+    ],
+    "10. Checkpoint: runtime improvements": [
+      {
+        "executionId": "0d8b7827-14b2-4f1e-90cd-535cb584e4db",
+        "chatSessionId": "sess_f751aa11-10d4-4d77-ae8f-dd789b3211d7",
+        "timestamp": 1795466234127
+      }
+    ],
+    "11.1 Add split-point batch geocoding to the Corner_Cache (network mode; the user runs it)": [
+      {
+        "executionId": "0d8b7827-14b2-4f1e-90cd-535cb584e4db",
+        "chatSessionId": "sess_f751aa11-10d4-4d77-ae8f-dd789b3211d7",
+        "timestamp": 1795466240288
+      },
+      {
+        "executionId": "0d8b7827-14b2-4f1e-90cd-535cb584e4db",
+        "chatSessionId": "sess_f751aa11-10d4-4d77-ae8f-dd789b3211d7",
+        "timestamp": 1795466822755
+      }
+    ],
+    "11.4 Write property test for the Python direction-flip filter (required)": [
+      {
+        "executionId": "0d8b7827-14b2-4f1e-90cd-535cb584e4db",
+        "chatSessionId": "sess_f751aa11-10d4-4d77-ae8f-dd789b3211d7",
+        "timestamp": 1795466826569
+      },
+      {
+        "executionId": "0d8b7827-14b2-4f1e-90cd-535cb584e4db",
+        "chatSessionId": "sess_f751aa11-10d4-4d77-ae8f-dd789b3211d7",
+        "timestamp": 1795466897661
+      }
+    ],
+    "11.5 Apply the Alias_Table and report street misses": [
+      {
+        "executionId": "0d8b7827-14b2-4f1e-90cd-535cb584e4db",
+        "chatSessionId": "sess_f751aa11-10d4-4d77-ae8f-dd789b3211d7",
+        "timestamp": 1795466899637
+      },
+      {
+        "executionId": "0d8b7827-14b2-4f1e-90cd-535cb584e4db",
+        "chatSessionId": "sess_f751aa11-10d4-4d77-ae8f-dd789b3211d7",
+        "timestamp": 1795467084361
+      }
+    ],
+    "11.8 Select clusters for duplicate street names": [
+      {
+        "executionId": "0d8b7827-14b2-4f1e-90cd-535cb584e4db",
+        "chatSessionId": "sess_f751aa11-10d4-4d77-ae8f-dd789b3211d7",
+        "timestamp": 1795467084781
+      },
+      {
+        "executionId": "2842463b-abad-434e-a1f2-c3a309c58de8",
+        "chatSessionId": "sess_47738ee6-0753-472e-b0cb-83912a467d2d",
+        "timestamp": 1795469801683
+      }
+    ],
+    "11.10 Support non-street boundaries and the landmark downloads": [
+      {
+        "executionId": "0d8b7827-14b2-4f1e-90cd-535cb584e4db",
+        "chatSessionId": "sess_f751aa11-10d4-4d77-ae8f-dd789b3211d7",
+        "timestamp": 1795468352056
+      },
+      {
+        "executionId": "0d8b7827-14b2-4f1e-90cd-535cb584e4db",
+        "chatSessionId": "sess_f751aa11-10d4-4d77-ae8f-dd789b3211d7",
+        "timestamp": 1795469007912
+      }
+    ],
+    "11. Outline builder improvements (each ends with an offline rebuild and a harness run)": [
+      {
+        "executionId": "2842463b-abad-434e-a1f2-c3a309c58de8",
+        "chatSessionId": "sess_47738ee6-0753-472e-b0cb-83912a467d2d",
+        "timestamp": 1795469801685
       }
     ]
   }

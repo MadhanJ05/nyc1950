@@ -135,11 +135,11 @@ The existing `tests/test_resolver_regression.py` (slow, prototype) keeps working
 Command:
 
 ```
-.venv/bin/python pipeline/build_outlines.py [--city manhattan|boston|all] [--geocode] [--out data/outlines]
+.venv/bin/python pipeline/build_outlines.py [--city manhattan|boston|all] [--geocode [--retry-failed]] [--out data/outlines]
 ```
 
 - Default is offline: no network, missing corners get `corner_not_cached` (Requirement 4.7).
-- `--geocode` enables Census batch geocoding of uncached Split_Points and writes them to the Corner_Cache. It is free (Census) and is run explicitly by the developer, never by tests.
+- `--geocode` enables Census batch geocoding of uncached Split_Points and writes them to the Corner_Cache. It is free (Census) and is run explicitly by the developer, never by tests. It first runs a planning pass (the city is built once against a cache wrapper that records the keys the build asks for and does not find), geocodes only those keys, rewrites `data/ref/corner_cache.json` after each chunk, then builds as usual. `--retry-failed` (only with `--geocode`) also re-sends entries stored as `failed`; without it a `failed` entry is final, like any present entry.
 - Writes go to a temporary directory first. Only after every check of Requirement 9.9 passes are the three files moved into `data/outlines/` (atomic `os.replace`). Any failure leaves the committed files unchanged.
 
 #### Build pipeline
@@ -191,6 +191,7 @@ normalize(name) -> StreetKey(dir, core, type) | INVALID
 1. If `name` is not a string, is empty, or is longer than 200 characters → `INVALID`.
 2. Lowercase. Replace a leading `saint ` and a leading `st. ` with `st ` (so `Saint Nicholas` and `St. Nicholas` give the core `st nicholas`).
 3. Replace every character outside `[a-z0-9 ]` with a space; split on whitespace. If no tokens → `INVALID`.
+   Then replace every token `mt` with `mount` (`Mt. Morris Park West` and TIGER `Mount Morris Park W` give the same key).
 4. Merge direction letter pairs: a token `n` or `s` followed by `e` or `w` becomes `ne`, `nw`, `se`, `sw` (handles `N.E.` and `N E`).
 5. Strip suffixes, repeating while more than one token remains:
    - last token in `TYPES` → pop; set `type` to its canonical form if `type` is still empty;
@@ -223,25 +224,27 @@ normalize(name) -> StreetKey(dir, core, type) | INVALID
 
 `lookup(side_name, city) -> SideGeometry | Vanished | Miss`:
 
-1. `k = normalize(side_name)`.
+1. `k = normalize(strip_extended(side_name))`, where `strip_extended` drops a trailing word `Extended`, `Ext` or `Ext.` (`Amsterdam Ave Extended` is the same street; the corner may then be a near miss, Requirement 4.12). The ED notes record `side '<name>': looked up as '<name without Extended>'`.
 2. Find alias entries of the city where `k` equals `old` or `new`.
 3. If an entry is `vanished` → return `Vanished` (Reason_Code `street_vanished`, recorded once per ED).
 4. Union of the node sets of `k`, `old` and `new`, each looked up the way a Side is (the `street[key] ∪ street_line[key]` rule of 1.3 and the type rule of `street_nodes()`: equal direction and core name, equal street type or none on one side). A node is counted once. Vanished entries add nothing to the union; they are handled by step 3.
 
-Implemented in `build_outlines.street_nodes(net, name, aliases)`, `alias_entries()` and `vanished_alias()`; `build()` reads the table through `LocalSources.aliases()` (`ref_data.load_aliases`) and passes the city's entries to `build_ed()`. An alias that matches a Side adds a `matched <keys>` note to the ED. Misses and the `street_misses` report (steps 5 and the Requirement 5.5 report) are task 11.5.
-5. Empty → `Miss`; the name is added to the city's miss list with the ED ID.
+Implemented in `build_outlines.street_nodes(net, name, aliases)`, `alias_entries()` and `vanished_alias()`; `build()` reads the table through `LocalSources.aliases()` (`ref_data.load_aliases`) and passes the city's entries to `build_ed()`. An alias that matches a Side adds a `matched <keys>` note to the ED.
 
-Miss report (Requirement 5.5): `{name, ed_count}` per city, sorted by `(-ed_count, name)`, vanished names excluded.
+`lookup(net, name, aliases) -> SideLookup(outcome, nodes, keys, entry)` wraps steps 2 to 4 (`outcome` is `found`, `vanished` or `miss`); `build_ed()` uses it for every Side of kind `street`.
+5. Empty (after the alias union) → `miss`. `build_ed()` reports one `(Side name, outcome)` per street Side; `build_city()` adds the ED and the name (whitespace collapsed).
+
+Miss report (Requirement 5.5): `street_miss_report(records)` gives `{name, ed_count}` per city. A miss is a Side of kind `street` whose lookup yields no node, with or without an alias entry. City limits, railroad, water and landmark Sides have their own codes and are not listed. `ed_count` is the number of distinct EDs of that city whose Sides name it (twice in one ED counts once). The name is the Side name as written, so two spellings are two entries. Sorted by `(-ed_count, name)` (name by code point); a name an entry marks vanished is excluded. `build_report` copies it into `street_misses`; the report check (9.4) requires unique names, `ed_count` from 1 to the city's ED count, the sort order, and does not scan the names for timestamps or paths.
 
 #### 1.5 Duplicate street clustering (Requirement 6)
 
 Clusters are computed once per Street_Key per city:
 
-- Single-linkage over the key's edges: two edges join when any vertex of one lies within 100 m of any vertex of the other. Implemented with a 100 m grid hash, so it is close to linear.
+- Single-linkage over the key's edges: two edges join when any vertex of one lies within **1,000 m** of any vertex of the other. Implemented with a 1,000 m grid hash, so it is close to linear. The distance is 1,000 m, not 100 m, because TIGER streets routinely have gaps of a few hundred metres; with a 100 m rule most Street_Keys split into several clusters and about 1,000 districts per city went through cluster selection and regressed. Real duplicates (Green St in Charlestown and in Jamaica Plain) are kilometres apart. A Street_Key is a *duplicate* only when it has 2 or more clusters under this rule.
 - Per ED, each Side whose key has exactly one cluster is *single-cluster*.
-- **Unambiguous corners** of the ED: cached matched Split_Point corners, plus intersections of two consecutive single-cluster Sides that have exactly one shared node.
-- **Reference point:** centroid of the unambiguous corners; else the centroid of all matched nodes of the single-cluster Sides; else none.
-- For each multi-cluster Side: distance from the reference point to the nearest vertex of each cluster. Sort ascending. If `d2 - d1 < 200 m`, or there is no reference point → ED `unresolved`, `ambiguous_street`, null geometry, with notes `ambiguous_street <key>: clusters=<n> d1=<m> d2=<m>` or `ambiguous_street <key>: clusters=<n> no reference point`. Otherwise select the nearest cluster and note `cluster <key>: clusters=<n> selected=<m>`.
+- **Unambiguous corners** of the ED: cached matched Split_Point corners, plus the one shared node of any two consecutive Sides that share exactly one node of the city network. This holds whether or not either Side is single-cluster: the corner is a single node, so it is unambiguous even when a Side's street name is duplicated elsewhere in the city. Zero shared nodes, or two or more, give no corner. A district whose Sides all name duplicated streets therefore resolves when its consecutive Sides meet at single nodes.
+- **Reference points** (a set, not a centroid, which a long street or two far corners can pull off every street): the unambiguous corners if there are any; else the nodes of the ED's other single-cluster Sides; else none.
+- For each multi-cluster Side, the distance of a cluster is the **minimum**, over the reference points, of the distance from the point to the nearest point of any edge of the cluster. Sort ascending. If `d2 - d1 < 200 m`, or there is no reference point → ED `unresolved`, `ambiguous_street`, null geometry, with notes `ambiguous_street <key>: clusters=<n> d1=<m> d2=<m>` or `ambiguous_street <key>: clusters=<n> no reference point`. Otherwise select the nearest cluster and note `cluster <key>: clusters=<n> selected=<m>`.
 
 #### 1.6 Non-street boundaries (Requirement 7)
 
@@ -298,7 +301,7 @@ Two-Side mid-block EDs (common in Manhattan): the prototype's handling is kept. 
 #### 1.8 Split_Point geocoding and the Corner_Cache
 
 - Corner_Cache key (Requirement 4.4): `f"{hn} {street}, {city}, {state}"`, uppercased, whitespace collapsed, trimmed. Example: `160 E. 103RD, NEW YORK, NY`.
-- `--geocode` mode collects all uncached keys of a city, sorts them, and posts them to `https://geocoding.geo.census.gov/geocoder/locations/addressbatch` (`benchmark=Public_AR_Current`, multipart `addressFile` CSV `id,street,city,state,zip`) in chunks of 1,000. Each request: 300 s timeout, up to 3 retries with 10 s backoff (Requirement 4.10).
+- `--geocode` mode collects all uncached keys of a city, sorts them, and posts them to `https://geocoding.geo.census.gov/geocoder/locations/addressbatch` (`benchmark=Public_AR_Current`, multipart `addressFile` CSV `id,street,city,state,zip`) in chunks of 1,000. Each request: 300 s timeout, up to 3 retries (so up to 4 requests per chunk) with 10 s backoff before each retry (Requirement 4.10).
 - Each CSV row becomes one cache entry:
   - `Match` → compute the matched address's pre-direction with the Street_Normalizer. If the input pre-direction is E or W and differs → `direction_flip` (Requirement 4.5). Else `matched` with lat/lon.
   - `No_Match` / `Tie` → `no_match`.
@@ -475,7 +478,11 @@ The Upstash store is shared with later features (page scans, household readings)
 - `needs_disambiguation` when `zipMissed`, or ED sets differ.
   - `matches`: `{id, matched, zip, lat, lon}` sorted by `(zip, matched, lat)`, first 10, `match_total` = all qualifying.
   - `id = "m_" + sha1(matched + "|" + lat6 + "|" + lon6).slice(0, 10)`: stable across calls, unique within a response (collision fallback appends `-2`, `-3`).
-  - Candidates: union of all matches' found Candidates (an ED keeps its best-ranked entry), ranked by 13.5, padded to 2 per 15.6, cut to 4, `candidate_total` = union size. Confidence is `medium` or `low` only.
+  - Candidates: the union of all matches' found Candidates (an ED keeps its best-ranked entry), ranked by 13.5. `candidate_total` is the size of the whole union (plus 1 when a one-ED union is padded). Confidence is `medium` or `low` only. The cut to 4 is done by `selectCandidates` in two steps, so that one neighbourhood with several `exact` districts cannot push out every district of another neighbourhood (bos25 "110 Warren St": three matches, and the true district is the only one of the 02135 match, an `approximate` Outline):
+    1. Take the best-ranked Candidate (`list[0]`) of each match, an ED counted once if several matches share it. Sort by 13.5 and keep at most 4.
+    2. Fill the free slots from the rest of the union in 13.5 order.
+    3. Return the picked Candidates in 13.5 order.
+    A union of exactly one ED is padded with the nearest other Outline per 15.6; a union of zero stays empty.
   - `side_point: null`, `tie_break: "none"`.
 - Same ED set for all: `chooseResolved` takes the match with the smallest distance to any Outline of the set, ties by the 12.3 order.
 
@@ -1165,7 +1172,7 @@ Reflection on redundancy: the prework produced about 120 testable criteria. Many
 
 ### Property 13: Duplicate-street cluster selection
 
-*For any* 2 to 6 clusters and any optional reference point, the selector SHALL return the nearest cluster when the two nearest distances differ by at least 200 m, and SHALL return `ambiguous_street` (with no cluster) when they differ by less than 200 m or there is no reference point.
+*For any* 2 to 6 clusters and any set of reference points (cluster distance = minimum over the points), the selector SHALL return the nearest cluster when the two nearest distances differ by at least 200 m, and SHALL return `ambiguous_street` (with no cluster) when they differ by less than 200 m or there is no reference point.
 
 **Validates: Requirements 6.1, 6.2**
 

@@ -64,6 +64,12 @@ describe("Street_Normalizer edge cases", () => {
     expect(normalize("a".repeat(201))).toBeNull();
   });
 
+  it("reads Mt / Mt. / Mount as the same core word", () => {
+    const k = { dir: "w", core: "mount morris park", type: "" };
+    for (const n of ["Mt. Morris Park West", "Mt Morris Park W", "Mount Morris Park W"]) expect(normalize(n)).toEqual(k);
+    expect(normalize("Mt. Eden Ave")).toEqual(normalize("Mount Eden Avenue"));
+  });
+
   it("DIRMAP covers the 16 direction spellings", () => {
     expect(Object.keys(DIRMAP)).toHaveLength(16);
   });

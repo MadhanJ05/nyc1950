@@ -18,10 +18,19 @@
    "matched": "113 E 10TH ST, NEW YORK, NY, 10003",
    "status": "matched"
   },
+  "100 MADISON, NEW YORK, NY": {
+   "status": "no_match"
+  },
   "103 W. 114TH, NEW YORK, NY": {
    "lat": 40.800826937742,
    "lon": -73.950734034741,
    "matched": "103 W 114TH ST, NEW YORK, NY, 10026",
+   "status": "matched"
+  },
+  "104 BOWERY, NEW YORK, NY": {
+   "lat": 40.717822278995,
+   "lon": -73.995223972466,
+   "matched": "104 BOWERY, NEW YORK, NY, 10013",
    "status": "matched"
   },
   "104 W. 115TH, NEW YORK, NY": {
@@ -48,6 +57,18 @@
    "matched": "108 E 4TH ST, NEW YORK, NY, 10003",
    "status": "matched"
   },
+  "108 W. 142ND, NEW YORK, NY": {
+   "lat": 40.818731482257,
+   "lon": -73.938302560379,
+   "matched": "108 W 142ND ST, NEW YORK, NY, 10030",
+   "status": "matched"
+  },
+  "108 W. 144TH, NEW YORK, NY": {
+   "lat": 40.819840715589,
+   "lon": -73.937045347093,
+   "matched": "108 W 144TH ST, NEW YORK, NY, 10030",
+   "status": "matched"
+  },
   "109 ST. MARKS PL, NEW YORK, NY": {
    "lat": 40.7274365709,
    "lon": -73.98476527915,
@@ -64,6 +85,12 @@
    "lat": 40.800616972449,
    "lon": -73.952188189444,
    "matched": "109 W 113TH ST, NEW YORK, NY, 10026",
+   "status": "matched"
+  },
+  "109 W. 141ST, NEW YORK, NY": {
+   "lat": 40.818222612128,
+   "lon": -73.938696710222,
+   "matched": "109 W 141ST ST, NEW YORK, NY, 10030",
    "status": "matched"
   },
   "11 E. 117TH, NEW YORK, NY": {
@@ -90,6 +117,12 @@
    "matched": "110 WARREN ST, BOSTON, MA, 02135",
    "status": "matched"
   },
+  "112 W. 139TH, NEW YORK, NY": {
+   "lat": 40.816757910542,
+   "lon": -73.939377071941,
+   "matched": "112 W 139TH ST, NEW YORK, NY, 10030",
+   "status": "matched"
+  },
   "113 E. 102ND, NEW YORK, NY": {
    "lat": 40.79024834786,
    "lon": -73.949319815513,
@@ -100,6 +133,12 @@
    "lat": 40.723524454331,
    "lon": -73.987131975613,
    "matched": "113 E 2ND ST, NEW YORK, NY, 10009",
+   "status": "matched"
+  },
+  "113 W. 143RD, NEW YORK, NY": {
+   "lat": 40.819361799448,
+   "lon": -73.937541933631,
+   "matched": "113 W 143RD ST, NEW YORK, NY, 10030",
    "status": "matched"
   },
   "114 E. 116TH, NEW YORK, NY": {
@@ -128,6 +167,12 @@
    "lat": 40.801449284632,
    "lon": -73.950613459975,
    "matched": "114 W 115TH ST, NEW YORK, NY, 10026",
+   "status": "matched"
+  },
+  "114 W. 143RD, NEW YORK, NY": {
+   "lat": 40.819285009506,
+   "lon": -73.937670918737,
+   "matched": "114 W 143RD ST, NEW YORK, NY, 10030",
    "status": "matched"
   },
   "114 W. 87TH, NEW YORK, NY": {
@@ -166,10 +211,28 @@
    "matched": "115 W 137TH ST, NEW YORK, NY, 10030",
    "status": "matched"
   },
+  "115 W. 138TH, NEW YORK, NY": {
+   "lat": 40.816268272033,
+   "lon": -73.939873363488,
+   "matched": "115 W 138TH ST, NEW YORK, NY, 10030",
+   "status": "matched"
+  },
+  "115 W. 73RD, NEW YORK, NY": {
+   "lat": 40.778335976539,
+   "lon": -73.978709462299,
+   "matched": "115 W 73RD ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "116 ST. MARKS PL, NEW YORK, NY": {
    "lat": 40.727309881639,
    "lon": -73.984775698259,
    "matched": "116 SAINT MARKS PL, NEW YORK, NY, 10009",
+   "status": "matched"
+  },
+  "116 W. 141ST, NEW YORK, NY": {
+   "lat": 40.818202165702,
+   "lon": -73.93895966915,
+   "matched": "116 W 141ST ST, NEW YORK, NY, 10030",
    "status": "matched"
   },
   "116 W. 84TH, NEW YORK, NY": {
@@ -248,6 +311,12 @@
    "matched": "12 E 118TH ST, NEW YORK, NY, 10035",
    "status": "matched"
   },
+  "12 MOTT, NEW YORK, NY": {
+   "lat": 40.713945397221,
+   "lon": -73.998632236159,
+   "matched": "12 MOTT ST, NEW YORK, NY, 10013",
+   "status": "matched"
+  },
   "120 CABRINI BLVD, NEW YORK, NY": {
    "lat": 40.852373486317,
    "lon": -73.939940375536,
@@ -288,6 +357,12 @@
    "lat": 40.816238171981,
    "lon": -73.940112992676,
    "matched": "120 W 138TH ST, NEW YORK, NY, 10030",
+   "status": "matched"
+  },
+  "120 W. 61ST, NEW YORK, NY": {
+   "lat": 40.771360863491,
+   "lon": -73.986128021882,
+   "matched": "120 W 61ST ST, NEW YORK, NY, 10023",
    "status": "matched"
   },
   "120 W. 89TH, NEW YORK, NY": {
@@ -356,6 +431,18 @@
    "matched": "125 MAPLE ST, BOSTON, MA, 02121",
    "status": "matched"
   },
+  "125 W. 69TH, NEW YORK, NY": {
+   "lat": 40.775743592702,
+   "lon": -73.980673447282,
+   "matched": "125 W 69TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "125 W. 96TH, NEW YORK, NY": {
+   "lat": 40.793574018299,
+   "lon": -73.969079138603,
+   "matched": "125 W 96TH ST, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
   "126 W. 109TH, NEW YORK, NY": {
    "lat": 40.801453687436,
    "lon": -73.962280154007,
@@ -404,6 +491,12 @@
    "matched": "127 W 56TH ST, NEW YORK, NY, 10019",
    "status": "matched"
   },
+  "127 W. 60TH, NEW YORK, NY": {
+   "lat": 40.770231099173,
+   "lon": -73.985059929675,
+   "matched": "127 W 60TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "128 CENTRAL PARK S, NEW YORK, NY": {
    "lat": 40.765980079564,
    "lon": -73.977111163849,
@@ -420,6 +513,12 @@
    "lat": 40.802214308984,
    "lon": -73.950287432535,
    "matched": "128 W 116TH ST, NEW YORK, NY, 10026",
+   "status": "matched"
+  },
+  "128 W. 70TH, NEW YORK, NY": {
+   "lat": 40.776350670103,
+   "lon": -73.980484220233,
+   "matched": "128 W 70TH ST, NEW YORK, NY, 10023",
    "status": "matched"
   },
   "129 W. 110TH, NEW YORK, NY": {
@@ -440,6 +539,12 @@
    "matched": "129 W 128TH ST, NEW YORK, NY, 10027",
    "status": "matched"
   },
+  "129 W. 142ND, NEW YORK, NY": {
+   "lat": 40.818888811573,
+   "lon": -73.938363650004,
+   "matched": "129 W 142ND ST, NEW YORK, NY, 10030",
+   "status": "matched"
+  },
   "130 W. 123RD, NEW YORK, NY": {
    "lat": 40.806796821496,
    "lon": -73.947370199301,
@@ -458,10 +563,28 @@
    "matched": "130 W 57TH ST, NEW YORK, NY, 10019",
    "status": "matched"
   },
+  "130 W. 96TH, NEW YORK, NY": {
+   "lat": 40.793198287801,
+   "lon": -73.968497452578,
+   "matched": "130 W 96TH ST, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
+  "131 PAYSON AVE, NEW YORK, NY": {
+   "lat": 40.868598221115,
+   "lon": -73.925518242445,
+   "matched": "131 PAYSON AVE, NEW YORK, NY, 10034",
+   "status": "matched"
+  },
   "131 W. 122ND, NEW YORK, NY": {
    "lat": 40.806267490237,
    "lon": -73.947758106635,
    "matched": "131 W 122ND ST, NEW YORK, NY, 10027",
+   "status": "matched"
+  },
+  "131 W. 78TH, NEW YORK, NY": {
+   "lat": 40.781780505191,
+   "lon": -73.977045054716,
+   "matched": "131 W 78TH ST, NEW YORK, NY, 10024",
    "status": "matched"
   },
   "131 W. 82ND, NEW YORK, NY": {
@@ -502,6 +625,34 @@
    "lat": 40.814720814418,
    "lon": -73.942157905842,
    "matched": "133 W 135TH ST, NEW YORK, NY, 10030",
+   "status": "matched"
+  },
+  "133 W. 74TH, NEW YORK, NY": {
+   "lat": 40.779365601197,
+   "lon": -73.979187381819,
+   "matched": "133 W 74TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "133 W. 75TH, NEW YORK, NY": {
+   "lat": 40.780027622354,
+   "lon": -73.978789314028,
+   "matched": "133 W 75TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "133 W. 95TH, NEW YORK, NY": {
+   "lat": 40.792721080584,
+   "lon": -73.969134740884,
+   "matched": "133 W 95TH ST, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
+  "134 W. 63RD, NEW YORK, NY": {
+   "matched": "134 E 63RD ST, NEW YORK, NY, 10065",
+   "status": "direction_flip"
+  },
+  "134 W. 75TH, NEW YORK, NY": {
+   "lat": 40.779936443136,
+   "lon": -73.978884113831,
+   "matched": "134 W 75TH ST, NEW YORK, NY, 10023",
    "status": "matched"
   },
   "134 W. 80TH, NEW YORK, NY": {
@@ -552,6 +703,12 @@
    "matched": "136 W 81ST ST, NEW YORK, NY, 10024",
    "status": "matched"
   },
+  "136 W. 95TH, NEW YORK, NY": {
+   "lat": 40.792499350777,
+   "lon": -73.968919228851,
+   "matched": "136 W 95TH ST, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
   "137 W. 103RD, NEW YORK, NY": {
    "lat": 40.79656895601,
    "lon": -73.962370993167,
@@ -582,9 +739,27 @@
    "matched": "137 W 85TH ST, NEW YORK, NY, 10024",
    "status": "matched"
   },
+  "1372 RIVERSIDE DR., NEW YORK, NY": {
+   "lat": 40.851831857645,
+   "lon": -73.941745868356,
+   "matched": "1372 RIVERSIDE DR, NEW YORK, NY, 10033",
+   "status": "matched"
+  },
+  "1372 RIVERSIDE DRIVE, NEW YORK, NY": {
+   "lat": 40.851831857645,
+   "lon": -73.941745868356,
+   "matched": "1372 RIVERSIDE DR, NEW YORK, NY, 10033",
+   "status": "matched"
+  },
   "138 W. 103RD, NEW YORK, NY": {
    "matched": "138 E 103RD ST, NEW YORK, NY, 10029",
    "status": "direction_flip"
+  },
+  "138 W. 67TH, NEW YORK, NY": {
+   "lat": 40.77515602922,
+   "lon": -73.983479965646,
+   "matched": "138 W 67TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
   },
   "138 W. 85TH, NEW YORK, NY": {
    "lat": 40.78618366198,
@@ -614,6 +789,12 @@
    "lat": 40.789850306233,
    "lon": -73.972052075562,
    "matched": "139 W 90TH ST, NEW YORK, NY, 10024",
+   "status": "matched"
+  },
+  "139 W. 94TH, NEW YORK, NY": {
+   "lat": 40.792164075258,
+   "lon": -73.969749600353,
+   "matched": "139 W 94TH ST, NEW YORK, NY, 10025",
    "status": "matched"
   },
   "139 W. 98TH, NEW YORK, NY": {
@@ -662,6 +843,12 @@
    "matched": "140 W 58TH ST, NEW YORK, NY, 10019",
    "status": "matched"
   },
+  "140 W. 73RD, NEW YORK, NY": {
+   "lat": 40.778538620238,
+   "lon": -73.979501923676,
+   "matched": "140 W 73RD ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "140 W. 82ND, NEW YORK, NY": {
    "lat": 40.784344603082,
    "lon": -73.975267728353,
@@ -678,6 +865,12 @@
    "lat": 40.790342948194,
    "lon": -73.971593768841,
    "matched": "140 W 91ST ST, NEW YORK, NY, 10024",
+   "status": "matched"
+  },
+  "140 W. 94TH, NEW YORK, NY": {
+   "lat": 40.792045578375,
+   "lon": -73.969779240375,
+   "matched": "140 W 94TH ST, NEW YORK, NY, 10025",
    "status": "matched"
   },
   "140 W. 99TH, NEW YORK, NY": {
@@ -704,6 +897,18 @@
    "matched": "141 W 57TH ST, NEW YORK, NY, 10019",
    "status": "matched"
   },
+  "141 W. 62ND, NEW YORK, NY": {
+   "lat": 40.771509154832,
+   "lon": -73.984200177433,
+   "matched": "141 W 62ND ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "141 W. 93RD, NEW YORK, NY": {
+   "lat": 40.791557194211,
+   "lon": -73.970265170159,
+   "matched": "141 W 93RD ST, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
   "142 W. 105TH, NEW YORK, NY": {
    "lat": 40.799030899116,
    "lon": -73.964626491264,
@@ -714,6 +919,12 @@
    "lat": 40.819611366016,
    "lon": -73.938444853622,
    "matched": "142 W 143RD ST, NEW YORK, NY, 10030",
+   "status": "matched"
+  },
+  "143 W. 140TH, NEW YORK, NY": {
+   "lat": 40.8178457079,
+   "lon": -73.939734238244,
+   "matched": "143 W 140TH ST, NEW YORK, NY, 10030",
    "status": "matched"
   },
   "144 W. 101ST, NEW YORK, NY": {
@@ -746,10 +957,40 @@
    "matched": "144 W 55TH ST, NEW YORK, NY, 10019",
    "status": "matched"
   },
+  "144 W. 74TH, NEW YORK, NY": {
+   "lat": 40.779351380967,
+   "lon": -73.979465608471,
+   "matched": "144 W 74TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "144 W. 97TH, NEW YORK, NY": {
+   "lat": 40.794452671884,
+   "lon": -73.969341077792,
+   "matched": "144 W 97TH ST, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
   "145 W. 108TH, NEW YORK, NY": {
    "lat": 40.801133779824,
    "lon": -73.963163413279,
    "matched": "145 W 108TH ST, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
+  "145 W. 71ST, NEW YORK, NY": {
+   "lat": 40.77730182949,
+   "lon": -73.980482891547,
+   "matched": "145 W 71ST ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "145 W. 72ND, NEW YORK, NY": {
+   "lat": 40.778000707589,
+   "lon": -73.980036298219,
+   "matched": "145 W 72ND ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "145 W. 76TH, NEW YORK, NY": {
+   "lat": 40.780587798529,
+   "lon": -73.978150310742,
+   "matched": "145 W 76TH ST, NEW YORK, NY, 10023",
    "status": "matched"
   },
   "145 W. 86TH, NEW YORK, NY": {
@@ -768,6 +1009,18 @@
    "lat": 40.764159436742,
    "lon": -73.979060839266,
    "matched": "146 W 56TH ST, NEW YORK, NY, 10019",
+   "status": "matched"
+  },
+  "146 W. 64TH, NEW YORK, NY": {
+   "lat": 40.773775654222,
+   "lon": -73.986065207595,
+   "matched": "146 W 64TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "146 W. 72ND, NEW YORK, NY": {
+   "lat": 40.777924064614,
+   "lon": -73.980165194717,
+   "matched": "146 W 72ND ST, NEW YORK, NY, 10023",
    "status": "matched"
   },
   "147 W. 143RD, NEW YORK, NY": {
@@ -794,11 +1047,21 @@
    "matched": "148 W 142ND ST, NEW YORK, NY, 10030",
    "status": "matched"
   },
+  "148 W. 65TH, NEW YORK, NY": {
+   "lat": 40.773468172607,
+   "lon": -73.983394438529,
+   "matched": "148 W 65TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "149 W. 142ND, NEW YORK, NY": {
    "lat": 40.819105127993,
    "lon": -73.938873156774,
    "matched": "149 W 142ND ST, NEW YORK, NY, 10030",
    "status": "matched"
+  },
+  "149 W. 63RD, NEW YORK, NY": {
+   "matched": "149 E 63RD ST, NEW YORK, NY, 10065",
+   "status": "direction_flip"
   },
   "149 W. 80TH, NEW YORK, NY": {
    "lat": 40.783268847216,
@@ -818,6 +1081,12 @@
    "matched": "15 W 111TH ST, NEW YORK, NY, 10025",
    "status": "matched"
   },
+  "15 W. 64TH, NEW YORK, NY": {
+   "lat": 40.771471163488,
+   "lon": -73.980251198728,
+   "matched": "15 W 64TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "150 E 103RD ST, NEW YORK, NY": {
    "lat": 40.790211178536,
    "lon": -73.947599079344,
@@ -829,6 +1098,28 @@
    "lon": -73.938207920546,
    "matched": "150 W 144TH ST, NEW YORK, NY, 10030",
    "status": "matched"
+  },
+  "150 W. 76TH, NEW YORK, NY": {
+   "lat": 40.780557588682,
+   "lon": -73.978389949121,
+   "matched": "150 W 76TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "150 W. 77TH, NEW YORK, NY": {
+   "lat": 40.781207783729,
+   "lon": -73.977920675489,
+   "matched": "150 W 77TH ST, NEW YORK, NY, 10024",
+   "status": "matched"
+  },
+  "150 W. 79TH, NEW YORK, NY": {
+   "lat": 40.782421753319,
+   "lon": -73.976755651362,
+   "matched": "150 W 79TH ST, NEW YORK, NY, 10024",
+   "status": "matched"
+  },
+  "151 W. 64TH, NEW YORK, NY": {
+   "matched": "151 E 64TH ST, NEW YORK, NY, 10065",
+   "status": "direction_flip"
   },
   "151 W. 81ST, NEW YORK, NY": {
    "lat": 40.783914643063,
@@ -886,6 +1177,12 @@
    "matched": "159 SHERMAN AVE, NEW YORK, NY, 10034",
    "status": "matched"
   },
+  "159 W. 66TH, NEW YORK, NY": {
+   "lat": 40.774443790147,
+   "lon": -73.983404393829,
+   "matched": "159 W 66TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "16 E. 119TH, NEW YORK, NY": {
    "lat": 40.802312981811,
    "lon": -73.944528062553,
@@ -928,6 +1225,9 @@
    "matched": "165 E 96TH ST, NEW YORK, NY, 10128",
    "status": "matched"
   },
+  "165 MONROE, NEW YORK, NY": {
+   "status": "no_match"
+  },
   "167 E. 102ND, NEW YORK, NY": {
    "lat": 40.789533914567,
    "lon": -73.947645410603,
@@ -958,6 +1258,12 @@
    "matched": "177 W 102ND ST, NEW YORK, NY, 10025",
    "status": "matched"
   },
+  "18 W. 72ND, NEW YORK, NY": {
+   "lat": 40.776627463124,
+   "lon": -73.977084871035,
+   "matched": "18 W 72ND ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "18 W. 82ND, NEW YORK, NY": {
    "lat": 40.782873667668,
    "lon": -73.971776347777,
@@ -982,6 +1288,12 @@
    "matched": "181 VERMILYEA AVE, NEW YORK, NY, 10034",
    "status": "matched"
   },
+  "182 FORSYTH, NEW YORK, NY": {
+   "lat": 40.721583719359,
+   "lon": -73.991139534917,
+   "matched": "182 FORSYTH ST, NEW YORK, NY, 10002",
+   "status": "matched"
+  },
   "183 E. 2ND, NEW YORK, NY": {
    "lat": 40.722370780137,
    "lon": -73.984417609331,
@@ -1000,6 +1312,18 @@
    "matched": "185 E 100TH ST, NEW YORK, NY, 10029",
    "status": "matched"
   },
+  "186 CLAREMONT AVE., NEW YORK, NY": {
+   "lat": 40.814315756955,
+   "lon": -73.960510826075,
+   "matched": "186 CLAREMONT AVE, NEW YORK, NY, 10027",
+   "status": "matched"
+  },
+  "187 CHRYSTIE, NEW YORK, NY": {
+   "lat": 40.721601297111,
+   "lon": -73.992137877453,
+   "matched": "187 CHRYSTIE ST, NEW YORK, NY, 10002",
+   "status": "matched"
+  },
   "187 EDGECOMBE AVE, NEW YORK, NY": {
    "lat": 40.822459849992,
    "lon": -73.944490138082,
@@ -1010,6 +1334,30 @@
    "lat": 42.282971241196,
    "lon": -71.134474917866,
    "matched": "188 BIRCH ST, BOSTON, MA, 02131",
+   "status": "matched"
+  },
+  "189 CLAREMONT AVE, NEW YORK, NY": {
+   "lat": 40.814942649562,
+   "lon": -73.960228651928,
+   "matched": "189 CLAREMONT AVE, NEW YORK, NY, 10027",
+   "status": "matched"
+  },
+  "19 W. 65TH, NEW YORK, NY": {
+   "lat": 40.772071394498,
+   "lon": -73.979727011106,
+   "matched": "19 W 65TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "19 W. 73RD, NEW YORK, NY": {
+   "lat": 40.777341622251,
+   "lon": -73.976352907974,
+   "matched": "19 W 73RD ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "19 W. 91ST, NEW YORK, NY": {
+   "lat": 40.788952151001,
+   "lon": -73.967984658113,
+   "matched": "19 W 91ST ST, NEW YORK, NY, 10024",
    "status": "matched"
   },
   "190 NAGLE AVE, NEW YORK, NY": {
@@ -1064,6 +1412,12 @@
    "lat": 40.724527414287,
    "lon": -73.980071249615,
    "matched": "206 E 7TH ST, NEW YORK, NY, 10009",
+   "status": "matched"
+  },
+  "207 ELDRIDGE, NEW YORK, NY": {
+   "lat": 40.721429638297,
+   "lon": -73.990372183056,
+   "matched": "207 ELDRIDGE ST, NEW YORK, NY, 10002",
    "status": "matched"
   },
   "209 E. 4TH, NEW YORK, NY": {
@@ -1144,6 +1498,12 @@
    "matched": "212 W 143RD ST, NEW YORK, NY, 10030",
    "status": "matched"
   },
+  "213 E. 69TH, NEW YORK, NY": {
+   "lat": 40.767393486867,
+   "lon": -73.960866373327,
+   "matched": "213 E 69TH ST, NEW YORK, NY, 10021",
+   "status": "matched"
+  },
   "213 W. 142ND, NEW YORK, NY": {
    "status": "no_match"
   },
@@ -1151,6 +1511,12 @@
    "lat": 40.802513914066,
    "lon": -73.964790563837,
    "matched": "214 W 109TH ST, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
+  "214 W. 148TH, NEW YORK, NY": {
+   "lat": 40.823705841622,
+   "lon": -73.938162981146,
+   "matched": "214 W 148TH ST, NEW YORK, NY, 10039",
    "status": "matched"
   },
   "215 E. 107TH, NEW YORK, NY": {
@@ -1179,6 +1545,18 @@
    "lat": 40.82187839213,
    "lon": -73.93949304641,
    "matched": "215 W 145TH ST, NEW YORK, NY, 10039",
+   "status": "matched"
+  },
+  "215 W. 147TH, NEW YORK, NY": {
+   "lat": 40.82350517017,
+   "lon": -73.939328005196,
+   "matched": "215 W 147TH ST, NEW YORK, NY, 10039",
+   "status": "matched"
+  },
+  "215 W. 148TH, NEW YORK, NY": {
+   "lat": 40.823806087935,
+   "lon": -73.938089617593,
+   "matched": "215 W 148TH ST, NEW YORK, NY, 10039",
    "status": "matched"
   },
   "216 E. 80TH, NEW YORK, NY": {
@@ -1211,6 +1589,12 @@
    "matched": "216 W 140TH ST, NEW YORK, NY, 10030",
    "status": "matched"
   },
+  "216 W. 149TH, NEW YORK, NY": {
+   "lat": 40.824351102678,
+   "lon": -73.93776405716,
+   "matched": "216 W 149TH ST, NEW YORK, NY, 10039",
+   "status": "matched"
+  },
   "217 E. 12TH, NEW YORK, NY": {
    "lat": 40.731590010628,
    "lon": -73.987106226799,
@@ -1221,6 +1605,12 @@
    "lat": 40.73784922623,
    "lon": -73.982726079636,
    "matched": "217 E 22ND ST, NEW YORK, NY, 10010",
+   "status": "matched"
+  },
+  "217 E. 66TH, NEW YORK, NY": {
+   "lat": 40.76575140885,
+   "lon": -73.962852900817,
+   "matched": "217 E 66TH ST, NEW YORK, NY, 10065",
    "status": "matched"
   },
   "217 E. 88TH, NEW YORK, NY": {
@@ -1271,6 +1661,12 @@
    "matched": "219 W 115TH ST, NEW YORK, NY, 10026",
    "status": "matched"
   },
+  "22 PELL, NEW YORK, NY": {
+   "lat": 40.714895246387,
+   "lon": -73.998089247937,
+   "matched": "22 PELL ST, NEW YORK, NY, 10013",
+   "status": "matched"
+  },
   "22 ROWENA ST, BOSTON, MA": {
    "lat": 42.28484928127,
    "lon": -71.06180351632,
@@ -1298,6 +1694,16 @@
    "lon": -73.981750705059,
    "matched": "220 E 25TH ST, NEW YORK, NY, 10010",
    "status": "matched"
+  },
+  "220 E. 67TH, NEW YORK, NY": {
+   "lat": 40.766231496003,
+   "lon": -73.962307606934,
+   "matched": "220 E 67TH ST, NEW YORK, NY, 10065",
+   "status": "matched"
+  },
+  "220 W. 69TH, NEW YORK, NY": {
+   "matched": "220 E 69TH ST, NEW YORK, NY, 10021",
+   "status": "direction_flip"
   },
   "221 E. 108TH, NEW YORK, NY": {
    "matched": "221 W 108TH ST, NEW YORK, NY, 10025",
@@ -1337,6 +1743,12 @@
    "lat": 40.743122031763,
    "lon": -73.997162329658,
    "matched": "221 W 21ST ST, NEW YORK, NY, 10011",
+   "status": "matched"
+  },
+  "221 W. 66TH, NEW YORK, NY": {
+   "lat": 40.774938047457,
+   "lon": -73.984561864118,
+   "matched": "221 W 66TH ST, NEW YORK, NY, 10023",
    "status": "matched"
   },
   "222 E. 104TH, NEW YORK, NY": {
@@ -1397,6 +1809,12 @@
    "matched": "222 E 96TH ST, NEW YORK, NY, 10128",
    "status": "matched"
   },
+  "222 W. 67TH, NEW YORK, NY": {
+   "lat": 40.775281083431,
+   "lon": -73.983774765784,
+   "matched": "222 W 67TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "223 E. 106TH, NEW YORK, NY": {
    "lat": 40.791391234313,
    "lon": -73.944099809402,
@@ -1449,6 +1867,12 @@
    "lat": 40.732308047465,
    "lon": -73.987137817851,
    "matched": "224 E 13TH ST, NEW YORK, NY, 10003",
+   "status": "matched"
+  },
+  "224 E. 70TH, NEW YORK, NY": {
+   "lat": 40.767811756184,
+   "lon": -73.960227865224,
+   "matched": "224 E 70TH ST, NEW YORK, NY, 10021",
    "status": "matched"
   },
   "224 E. 89TH, NEW YORK, NY": {
@@ -1553,6 +1977,12 @@
    "matched": "226 W 21ST ST, NEW YORK, NY, 10011",
    "status": "matched"
   },
+  "227 BOWERY, NEW YORK, NY": {
+   "lat": 40.722129811393,
+   "lon": -73.993262255409,
+   "matched": "227 BOWERY, NEW YORK, NY, 10002",
+   "status": "matched"
+  },
   "227 E. 10TH, NEW YORK, NY": {
    "lat": 40.729217897735,
    "lon": -73.985327494716,
@@ -1595,16 +2025,34 @@
    "matched": "227 W 141ST ST, NEW YORK, NY, 10030",
    "status": "matched"
   },
+  "227 W. 149TH, NEW YORK, NY": {
+   "lat": 40.82498841446,
+   "lon": -73.938968665555,
+   "matched": "227 W 149TH ST, NEW YORK, NY, 10039",
+   "status": "matched"
+  },
   "228 E. 123RD, NEW YORK, NY": {
    "lat": 40.802055568083,
    "lon": -73.936116829964,
    "matched": "228 E 123RD ST, NEW YORK, NY, 10035",
    "status": "matched"
   },
+  "228 HENRY, NEW YORK, NY": {
+   "lat": 40.713866874482,
+   "lon": -73.983811985783,
+   "matched": "228 HENRY ST, NEW YORK, NY, 10002",
+   "status": "matched"
+  },
   "228 W. 136TH, NEW YORK, NY": {
    "lat": 40.816280468587,
    "lon": -73.944088012564,
    "matched": "228 W 136TH ST, NEW YORK, NY, 10030",
+   "status": "matched"
+  },
+  "228 W. 147TH, NEW YORK, NY": {
+   "lat": 40.823534987889,
+   "lon": -73.939709951796,
+   "matched": "228 W 147TH ST, NEW YORK, NY, 10039",
    "status": "matched"
   },
   "228 W. 17TH, NEW YORK, NY": {
@@ -1618,6 +2066,10 @@
    "lon": -73.996039845885,
    "matched": "228 W 24TH ST, NEW YORK, NY, 10011",
    "status": "matched"
+  },
+  "228 W. 68TH, NEW YORK, NY": {
+   "matched": "228 E 68TH ST, NEW YORK, NY, 10065",
+   "status": "direction_flip"
   },
   "229 E. 105TH, NEW YORK, NY": {
    "lat": 40.790662101218,
@@ -1641,6 +2093,16 @@
    "lat": 40.740233009995,
    "lon": -73.999391665006,
    "matched": "229 W 16TH ST, NEW YORK, NY, 10011",
+   "status": "matched"
+  },
+  "229 W. 67TH, NEW YORK, NY": {
+   "matched": "229 E 67TH ST, NEW YORK, NY, 10065",
+   "status": "direction_flip"
+  },
+  "23 MONROE, NEW YORK, NY": {
+   "lat": 40.711539083365,
+   "lon": -73.995486006093,
+   "matched": "23 MONROE ST, NEW YORK, NY, 10002",
    "status": "matched"
   },
   "23 POST AVE, NEW YORK, NY": {
@@ -1701,6 +2163,12 @@
    "matched": "230 W 142ND ST, NEW YORK, NY, 10030",
    "status": "matched"
   },
+  "230 W. 150TH, NEW YORK, NY": {
+   "lat": 40.825104626912,
+   "lon": -73.937634540071,
+   "matched": "230 W 150TH ST, NEW YORK, NY, 10039",
+   "status": "matched"
+  },
   "231 E. 114TH, NEW YORK, NY": {
    "matched": "231 W 114TH ST, NEW YORK, NY, 10026",
    "status": "direction_flip"
@@ -1757,6 +2225,10 @@
    "matched": "233 W 23RD ST, NEW YORK, NY, 10011",
    "status": "matched"
   },
+  "233 W. 68TH, NEW YORK, NY": {
+   "matched": "233 E 68TH ST, NEW YORK, NY, 10065",
+   "status": "direction_flip"
+  },
   "234 E. 106TH, NEW YORK, NY": {
    "lat": 40.791182135403,
    "lon": -73.943915443582,
@@ -1791,6 +2263,12 @@
    "matched": "235 W 137TH ST, NEW YORK, NY, 10030",
    "status": "matched"
   },
+  "235 W. 148TH, NEW YORK, NY": {
+   "lat": 40.824037824726,
+   "lon": -73.93864259254,
+   "matched": "235 W 148TH ST, NEW YORK, NY, 10039",
+   "status": "matched"
+  },
   "235 W. 14TH, NEW YORK, NY": {
    "lat": 40.739026652481,
    "lon": -74.000652797204,
@@ -1821,16 +2299,32 @@
    "matched": "237 W 19TH ST, NEW YORK, NY, 10011",
    "status": "matched"
   },
+  "237 W. 69TH, NEW YORK, NY": {
+   "matched": "237 E 69TH ST, NEW YORK, NY, 10021",
+   "status": "direction_flip"
+  },
   "238 E. 77TH, NEW YORK, NY": {
    "lat": 40.772542249412,
    "lon": -73.957408410584,
    "matched": "238 E 77TH ST, NEW YORK, NY, 10075",
    "status": "matched"
   },
+  "238 W 71ST, NEW YORK, NY": {
+   "lat": 40.778496390574,
+   "lon": -73.983639069757,
+   "matched": "238 W 71ST ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "238 W. 112TH, NEW YORK, NY": {
    "lat": 40.80108012496,
    "lon": -73.955548474152,
    "matched": "238 W 112TH ST, NEW YORK, NY, 10026",
+   "status": "matched"
+  },
+  "238 W. 71ST, NEW YORK, NY": {
+   "lat": 40.778496390574,
+   "lon": -73.983639069757,
+   "matched": "238 W 71ST ST, NEW YORK, NY, 10023",
    "status": "matched"
   },
   "239 E. 79TH, NEW YORK, NY": {
@@ -1842,6 +2336,12 @@
   "239 W. 130TH, NEW YORK, NY": {
    "status": "no_match"
   },
+  "239 W. 70TH, NEW YORK, NY": {
+   "lat": 40.777933328854,
+   "lon": -73.983965921914,
+   "matched": "239 W 70TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "24 ARDEN, NEW YORK, NY": {
    "lat": 40.861624300636,
    "lon": -73.927014989526,
@@ -1852,6 +2352,12 @@
    "lat": 40.727928395176,
    "lon": -73.991318989982,
    "matched": "24 COOPER SQ, NEW YORK, NY, 10003",
+   "status": "matched"
+  },
+  "24 W. 77TH, NEW YORK, NY": {
+   "lat": 40.779711974345,
+   "lon": -73.974297873885,
+   "matched": "24 W 77TH ST, NEW YORK, NY, 10024",
    "status": "matched"
   },
   "240 W. 129TH, NEW YORK, NY": {
@@ -1866,6 +2372,24 @@
    "matched": "240 W 145TH ST, NEW YORK, NY, 10039",
    "status": "matched"
   },
+  "240 W. 149TH, NEW YORK, NY": {
+   "lat": 40.824629147319,
+   "lon": -73.938425677623,
+   "matched": "240 W 149TH ST, NEW YORK, NY, 10039",
+   "status": "matched"
+  },
+  "240 W. 72ND, NEW YORK, NY": {
+   "lat": 40.779145690705,
+   "lon": -73.983054744919,
+   "matched": "240 W 72ND ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "240 W. 74TH, NEW YORK, NY": {
+   "lat": 40.780663100356,
+   "lon": -73.982578218136,
+   "matched": "240 W 74TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "242 E 112TH ST, NEW YORK, NY": {
    "lat": 40.794949453386,
    "lon": -73.940940546389,
@@ -1876,6 +2400,12 @@
    "lat": 40.813852705533,
    "lon": -73.946367433216,
    "matched": "242 W 132ND ST, NEW YORK, NY, 10027",
+   "status": "matched"
+  },
+  "242 W. 70TH, NEW YORK, NY": {
+   "lat": 40.777835006854,
+   "lon": -73.984043957249,
+   "matched": "242 W 70TH ST, NEW YORK, NY, 10023",
    "status": "matched"
   },
   "243 W. 129TH, NEW YORK, NY": {
@@ -1906,6 +2436,12 @@
    "lat": 40.813976154372,
    "lon": -73.946349459573,
    "matched": "245 W 132ND ST, NEW YORK, NY, 10027",
+   "status": "matched"
+  },
+  "245 W. 71ST, NEW YORK, NY": {
+   "lat": 40.778666566411,
+   "lon": -73.983732057229,
+   "matched": "245 W 71ST ST, NEW YORK, NY, 10023",
    "status": "matched"
   },
   "2455 8TH AVE, NEW YORK, NY": {
@@ -1980,6 +2516,24 @@
    "matched": "25 FARQUHAR ST, BOSTON, MA, 02131",
    "status": "matched"
   },
+  "25 FORT WASHINGTON AVE, NEW YORK, NY": {
+   "lat": 40.836032232831,
+   "lon": -73.944759257203,
+   "matched": "25 FORT WASHINGTON AVE, NEW YORK, NY, 10032",
+   "status": "matched"
+  },
+  "25 W. 71ST, NEW YORK, NY": {
+   "lat": 40.77589017934,
+   "lon": -73.977146064888,
+   "matched": "25 W 71ST ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "25 W. 74TH, NEW YORK, NY": {
+   "lat": 40.778065688858,
+   "lon": -73.976103900717,
+   "matched": "25 W 74TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "25 W. 98TH, NEW YORK, NY": {
    "matched": "25 E 98TH ST, NEW YORK, NY, 10029",
    "status": "direction_flip"
@@ -2003,6 +2557,12 @@
    "lat": 40.810961987529,
    "lon": -73.948840531159,
    "matched": "253 W 127TH ST, NEW YORK, NY, 10027",
+   "status": "matched"
+  },
+  "254 ELIZABETH, NEW YORK, NY": {
+   "lat": 40.723709321367,
+   "lon": -73.993673000864,
+   "matched": "254 ELIZABETH ST, NEW YORK, NY, 10012",
    "status": "matched"
   },
   "254 W. 98TH, NEW YORK, NY": {
@@ -2039,6 +2599,12 @@
    "lat": 42.376807902509,
    "lon": -71.063201774582,
    "matched": "26 GREEN ST, BOSTON, MA, 02129",
+   "status": "matched"
+  },
+  "26 W. 75TH, NEW YORK, NY": {
+   "lat": 40.778613887372,
+   "lon": -73.975745353632,
+   "matched": "26 W 75TH ST, NEW YORK, NY, 10023",
    "status": "matched"
   },
   "26 W. 99TH, NEW YORK, NY": {
@@ -2083,6 +2649,12 @@
    "matched": "268 E 4TH ST, NEW YORK, NY, 10009",
    "status": "matched"
   },
+  "269 W. 73RD, NEW YORK, NY": {
+   "lat": 40.780374610498,
+   "lon": -73.983550013863,
+   "matched": "269 W 73RD ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "27 E. 7TH, NEW YORK, NY": {
    "lat": 40.72852250015,
    "lon": -73.989237287394,
@@ -2091,6 +2663,18 @@
   },
   "27 W. 133RD, NEW YORK, NY": {
    "status": "no_match"
+  },
+  "27 W. 67TH, NEW YORK, NY": {
+   "lat": 40.773411455185,
+   "lon": -73.979026819058,
+   "matched": "27 W 67TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "27 W. 76TH, NEW YORK, NY": {
+   "lat": 40.779495163553,
+   "lon": -73.975553574296,
+   "matched": "27 W 76TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
   },
   "27 W. 88TH, NEW YORK, NY": {
    "lat": 40.786976697806,
@@ -2104,6 +2688,12 @@
    "matched": "27 W 90TH ST, NEW YORK, NY, 10024",
    "status": "matched"
   },
+  "270 BOWERY, NEW YORK, NY": {
+   "lat": 40.723474405407,
+   "lon": -73.992926331809,
+   "matched": "270 BOWERY, NEW YORK, NY, 10012",
+   "status": "matched"
+  },
   "270 W. 113TH, NEW YORK, NY": {
    "lat": 40.802083125229,
    "lon": -73.955974266526,
@@ -2115,6 +2705,9 @@
    "lon": -73.983294425345,
    "matched": "274 E 10TH ST, NEW YORK, NY, 10009",
    "status": "matched"
+  },
+  "276 MADISON, NEW YORK, NY": {
+   "status": "no_match"
   },
   "276 SHERMAN AVE, NEW YORK, NY": {
    "lat": 40.866565892098,
@@ -2164,11 +2757,32 @@
    "matched": "28 W 130TH ST, NEW YORK, NY, 10037",
    "status": "matched"
   },
+  "28 W. 70TH, NEW YORK, NY": {
+   "lat": 40.77519594554,
+   "lon": -73.977746694315,
+   "matched": "28 W 70TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "28 W. 73RD, NEW YORK, NY": {
+   "lat": 40.777395024007,
+   "lon": -73.976790198044,
+   "matched": "28 W 73RD ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "28 W. 74TH, NEW YORK, NY": {
+   "lat": 40.777928944575,
+   "lon": -73.976090854093,
+   "matched": "28 W 74TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "28 W. 86TH, NEW YORK, NY": {
    "lat": 40.785741646988,
    "lon": -73.97055768227,
    "matched": "28 W 86TH ST, NEW YORK, NY, 10024",
    "status": "matched"
+  },
+  "281 MADISON, NEW YORK, NY": {
+   "status": "no_match"
   },
   "284 E. 2ND, NEW YORK, NY": {
    "lat": 40.720874565599,
@@ -2178,6 +2792,12 @@
   },
   "287 W. 142ND, NEW YORK, NY": {
    "status": "no_match"
+  },
+  "29 CLAREMONT AVE, NEW YORK, NY": {
+   "lat": 40.80919310723,
+   "lon": -73.964491147702,
+   "matched": "29 CLAREMONT AVE, NEW YORK, NY, 10027",
+   "status": "matched"
   },
   "29 SICKLES, NEW YORK, NY": {
    "lat": 40.861434304458,
@@ -2197,6 +2817,12 @@
    "matched": "29 W 135TH ST, NEW YORK, NY, 10037",
    "status": "matched"
   },
+  "29 W. 69TH, NEW YORK, NY": {
+   "lat": 40.774685276055,
+   "lon": -73.978170851095,
+   "matched": "29 W 69TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "29 W. 84TH, NEW YORK, NY": {
    "lat": 40.784378436481,
    "lon": -73.971101971203,
@@ -2209,6 +2835,12 @@
    "matched": "29 W 89TH ST, NEW YORK, NY, 10024",
    "status": "matched"
   },
+  "3 W. 92ND, NEW YORK, NY": {
+   "lat": 40.789205435251,
+   "lon": -73.966628459788,
+   "matched": "3 W 92ND ST, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
   "30 W. 118TH, NEW YORK, NY": {
    "lat": 40.802350295696,
    "lon": -73.946561788656,
@@ -2217,6 +2849,12 @@
   },
   "30 W. 133RD, NEW YORK, NY": {
    "status": "no_match"
+  },
+  "30 W. 69TH, NEW YORK, NY": {
+   "lat": 40.77459202372,
+   "lon": -73.978260701519,
+   "matched": "30 W 69TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
   },
   "30 W. 88TH, NEW YORK, NY": {
    "lat": 40.786906690422,
@@ -2228,6 +2866,12 @@
    "lat": 40.787533315103,
    "lon": -73.968818604397,
    "matched": "30 W 89TH ST, NEW YORK, NY, 10024",
+   "status": "matched"
+  },
+  "30 W. 92ND, NEW YORK, NY": {
+   "lat": 40.789469384884,
+   "lon": -73.967572613083,
+   "matched": "30 W 92ND ST, NEW YORK, NY, 10025",
    "status": "matched"
   },
   "300 E. 3RD, NEW YORK, NY": {
@@ -2248,6 +2892,12 @@
    "matched": "304 E 101ST ST, NEW YORK, NY, 10029",
    "status": "matched"
   },
+  "306 W. 76TH, NEW YORK, NY": {
+   "lat": 40.782416862951,
+   "lon": -73.982799075638,
+   "matched": "306 W 76TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "307 W. 118TH, NEW YORK, NY": {
    "lat": 40.805875335986,
    "lon": -73.954617664942,
@@ -2260,6 +2910,12 @@
    "matched": "308 W 119TH ST, NEW YORK, NY, 10026",
    "status": "matched"
   },
+  "308 W. 94TH, NEW YORK, NY": {
+   "lat": 40.794230006332,
+   "lon": -73.974977044202,
+   "matched": "308 W 94TH ST, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
   "308 W. 99TH, NEW YORK, NY": {
    "lat": 40.797220989312,
    "lon": -73.97202678973,
@@ -2270,6 +2926,12 @@
    "lat": 40.78675403498,
    "lon": -73.944944011582,
    "matched": "309 E 100TH ST, NEW YORK, NY, 10029",
+   "status": "matched"
+  },
+  "309 W. 93RD, NEW YORK, NY": {
+   "lat": 40.793671866311,
+   "lon": -73.975288863412,
+   "matched": "309 W 93RD ST, NEW YORK, NY, 10025",
    "status": "matched"
   },
   "309 W. 99TH, NEW YORK, NY": {
@@ -2314,6 +2976,18 @@
    "matched": "310 W 112TH ST, NEW YORK, NY, 10026",
    "status": "matched"
   },
+  "310 W. 75TH, NEW YORK, NY": {
+   "lat": 40.781805730208,
+   "lon": -73.98331836712,
+   "matched": "310 W 75TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "310 W. 93RD, NEW YORK, NY": {
+   "lat": 40.793546825035,
+   "lon": -73.975302933067,
+   "matched": "310 W 93RD ST, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
   "311 E. 101ST, NEW YORK, NY": {
    "lat": 40.78736734998,
    "lon": -73.944438193884,
@@ -2326,10 +3000,22 @@
    "matched": "311 W 111TH ST, NEW YORK, NY, 10026",
    "status": "matched"
   },
+  "311 W. 74TH, NEW YORK, NY": {
+   "lat": 40.781264953632,
+   "lon": -73.983689850902,
+   "matched": "311 W 74TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "311 W. 98TH, NEW YORK, NY": {
    "lat": 40.796693260361,
    "lon": -73.972415066926,
    "matched": "311 W 98TH ST, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
+  "312 E. 73RD, NEW YORK, NY": {
+   "lat": 40.76929059618,
+   "lon": -73.95756345269,
+   "matched": "312 E 73RD ST, NEW YORK, NY, 10021",
    "status": "matched"
   },
   "313 E. 107TH, NEW YORK, NY": {
@@ -2354,6 +3040,21 @@
    "matched": "315 E 118TH ST, NEW YORK, NY, 10035",
    "status": "matched"
   },
+  "315 E. 71ST, NEW YORK, NY": {
+   "lat": 40.768006628201,
+   "lon": -73.958439261453,
+   "matched": "315 E 71ST ST, NEW YORK, NY, 10021",
+   "status": "matched"
+  },
+  "3151 BROADWAY, NEW YORK, NY": {
+   "lat": 40.814226653505,
+   "lon": -73.959436400003,
+   "matched": "3151 BROADWAY, NEW YORK, NY, 10027",
+   "status": "matched"
+  },
+  "316 E. 32ND, NEW YORK, NY": {
+   "status": "no_match"
+  },
   "316 E. 56TH, NEW YORK, NY": {
    "lat": 40.758243684659,
    "lon": -73.96501455292,
@@ -2364,6 +3065,18 @@
    "lat": 40.780046786497,
    "lon": -73.94911049448,
    "matched": "316 E 90TH ST, NEW YORK, NY, 10128",
+   "status": "matched"
+  },
+  "317 E. 70TH, NEW YORK, NY": {
+   "lat": 40.767144238821,
+   "lon": -73.958339741233,
+   "matched": "317 E 70TH ST, NEW YORK, NY, 10021",
+   "status": "matched"
+  },
+  "317 W. 92ND, NEW YORK, NY": {
+   "lat": 40.792868176059,
+   "lon": -73.975327402468,
+   "matched": "317 W 92ND ST, NEW YORK, NY, 10025",
    "status": "matched"
   },
   "318 E. 100TH, NEW YORK, NY": {
@@ -2381,6 +3094,18 @@
   "318 E. 107TH, NEW YORK, NY": {
    "matched": "318 W 107TH ST, NEW YORK, NY, 10025",
    "status": "direction_flip"
+  },
+  "318 E. 78TH, NEW YORK, NY": {
+   "lat": 40.772331170814,
+   "lon": -73.954942714372,
+   "matched": "318 E 78TH ST, NEW YORK, NY, 10075",
+   "status": "matched"
+  },
+  "318 E. 79TH, NEW YORK, NY": {
+   "lat": 40.772937533365,
+   "lon": -73.954262715542,
+   "matched": "318 E 79TH ST, NEW YORK, NY, 10075",
+   "status": "matched"
   },
   "318 E. 89TH, NEW YORK, NY": {
    "lat": 40.779473777516,
@@ -2412,10 +3137,20 @@
    "matched": "319 E 10TH ST, NEW YORK, NY, 10009",
    "status": "matched"
   },
+  "319 E. 31ST, NEW YORK, NY": {
+   "matched": "319 W 31ST ST, NEW YORK, NY, 10001",
+   "status": "direction_flip"
+  },
   "319 E. 55TH, NEW YORK, NY": {
    "lat": 40.757845819791,
    "lon": -73.965700544887,
    "matched": "319 E 55TH ST, NEW YORK, NY, 10022",
+   "status": "matched"
+  },
+  "319 E. 69TH, NEW YORK, NY": {
+   "lat": 40.766483715163,
+   "lon": -73.958714350692,
+   "matched": "319 E 69TH ST, NEW YORK, NY, 10021",
    "status": "matched"
   },
   "319 E. 6TH, NEW YORK, NY": {
@@ -2448,10 +3183,22 @@
    "matched": "319 W 89TH ST, NEW YORK, NY, 10024",
    "status": "matched"
   },
+  "32 HENRY, NEW YORK, NY": {
+   "lat": 40.712833649833,
+   "lon": -73.996011930819,
+   "matched": "32 HENRY ST, NEW YORK, NY, 10002",
+   "status": "matched"
+  },
   "32 W. 116TH, NEW YORK, NY": {
    "lat": 40.801231620147,
    "lon": -73.947959686135,
    "matched": "32 W 116TH ST, NEW YORK, NY, 10026",
+   "status": "matched"
+  },
+  "32 W. 72ND, NEW YORK, NY": {
+   "lat": 40.776750783642,
+   "lon": -73.977379832948,
+   "matched": "32 W 72ND ST, NEW YORK, NY, 10023",
    "status": "matched"
   },
   "32 W. 82ND, NEW YORK, NY": {
@@ -2480,6 +3227,12 @@
    "lat": 40.727132781587,
    "lon": -73.988054268925,
    "matched": "320 E 6TH ST, NEW YORK, NY, 10003",
+   "status": "matched"
+  },
+  "320 E. 70TH, NEW YORK, NY": {
+   "lat": 40.767008070413,
+   "lon": -73.958328329863,
+   "matched": "320 E 70TH ST, NEW YORK, NY, 10021",
    "status": "matched"
   },
   "320 E. 8TH, NEW YORK, NY": {
@@ -2512,10 +3265,34 @@
    "matched": "321 E 28TH ST, NEW YORK, NY, 10016",
    "status": "matched"
   },
+  "321 E. 48TH, NEW YORK, NY": {
+   "lat": 40.753466433944,
+   "lon": -73.96890514021,
+   "matched": "321 E 48TH ST, NEW YORK, NY, 10017",
+   "status": "matched"
+  },
   "321 E. 4TH, NEW YORK, NY": {
    "lat": 40.72211120827,
    "lon": -73.979606358974,
    "matched": "321 E 4TH ST, NEW YORK, NY, 10009",
+   "status": "matched"
+  },
+  "321 E. 72ND, NEW YORK, NY": {
+   "lat": 40.768576911961,
+   "lon": -73.957672015218,
+   "matched": "321 E 72ND ST, NEW YORK, NY, 10021",
+   "status": "matched"
+  },
+  "321 E. 75TH, NEW YORK, NY": {
+   "lat": 40.770363080293,
+   "lon": -73.955862788171,
+   "matched": "321 E 75TH ST, NEW YORK, NY, 10021",
+   "status": "matched"
+  },
+  "321 E. 78TH, NEW YORK, NY": {
+   "lat": 40.772392750043,
+   "lon": -73.954777675411,
+   "matched": "321 E 78TH ST, NEW YORK, NY, 10075",
    "status": "matched"
   },
   "321 E. 83RD, NEW YORK, NY": {
@@ -2560,6 +3337,10 @@
    "matched": "322 E 113TH ST, NEW YORK, NY, 10029",
    "status": "matched"
   },
+  "322 E. 31ST, NEW YORK, NY": {
+   "matched": "322 W 31ST ST, NEW YORK, NY, 10001",
+   "status": "direction_flip"
+  },
   "322 E. 93RD, NEW YORK, NY": {
    "lat": 40.78179664694,
    "lon": -73.947423943537,
@@ -2584,6 +3365,12 @@
    "matched": "323 E 108TH ST, NEW YORK, NY, 10029",
    "status": "matched"
   },
+  "323 E. 68TH, NEW YORK, NY": {
+   "lat": 40.766050624287,
+   "lon": -73.959629093941,
+   "matched": "323 E 68TH ST, NEW YORK, NY, 10065",
+   "status": "matched"
+  },
   "323 E. 88TH, NEW YORK, NY": {
    "lat": 40.778989943826,
    "lon": -73.950186770306,
@@ -2598,6 +3385,12 @@
    "lat": 40.798625105941,
    "lon": -73.935783786959,
    "matched": "324 E 119TH ST, NEW YORK, NY, 10035",
+   "status": "matched"
+  },
+  "324 E. 49TH, NEW YORK, NY": {
+   "lat": 40.753940138342,
+   "lon": -73.968403054586,
+   "matched": "324 E 49TH ST, NEW YORK, NY, 10017",
    "status": "matched"
   },
   "324 E. 82ND, NEW YORK, NY": {
@@ -2642,6 +3435,12 @@
    "matched": "325 E 5TH ST, NEW YORK, NY, 10003",
    "status": "matched"
   },
+  "325 W. 75TH, NEW YORK, NY": {
+   "lat": 40.78200134366,
+   "lon": -73.983472591642,
+   "matched": "325 W 75TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "325 W. 86TH, NEW YORK, NY": {
    "lat": 40.788966534126,
    "lon": -73.977903808974,
@@ -2682,6 +3481,12 @@
    "lat": 40.760686719728,
    "lon": -73.98829658309,
    "matched": "326 W 47TH ST, NEW YORK, NY, 10036",
+   "status": "matched"
+  },
+  "327 E. 30TH, NEW YORK, NY": {
+   "lat": 40.742034594461,
+   "lon": -73.976986998831,
+   "matched": "327 E 30TH ST, NEW YORK, NY, 10016",
    "status": "matched"
   },
   "327 W. 21ST, NEW YORK, NY": {
@@ -2766,10 +3571,22 @@
    "matched": "33 W 111TH ST, NEW YORK, NY, 10025",
    "status": "matched"
   },
+  "33 W. 75TH, NEW YORK, NY": {
+   "lat": 40.778743232563,
+   "lon": -73.975741059593,
+   "matched": "33 W 75TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "33 W. 82ND, NEW YORK, NY": {
    "lat": 40.783155919447,
    "lon": -73.972134814366,
    "matched": "33 W 82ND ST, NEW YORK, NY, 10024",
+   "status": "matched"
+  },
+  "33 W. 96TH, NEW YORK, NY": {
+   "lat": 40.792112993187,
+   "lon": -73.965598276247,
+   "matched": "33 W 96TH ST, NEW YORK, NY, 10025",
    "status": "matched"
   },
   "330 E. 15TH, NEW YORK, NY": {
@@ -2788,6 +3605,12 @@
    "lat": 40.741276323183,
    "lon": -73.977454295866,
    "matched": "330 E 29TH ST, NEW YORK, NY, 10016",
+   "status": "matched"
+  },
+  "330 E. 71ST, NEW YORK, NY": {
+   "lat": 40.767752268557,
+   "lon": -73.958148612017,
+   "matched": "330 E 71ST ST, NEW YORK, NY, 10021",
    "status": "matched"
   },
   "330 E. 84TH, NEW YORK, NY": {
@@ -2926,6 +3749,12 @@
    "matched": "335 W 46TH ST, NEW YORK, NY, 10036",
    "status": "matched"
   },
+  "336 E. 77TH, NEW YORK, NY": {
+   "lat": 40.771513790634,
+   "lon": -73.954969262516,
+   "matched": "336 E 77TH ST, NEW YORK, NY, 10075",
+   "status": "matched"
+  },
   "336 W. 24TH, NEW YORK, NY": {
    "lat": 40.746436803002,
    "lon": -74.00011563373,
@@ -2938,6 +3767,12 @@
    "matched": "337 E 113TH ST, NEW YORK, NY, 10029",
    "status": "matched"
   },
+  "337 E. 77TH, NEW YORK, NY": {
+   "lat": 40.771625099519,
+   "lon": -73.954922260671,
+   "matched": "337 E 77TH ST, NEW YORK, NY, 10075",
+   "status": "matched"
+  },
   "337 W. 29TH, NEW YORK, NY": {
    "lat": 40.749546296648,
    "lon": -73.996775127525,
@@ -2948,6 +3783,12 @@
    "lat": 40.761654693114,
    "lon": -73.988327487858,
    "matched": "337 W 48TH ST, NEW YORK, NY, 10036",
+   "status": "matched"
+  },
+  "338 E. 69TH, NEW YORK, NY": {
+   "lat": 40.766324330307,
+   "lon": -73.958647792159,
+   "matched": "338 E 69TH ST, NEW YORK, NY, 10021",
    "status": "matched"
   },
   "338 W. 25TH, NEW YORK, NY": {
@@ -3016,10 +3857,34 @@
    "matched": "34 W 135TH ST, NEW YORK, NY, 10037",
    "status": "matched"
   },
+  "34 W. 65TH, NEW YORK, NY": {
+   "lat": 40.772143471578,
+   "lon": -73.980211356549,
+   "matched": "34 W 65TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "34 W. 71ST, NEW YORK, NY": {
+   "lat": 40.775890995995,
+   "lon": -73.97745792336,
+   "matched": "34 W 71ST ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "34 W. 76TH, NEW YORK, NY": {
+   "lat": 40.77928498181,
+   "lon": -73.975365425487,
+   "matched": "34 W 76TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "34 W. 84TH, NEW YORK, NY": {
    "lat": 40.784332579751,
    "lon": -73.97130423308,
    "matched": "34 W 84TH ST, NEW YORK, NY, 10024",
+   "status": "matched"
+  },
+  "34 W. 95TH, NEW YORK, NY": {
+   "lat": 40.791348177511,
+   "lon": -73.966182134305,
+   "matched": "34 W 95TH ST, NEW YORK, NY, 10025",
    "status": "matched"
   },
   "340 W. 48TH, NEW YORK, NY": {
@@ -3064,6 +3929,12 @@
    "matched": "343 W 55TH ST, NEW YORK, NY, 10019",
    "status": "matched"
   },
+  "344 E. 72ND, NEW YORK, NY": {
+   "lat": 40.768301598075,
+   "lon": -73.957331211684,
+   "matched": "344 E 72ND ST, NEW YORK, NY, 10021",
+   "status": "matched"
+  },
   "344 W. 23RD, NEW YORK, NY": {
    "lat": 40.74578466837,
    "lon": -73.999804634743,
@@ -3082,10 +3953,22 @@
    "matched": "345 W 28TH ST, NEW YORK, NY, 10001",
    "status": "matched"
   },
+  "347 E. 76TH, NEW YORK, NY": {
+   "lat": 40.770926966735,
+   "lon": -73.95523328112,
+   "matched": "347 E 76TH ST, NEW YORK, NY, 10021",
+   "status": "matched"
+  },
   "347 W. 86TH, NEW YORK, NY": {
    "lat": 40.788973440839,
    "lon": -73.977920098675,
    "matched": "347 W 86TH ST, NEW YORK, NY, 10024",
+   "status": "matched"
+  },
+  "348 E. 76TH, NEW YORK, NY": {
+   "lat": 40.770763893566,
+   "lon": -73.95515796888,
+   "matched": "348 E 76TH ST, NEW YORK, NY, 10021",
    "status": "matched"
   },
   "35 HILLSIDE AVE, NEW YORK, NY": {
@@ -3110,6 +3993,30 @@
    "lat": 40.809543935812,
    "lon": -73.941637378128,
    "matched": "35 W 129TH ST, NEW YORK, NY, 10027",
+   "status": "matched"
+  },
+  "35 W. 70TH, NEW YORK, NY": {
+   "lat": 40.775382872841,
+   "lon": -73.977878611932,
+   "matched": "35 W 70TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "35 W. 72ND, NEW YORK, NY": {
+   "lat": 40.776856724109,
+   "lon": -73.977320141103,
+   "matched": "35 W 72ND ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "35 W. 93RD, NEW YORK, NY": {
+   "lat": 40.790324509431,
+   "lon": -73.967341673029,
+   "matched": "35 W 93RD ST, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
+  "35 W. 95TH, NEW YORK, NY": {
+   "lat": 40.791463838643,
+   "lon": -73.966145457927,
+   "matched": "35 W 95TH ST, NEW YORK, NY, 10025",
    "status": "matched"
   },
   "356 W. 119TH, NEW YORK, NY": {
@@ -3146,6 +4053,12 @@
    "lat": 40.783722396456,
    "lon": -73.971820565669,
    "matched": "36 W 83RD ST, NEW YORK, NY, 10024",
+   "status": "matched"
+  },
+  "36 W. 93RD, NEW YORK, NY": {
+   "lat": 40.790083503453,
+   "lon": -73.967080677801,
+   "matched": "36 W 93RD ST, NEW YORK, NY, 10025",
    "status": "matched"
   },
   "37 OVERLOOK TER, NEW YORK, NY": {
@@ -3220,6 +4133,12 @@
    "matched": "38 W 85TH ST, NEW YORK, NY, 10024",
    "status": "matched"
   },
+  "38 W. 96TH, NEW YORK, NY": {
+   "lat": 40.792067863574,
+   "lon": -73.965802873789,
+   "matched": "38 W 96TH ST, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
   "382 E. 8TH, NEW YORK, NY": {
    "lat": 40.724380325339,
    "lon": -73.977828186109,
@@ -3232,9 +4151,27 @@
    "matched": "3850 10TH AVE, NEW YORK, NY, 10034",
    "status": "matched"
   },
+  "39 W. 68TH, NEW YORK, NY": {
+   "lat": 40.774176069937,
+   "lon": -73.97890348506,
+   "matched": "39 W 68TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "39 W. 99TH, NEW YORK, NY": {
    "matched": "39 E 99TH ST, NEW YORK, NY, 10029",
    "status": "direction_flip"
+  },
+  "393 EDGECOMBE AVE, NEW YORK, NY": {
+   "lat": 40.828573849653,
+   "lon": -73.940345733787,
+   "matched": "393 EDGECOMBE AVE, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
+  "393 EDGECOMBE AVE., NEW YORK, NY": {
+   "lat": 40.828573849653,
+   "lon": -73.940345733787,
+   "matched": "393 EDGECOMBE AVE, NEW YORK, NY, 10031",
+   "status": "matched"
   },
   "40 W. 111TH, NEW YORK, NY": {
    "lat": 40.797970060195,
@@ -3248,10 +4185,34 @@
    "matched": "40 W 117TH ST, NEW YORK, NY, 10026",
    "status": "matched"
   },
+  "40 W. 66TH, NEW YORK, NY": {
+   "lat": 40.772841596783,
+   "lon": -73.979904445977,
+   "matched": "40 W 66TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
   "408 E. 10TH, NEW YORK, NY": {
    "lat": 40.725586691911,
    "lon": -73.976994950366,
    "matched": "408 E 10TH ST, NEW YORK, NY, 10009",
+   "status": "matched"
+  },
+  "408 E. 65TH, NEW YORK, NY": {
+   "lat": 40.763088123339,
+   "lon": -73.958736533506,
+   "matched": "408 E 65TH ST, NEW YORK, NY, 10065",
+   "status": "matched"
+  },
+  "409 E. 64TH, NEW YORK, NY": {
+   "lat": 40.762559137629,
+   "lon": -73.959111060357,
+   "matched": "409 E 64TH ST, NEW YORK, NY, 10065",
+   "status": "matched"
+  },
+  "409 E. 69TH, NEW YORK, NY": {
+   "lat": 40.765661614488,
+   "lon": -73.95676790512,
+   "matched": "409 E 69TH ST, NEW YORK, NY, 10021",
    "status": "matched"
   },
   "41 W. 127TH, NEW YORK, NY": {
@@ -3260,10 +4221,22 @@
    "matched": "41 W 127TH ST, NEW YORK, NY, 10027",
    "status": "matched"
   },
+  "41 W. 138TH, NEW YORK, NY": {
+   "lat": 40.815333627923,
+   "lon": -73.937648690126,
+   "matched": "41 W 138TH ST, NEW YORK, NY, 10037",
+   "status": "matched"
+  },
   "410 W. 130TH, NEW YORK, NY": {
    "lat": 40.814858677215,
    "lon": -73.952624684897,
    "matched": "410 W 130TH ST, NEW YORK, NY, 10027",
+   "status": "matched"
+  },
+  "411 E. 71ST, NEW YORK, NY": {
+   "lat": 40.767054774139,
+   "lon": -73.956190303503,
+   "matched": "411 E 71ST ST, NEW YORK, NY, 10021",
    "status": "matched"
   },
   "411 W. 129TH, NEW YORK, NY": {
@@ -3290,10 +4263,28 @@
    "matched": "414 E 52ND ST, NEW YORK, NY, 10022",
    "status": "matched"
   },
+  "414 E. 65TH, NEW YORK, NY": {
+   "lat": 40.76293982863,
+   "lon": -73.958383194937,
+   "matched": "414 E 65TH ST, NEW YORK, NY, 10065",
+   "status": "matched"
+  },
+  "414 E. 70TH, NEW YORK, NY": {
+   "lat": 40.766291149716,
+   "lon": -73.956632028827,
+   "matched": "414 E 70TH ST, NEW YORK, NY, 10021",
+   "status": "matched"
+  },
   "415 E. 12TH, NEW YORK, NY": {
    "lat": 40.729917598966,
    "lon": -73.983142209765,
    "matched": "415 E 12TH ST, NEW YORK, NY, 10009",
+   "status": "matched"
+  },
+  "415 E. 73RD, NEW YORK, NY": {
+   "lat": 40.768209559392,
+   "lon": -73.95469371261,
+   "matched": "415 E 73RD ST, NEW YORK, NY, 10021",
    "status": "matched"
   },
   "415 POND ST, BOSTON, MA": {
@@ -3302,14 +4293,50 @@
    "matched": "415 POND ST, BOSTON, MA, 02130",
    "status": "matched"
   },
+  "416 E. 72ND, NEW YORK, NY": {
+   "lat": 40.76758109811,
+   "lon": -73.955628694365,
+   "matched": "416 E 72ND ST, NEW YORK, NY, 10021",
+   "status": "matched"
+  },
   "416 W. 129TH, NEW YORK, NY": {
    "lat": 40.813745007272,
    "lon": -73.951904964128,
    "matched": "416 W 129TH ST, NEW YORK, NY, 10027",
    "status": "matched"
   },
+  "417 E. 64TH, NEW YORK, NY": {
+   "lat": 40.762340375582,
+   "lon": -73.958592931034,
+   "matched": "417 E 64TH ST, NEW YORK, NY, 10065",
+   "status": "matched"
+  },
+  "417 E. 70TH, NEW YORK, NY": {
+   "lat": 40.766036060476,
+   "lon": -73.95571406013,
+   "matched": "417 E 70TH ST, NEW YORK, NY, 10021",
+   "status": "matched"
+  },
+  "418 E. 71ST, NEW YORK, NY": {
+   "lat": 40.766640598159,
+   "lon": -73.955525169565,
+   "matched": "418 E 71ST ST, NEW YORK, NY, 10021",
+   "status": "matched"
+  },
   "419 E. 122ND, NEW YORK, NY": {
    "status": "no_match"
+  },
+  "419 E. 72ND, NEW YORK, NY": {
+   "lat": 40.7674829414,
+   "lon": -73.955085878191,
+   "matched": "419 E 72ND ST, NEW YORK, NY, 10021",
+   "status": "matched"
+  },
+  "419 E. 78TH, NEW YORK, NY": {
+   "lat": 40.771381836827,
+   "lon": -73.952377210419,
+   "matched": "419 E 78TH ST, NEW YORK, NY, 10075",
+   "status": "matched"
   },
   "419 W. 118TH, NEW YORK, NY": {
    "lat": 40.807591541886,
@@ -3339,6 +4366,12 @@
    "lat": 40.743759047684,
    "lon": -74.004124555614,
    "matched": "421 W 18TH ST, NEW YORK, NY, 10011",
+   "status": "matched"
+  },
+  "422 E. 73RD, NEW YORK, NY": {
+   "lat": 40.768273440558,
+   "lon": -73.955156045633,
+   "matched": "422 E 73RD ST, NEW YORK, NY, 10021",
    "status": "matched"
   },
   "422 E. 81ST, NEW YORK, NY": {
@@ -3407,10 +4440,22 @@
    "matched": "424 E 57TH ST, NEW YORK, NY, 10022",
    "status": "matched"
   },
+  "424 E. 79TH, NEW YORK, NY": {
+   "lat": 40.771861452545,
+   "lon": -73.951708370783,
+   "matched": "424 E 79TH ST, NEW YORK, NY, 10075",
+   "status": "matched"
+  },
   "425 E. 51ST, NEW YORK, NY": {
    "lat": 40.754141475148,
    "lon": -73.964680468617,
    "matched": "425 E 51ST ST, NEW YORK, NY, 10022",
+   "status": "matched"
+  },
+  "425 E. 65TH, NEW YORK, NY": {
+   "lat": 40.763036257965,
+   "lon": -73.958300806572,
+   "matched": "425 E 65TH ST, NEW YORK, NY, 10065",
    "status": "matched"
   },
   "426 E. 116TH, NEW YORK, NY": {
@@ -3497,6 +4542,12 @@
    "matched": "429 W 56TH ST, NEW YORK, NY, 10019",
    "status": "matched"
   },
+  "43 W. 94TH, NEW YORK, NY": {
+   "lat": 40.790932018937,
+   "lon": -73.966819129174,
+   "matched": "43 W 94TH ST, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
   "43 W. 97TH, NEW YORK, NY": {
    "lat": 40.793479698624,
    "lon": -73.966675106141,
@@ -3507,6 +4558,12 @@
    "lat": 40.733705868521,
    "lon": -73.997807245241,
    "matched": "43 W 9TH ST, NEW YORK, NY, 10011",
+   "status": "matched"
+  },
+  "430 E. 66TH, NEW YORK, NY": {
+   "lat": 40.763639216368,
+   "lon": -73.958101741176,
+   "matched": "430 E 66TH ST, NEW YORK, NY, 10065",
    "status": "matched"
   },
   "430 E. 89TH, NEW YORK, NY": {
@@ -3533,10 +4590,22 @@
    "matched": "430 W 52ND ST, NEW YORK, NY, 10019",
    "status": "matched"
   },
+  "431 E. 66TH, NEW YORK, NY": {
+   "lat": 40.763739434035,
+   "lon": -73.958028379016,
+   "matched": "431 E 66TH ST, NEW YORK, NY, 10065",
+   "status": "matched"
+  },
   "431 W. 52ND, NEW YORK, NY": {
    "lat": 40.764980012598,
    "lon": -73.988453435064,
    "matched": "431 W 52ND ST, NEW YORK, NY, 10019",
+   "status": "matched"
+  },
+  "432 E. 67TH, NEW YORK, NY": {
+   "lat": 40.764247095128,
+   "lon": -73.957604338152,
+   "matched": "432 E 67TH ST, NEW YORK, NY, 10065",
    "status": "matched"
   },
   "433 W. 25TH, NEW YORK, NY": {
@@ -3717,6 +4786,24 @@
    "matched": "46 W 131ST ST, NEW YORK, NY, 10037",
    "status": "matched"
   },
+  "46 W. 68TH, NEW YORK, NY": {
+   "lat": 40.774156454417,
+   "lon": -73.979167784926,
+   "matched": "46 W 68TH ST, NEW YORK, NY, 10023",
+   "status": "matched"
+  },
+  "46 W. 94TH, NEW YORK, NY": {
+   "lat": 40.790865910487,
+   "lon": -73.966973280673,
+   "matched": "46 W 94TH ST, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
+  "46 W. 97TH, NEW YORK, NY": {
+   "lat": 40.792758761461,
+   "lon": -73.965314826426,
+   "matched": "46 W 97TH ST, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
   "48 W. 116TH, NEW YORK, NY": {
    "lat": 40.80140481462,
    "lon": -73.948369644145,
@@ -3733,6 +4820,12 @@
    "lat": 40.815486378962,
    "lon": -73.938324879153,
    "matched": "48 W 138TH ST, NEW YORK, NY, 10037",
+   "status": "matched"
+  },
+  "484 E. 74TH, NEW YORK, NY": {
+   "lat": 40.768459557206,
+   "lon": -73.953630481998,
+   "matched": "484 E 74TH ST, NEW YORK, NY, 10021",
    "status": "matched"
   },
   "4860 BROADWAY, NEW YORK, NY": {
@@ -3769,10 +4862,28 @@
    "matched": "50 E 1ST ST, NEW YORK, NY, 10003",
    "status": "matched"
   },
+  "50 ST. NICHOLAS PL, NEW YORK, NY": {
+   "lat": 40.82881919468,
+   "lon": -73.941183117749,
+   "matched": "50 ST NICHOLAS PL, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
+  "50 ST. NICHOLAS PL., NEW YORK, NY": {
+   "lat": 40.82881919468,
+   "lon": -73.941183117749,
+   "matched": "50 ST NICHOLAS PL, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
   "50 W. 91ST, NEW YORK, NY": {
    "lat": 40.789158953525,
    "lon": -73.968785353315,
    "matched": "50 W 91ST ST, NEW YORK, NY, 10024",
+   "status": "matched"
+  },
+  "503 E. 78TH, NEW YORK, NY": {
+   "lat": 40.770654570445,
+   "lon": -73.950648925915,
+   "matched": "503 E 78TH ST, NEW YORK, NY, 10075",
    "status": "matched"
   },
   "506 W. 171ST, NEW YORK, NY": {
@@ -3793,6 +4904,12 @@
    "matched": "508 W 135TH ST, NEW YORK, NY, 10031",
    "status": "matched"
   },
+  "508 W. 139TH, NEW YORK, NY": {
+   "lat": 40.821477681425,
+   "lon": -73.950610250376,
+   "matched": "508 W 139TH ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
   "509 W. 172ND, NEW YORK, NY": {
    "lat": 40.842480264667,
    "lon": -73.935390159113,
@@ -3809,6 +4926,12 @@
    "lat": 40.813838047893,
    "lon": -73.940067281049,
    "matched": "51 W 135TH ST, NEW YORK, NY, 10037",
+   "status": "matched"
+  },
+  "510 E. 79TH, NEW YORK, NY": {
+   "lat": 40.771026031103,
+   "lon": -73.949727387349,
+   "matched": "510 E 79TH ST, NEW YORK, NY, 10075",
    "status": "matched"
   },
   "510 W. 136TH, NEW YORK, NY": {
@@ -3838,6 +4961,12 @@
    "matched": "511 W 135TH ST, NEW YORK, NY, 10031",
    "status": "matched"
   },
+  "511 W. 143RD, NEW YORK, NY": {
+   "lat": 40.82425920538,
+   "lon": -73.949157305202,
+   "matched": "511 W 143RD ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
   "511 W. 170TH, NEW YORK, NY": {
    "lat": 40.841261596827,
    "lon": -73.936345551774,
@@ -3848,6 +4977,12 @@
    "lat": 40.846385618681,
    "lon": -73.932720733624,
    "matched": "511 W 178TH ST, NEW YORK, NY, 10033",
+   "status": "matched"
+  },
+  "512 W. 143RD, NEW YORK, NY": {
+   "lat": 40.824179523489,
+   "lon": -73.949279514348,
+   "matched": "512 W 143RD ST, NEW YORK, NY, 10031",
    "status": "matched"
   },
   "512 W. 177TH, NEW YORK, NY": {
@@ -3898,6 +5033,12 @@
    "matched": "515 W 111TH ST, NEW YORK, NY, 10025",
    "status": "matched"
   },
+  "515 W. 122ND, NEW YORK, NY": {
+   "lat": 40.811143995083,
+   "lon": -73.959335107509,
+   "matched": "515 W 122ND ST, NEW YORK, NY, 10027",
+   "status": "matched"
+  },
   "517 E. 83RD, NEW YORK, NY": {
    "lat": 40.773846411687,
    "lon": -73.948084178602,
@@ -3940,6 +5081,24 @@
    "matched": "519 W 131ST ST, NEW YORK, NY, 10027",
    "status": "matched"
   },
+  "519 W. 138TH, NEW YORK, NY": {
+   "lat": 40.821249356167,
+   "lon": -73.951680008799,
+   "matched": "519 W 138TH ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
+  "52 W. 139TH, NEW YORK, NY": {
+   "lat": 40.816200882822,
+   "lon": -73.938033958434,
+   "matched": "52 W 139TH ST, NEW YORK, NY, 10037",
+   "status": "matched"
+  },
+  "52 W. 93RD, NEW YORK, NY": {
+   "lat": 40.790300438362,
+   "lon": -73.96759560517,
+   "matched": "52 W 93RD ST, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
   "520 W. 114TH, NEW YORK, NY": {
    "lat": 40.805682846173,
    "lon": -73.962575984383,
@@ -3950,6 +5109,18 @@
    "lat": 40.810988109874,
    "lon": -73.95927658198,
    "matched": "520 W 122ND ST, NEW YORK, NY, 10027",
+   "status": "matched"
+  },
+  "520 W. 123RD, NEW YORK, NY": {
+   "lat": 40.811491637036,
+   "lon": -73.958504479138,
+   "matched": "520 W 123RD ST, NEW YORK, NY, 10027",
+   "status": "matched"
+  },
+  "520 W. 158TH, NEW YORK, NY": {
+   "lat": 40.833696993722,
+   "lon": -73.942234345075,
+   "matched": "520 W 158TH ST, NEW YORK, NY, 10032",
    "status": "matched"
   },
   "521 E. 82ND, NEW YORK, NY": {
@@ -3964,6 +5135,24 @@
    "matched": "521 E 87TH ST, NEW YORK, NY, 10128",
    "status": "matched"
   },
+  "521 W. 142ND, NEW YORK, NY": {
+   "lat": 40.823855453594,
+   "lon": -73.950137050186,
+   "matched": "521 W 142ND ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
+  "521 W. 157TH, NEW YORK, NY": {
+   "lat": 40.833175224401,
+   "lon": -73.942615493019,
+   "matched": "521 W 157TH ST, NEW YORK, NY, 10032",
+   "status": "matched"
+  },
+  "521 W. 161ST, NEW YORK, NY": {
+   "lat": 40.835670044057,
+   "lon": -73.940797745268,
+   "matched": "521 W 161ST ST, NEW YORK, NY, 10032",
+   "status": "matched"
+  },
   "522 E. 13TH, NEW YORK, NY": {
    "lat": 40.729439794824,
    "lon": -73.980337061811,
@@ -3976,16 +5165,58 @@
    "matched": "522 E 5TH ST, NEW YORK, NY, 10009",
    "status": "matched"
   },
+  "522 W. 151ST, NEW YORK, NY": {
+   "lat": 40.829257665907,
+   "lon": -73.945547837498,
+   "matched": "522 W 151ST ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
+  "522 W. 157TH, NEW YORK, NY": {
+   "lat": 40.833098232828,
+   "lon": -73.942744315843,
+   "matched": "522 W 157TH ST, NEW YORK, NY, 10032",
+   "status": "matched"
+  },
   "523 W. 133RD, NEW YORK, NY": {
    "lat": 40.817888547084,
    "lon": -73.953732570384,
    "matched": "523 W 133RD ST, NEW YORK, NY, 10027",
    "status": "matched"
   },
+  "523 W. 143RD, NEW YORK, NY": {
+   "lat": 40.824381935068,
+   "lon": -73.949448813057,
+   "matched": "523 W 143RD ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
   "524 E. 11TH, NEW YORK, NY": {
    "lat": 40.728142203494,
    "lon": -73.981224641451,
    "matched": "524 E 11TH ST, NEW YORK, NY, 10009",
+   "status": "matched"
+  },
+  "524 E. 79TH, NEW YORK, NY": {
+   "lat": 40.770801935346,
+   "lon": -73.949196846462,
+   "matched": "524 E 79TH ST, NEW YORK, NY, 10075",
+   "status": "matched"
+  },
+  "524 W. 145TH, NEW YORK, NY": {
+   "lat": 40.825490229448,
+   "lon": -73.948372269727,
+   "matched": "524 W 145TH ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
+  "524 W. 147TH, NEW YORK, NY": {
+   "lat": 40.826786798559,
+   "lon": -73.947428080775,
+   "matched": "524 W 147TH ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
+  "524 W. 152ND, NEW YORK, NY": {
+   "lat": 40.829907740583,
+   "lon": -73.945147509788,
+   "matched": "524 W 152ND ST, NEW YORK, NY, 10031",
    "status": "matched"
   },
   "524 W. 173RD, NEW YORK, NY": {
@@ -4018,6 +5249,42 @@
    "matched": "526 E 83RD ST, NEW YORK, NY, 10028",
    "status": "matched"
   },
+  "526 W. 111TH, NEW YORK, NY": {
+   "lat": 40.804238692586,
+   "lon": -73.964979972024,
+   "matched": "526 W 111TH ST, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
+  "526 W. 162ND, NEW YORK, NY": {
+   "lat": 40.836333087472,
+   "lon": -73.940721220027,
+   "matched": "526 W 162ND ST, NEW YORK, NY, 10032",
+   "status": "matched"
+  },
+  "527 CATHEDRAL PKWY, NEW YORK, NY": {
+   "lat": 40.803501742033,
+   "lon": -73.964961771384,
+   "matched": "527 CATHEDRAL PKWY, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
+  "527 CATHEDRAL PKWY., NEW YORK, NY": {
+   "lat": 40.803501742033,
+   "lon": -73.964961771384,
+   "matched": "527 CATHEDRAL PKWY, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
+  "527 E. 78TH, NEW YORK, NY": {
+   "lat": 40.770096260774,
+   "lon": -73.94932588426,
+   "matched": "527 E 78TH ST, NEW YORK, NY, 10075",
+   "status": "matched"
+  },
+  "527 W. 151ST, NEW YORK, NY": {
+   "lat": 40.829404495405,
+   "lon": -73.945585064163,
+   "matched": "527 W 151ST ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
   "528 W. 136TH, NEW YORK, NY": {
    "lat": 40.820256297875,
    "lon": -73.953524708305,
@@ -4042,6 +5309,16 @@
    "matched": "529 W 111TH ST, NEW YORK, NY, 10025",
    "status": "matched"
   },
+  "529 W. 124TH, NEW YORK, NY": {
+   "matched": "529 E 124TH ST, NEW YORK, NY, 10035",
+   "status": "direction_flip"
+  },
+  "529 W. 158TH, NEW YORK, NY": {
+   "lat": 40.833890169785,
+   "lon": -73.942382717982,
+   "matched": "529 W 158TH ST, NEW YORK, NY, 10032",
+   "status": "matched"
+  },
   "53 W. 119TH, NEW YORK, NY": {
    "lat": 40.803373433862,
    "lon": -73.94673425745,
@@ -4054,10 +5331,34 @@
    "matched": "53 W 137TH ST, NEW YORK, NY, 10037",
    "status": "matched"
   },
+  "53 W. 92ND, NEW YORK, NY": {
+   "lat": 40.789695026656,
+   "lon": -73.967799120492,
+   "matched": "53 W 92ND ST, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
   "530 FORT WASHINGTON AVE., NEW YORK, NY": {
    "lat": 40.853057817235,
    "lon": -73.937456065049,
    "matched": "530 FORT WASHINGTON AVE, NEW YORK, NY, 10033",
+   "status": "matched"
+  },
+  "530 RIVERSIDE DR., NEW YORK, NY": {
+   "status": "no_match"
+  },
+  "530 W. 124TH, NEW YORK, NY": {
+   "status": "no_match"
+  },
+  "530 W. 144TH, NEW YORK, NY": {
+   "lat": 40.824889226859,
+   "lon": -73.949031111777,
+   "matched": "530 W 144TH ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
+  "530 W. 159TH, NEW YORK, NY": {
+   "lat": 40.834440465453,
+   "lon": -73.942052568173,
+   "matched": "530 W 159TH ST, NEW YORK, NY, 10032",
    "status": "matched"
   },
   "530 W. 50TH, NEW YORK, NY": {
@@ -4072,6 +5373,42 @@
    "matched": "531 W 113TH ST, NEW YORK, NY, 10025",
    "status": "matched"
   },
+  "531 W. 160TH, NEW YORK, NY": {
+   "lat": 40.835160135721,
+   "lon": -73.9415251789,
+   "matched": "531 W 160TH ST, NEW YORK, NY, 10032",
+   "status": "matched"
+  },
+  "533 W. 150TH, NEW YORK, NY": {
+   "lat": 40.828851920809,
+   "lon": -73.946207777502,
+   "matched": "533 W 150TH ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
+  "534 W. 149TH, NEW YORK, NY": {
+   "lat": 40.828151464547,
+   "lon": -73.946791484072,
+   "matched": "534 W 149TH ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
+  "535 W. 146TH, NEW YORK, NY": {
+   "lat": 40.826378904035,
+   "lon": -73.948086729427,
+   "matched": "535 W 146TH ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
+  "535 W. 147TH, NEW YORK, NY": {
+   "lat": 40.827003558031,
+   "lon": -73.947631087986,
+   "matched": "535 W 147TH ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
+  "535 W. 149TH, NEW YORK, NY": {
+   "lat": 40.828251584745,
+   "lon": -73.946717815695,
+   "matched": "535 W 149TH ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
   "536 E. 82ND, NEW YORK, NY": {
    "lat": 40.772938285121,
    "lon": -73.948206112715,
@@ -4084,10 +5421,40 @@
    "matched": "536 W 113TH ST, NEW YORK, NY, 10025",
    "status": "matched"
   },
+  "536 W. 150TH, NEW YORK, NY": {
+   "lat": 40.828798396056,
+   "lon": -73.946392183511,
+   "matched": "536 W 150TH ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
+  "537 W. 123RD, NEW YORK, NY": {
+   "lat": 40.811463459773,
+   "lon": -73.958125858559,
+   "matched": "537 W 123RD ST, NEW YORK, NY, 10027",
+   "status": "matched"
+  },
+  "537 W. 148TH, NEW YORK, NY": {
+   "lat": 40.827650447621,
+   "lon": -73.947229279989,
+   "matched": "537 W 148TH ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
+  "537 W. 162ND, NEW YORK, NY": {
+   "lat": 40.836540348821,
+   "lon": -73.940905376876,
+   "matched": "537 W 162ND ST, NEW YORK, NY, 10032",
+   "status": "matched"
+  },
   "538 W. 163RD, NEW YORK, NY": {
    "lat": 40.837233875998,
    "lon": -73.940944293777,
    "matched": "538 W 163RD ST, NEW YORK, NY, 10032",
+   "status": "matched"
+  },
+  "539 W. 144TH, NEW YORK, NY": {
+   "lat": 40.825082333339,
+   "lon": -73.949178701231,
+   "matched": "539 W 144TH ST, NEW YORK, NY, 10031",
    "status": "matched"
   },
   "540 W. 112TH, NEW YORK, NY": {
@@ -4096,19 +5463,55 @@
    "matched": "540 W 112TH ST, NEW YORK, NY, 10025",
    "status": "matched"
   },
+  "541 W. 156TH, NEW YORK, NY": {
+   "lat": 40.832784327633,
+   "lon": -73.943631445127,
+   "matched": "541 W 156TH ST, NEW YORK, NY, 10032",
+   "status": "matched"
+  },
   "541 W. 163RD, NEW YORK, NY": {
    "lat": 40.837228647427,
    "lon": -73.940620242703,
    "matched": "541 W 163RD ST, NEW YORK, NY, 10032",
    "status": "matched"
   },
+  "542 W. 148TH, NEW YORK, NY": {
+   "lat": 40.827620008146,
+   "lon": -73.947468897252,
+   "matched": "542 W 148TH ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
   "546 W. 132ND, NEW YORK, NY": {
    "status": "no_match"
+  },
+  "548 W. 160TH, NEW YORK, NY": {
+   "lat": 40.835270762675,
+   "lon": -73.942098146022,
+   "matched": "548 W 160TH ST, NEW YORK, NY, 10032",
+   "status": "matched"
   },
   "548 W. 164TH, NEW YORK, NY": {
    "lat": 40.837782266664,
    "lon": -73.940312510147,
    "matched": "548 W 164TH ST, NEW YORK, NY, 10032",
+   "status": "matched"
+  },
+  "549 W. 159TH, NEW YORK, NY": {
+   "lat": 40.834749973196,
+   "lon": -73.942478091299,
+   "matched": "549 W 159TH ST, NEW YORK, NY, 10032",
+   "status": "matched"
+  },
+  "55 W. 139TH, NEW YORK, NY": {
+   "lat": 40.816072561061,
+   "lon": -73.937404342586,
+   "matched": "55 W 139TH ST, NEW YORK, NY, 10037",
+   "status": "matched"
+  },
+  "550 W. 161ST, NEW YORK, NY": {
+   "lat": 40.835919636039,
+   "lon": -73.941698982154,
+   "matched": "550 W 161ST ST, NEW YORK, NY, 10032",
    "status": "matched"
   },
   "56 E. 103RD, NEW YORK, NY": {
@@ -4127,6 +5530,12 @@
    "lat": 40.788744771309,
    "lon": -73.95190756552,
    "matched": "56 E 99TH ST, NEW YORK, NY, 10029",
+   "status": "matched"
+  },
+  "560 W. 144TH, NEW YORK, NY": {
+   "lat": 40.825237705667,
+   "lon": -73.949860292994,
+   "matched": "560 W 144TH ST, NEW YORK, NY, 10031",
    "status": "matched"
   },
   "57 E. 102ND, NEW YORK, NY": {
@@ -4151,6 +5560,12 @@
    "lat": 40.81275834718,
    "lon": -73.939602755387,
    "matched": "57 W 134TH ST, NEW YORK, NY, 10037",
+   "status": "matched"
+  },
+  "57 W. 71ST, NEW YORK, NY": {
+   "lat": 40.776262445359,
+   "lon": -73.978024747107,
+   "matched": "57 W 71ST ST, NEW YORK, NY, 10023",
    "status": "matched"
   },
   "579 W. 177TH, NEW YORK, NY": {
@@ -4207,10 +5622,25 @@
    "matched": "60 E 96TH ST, NEW YORK, NY, 10128",
    "status": "matched"
   },
+  "60 W. 140TH, NEW YORK, NY": {
+   "status": "no_match"
+  },
+  "605 W. 151ST, NEW YORK, NY": {
+   "lat": 40.830328697771,
+   "lon": -73.947781053322,
+   "matched": "605 W 151ST ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
   "607 HUDSON ST, NEW YORK, NY": {
    "lat": 40.737437742845,
    "lon": -74.005789680133,
    "matched": "607 HUDSON ST, NEW YORK, NY, 10014",
+   "status": "matched"
+  },
+  "61 BAYARD, NEW YORK, NY": {
+   "lat": 40.715380082876,
+   "lon": -73.997960775652,
+   "matched": "61 BAYARD ST, NEW YORK, NY, 10013",
    "status": "matched"
   },
   "61 E. 118TH, NEW YORK, NY": {
@@ -4255,10 +5685,28 @@
    "matched": "615 W 115TH ST, NEW YORK, NY, 10025",
    "status": "matched"
   },
+  "615 W. 150TH, NEW YORK, NY": {
+   "lat": 40.829761066333,
+   "lon": -73.948371197592,
+   "matched": "615 W 150TH ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
+  "617 W. 141ST, NEW YORK, NY": {
+   "lat": 40.824029230231,
+   "lon": -73.952488149005,
+   "matched": "617 W 141ST ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
   "618 W. 114TH, NEW YORK, NY": {
    "lat": 40.807000995459,
    "lon": -73.965709899459,
    "matched": "618 W 114TH ST, NEW YORK, NY, 10025",
+   "status": "matched"
+  },
+  "618 W. 142ND, NEW YORK, NY": {
+   "lat": 40.82462587587,
+   "lon": -73.952268675749,
+   "matched": "618 W 142ND ST, NEW YORK, NY, 10031",
    "status": "matched"
   },
   "619 W. 135TH, NEW YORK, NY": {
@@ -4283,6 +5731,18 @@
    "lat": 40.849968080656,
    "lon": -73.933637961682,
    "matched": "620 W 182ND ST, NEW YORK, NY, 10033",
+   "status": "matched"
+  },
+  "620 W. 152ND, NEW YORK, NY": {
+   "lat": 40.830985532549,
+   "lon": -73.947716142715,
+   "matched": "620 W 152ND ST, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
+  "621 W. 138TH, NEW YORK, NY": {
+   "lat": 40.822363974582,
+   "lon": -73.954334697079,
+   "matched": "621 W 138TH ST, NEW YORK, NY, 10031",
    "status": "matched"
   },
   "622 W. 136TH, NEW YORK, NY": {
@@ -4313,6 +5773,12 @@
    "lat": 40.725973526079,
    "lon": -73.979759064757,
    "matched": "624 E 9TH ST, NEW YORK, NY, 10009",
+   "status": "matched"
+  },
+  "624 W. 139TH, NEW YORK, NY": {
+   "lat": 40.822825437675,
+   "lon": -73.953810242531,
+   "matched": "624 W 139TH ST, NEW YORK, NY, 10031",
    "status": "matched"
   },
   "625 E. 11TH, NEW YORK, NY": {
@@ -4355,6 +5821,12 @@
    "lat": 40.724149415864,
    "lon": -73.980972127529,
    "matched": "628 E 6TH ST, NEW YORK, NY, 10009",
+   "status": "matched"
+  },
+  "628 W. 151ST, NEW YORK, NY": {
+   "lat": 40.830395737791,
+   "lon": -73.948256902786,
+   "matched": "628 W 151ST ST, NEW YORK, NY, 10031",
    "status": "matched"
   },
   "629 W. 170TH, NEW YORK, NY": {
@@ -4475,10 +5947,22 @@
    "matched": "645 W 171ST ST, NEW YORK, NY, 10032",
    "status": "matched"
   },
+  "646 W. 125TH, NEW YORK, NY": {
+   "lat": 40.816799220762,
+   "lon": -73.959395980096,
+   "matched": "646 W 125TH ST, NEW YORK, NY, 10027",
+   "status": "matched"
+  },
   "647 W. 172ND, NEW YORK, NY": {
    "lat": 40.844249369218,
    "lon": -73.939600264509,
    "matched": "647 W 172ND ST, NEW YORK, NY, 10032",
+   "status": "matched"
+  },
+  "648 W. 158TH, NEW YORK, NY": {
+   "lat": 40.835615826912,
+   "lon": -73.946810684736,
+   "matched": "648 W 158TH ST, NEW YORK, NY, 10032",
    "status": "matched"
   },
   "65 E. 2ND, NEW YORK, NY": {
@@ -4505,6 +5989,24 @@
    "matched": "652 ADAMS ST, BOSTON, MA, 02122",
    "status": "matched"
   },
+  "655 W. 160TH, NEW YORK, NY": {
+   "lat": 40.836889393482,
+   "lon": -73.945653926234,
+   "matched": "655 W 160TH ST, NEW YORK, NY, 10032",
+   "status": "matched"
+  },
+  "656 W. 162ND, NEW YORK, NY": {
+   "lat": 40.838034501,
+   "lon": -73.944775849344,
+   "matched": "656 W 162ND ST, NEW YORK, NY, 10032",
+   "status": "matched"
+  },
+  "657 W. 161ST, NEW YORK, NY": {
+   "lat": 40.837509370047,
+   "lon": -73.945171830851,
+   "matched": "657 W 161ST ST, NEW YORK, NY, 10032",
+   "status": "matched"
+  },
   "66 E. 119TH, NEW YORK, NY": {
    "lat": 40.801601366399,
    "lon": -73.942837985908,
@@ -4515,6 +6017,18 @@
    "lat": 40.802130755987,
    "lon": -73.94213273969,
    "matched": "66 E 120TH ST, NEW YORK, NY, 10035",
+   "status": "matched"
+  },
+  "664 W. 161ST, NEW YORK, NY": {
+   "lat": 40.837418795632,
+   "lon": -73.945268332434,
+   "matched": "664 W 161ST ST, NEW YORK, NY, 10032",
+   "status": "matched"
+  },
+  "664 W. 163RD, NEW YORK, NY": {
+   "lat": 40.838744093179,
+   "lon": -73.944534749889,
+   "matched": "664 W 163RD ST, NEW YORK, NY, 10032",
    "status": "matched"
   },
   "67 E. 105TH, NEW YORK, NY": {
@@ -4533,6 +6047,12 @@
    "lat": 40.800929620672,
    "lon": -73.949088737484,
    "matched": "67 W 115TH ST, NEW YORK, NY, 10026",
+   "status": "matched"
+  },
+  "671 W. 162ND, NEW YORK, NY": {
+   "lat": 40.8382832497,
+   "lon": -73.945052089665,
+   "matched": "671 W 162ND ST, NEW YORK, NY, 10032",
    "status": "matched"
   },
   "672 ST. NICHOLAS AVE., NEW YORK, NY": {
@@ -4557,6 +6077,18 @@
    "lat": 40.858255795539,
    "lon": -73.931576409242,
    "matched": "681 W 193RD ST, NEW YORK, NY, 10040",
+   "status": "matched"
+  },
+  "69 TIEMANN PL, NEW YORK, NY": {
+   "lat": 40.815689703758,
+   "lon": -73.959950957989,
+   "matched": "69 TIEMANN PL, NEW YORK, NY, 10027",
+   "status": "matched"
+  },
+  "7 DOYERS, NEW YORK, NY": {
+   "lat": 40.71404792547,
+   "lon": -73.997668485617,
+   "matched": "7 DOYERS ST, NEW YORK, NY, 10013",
    "status": "matched"
   },
   "7 W. 81ST, NEW YORK, NY": {
@@ -4703,10 +6235,28 @@
    "matched": "74 W 102ND ST, NEW YORK, NY, 10025",
    "status": "matched"
   },
+  "746 ST. NICHOLAS AVE, NEW YORK, NY": {
+   "lat": 40.825449055464,
+   "lon": -73.943639809305,
+   "matched": "746 ST NICHOLAS AVE, NEW YORK, NY, 10031",
+   "status": "matched"
+  },
   "75 E. 119TH, NEW YORK, NY": {
    "lat": 40.801470569727,
    "lon": -73.942216488695,
    "matched": "75 E 119TH ST, NEW YORK, NY, 10035",
+   "status": "matched"
+  },
+  "779 RIVERSIDE DR, NEW YORK, NY": {
+   "lat": 40.834993729421,
+   "lon": -73.947112260772,
+   "matched": "779 RIVERSIDE DR, NEW YORK, NY, 10032",
+   "status": "matched"
+  },
+  "779 RIVERSIDE DR., NEW YORK, NY": {
+   "lat": 40.834993729421,
+   "lon": -73.947112260772,
+   "matched": "779 RIVERSIDE DR, NEW YORK, NY, 10032",
    "status": "matched"
   },
   "78 POST AVE, NEW YORK, NY": {
@@ -4715,10 +6265,28 @@
    "matched": "78 POST AVE, NEW YORK, NY, 10034",
    "status": "matched"
   },
+  "78 SEAMAN AVE, NEW YORK, NY": {
+   "lat": 40.868138560782,
+   "lon": -73.925102383333,
+   "matched": "78 SEAMAN AVE, NEW YORK, NY, 10034",
+   "status": "matched"
+  },
+  "78 SEAMAN AVE., NEW YORK, NY": {
+   "lat": 40.868138560782,
+   "lon": -73.925102383333,
+   "matched": "78 SEAMAN AVE, NEW YORK, NY, 10034",
+   "status": "matched"
+  },
   "786 9TH AVE, NEW YORK, NY": {
    "lat": 40.764891185871,
    "lon": -73.98783350367,
    "matched": "786 9TH AVE, NEW YORK, NY, 10019",
+   "status": "matched"
+  },
+  "79 LA SALLE, NEW YORK, NY": {
+   "lat": 40.813081663622,
+   "lon": -73.957819193283,
+   "matched": "79 LA SALLE ST, NEW YORK, NY, 10027",
    "status": "matched"
   },
   "800 8TH AVE, NEW YORK, NY": {
@@ -4726,6 +6294,9 @@
    "lon": -73.986458283323,
    "matched": "800 8TH AVE, NEW YORK, NY, 10019",
    "status": "matched"
+  },
+  "81 MADISON, NEW YORK, NY": {
+   "status": "no_match"
   },
   "83 E. 111TH, NEW YORK, NY": {
    "lat": 40.796297681032,
@@ -4739,10 +6310,28 @@
    "matched": "83 SEAMAN AVE, NEW YORK, NY, 10034",
    "status": "matched"
   },
+  "836 RIVERSIDE DR., NEW YORK, NY": {
+   "lat": 40.8359818055,
+   "lon": -73.945740597839,
+   "matched": "836 RIVERSIDE DR, NEW YORK, NY, 10032",
+   "status": "matched"
+  },
   "84 E. 2ND, NEW YORK, NY": {
    "lat": 40.724252495237,
    "lon": -73.98855910912,
    "matched": "84 E 2ND ST, NEW YORK, NY, 10003",
+   "status": "matched"
+  },
+  "84 ELIZABETH, NEW YORK, NY": {
+   "lat": 40.718222271455,
+   "lon": -73.995871741317,
+   "matched": "84 ELIZABETH ST, NEW YORK, NY, 10013",
+   "status": "matched"
+  },
+  "84 LA SALLE, NEW YORK, NY": {
+   "lat": 40.813019810098,
+   "lon": -73.957986639742,
+   "matched": "84 LA SALLE ST, NEW YORK, NY, 10027",
    "status": "matched"
   },
   "88 HAVEN AVE, NEW YORK, NY": {

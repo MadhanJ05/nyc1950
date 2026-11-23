@@ -117,7 +117,10 @@ def test_build_report_shape(docs, report):
         assert r["reasons"] == {c: sum(f["properties"]["reason"] == c for f in feats) for c in B.REASON_CODES}
         assert isinstance(r["street_misses"], list)
         for m in r["street_misses"]:
-            assert isinstance(m["name"], str) and type(m["ed_count"]) is int
+            assert isinstance(m["name"], str) and type(m["ed_count"]) is int and 1 <= m["ed_count"] <= len(feats)
+        # Requirement 5.5: each name once, sorted by ed_count descending then name (an empty list until rebuilt)
+        assert len({m["name"] for m in r["street_misses"]}) == len(r["street_misses"])
+        assert r["street_misses"] == sorted(r["street_misses"], key=lambda m: (-m["ed_count"], m["name"]))
     assert report["cities"]["manhattan"]["duplicate_eds"] == []
     assert report["cities"]["boston"]["metadata_records"] == BOSTON_RECORDS
     assert report["cities"]["boston"]["duplicate_eds"] == [{"ed": "15-346", "records": 2}]

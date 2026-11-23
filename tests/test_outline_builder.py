@@ -1,5 +1,5 @@
 """Outline_Builder: TIGER network index (design 1.3) and preflight (Requirement 3.4). Offline, synthetic data."""
-import os, zipfile
+import math, os, zipfile
 import pytest
 import shapefile  # pyshp
 import build_outlines as B
@@ -110,6 +110,7 @@ def write_tiger(d, county, edges=EDGES, featnames=FEATNAMES):
 def tiger_dir(tmp_path):
     for c in B.COUNTIES:
         write_tiger(str(tmp_path), c)
+    write_landmarks(str(tmp_path))        # the 4 landmark zips of Requirement 7.7, synthetic (defined below)
     return str(tmp_path)
 
 
@@ -119,8 +120,8 @@ def test_load_reads_tnids_and_featnames_from_zips(tiger_dir):
     assert n.rail_nodes("New York Central RR") == {8, 9} and n.node_xy[4] == (P[4][1], P[4][0])
 
 
-def test_preflight_passes_with_all_four_files(tiger_dir):
-    assert B.check_tiger(tiger_dir) == []
+def test_preflight_passes_with_all_eight_files(tiger_dir):
+    assert B.check_tiger(tiger_dir) == [] and B.check_inputs(tiger_dir) == []
     B.preflight(tiger_dir)  # no exit
 
 
@@ -548,7 +549,10 @@ def test_build_report_counts_reasons_and_the_boston_fixture_check(tmp_path):
     assert man["quality"] == {"exact": 2, "approximate": 3, "unresolved": 2}
     assert list(man["reasons"]) == list(B.REASON_CODES)                       # all 17, 0 when none
     assert man["reasons"]["corner_not_cached"] == 1 and man["reasons"]["street_vanished"] == 0
-    assert sum(man["reasons"].values()) == 5 and man["street_misses"] == [] == bos["street_misses"]
+    assert sum(man["reasons"].values()) == 5 and bos["street_misses"] == []
+    # 5.5: "Nowhere St" is in 31-9 only (listed twice in the metadata, one ED); Hudson River and City limits are
+    # Side kinds of their own (non_street_boundary_unresolved, city_limits_unresolved), not street names
+    assert man["street_misses"] == [{"name": "Nowhere St", "ed_count": 1}]
     assert bos["quality"] == {"exact": 1, "approximate": 0, "unresolved": 1}
     assert rep["boston_fixture_check"] == {"count": 1, "of": 3, "summary": "1 of 3",
                                            "not_counted": ["bos02", "bos03"], "no_geocode": ["bos02"]}
@@ -975,3 +979,743 @@ def test_committed_alias_table_loads_for_the_real_sources():
     table = B.LocalSources().aliases()
     assert {"manhattan", "boston"} <= set(table)
     assert any(e.old == "4th Ave" and e.new == "Park Ave S" for e in table["manhattan"])
+
+
+# ---------- the street-miss report (Requirement 5.5; design 1.4) ----------
+def test_lookup_outcomes_found_miss_and_vanished(tmp_path):
+    al = write_aliases(tmp_path, ALIAS_DOC)
+    n = grid_net("manhattan")
+    assert B.lookup(n, "E. 7th", al["manhattan"]).outcome == "found" and B.lookup(n, "E. 7th").nodes == {100, 101, 102}
+    assert B.lookup(n, "Nowhere St", al["manhattan"]).outcome == "miss"
+    assert B.lookup(n, "4th Ave", al["manhattan"]).outcome == "miss"          # entry matched, no TIGER edge under either key
+    v = B.lookup(n, "Colon", al["boston"])
+    assert v.outcome == "vanished" and v.entry.old == "Colon St" and not v.nodes
+
+
+def test_street_miss_report_counts_distinct_eds_sorts_and_leaves_out_vanished():
+    recs = [("31-1", "Ninth Ave", "miss"), ("31-1", "Ninth Ave", "miss"),      # twice in one ED: one
+            ("31-2", "Ninth Ave", "miss"), ("31-3", "Ninth Ave", "miss"),
+            ("31-1", "Avenue A", "miss"), ("31-2", "Avenue A", "miss"),
+            ("31-4", "Zulu St", "miss"), ("31-5", "Alpha St", "miss"),         # tie on 1: alphabetical
+            ("31-1", "Colon St", "miss"), ("31-2", "Colon St", "vanished"),   # vanished wins over a miss record
+            ("31-1", "E. 7th", "found")]
+    assert B.street_miss_report(recs) == [{"name": "Ninth Ave", "ed_count": 3}, {"name": "Avenue A", "ed_count": 2},
+                                          {"name": "Alpha St", "ed_count": 1}, {"name": "Zulu St", "ed_count": 1}]
+    assert B.street_miss_report([]) == [] and B.street_miss_report([("1-1", "x", "found")]) == []
+
+
+def test_build_reports_misses_per_city_once_per_ed_and_never_a_vanished_name(tmp_path):
+    recs = {"manhattan": [
+        {"ed": "31-1", "description": "Bounded by E. 7th; Nowhere St; Avenue B; Elsewhere; E. 8th; Nowhere St", "roll": "1"},
+        {"ed": "31-2", "description": "Bounded by E. 7th; Avenue A; Nowhere St; Avenue B", "roll": "1"},
+        {"ed": "31-3", "description": "Bounded by E. 7th; Avenue A; Gone St; Avenue B", "roll": "1"},
+        {"ed": "31-4", "description": "Bounded by Elsewhere; E. 8th; Avenue B; Hudson River", "roll": "1"}],
+        "boston": [{"ed": "15-1", "description": "Bounded by Nowhere St; E. 7th; Avenue A", "roll": "1"}]}
+    al = write_aliases(tmp_path, {"manhattan": [{"old": "Gone St", "vanished": True, "source": "x"}]})
+    src = AliasSources(al)
+    src._records = recs
+    code, _, err = run_build(tmp_path / "out", sources=src, expected={"manhattan": 4, "boston": 1})
+    assert code == 0, err
+    rep = json.loads(read(tmp_path / "out" / "build_report.json"))["cities"]
+    assert rep["manhattan"]["street_misses"] == [{"name": "Elsewhere", "ed_count": 2},     # 31-1 and 31-4
+                                                 {"name": "Nowhere St", "ed_count": 2}]   # 31-1 (twice) and 31-2: tie, by name
+    notes = {f["properties"]["ed"]: f["properties"]["notes"]
+             for f in json.loads(read(tmp_path / "out" / "manhattan.geojson"))["features"]}
+    assert "side 'Gone St': street_vanished" in notes["31-3"] and not any("Gone" in x for x in notes["31-1"])
+    assert rep["boston"]["street_misses"] == [{"name": "Nowhere St", "ed_count": 1}]        # per city, not shared
+
+
+def test_report_validator_checks_the_miss_list_shape_and_order(tmp_path):
+    assert run_build(tmp_path)[0] == 0
+    path = tmp_path / "build_report.json"
+    good = json.loads(read(path))
+    docs = {c: json.loads(read(tmp_path / f"{c}.geojson")) for c in ("manhattan", "boston")}
+
+    def problems(sm):
+        rep = json.loads(json.dumps(good))
+        rep["cities"]["manhattan"]["street_misses"] = sm
+        path.write_text(json.dumps(rep) + "\n", encoding="utf-8")
+        return [str(x) for x in B.validate_report(str(path), docs, EXPECTED)]
+    assert problems([]) == [] and problems([{"name": "Nowhere St", "ed_count": 1}]) == []
+    assert problems([{"name": "Nowhere St", "ed_count": 8}])                           # more EDs than the city has
+    assert problems([{"name": "B", "ed_count": 1}, {"name": "A", "ed_count": 2}])      # wrong order
+    assert problems([{"name": "A", "ed_count": 1}, {"name": "A", "ed_count": 1}])      # duplicate name
+    assert problems([{"name": "A", "ed_count": 0}]) and problems([{"name": "A"}]) and problems("x")
+    assert problems([{"name": "/odd/Street", "ed_count": 1}]) == []                    # a name is data, not a path
+
+
+# ---------- duplicate street names: cluster selection (design 1.5; Requirements 6.1-6.4) ----------
+G0 = (42.3500, -71.0600)          # south-west corner of a synthetic Boston block
+GREEN_SIDES = "Bounded by Green St; Main St; Pine St; Oak St"
+GREEN = [("", "green", "st")]
+
+
+def at(x_m, y_m):
+    """(lat, lon) x_m east and y_m north of G0, rounded to 6 dp like TIGER shape points."""
+    k_lat = 111194.93
+    return (round(G0[0] + y_m / k_lat, 6), round(G0[1] + x_m / (k_lat * math.cos(math.radians(G0[0]))), 6))
+
+
+def green_net(other_green, extra=(), width=300, joined=True):
+    """A `width` m x 200 m block of Main St (south), Pine St (east), Oak St (north) and Green St (west, nodes 4-1),
+    plus further, separate Green St edges given as (x, y) point lists (nodes 30, 31, ...). `extra`: more TIGER rows.
+    `joined=False` gives the west Green St its own nodes (20, 21) at the same points, as a TIGER gap would: it then
+    shares no node with Main St or Oak St, so Green x Main and Oak x Green are not unambiguous corners."""
+    rows = [
+        (1, "S1400", "Main St", 1, 2, [at(0, 0), at(width, 0)]),
+        (2, "S1400", "Pine St", 2, 3, [at(width, 0), at(width, 200)]),
+        (3, "S1400", "Oak St", 3, 4, [at(width, 200), at(0, 200)]),
+        (4, "S1400", "Green St", 4 if joined else 20, 1 if joined else 21, [at(0, 200), at(0, 0)]),
+    ]
+    for i, pts in enumerate(other_green):
+        rows.append((10 + i, "S1400", "Green St", 30 + 2 * i, 31 + 2 * i, [at(*p) for p in pts]))
+    return make_net(rows + list(extra))
+
+
+def green_build(other_green, desc=GREEN_SIDES, cache=NOCACHE, width=300, joined=True):
+    return B.build_ed(T.parse_sides(desc), green_net(other_green, width=width, joined=joined), cache, "boston")
+
+
+def test_single_linkage_joins_edges_within_1000_m_by_chains():
+    rows = [(i + 1, "S1400", "Green St", 2 * i + 1, 2 * i + 2, [at(x, 0), at(x + 10, 0)])
+            for i, x in enumerate((0, 800, 1600, 3000, 4100))]    # gaps between vertices: 790, 790, 1390, 1090 m
+    cl = B.street_clusters(make_net(rows), GREEN)
+    assert [sorted(c.nodes) for c in cl] == [[1, 2, 3, 4, 5, 6], [7, 8], [9, 10]]   # a chain of 790 m gaps is one cluster
+
+
+def test_a_gap_of_exactly_1000_m_links_and_one_of_1001_m_does_not():
+    def clusters(gap):
+        rows = [(1, "S1400", "Green St", 1, 2, [at(0, 0), at(10, 0)]),
+                (2, "S1400", "Green St", 3, 4, [at(10 + gap, 0), at(20 + gap, 0)])]
+        return len(B.street_clusters(make_net(rows), GREEN))
+    assert (clusters(999.5), clusters(1000.5)) == (1, 2)
+
+
+def test_a_gap_of_a_few_hundred_metres_does_not_split_a_street():
+    """TIGER streets have gaps like this; the 100 m rule split them and sent ~1,000 districts per city through
+    cluster selection. Under the 1,000 m rule the street stays one cluster, so nothing is selected or noted."""
+    rows = [(1, "S1400", "Green St", 1, 2, [at(0, 0), at(10, 0)]),
+            (2, "S1400", "Green St", 3, 4, [at(410, 0), at(420, 0)]),      # 400 m gap
+            (3, "S1400", "Green St", 5, 6, [at(720, 0), at(730, 0)])]      # 300 m gap
+    assert [sorted(c.nodes) for c in B.street_clusters(make_net(rows), GREEN)] == [[1, 2, 3, 4, 5, 6]]
+    o = green_build([[(0, 500), (0, 700)]])             # Green St continues 300 m beyond the block's north-west corner
+    assert (o.quality, o.reason) == ("exact", None)
+    assert not any(x.startswith(("cluster ", "ambiguous_street")) for x in o.notes)
+
+
+def test_clustering_is_memoized_and_independent_of_edge_order():
+    rows = [(1, "S1400", "Green St", 1, 2, [at(0, 0), at(10, 0)]), (2, "S1400", "Green St", 3, 4, [at(2900, 0), at(2910, 0)]),
+            (3, "S1400", "Green St", 5, 6, [at(20, 0), at(30, 0)])]
+    a, b = make_net(rows), make_net(rows[::-1])
+    assert B.street_clusters(a, GREEN) is B.street_clusters(a, GREEN)
+    assert [sorted(c.nodes) for c in B.street_clusters(a, GREEN)] == [sorted(c.nodes) for c in B.street_clusters(b, GREEN)] \
+        == [[1, 2, 5, 6], [3, 4]]
+
+
+def test_the_nearest_cluster_is_selected_and_noted():
+    o = green_build([[(0, 3000), (0, 3200)]], joined=False)     # the other Green St is 2.8 km north of the block
+    assert (o.quality, o.reason) == ("approximate", "corner_near_miss")     # Green is not joined to its neighbours
+    # unambiguous corners: Main x Pine (300, 0) and Pine x Oak (300, 200); the west Green St is 300 m from both
+    # (it shares no node with Main St or Oak St, so Green x Main and Oak x Green are not corners)
+    assert "cluster green st: clusters=2 selected=300" in o.notes
+    ring = o.geometry["coordinates"][0]
+    assert [round(at(0, 0)[1], 6), round(at(0, 0)[0], 6)] in ring       # the corner Green St x Main St is node 1
+
+
+def test_the_far_cluster_is_never_used_even_if_listed_first():
+    o = green_build([[(0, 3000), (0, 3200)]], desc="Bounded by Green St; Oak St; Pine St; Main St")
+    assert o.quality in ("exact", "approximate") and o.geometry is not None
+    assert all(abs(y - G0[0]) < 0.01 for _, y in o.geometry["coordinates"][0])
+    assert any(n.startswith("cluster green st: clusters=2 selected=") for n in o.notes)
+
+
+def test_two_candidates_less_than_200_m_apart_are_ambiguous_and_noted():
+    # 2 km wide block: the unambiguous corners are at x = 2000; the west Green St is 2000 m away, the other one
+    # (x = 4190, 4.2 km from the west one: a separate cluster) is 2190 m away: gap 190 m
+    o = green_build([[(4190, 0), (4190, 200)]], width=2000, joined=False)
+    assert (o.quality, o.reason, o.geometry) == ("unresolved", "ambiguous_street", None)
+    assert "ambiguous_street green st: clusters=2 d1=2000 d2=2190" in o.notes
+
+
+def test_a_gap_of_200_m_or_more_selects_the_nearest():
+    o = green_build([[(4210, 0), (4210, 200)]], width=2000, joined=False)     # 2210 m: gap 210 m
+    assert (o.quality, o.reason) == ("approximate", "corner_near_miss")     # Green is not joined to its neighbours
+    assert "cluster green st: clusters=2 selected=2000" in o.notes
+
+
+def test_ambiguous_street_wins_over_an_earlier_reason():
+    o = green_build([[(4190, 0), (4190, 200)]], width=2000, joined=False,
+                    desc="Bounded by Nowhere St; Green St; Main St; Pine St; Oak St")
+    assert (o.quality, o.reason, o.geometry) == ("unresolved", "ambiguous_street", None)
+    assert any(n.startswith("ambiguous_street green st: clusters=2") for n in o.notes)
+
+
+def test_no_reference_point_is_ambiguous_without_distances():
+    n = make_net([(1, "S1400", "Green St", 1, 2, [at(0, 0), at(0, 200)]),
+                  (2, "S1400", "Green St", 3, 4, [at(2000, 0), at(2000, 200)]),
+                  (3, "S1400", "Blue St", 5, 6, [at(0, 500), at(0, 700)]),
+                  (4, "S1400", "Blue St", 7, 8, [at(2000, 500), at(2000, 700)])])
+    o = B.build_ed(T.parse_sides("Bounded by Green St; Blue St"), n, NOCACHE, "boston")
+    assert (o.quality, o.reason, o.geometry) == ("unresolved", "ambiguous_street", None)
+    assert [x for x in o.notes if x.startswith("ambiguous_street")] == [      # one note per Side, in Boundary_Text order
+        "ambiguous_street green st: clusters=2 no reference point",
+        "ambiguous_street blue st: clusters=2 no reference point"]
+    assert not any(" d1=" in x for x in o.notes)
+
+
+def test_a_cached_split_point_corner_is_the_reference_before_single_cluster_sides():
+    """The matched Split_Point sits next to the far Green St, so that cluster wins, although the block's other
+    Sides (single-cluster) would have chosen the near one."""
+    net = green_net([[(5000, 0), (5000, 200)]])
+    near_far = at(5010, 100)
+    cache = C.CornerCache({C.cache_key("99", "Green St", "Boston", "MA"):
+                           {"status": "matched", "lat": near_far[0], "lon": near_far[1], "matched": "x"}})
+    sides = [{"name": "Green St", "from": "1", "to": "99"}, {"name": "Main St", "from": None, "to": None}]
+    key = [[("", "green", "st")], [("", "main", "st")]]
+    nodes = [B.street_nodes(net, "Green St")[0], B.street_nodes(net, "Main St")[0]]
+    out, picks = B.select_clusters(net, sides, nodes, key, cache, B.CITIES["boston"])
+    assert out[0] == {30, 31} and out[1] == nodes[1]
+    assert [(i, c, n) for i, c, n in picks] == [(0, None, "cluster green st: clusters=2 selected=10")]
+
+
+def test_an_unmatched_split_point_does_not_make_a_reference_point():
+    net = green_net([[(5000, 0), (5000, 200)]])
+    cache = C.CornerCache({C.cache_key("99", "Green St", "Boston", "MA"): {"status": "no_match"}})
+    sides = [{"name": "Green St", "from": "1", "to": "99"}, {"name": "Main St", "from": None, "to": None}]
+    key = [[("", "green", "st")], [("", "main", "st")]]
+    nodes = [B.street_nodes(net, "Green St")[0], B.street_nodes(net, "Main St")[0]]
+    out, picks = B.select_clusters(net, sides, nodes, key, cache, B.CITIES["boston"])
+    assert picks[0][1] is None and out[0] == {4, 1}              # falls back to Main St's nodes, near the west cluster
+
+
+def single_side_scene(main_to, other_x):
+    """Main St (single cluster, nodes 1 and 2) from (0, 0) to (main_to, 0); a west Green St at x = 0 (node 1) and
+    another Green St at x = other_x (node 5 is on it when other_x == main_to). The ED has no unambiguous corner."""
+    other = [(6, "S1400", "Green St", 5, 6, [at(other_x, 0), at(other_x, 200)])]
+    rows = [(1, "S1400", "Main St", 1, 2, [at(0, 0), at(main_to, 0)]),
+            (2, "S1400", "Green St", 1, 3, [at(0, 0), at(0, 200)])]
+    if other_x == main_to:
+        other = [(6, "S1400", "Green St", 2, 6, [at(other_x, 0), at(other_x, 200)])]
+    return B.build_ed(T.parse_sides("Bounded by Green St; Main St"), make_net(rows + other), NOCACHE, "boston")
+
+
+def test_without_unambiguous_corners_the_references_are_the_nodes_of_the_single_cluster_sides():
+    """Green x Main is not an unambiguous corner (Green has two clusters). The reference points are Main St's
+    nodes: the west Green St touches one of them (0 m); the other Green St is 1,100 m from the other."""
+    near = single_side_scene(600, 1700)
+    assert "cluster green st: clusters=2 selected=0" in near.notes
+    # Main St's two nodes touch both Green Streets: both clusters are 0 m away, so the ED is ambiguous
+    tie = single_side_scene(2400, 2400)
+    assert (tie.quality, tie.reason) == ("unresolved", "ambiguous_street")
+    assert "ambiguous_street green st: clusters=2 d1=0 d2=0" in tie.notes
+
+
+def test_cluster_distance_is_the_minimum_over_the_reference_points_not_the_distance_to_their_centroid():
+    """Main St runs from the west Green St (x = 0) to x = 3000; the other Green St stands at x = 1500, the middle.
+    A centroid of Main St's nodes would sit on it and pick it; the minimum distance picks the west one (0 m)."""
+    o = single_side_scene(3000, 1500)
+    assert "cluster green st: clusters=2 selected=0" in o.notes
+    assert not any(x.startswith("ambiguous_street") for x in o.notes)
+
+
+def test_streets_with_one_cluster_are_not_noted():
+    n = make_net([(1, "S1400", "Main St", 1, 2, [at(0, 0), at(300, 0)]),
+                  (2, "S1400", "Pine St", 2, 3, [at(300, 0), at(300, 200)]),
+                  (3, "S1400", "Oak St", 3, 4, [at(300, 200), at(0, 200)])])
+    o = B.build_ed(T.parse_sides("Bounded by Main St; Pine St; Oak St"), n, NOCACHE, "boston")
+    assert not any(x.startswith(("cluster ", "ambiguous_street")) for x in o.notes)
+
+
+def test_all_sides_duplicated_still_resolves_through_one_node_corners():
+    """Every Side names a street that has a second cluster 3 km away, so no Side is single-cluster. Consecutive Sides
+    still meet at exactly one node each, and those corners are the reference points (design 1.5): the ED is not
+    ambiguous_street and each Side takes the cluster at the block."""
+    far = [(10 + i, "S1400", name, 40 + 2 * i, 41 + 2 * i, [at(x1, y1 + 3000), at(x2, y2 + 3000)])
+           for i, (name, (x1, y1), (x2, y2)) in enumerate([("Main St", (0, 0), (300, 0)), ("Pine St", (300, 0), (300, 200)),
+                                                           ("Oak St", (300, 200), (0, 200)), ("Green St", (0, 200), (0, 0))])]
+    net = green_net([], extra=far)
+    sides = T.parse_sides("Bounded by Green St; Main St; Pine St; Oak St")
+    assert all(len(B.street_clusters(net, [("", nm, sfx)])) == 2
+               for nm, sfx in (("green", "st"), ("main", "st"), ("pine", "st"), ("oak", "st")))
+    o = B.build_ed(sides, net, NOCACHE, "boston")
+    assert (o.quality, o.reason) == ("exact", None) and o.geometry is not None
+    assert not any(x.startswith("ambiguous_street") for x in o.notes)
+    assert sum(x.startswith("cluster ") for x in o.notes) == 4
+    assert all(abs(y - G0[0]) < 0.01 for _, y in o.geometry["coordinates"][0])      # the block, not the far copies
+
+
+def test_consecutive_sides_sharing_zero_or_two_nodes_give_no_corner():
+    """Zero shared nodes, or two, is not an unambiguous corner: with every Side duplicated the ED stays ambiguous."""
+    def build(second_rows):
+        rows = [(1, "S1400", "Green St", 1, 2, [at(0, 0), at(0, 200)]),
+                (2, "S1400", "Green St", 3, 4, [at(0, 3000), at(0, 3200)])] + second_rows
+        return B.build_ed(T.parse_sides("Bounded by Green St; Main St"), make_net(rows), NOCACHE, "boston")
+    main_far = (4, "S1400", "Main St", 7, 8, [at(5000, 3000), at(5000, 3200)])
+    zero = build([(3, "S1400", "Main St", 5, 6, [at(1500, 0), at(1500, 200)]), main_far])           # shares no node
+    two = build([(3, "S1400", "Main St", 1, 2, [at(0, 0), at(0, 200)]), main_far])                  # shares nodes 1 and 2
+    for o in (zero, two):
+        assert (o.quality, o.reason, o.geometry) == ("unresolved", "ambiguous_street", None)
+        assert any("no reference point" in x for x in o.notes)
+
+
+def test_selection_is_deterministic():
+    runs = [green_build([[(0, 3000), (0, 3200)], [(2500, 0), (2500, 100)]], joined=False) for _ in range(3)]
+    assert runs[0] == runs[1] == runs[2]
+    assert "cluster green st: clusters=3 selected=300" in runs[0].notes
+
+
+# ---------- trailing 'Extended' / 'Ext.' on a Side name; the Amsterdan alias ----------
+def test_a_trailing_extended_or_ext_is_dropped_before_the_lookup():
+    n = make_net([(1, "S1400", "Amsterdam Ave", 1, 2, [BLK["c00"], BLK["c01"]])])
+    want = ({1, 2}, [("", "amsterdam", "ave")])
+    for name in ("Amsterdam Ave", "Amsterdam Ave Extended", "Amsterdam Ave. Ext.", "Amsterdam Ave ext", "AMSTERDAM AVE EXTENDED"):
+        assert B.street_nodes(n, name) == want
+    assert B.strip_extended("Amsterdam Ave Extended") == "Amsterdam Ave" and B.strip_extended("Extended") == "Extended"
+    assert B.strip_extended("Extension St") == "Extension St" and B.strip_extended("Text") == "Text"
+    assert B.lookup(n, "Amsterdam Ave Extended").outcome == "found"
+
+
+def test_an_extended_side_is_built_and_noted_and_the_corner_may_be_a_near_miss():
+    n = make_net([
+        (1, "S1400", "E 7th St", 1, 2, [BLK["c00"], BLK["c01"]]),
+        (2, "S1400", "Avenue B", 2, 3, [BLK["c01"], BLK["c11"]]),
+        (3, "S1400", "E 8th St", 3, 4, [BLK["c11"], BLK["c10"]]),
+        (4, "S1400", "Avenue A", 4, 5, [BLK["c10"], north_of(BLK["c00"], 20)]),    # stops 20 m short of E 7th St
+    ])
+    o = B.build_ed(T.parse_sides("Bounded by E. 7th; Avenue B; E. 8th; Avenue A Extended"), n, NOCACHE, "manhattan")
+    assert (o.quality, o.reason) == ("approximate", "corner_near_miss")
+    assert "side 'Avenue A Extended': looked up as 'Avenue A'" in o.notes
+    assert not any("street_not_found" in x for x in o.notes)
+
+
+def test_the_amsterdan_typo_is_found_through_the_committed_alias():
+    aliases = ref_data.load_aliases(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                                 "data", "ref", "aliases.json"))["manhattan"]
+    n = make_net([(1, "S1400", "Amsterdam Ave", 1, 2, [BLK["c00"], BLK["c01"]])])
+    assert B.street_nodes(n, "Amsterdan Ave")[0] == set()                       # without the table: a miss
+    assert B.street_nodes(n, "Amsterdan Ave", aliases)[0] == {1, 2}
+    assert B.street_nodes(n, "Amsterdan Ave Extended", aliases)[0] == {1, 2}
+    assert B.lookup(n, "Amsterdan Ave", aliases).outcome == "found"
+
+
+def test_the_build_report_counts_ambiguous_street(tmp_path):
+    """build_report.json lists ambiguous_street among the Reason_Codes and the file stays valid."""
+    class Src(GridSources):
+        def records(self, city):
+            return [{"ed": "15-1", "description": GREEN_SIDES, "roll": "1"}] if city == "boston" else \
+                   [{"ed": "31-1", "description": "Bounded by E. 7th; Avenue A; E. 8th; Avenue B", "roll": "1"}]
+
+        def network(self, city):
+            return green_net([[(4190, 0), (4190, 200)]], width=2000, joined=False) if city == "boston" else grid_net(city)
+    code, _, err = run_build(tmp_path, sources=Src(), expected={"manhattan": 1, "boston": 1})
+    assert code == 0, err
+    rep = json.loads(read(tmp_path / "build_report.json"))["cities"]["boston"]
+    assert rep["reasons"]["ambiguous_street"] == 1 and rep["quality"] == {"exact": 0, "approximate": 0, "unresolved": 1}
+
+
+# ---------- non-street boundaries (design 1.6; Requirement 7): landmarks.py on synthetic polygons and lines ----------
+import landmarks as L
+
+NY0 = (40.7500, -73.9800)
+
+
+def at_ny(x_m, y_m):
+    k_lat = 111194.93
+    return (round(NY0[0] + y_m / k_lat, 6), round(NY0[1] + x_m / (k_lat * math.cos(math.radians(NY0[0]))), 6))
+
+
+def ring(x0, y0, x1, y1, pt=at):
+    """Closed clockwise ring of (lat, lon) around the metre box x0..x1, y0..y1 (east, north of the origin)."""
+    return tuple(pt(*p) for p in ((x0, y0), (x0, y1), (x1, y1), (x1, y0), (x0, y0)))
+
+
+def corner_set(o):
+    return {tuple(p) for p in o.geometry["coordinates"][0]}
+
+
+def lonlat_at(x, y):
+    p = at(x, y)
+    return (p[1], p[0])
+
+
+# The scene: Boston is the square 0..1000 m; Brookline is the square to its west (they share the x = 0 edge); a park
+# is the box (0, 400)-(300, 600). 'Faraway' touches nothing, 'Twin' exists twice with different shapes.
+def scene_cousubs(own=True):
+    out = [L.Area("Brookline", "025", rings=(ring(-1000, 0, 0, 1000),)),
+           L.Area("Faraway", "025", rings=(ring(5000, 5000, 6000, 6000),)),
+           L.Area("Twin", "017", rings=(ring(2000, 0, 3000, 1000),)),
+           L.Area("Twin", "023", rings=(ring(4000, 0, 5000, 1000),))]
+    return ([L.Area("Boston", "025", rings=(ring(0, 0, 1000, 1000),))] + out) if own else out
+
+
+def scene_landmarks():
+    return [L.Area("Franklin Park", rings=(ring(0, 400, 300, 600),)),
+            L.Area("Twin Park", rings=(ring(0, 700, 100, 800),)), L.Area("Twin Park", rings=(ring(0, 900, 100, 950),)),
+            L.Area("Dup Park", rings=(ring(0, 700, 100, 800),)), L.Area("Dup Park", rings=(ring(0, 700, 100, 800),))]
+
+
+def scene_bounds(own=True):
+    return L.Boundaries(scene_cousubs(own), scene_landmarks(), "025", ("boston",))
+
+
+def block_rows(extra=()):
+    """Main St (y = 100), Pine St (x = 300), Oak St (y = 400) and Elm St (x = 0): a 300 m x 300 m block, nodes 1-4."""
+    rows = [(1, "S1400", "Main St", 1, 2, [at(0, 100), at(300, 100)]),
+            (2, "S1400", "Pine St", 2, 3, [at(300, 100), at(300, 400)]),
+            (3, "S1400", "Oak St", 3, 4, [at(300, 400), at(0, 400)]),
+            (4, "S1400", "Elm St", 4, 1, [at(0, 400), at(0, 100)])]
+    return make_net(rows + list(extra))
+
+
+SQUARE = {at(300, 100), at(300, 400), at(0, 400), at(0, 100)}
+SQUARE_LL = {(lo, la) for la, lo in SQUARE}
+
+
+def build_scene(desc, extra=(), bounds="scene"):
+    b = scene_bounds() if bounds == "scene" else bounds
+    return B.build_ed(T.parse_sides("Bounded by " + desc), block_rows(extra), NOCACHE, "boston", bounds=b)
+
+
+def test_side_kinds_know_the_town_names():
+    towns = {"brookline", "boston"}
+    assert [B.side_kind(n, towns) for n in ("Brookline line", "City limits (Charles River)", "Boston City limits",
+                                            "Nowhere line", "Ward line", "Franklin Park boundary line")] == \
+        ["city_limits", "city_limits", "city_limits", "landmark", "landmark", "landmark"]
+    assert B.side_kind("Brookline line") == "landmark"               # without the cousub names it is not a town
+    assert B.side_kind("Brookline Ave") == "street" and B.side_kind("Line St") == "street"
+
+
+def test_city_limits_is_the_outer_ring_of_the_cities_own_cousub():
+    for name in ("City limits", "Borough limit"):
+        r = scene_bounds().resolve("city_limits", name)
+        assert r.ok and r.detail == "city limits (Boston)"
+        assert [r.index.near(at(*p)) for p in ((0, 500), (1000, 500), (500, 0), (500, 1000), (500, 500))] == \
+            [True, True, True, True, False]
+
+
+def test_a_town_line_is_the_shared_boundary_of_the_city_and_the_town():
+    r = scene_bounds().resolve("city_limits", "Brookline line")
+    assert r.ok and r.detail == "shared with Brookline (2 vertices)"
+    assert len(r.index.lines) == 1 and set(r.index.lines[0]) == {at(0, 0), at(0, 1000)}
+    assert r.index.near(at(0, 500)) and not r.index.near(at(1000, 500)) and not r.index.near(at(500, 0))
+    assert scene_bounds().resolve("city_limits", "Brookline Town line").ok is False   # only a trailing `line` is dropped
+
+
+def test_a_landmark_is_found_by_its_exact_name_with_or_without_the_boundary_words():
+    for name in ("Franklin Park", "franklin park.", "Franklin Park boundary line", "Franklin Park north boundary line",
+                 "Franklin Park South Boundary"):
+        r = scene_bounds().resolve("landmark", name)
+        assert r.ok and r.detail == "landmark Franklin Park", name
+    r = scene_bounds().resolve("landmark", "Franklin Park")
+    assert r.index.near(at(150, 400)) and r.index.near(at(0, 500)) and not r.index.near(at(150, 500))
+    assert scene_bounds().resolve("landmark", "Dup Park").ok          # two records, one geometry: not ambiguous
+
+
+def lines_net():
+    return make_net([(10, "R1011", "New York Central R.R.", 21, 22, [at(-100, 400), at(500, 400)]),
+                     (11, "R1011", "Harlem Line", 23, 24, [at(-100, 800), at(500, 800)]),
+                     (12, "H3010", "Charles River", 25, 26, [at(-100, 400), at(200, 400)]),
+                     (13, "H3010", "Charles River", 27, 28, [at(200, 400), at(500, 400)]),
+                     (14, "H3010", "Muddy River", 29, 30, [at(-100, 900), at(500, 900)])])
+
+
+def test_railroads_and_water_use_the_edges_with_the_same_name():
+    net = lines_net()
+    rail = L.line_lookup(net, "rail", "new york central R.R.")
+    assert rail.ok and rail.detail == "rail (1 edges)" and rail.index.near(at(100, 400)) and not rail.index.near(at(100, 800))
+    assert L.line_lookup(net, "rail", "Railroad").detail == "rail (2 edges)"        # unnamed: every railroad edge
+    assert L.line_lookup(net, "rail", "Railroad").index.near(at(100, 800))
+    river = L.line_lookup(net, "water", "Charles River")
+    assert river.ok and river.detail == "water (2 edges)" and river.index.near(at(350, 400))
+    assert not river.index.near(at(350, 900))                                        # Muddy River is another name
+    assert not L.line_lookup(net, "water", "River").ok                               # water has no unnamed rule
+    assert L.line_lookup(net, "rail", "Boston & Albany Railroad").problem.startswith("no rail edge named")
+
+
+@pytest.mark.parametrize("kind,name,problem", [
+    ("city_limits", "Faraway line", "has no boundary within 30 m"),
+    ("city_limits", "Nowhere line", "0 county subdivisions named 'nowhere'"),
+    ("city_limits", "Twin line", "2 county subdivisions named 'twin'"),
+    ("city_limits", "City limits (Charles River)", "0 county subdivisions named 'charles river'"),
+    ("landmark", "north boundary line", "0 landmarks named"),
+    ("landmark", "Park", "0 landmarks named 'park'"),
+    ("landmark", "Twin Park boundary line", "2 landmarks named"),
+])
+def test_unresolved_boundaries_say_why(kind, name, problem):
+    r = scene_bounds().resolve(kind, name)
+    assert not r.ok and r.index is None and problem in r.problem, r
+
+
+def test_the_city_itself_must_be_found_exactly_once():
+    assert "0 county subdivisions named 'boston'" in scene_bounds(own=False).resolve("city_limits", "City limits").problem
+    dup = L.Boundaries(scene_cousubs() + [L.Area("Boston", "025", rings=(ring(0, 0, 900, 900),))], [], "025", ("boston",))
+    assert "2 county subdivisions" in dup.resolve("city_limits", "City limits").problem
+    other = L.Boundaries([L.Area("Boston", "999", rings=(ring(0, 0, 9, 9),))], [], "025", ("boston",))   # wrong county
+    assert not other.resolve("city_limits", "City limits").ok
+    assert not L.Boundaries([L.Area("Boston", "025")], [], "025", ("boston",)).resolve("city_limits", "City limits").ok
+
+
+# ---------- the 15 m rule ----------
+def test_street_nodes_within_15_m_of_a_boundary_polyline_are_the_corner_candidates():
+    line = L.LineIndex([(at(-100, 0), at(100, 0))])
+    xy = {1: at(50, 14), 2: at(50, 16), 3: at(150, 0), 4: at(-60, -14.5)}
+    assert [line.near(xy[i]) for i in (1, 2, 3, 4)] == [True, False, False, True]
+    c = CR.boundary_corner({1, 2}, None, set(), line, xy)
+    assert (c.point, c.tnid, c.reason) == (xy[1], 1, None)                    # the one node within 15 m
+    both = CR.boundary_corner({1, 4}, None, set(), line, xy)
+    assert both.candidates == (1, 4) and both.point is None                   # several: chosen later by 4.8
+    far = CR.boundary_corner({2, 3}, None, set(), line, xy, "St x line")
+    assert (far.point, far.reason, far.source) == (None, "corner_no_intersection", "St x line")
+    flipped = CR.boundary_corner(set(), line, {1, 2}, None, xy)               # the polyline may come first
+    assert flipped.tnid == 1
+
+
+def test_several_candidates_take_the_node_nearest_the_other_corners():
+    line = L.LineIndex([(at(-100, 0), at(100, 0))])
+    xy = {1: at(-50, 5), 2: at(80, 5), 3: at(70, 300)}
+    cs = CR.choose_nodes([CR.boundary_corner({1, 2}, None, set(), line, xy), CR.Corner(point=xy[3], tnid=3)], xy)
+    assert cs[0].tnid == 2 and cs[0].point == xy[2]                           # node 2 is nearer to node 3
+    alone = CR.choose_nodes([CR.boundary_corner({1, 2}, None, set(), line, xy)], xy)
+    assert alone[0].reason == "corner_ambiguous" and alone[0].point is None   # 4.11: nothing to measure from
+
+
+def test_two_boundary_polylines_meet_where_their_vertices_are_within_15_m():
+    a = L.LineIndex([(at(-100, 0), at(0, 0), at(100, 0))])
+    b = L.LineIndex([(at(30, 10), at(30, 200))])
+    c = CR.boundary_corner(set(), a, set(), b, {})
+    assert (c.point, c.reason) == (at(30, 10), None)                          # b's first vertex is 10 m from a
+    apart = L.LineIndex([(at(30, 40), at(30, 200))])
+    assert CR.boundary_corner(set(), a, set(), apart, {}).reason == "corner_no_intersection"
+    two = L.LineIndex([(at(-100, 8), at(5, 200), at(60, 5))])
+    pair = CR.boundary_corner(set(), a, set(), two, {})
+    assert pair.point is None and pair.points == tuple(sorted({at(-100, 0), at(-100, 8), at(60, 5)}))   # both ways
+    assert CR.choose_nodes([pair, CR.Corner(point=at(100, 0))], {})[0].point == at(60, 5)   # nearer to (100, 0)
+
+
+@pytest.mark.parametrize("seed_lines,t,off,limit", [
+    ([((0, 0), (400, 0)), ((0, 0), (0, 400))], 0.5, (0, 14), 15),
+    ([((0, 0), (1500, 800))], 0.37, (20, -40), 15),
+    ([((0, 0), (1500, 800)), ((5000, 5000),)], 0.9, (1, 1), 70),
+])
+def test_line_index_cells_do_not_miss_long_segments(seed_lines, t, off, limit):
+    idx = L.LineIndex([[at(*p) for p in ln] for ln in seed_lines])
+    (x0, y0), (x1, y1) = seed_lines[0][0], seed_lines[0][-1] if len(seed_lines[0]) > 1 else seed_lines[0][0]
+    p = at(x0 + (x1 - x0) * t + off[0], y0 + (y1 - y0) * t + off[1])
+    brute = min(L._segment_distance_m(p, a, b, L._KY * math.cos(math.radians(p[0])))
+                for ln in idx.lines for a, b in (zip(ln, ln[1:]) if len(ln) > 1 else [(ln[0], ln[0])]))
+    got = idx.distance(p, limit)
+    assert (got == math.inf) == (brute > limit) and (got == math.inf or abs(got - brute) < 1e-9)
+    with pytest.raises(ValueError):
+        idx.distance(p, 100)
+
+
+# Feature: district-resolver, Property: boundary corner candidates match brute force
+# **Validates: Requirements 7.1, 7.2, 7.3, 7.4**
+@settings(max_examples=60, deadline=None)
+@given(lines=st.lists(st.lists(st.tuples(st.integers(-1500, 1500), st.integers(-1500, 1500)), min_size=1, max_size=4),
+                      min_size=1, max_size=3),
+       t=st.floats(0, 1), off=st.tuples(st.integers(-90, 90), st.integers(-90, 90)), limit=st.sampled_from([5, 15, 30, 70]))
+def test_property_line_index_distance_equals_brute_force(lines, t, off, limit):
+    idx = L.LineIndex([[at(*p) for p in ln] for ln in lines])
+    a = lines[0][0]
+    b = lines[0][-1]
+    p = at(a[0] + (b[0] - a[0]) * t + off[0], a[1] + (b[1] - a[1]) * t + off[1])
+    kx = L._KY * math.cos(math.radians(p[0]))
+    brute = min(L._segment_distance_m(p, u, v, kx) for ln in idx.lines for u, v in (zip(ln, ln[1:]) if len(ln) > 1 else [(ln[0], ln[0])]))
+    got = idx.distance(p, limit)
+    assert (got == math.inf) == (brute > limit) and (got == math.inf or abs(got - brute) < 1e-9)
+
+
+# ---------- building EDs with boundaries (Requirements 7.1-7.6) ----------
+@pytest.mark.parametrize("desc,detail", [
+    ("City limits; Main St; Pine St; Oak St", "city_limits boundary, city limits (Boston)"),
+    ("Brookline line; Main St; Pine St; Oak St", "city_limits boundary, shared with Brookline"),
+    ("Main St; Pine St; Franklin Park boundary line; Elm St", "landmark boundary, landmark Franklin Park"),
+    ("Main St; Pine St; New York Central R.R.; Elm St", "rail boundary, rail (1 edges)"),
+    ("Main St; Pine St; Charles River; Elm St", "water boundary, water (2 edges)"),
+])
+def test_each_boundary_kind_makes_an_exact_outline(desc, detail):
+    """7.1-7.4: the Side keeps its polyline; the corners with the neighbouring streets are the street nodes within 15 m."""
+    water = [(12, "H3010", "Charles River", 25, 26, [at(-100, 400), at(200, 400)]),
+             (13, "H3010", "Charles River", 27, 28, [at(200, 400), at(500, 400)])]
+    rail = [(10, "R1011", "New York Central R.R.", 21, 22, [at(-100, 400), at(500, 400)])]
+    o = build_scene(desc, rail + water)
+    assert (o.quality, o.reason) == ("exact", None), o.notes
+    assert corner_set(o) == SQUARE_LL                                     # the closing position repeats the first
+    assert any(detail in n for n in o.notes), o.notes
+
+
+def test_a_boundary_side_keeps_the_corner_between_the_streets_on_either_side():
+    """City limits (x = 0 .. 1000 ring): Main St and Oak St end on the ring at x = 0 (nodes 1 and 4)."""
+    o = build_scene("City limits; Main St; Pine St; Oak St")
+    assert corner_set(o) == SQUARE_LL                                       # (0, 100) and (0, 400) are on the ring
+
+
+UNRESOLVED = [
+    # (description, bounds, quality, reason)
+    ("Main St; Pine St; Oak St; Elm St; City limits", "noown", "approximate", "city_limits_unresolved"),
+    ("City limits; Main St; Pine St", "noown", "unresolved", "city_limits_unresolved"),
+    ("Main St; Pine St; Oak St; Elm St; Faraway line", "scene", "approximate", "city_limits_unresolved"),
+    ("Main St; Pine St; Oak St; Elm St; Twin line", "scene", "approximate", "city_limits_unresolved"),
+    ("Faraway line; Main St; Pine St", "scene", "unresolved", "city_limits_unresolved"),
+    ("Main St; Pine St; Oak St; Elm St; north boundary line", "scene", "approximate", "non_street_boundary_unresolved"),
+    ("north boundary line; Main St; Pine St", "scene", "unresolved", "non_street_boundary_unresolved"),
+    ("Main St; Pine St; Oak St; Elm St; Twin Park boundary line", "scene", "approximate", "non_street_boundary_unresolved"),
+    ("Main St; Pine St; Oak St; Elm St; Nowhere line", "scene", "approximate", "non_street_boundary_unresolved"),
+    ("Main St; Pine St; Oak St; Elm St; Boston & Albany Railroad", "scene", "approximate", "non_street_boundary_unresolved"),
+    ("Main St; Pine St; Oak St; Elm St; Muddy River", "scene", "approximate", "non_street_boundary_unresolved"),
+    ("Boston & Albany Railroad; Main St; Pine St", "scene", "unresolved", "non_street_boundary_unresolved"),
+]
+
+
+@pytest.mark.parametrize("desc,which,quality,reason", UNRESOLVED)
+def test_an_unresolved_boundary_is_omitted_and_the_rest_is_built(desc, which, quality, reason):
+    """7.5, 7.6: at least 3 corners left is approximate, fewer is unresolved with a null geometry; the same code."""
+    o = build_scene(desc, bounds=scene_bounds(own=False) if which == "noown" else "scene")
+    assert (o.quality, o.reason) == (quality, reason), o.notes
+    assert (o.geometry is None) == (quality == "unresolved")
+    assert any(f": {reason} (" in n for n in o.notes), o.notes             # the note says why
+    if o.geometry:
+        assert corner_set(o) == SQUARE_LL                                   # the hull of the four street corners
+
+
+def test_a_street_that_never_reaches_the_boundary_gives_corner_no_intersection():
+    o = build_scene("Main St; Pine St; Oak St; Elm St; Franklin Park boundary line")
+    assert (o.quality, o.reason) == ("approximate", "corner_no_intersection")   # Main St is 300 m from the park
+    assert any(n.startswith("corner Franklin Park boundary line x Main St: corner_no_intersection") for n in o.notes)
+
+
+def test_without_boundaries_every_non_street_side_keeps_the_plain_code():
+    o = B.build_ed(T.parse_sides("Bounded by Main St; Pine St; Oak St; Elm St; City limits"), block_rows(), NOCACHE, "boston")
+    assert (o.quality, o.reason) == ("approximate", "city_limits_unresolved")
+    assert "side 'City limits': city_limits_unresolved" in o.notes             # no detail without the landmark layers
+
+
+class BoundarySources(GridSources):
+    """GridSources whose Boston is the synthetic block, with the synthetic landmark layers."""
+
+    def records(self, city):
+        return [{"ed": "15-1", "description": "Bounded by City limits; Main St; Pine St; Oak St", "roll": "1"},
+                {"ed": "15-2", "description": "Bounded by Main St; Pine St; Oak St; Elm St; north boundary line", "roll": "1"}]
+
+    def network(self, city):
+        return block_rows()
+
+    def boundaries(self, city):
+        return scene_bounds()
+
+
+def test_build_passes_the_boundaries_to_every_ed(tmp_path):
+    code, _, err = run_build(tmp_path, cities=("boston",), sources=BoundarySources(), expected={"boston": 2})
+    assert code == 0, err
+    fc = json.loads(read(tmp_path / "boston.geojson"))
+    got = {f["properties"]["ed"]: (f["properties"]["quality"], f["properties"]["reason"]) for f in fc["features"]}
+    assert got == {"15-1": ("exact", None), "15-2": ("approximate", "non_street_boundary_unresolved")}
+    rep = json.loads(read(tmp_path / "build_report.json"))["cities"]["boston"]
+    assert rep["reasons"]["non_street_boundary_unresolved"] == 1 and rep["street_misses"] == []
+
+
+# ---------- the landmark files (Requirements 7.7-7.9) ----------
+def _write_layer(d, base, fields, shapes):
+    """One TIGER-style polygon layer as <base>.zip. shapes: [(record tuple, [ring in (lon, lat), ...])]."""
+    w = shapefile.Writer(os.path.join(d, base), shapeType=shapefile.POLYGON)
+    for name, typ, size in fields:
+        w.field(name, typ, size)
+    for rec, rings in shapes:
+        w.poly(rings)
+        w.record(*rec)
+    w.close()
+    with zipfile.ZipFile(os.path.join(d, base + ".zip"), "w") as z:
+        for ext in (".shp", ".shx", ".dbf"):
+            z.write(os.path.join(d, base + ext), base + ext)
+            os.remove(os.path.join(d, base + ext))
+
+
+def _ll(r):
+    return [(lo, la) for la, lo in r]
+
+
+def write_landmarks(d):
+    """tl_2024_{25,36}_{cousub,arealm}.zip in the real TIGER layout, with the synthetic Boston scene (25) and a
+    Manhattan borough with the Bronx (36). Ring Park has a hole, Island Park two parts."""
+    cousub = [("NAME", "C", 100), ("COUNTYFP", "C", 3)]
+    arealm = [("FULLNAME", "C", 100), ("MTFCC", "C", 5)]
+    _write_layer(d, "tl_2024_25_cousub", cousub, [(("Boston", "025"), [_ll(ring(0, 0, 1000, 1000))]),
+                                                  (("Brookline", "025"), [_ll(ring(-1000, 0, 0, 1000))])])
+    hole = _ll(ring(100, 100, 200, 200))[::-1]                      # a hole runs counter-clockwise
+    _write_layer(d, "tl_2024_25_arealm", arealm, [(("Franklin Park", "K2180"), [_ll(ring(0, 400, 300, 600))]),
+                                                  (("Ring Park", "K2180"), [_ll(ring(0, 700, 400, 1100)), hole]),
+                                                  (("Island Park", "K2180"), [_ll(ring(0, 0, 50, 50)),
+                                                                              _ll(ring(500, 500, 550, 550))])])
+    _write_layer(d, "tl_2024_36_cousub", cousub, [(("Manhattan", "061"), [_ll(ring(0, 0, 1000, 5000, at_ny))]),
+                                                  (("Bronx", "005"), [_ll(ring(0, 5000, 1000, 9000, at_ny))])])
+    _write_layer(d, "tl_2024_36_arealm", arealm, [(("Central Park", "K2180"), [_ll(ring(100, 1000, 600, 4000, at_ny))])])
+
+
+def test_the_landmark_zips_are_read_into_boundaries(tiger_dir):
+    b = L.load_boundaries("boston", tiger_dir)
+    assert b.town_names == {"boston", "brookline"} and b.county_fp == "025"
+    assert b.resolve("city_limits", "City limits").index.near(at(0, 500))
+    assert b.resolve("city_limits", "Brookline line").detail == "shared with Brookline (2 vertices)"
+    assert b.resolve("landmark", "Franklin Park").index.near(at(150, 400))
+    ringp = b.resolve("landmark", "Ring Park").index
+    assert len(ringp.lines) == 1 and not ringp.near(at(150, 150))             # the hole is dropped: outer ring only
+    assert len(b.resolve("landmark", "Island Park").index.lines) == 2          # one outer ring per polygon
+    m = L.load_boundaries("manhattan", tiger_dir)
+    assert m.resolve("city_limits", "Borough limit").detail == "city limits (Manhattan)"
+    assert m.resolve("landmark", "Central Park boundary line").ok
+
+
+def test_a_missing_landmark_file_names_itself_and_the_fetch_script(tmp_path):
+    with pytest.raises(FileNotFoundError, match=r"tl_2024_25_cousub\.zip.*data/fetch_data\.sh"):
+        L.load_boundaries("boston", str(tmp_path))
+    with pytest.raises(FileNotFoundError, match=r"tl_2024_25_cousub\.zip"):
+        B.LocalSources(tiger_dir=str(tmp_path)).boundaries("boston")
+
+
+def test_preflight_requires_the_four_landmark_files(tiger_dir, capsys):
+    assert [f for f, _ in L.required_files()] == ["tl_2024_36_cousub.zip", "tl_2024_36_arealm.zip",
+                                                  "tl_2024_25_cousub.zip", "tl_2024_25_arealm.zip"]
+    gone = os.path.join(tiger_dir, "tl_2024_25_arealm.zip")
+    bad = os.path.join(tiger_dir, "tl_2024_36_cousub.zip")
+    os.remove(gone)
+    with open(bad, "wb") as f:
+        f.write(b"<html>404</html>")
+    assert B.check_tiger(tiger_dir) == []                                    # the network files are fine
+    with pytest.raises(SystemExit) as ex:
+        B.preflight(tiger_dir)
+    assert ex.value.code == 2
+    err = capsys.readouterr().err
+    assert f"missing: {gone}" in err and f"unreadable: {bad}" in err and "data/fetch_data.sh" in err
+    assert "tl_2024_25_cousub.zip" not in err and "tl_2024_36_arealm.zip" not in err   # only the bad ones are named
+
+
+def test_a_missing_landmark_file_leaves_the_dataset_unchanged(tmp_path, monkeypatch, capsys):
+    tiger = tmp_path / "tiger"
+    tiger.mkdir()
+    for c in B.COUNTIES:
+        write_tiger(str(tiger), c)                                           # network files only: no landmark file
+    out = tmp_path / "outlines"
+    out.mkdir()
+    sentinel = {"manhattan.geojson": b'{"old":1}\n', "boston.geojson": b'{"old":2}\n', "build_report.json": b'{"old":3}\n'}
+    for name, data in sentinel.items():
+        (out / name).write_bytes(data)
+    monkeypatch.setattr(B, "TIGER_DIR", str(tiger))
+    with pytest.raises(SystemExit) as ex:
+        B.main(["--out", str(out)])
+    assert ex.value.code == B.PREFLIGHT_EXIT == 2
+    err = capsys.readouterr().err
+    for f in ("tl_2024_25_cousub.zip", "tl_2024_36_cousub.zip", "tl_2024_25_arealm.zip", "tl_2024_36_arealm.zip"):
+        assert f"missing: {os.path.join(str(tiger), f)}" in err
+    assert "data/fetch_data.sh" in err
+    assert {p.name: p.read_bytes() for p in out.iterdir()} == sentinel       # nothing rewritten, no temp dir left
+
+
+# ---------- the real landmark files (only once data/fetch_data.sh has downloaded them) ----------
+@pytest.mark.skipif(L.check_files(B.TIGER_DIR), reason="landmark files missing; run data/fetch_data.sh")
+@pytest.mark.parametrize("city,limit", [("manhattan", "Borough limit"), ("boston", "City limits")])
+def test_real_tiger_has_the_cities_own_cousub(city, limit):
+    """The assumption behind `city limits`: exactly one county subdivision of the city's county is named like the city."""
+    r = L.load_boundaries(city, B.TIGER_DIR).resolve("city_limits", limit)
+    assert r.ok, r.problem
+    assert r.index.vertices
