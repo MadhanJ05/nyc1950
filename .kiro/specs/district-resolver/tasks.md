@@ -130,18 +130,18 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - Test: `tests/test_outline_dataset.py` (fast, reads the committed files). It checks 2,445 and 1,307 Features, ordering, the 9.2 properties, the 9.3 metadata, the 9.4 report shape, and that each file is at most 5,000,000 bytes
     - _Requirements: 8.1, 9.1, 9.2, 9.3, 9.4, 9.7_
 
-- [ ] 3. Checkpoint: outline builder
+- [x] 3. Checkpoint: outline builder
   - Ensure all tests pass (`.venv/bin/pytest -q`, still about 2 s), ask the user if questions arise.
 
-- [ ] 4. Minimal TypeScript resolver core
-  - [ ] 4.1 Scaffold the minimal Next.js app (no UI)
+- [x] 4. Minimal TypeScript resolver core
+  - [x] 4.1 Scaffold the minimal Next.js app (no UI)
     - Create `app/` with `package.json` (next, react, react-dom, typescript, flatbush; dev: vitest, fast-check, tsx, @types/node), `tsconfig.json`, `next.config.ts` (`outputFileTracingIncludes: {"/api/resolve": ["./data/**"]}`), `vitest.config.ts`, and a bare `src/app/layout.tsx` required by the App Router, with no UI pages
     - Create `scripts/copy-data.mjs` as `prebuild`. It copies the outlines, `coverage.json` and the block-rule file when present into `app/data/`. Add `app/data/` and `app/node_modules/` to `.gitignore`
     - Add npm scripts `test`, `eval:resolver` and `geocode:refresh` (the last two point at scripts created later)
     - Test: `app/tests/resolver/scaffold.test.ts`. It runs one trivial assertion, plus a check that `copy-data.mjs` copies the files into a temp dir
     - _Requirements: 19.7, 19.8_
 
-  - [ ] 4.2 Implement the types and the TypeScript Street_Normalizer
+  - [x] 4.2 Implement the types and the TypeScript Street_Normalizer
     - Create `app/src/lib/resolver/types.ts` (all types in the design's TypeScript types section) and `streetKey.ts` (same algorithm and `TYPES` table as Python)
     - Test (required, normalizer parity): `app/tests/resolver/streetKey.test.ts`. It runs every golden entry, the round trip on every valid entry, and the `TYPES` table equal to the golden `types`. A mismatch fails the build
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6_
@@ -161,12 +161,12 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - **Validates: Requirements 2.5**
     - fast-check, in `streetKey.test.ts`
 
-  - [ ] 4.6 Load and index the Outline_Dataset
+  - [x] 4.6 Load and index the Outline_Dataset
     - Create `app/src/lib/resolver/dataset.ts`. It loads once per instance from a data root, supports schema version `[1]` (any other or a missing version throws `DatasetError` naming the file and version), builds a Flatbush index of non-null Outlines expanded by 60 m, computes the per-city union bbox and the `sides` index, and retries after a failed load
     - Test: `app/tests/resolver/dataset.test.ts`. It checks load-once with a read counter, rejection of a bad schema, missing file and invalid JSON, and that a retry succeeds after a failure
     - _Requirements: 9.8, 9.10, 19.3, 19.10_
 
-  - [ ] 4.7 Implement geometry and candidate search
+  - [x] 4.7 Implement geometry and candidate search
     - Create `app/src/lib/resolver/geometry.ts`. It provides local metric projection, point-in-polygon with boundary counted as inside, point-to-boundary distance and haversine
     - Create `search.ts` with `search(p)` (Basis `contains` with distance 0; `within_tolerance` at 20 m for `exact` and 60 m for `approximate`; `unresolved` skipped; 13.5 ordering) and `nearby(p)` (400 m, by distance then ED)
     - Test: `app/tests/resolver/search.test.ts`. It covers examples for the inclusive tolerance edges, a point on the boundary, a hidden `unresolved` outline, ordering ties, and `candidate_total` before the top-4 cut
@@ -177,12 +177,12 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - **Validates: Requirements 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 13.7, 13.9, 13.11**
     - fast-check against a brute-force model, in `search.test.ts`
 
-  - [ ] 4.9 Implement request validation and minimal coverage
+  - [x] 4.9 Implement request validation and minimal coverage
     - Create `app/src/lib/resolver/validate.ts` (10.1 rules, `invalid_fields`) and `coverage.ts`. `coverage.ts` loads the Coverage_Table (missing or invalid throws `CoverageTableError`), normalizes aliases per 10.4, and makes the city-alias decision or `not_covered`
     - Test: `app/tests/resolver/validate.test.ts`. It covers each failing field, alias variants such as `N.Y.C.` and ` NYC `, `Chicago` giving `not_covered`, and a coverage failure that never yields `not_covered`
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.9, 10.13, 10.14_
 
-  - [ ] 4.10 Implement the direction-flip filter, status/confidence rule and minimal response
+  - [x] 4.10 Implement the direction-flip filter, status/confidence rule and minimal response
     - In `geocoder.ts`, add `flipFilter(matches, requestedDir)`. When the requested direction is `e` or `w`, keep matches with the same or empty pre-direction, in order. Otherwise keep all
     - Create `decide.ts` with the design §3.7 rule (confident only for a single `exact` `contains` Candidate with no other Outline within tolerance; `medium`/`low`; padding with the nearest other Outline; `not_placed`; a single Candidate when the city has no other Outline)
     - Create a minimal `shape.ts`. It provides the envelope with every field, fixed messages, a fixed key order, `not_covered` when all matches fall outside the union bbox, and `not_placed` with no ED in the message
@@ -190,17 +190,17 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - Test: `app/tests/resolver/decide.test.ts` and `geocoder.test.ts`. They cover examples per status branch and per flip-filter case
     - _Requirements: 10.11, 10.13, 11.2, 11.3, 13.8, 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8, 15.9_
 
-  - [ ] 4.11 Write property test for the direction-flip filter (TypeScript, required)
+  - [x] 4.11 Write property test for the direction-flip filter (TypeScript, required)
     - **Property 20: Direction-flip filter**
     - **Validates: Requirements 11.2, 11.3, 11.8**
     - fast-check, in `geocoder.test.ts`. Idempotence `filter(filter(x)) == filter(x)` is part of the property
 
-  - [ ] 4.12 Write property test for status and confidence invariants (required)
+  - [x] 4.12 Write property test for status and confidence invariants (required)
     - **Property 28: Status and confidence invariants**
     - **Validates: Requirements 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8, 15.9, 18.5**
     - fast-check, in `decide.test.ts`. It includes "Status `confident` iff exactly one Candidate with Confidence `high`"
 
-  - [ ] 4.13 Write property test for determinism (required)
+  - [x] 4.13 Write property test for determinism (required)
     - **Property 25: Determinism**
     - **Validates: Requirements 13.8, 21.10**
     - fast-check, in `decide.test.ts`. It calls twice and with shuffled Feature order, and compares the serialized bytes

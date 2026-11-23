@@ -1,0 +1,46 @@
+// Copies the resolver's static data into app/data/ so that one route handler
+// bundle (outputFileTracingIncludes "/api/resolve": ["./data/**"]) ships it.
+// Runs as the npm `prebuild` step. Offline: reads committed files only.
+import { copyFileSync, existsSync, mkdirSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+// Paths relative to the repository root. Optional files are skipped when absent.
+export const DATA_FILES = [
+  { src: "data/outlines/manhattan.geojson", required: true },
+  { src: "data/outlines/boston.geojson", required: true },
+  { src: "data/ref/coverage.json", required: true },
+  { src: "data/ref/manhattan_block_rule.json", required: false },
+];
+
+/**
+ * Copy the data files into destDir (flat, by basename).
+ * Returns { copied, skipped } lists of repo-relative paths.
+ * Throws when a required file is missing.
+ */
+export function copyData({ repoRoot, destDir, files = DATA_FILES }) {
+  const copied = [];
+  const skipped = [];
+  for (const { src, required } of files) {
+    const from = path.join(repoRoot, src);
+    if (!existsSync(from)) {
+      if (required) throw new Error(`copy-data: required file missing: ${src}`);
+      skipped.push(src);
+      continue;
+    }
+    mkdirSync(destDir, { recursive: true });
+    copyFileSync(from, path.join(destDir, path.basename(src)));
+    copied.push(src);
+  }
+  return { copied, skipped };
+}
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const repoRoot = path.resolve(here, "..", "..");
+  const destDir = path.resolve(here, "..", "data");
+  const { copied, skipped } = copyData({ repoRoot, destDir });
+  console.log(`copy-data: copied ${copied.length} file(s) into app/data/`);
+  if (skipped.length) console.log(`copy-data: skipped (absent): ${skipped.join(", ")}`);
+}

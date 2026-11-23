@@ -3,6 +3,10 @@
     "2.14 Write property test for byte-identical output (required)": {
       "status": "passed",
       "lastRunTimestamp": 1795457631920
+    },
+    "4.11 Write property test for the direction-flip filter (TypeScript, required)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795463722425
     }
   },
   "executionHistory": {
@@ -98,6 +102,128 @@
         "executionId": "5ec04617-1bc4-4840-800b-1143386c2e47",
         "chatSessionId": "sess_9f45b72b-3697-49d5-9f9c-037f75c8b4a8",
         "timestamp": 1795457989578
+      }
+    ],
+    "3. Checkpoint: outline builder": [
+      {
+        "executionId": "b6a2c45e-6857-4fcf-b7ab-6ab70bd6c4be",
+        "chatSessionId": "sess_cedd8c52-a0f7-4c64-9403-6368c84ff3ed",
+        "timestamp": 1795458764309
+      }
+    ],
+    "4.1 Scaffold the minimal Next.js app (no UI)": [
+      {
+        "executionId": "b6a2c45e-6857-4fcf-b7ab-6ab70bd6c4be",
+        "chatSessionId": "sess_cedd8c52-a0f7-4c64-9403-6368c84ff3ed",
+        "timestamp": 1795458768323
+      },
+      {
+        "executionId": "b6a2c45e-6857-4fcf-b7ab-6ab70bd6c4be",
+        "chatSessionId": "sess_cedd8c52-a0f7-4c64-9403-6368c84ff3ed",
+        "timestamp": 1795458876742
+      }
+    ],
+    "4.2 Implement the types and the TypeScript Street_Normalizer": [
+      {
+        "executionId": "b6a2c45e-6857-4fcf-b7ab-6ab70bd6c4be",
+        "chatSessionId": "sess_cedd8c52-a0f7-4c64-9403-6368c84ff3ed",
+        "timestamp": 1795458881752
+      },
+      {
+        "executionId": "b6a2c45e-6857-4fcf-b7ab-6ab70bd6c4be",
+        "chatSessionId": "sess_cedd8c52-a0f7-4c64-9403-6368c84ff3ed",
+        "timestamp": 1795458947507
+      }
+    ],
+    "4.6 Load and index the Outline_Dataset": [
+      {
+        "executionId": "b6a2c45e-6857-4fcf-b7ab-6ab70bd6c4be",
+        "chatSessionId": "sess_cedd8c52-a0f7-4c64-9403-6368c84ff3ed",
+        "timestamp": 1795458950908
+      },
+      {
+        "executionId": "b6a2c45e-6857-4fcf-b7ab-6ab70bd6c4be",
+        "chatSessionId": "sess_cedd8c52-a0f7-4c64-9403-6368c84ff3ed",
+        "timestamp": 1795459081386
+      }
+    ],
+    "4.9 Implement request validation and minimal coverage": [
+      {
+        "executionId": "b6a2c45e-6857-4fcf-b7ab-6ab70bd6c4be",
+        "chatSessionId": "sess_cedd8c52-a0f7-4c64-9403-6368c84ff3ed",
+        "timestamp": 1795458950914
+      },
+      {
+        "executionId": "b6a2c45e-6857-4fcf-b7ab-6ab70bd6c4be",
+        "chatSessionId": "sess_cedd8c52-a0f7-4c64-9403-6368c84ff3ed",
+        "timestamp": 1795459081379
+      }
+    ],
+    "4.7 Implement geometry and candidate search": [
+      {
+        "executionId": "b6a2c45e-6857-4fcf-b7ab-6ab70bd6c4be",
+        "chatSessionId": "sess_cedd8c52-a0f7-4c64-9403-6368c84ff3ed",
+        "timestamp": 1795459083406
+      },
+      {
+        "executionId": "46ffa112-17bc-4b4e-9b36-89f0e22ffb27",
+        "chatSessionId": "sess_91bcf2da-2d9a-488c-bcf7-a385b39a8cd0",
+        "timestamp": 1795463330659
+      }
+    ],
+    "4.10 Implement the direction-flip filter, status/confidence rule and minimal response": [
+      {
+        "executionId": "46ffa112-17bc-4b4e-9b36-89f0e22ffb27",
+        "chatSessionId": "sess_91bcf2da-2d9a-488c-bcf7-a385b39a8cd0",
+        "timestamp": 1795463332276
+      },
+      {
+        "executionId": "46ffa112-17bc-4b4e-9b36-89f0e22ffb27",
+        "chatSessionId": "sess_91bcf2da-2d9a-488c-bcf7-a385b39a8cd0",
+        "timestamp": 1795463690336
+      }
+    ],
+    "4.11 Write property test for the direction-flip filter (TypeScript, required)": [
+      {
+        "executionId": "46ffa112-17bc-4b4e-9b36-89f0e22ffb27",
+        "chatSessionId": "sess_91bcf2da-2d9a-488c-bcf7-a385b39a8cd0",
+        "timestamp": 1795463692397
+      },
+      {
+        "executionId": "46ffa112-17bc-4b4e-9b36-89f0e22ffb27",
+        "chatSessionId": "sess_91bcf2da-2d9a-488c-bcf7-a385b39a8cd0",
+        "timestamp": 1795463859879
+      }
+    ],
+    "4.12 Write property test for status and confidence invariants (required)": [
+      {
+        "executionId": "46ffa112-17bc-4b4e-9b36-89f0e22ffb27",
+        "chatSessionId": "sess_91bcf2da-2d9a-488c-bcf7-a385b39a8cd0",
+        "timestamp": 1795463692731
+      },
+      {
+        "executionId": "46ffa112-17bc-4b4e-9b36-89f0e22ffb27",
+        "chatSessionId": "sess_91bcf2da-2d9a-488c-bcf7-a385b39a8cd0",
+        "timestamp": 1795463859885
+      }
+    ],
+    "4.13 Write property test for determinism (required)": [
+      {
+        "executionId": "46ffa112-17bc-4b4e-9b36-89f0e22ffb27",
+        "chatSessionId": "sess_91bcf2da-2d9a-488c-bcf7-a385b39a8cd0",
+        "timestamp": 1795463861523
+      },
+      {
+        "executionId": "46ffa112-17bc-4b4e-9b36-89f0e22ffb27",
+        "chatSessionId": "sess_91bcf2da-2d9a-488c-bcf7-a385b39a8cd0",
+        "timestamp": 1795463958278
+      }
+    ],
+    "4. Minimal TypeScript resolver core": [
+      {
+        "executionId": "46ffa112-17bc-4b4e-9b36-89f0e22ffb27",
+        "chatSessionId": "sess_91bcf2da-2d9a-488c-bcf7-a385b39a8cd0",
+        "timestamp": 1795463958280
       }
     ]
   }

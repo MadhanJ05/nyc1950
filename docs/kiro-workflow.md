@@ -27,3 +27,4 @@
 | 2026-11-23 | Task 1 review fix: alias targets from normalizer (regression caught by slow test), unsupported alias note removed (Sonnet 5.5, high) | ~0.9 |
 | 2026-11-23 | Task 2: offline outline builder, corner cache, GeoJSON + build report (Opus 5.5, high) | ~144.5 |
 | 2026-11-23 | Task 2 review fix: TIGER codes uptown Park Ave as railroad; near-miss corners; aliases in lookups (Sonnet 5.5, high). Manhattan unresolved 776 -> 596, Boston 368 -> 289 | ~19.3 |
+| 2026-11-23 | Task 4: Next.js scaffold, TS normalizer, dataset index, candidate search, validation, coverage, status/confidence rule (Sonnet 5.5, high; one run interrupted by laptop sleep and resumed) | ~40 |
