@@ -1,0 +1,517 @@
+{
+  "schema_version": 1,
+  "fixture_hashes": {
+    "tests/fixtures/resolver_addresses_nyc_boston.json": "sha256:bbf3f7d981b868410bbf46e0b9bb8036bc2705552fabd12c258e5a9c847cc115",
+    "tests/fixtures/resolver_addresses_round1.json": "sha256:56a6b3a0abddb6ed51c3621f4355e2300f9bebd8d3d2710b02c1c0cee24e21d8"
+  },
+  "results": {
+    "man00": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "31-533",
+        "31-532"
+      ],
+      "tie_break": "none"
+    },
+    "man01": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "31-1450",
+        "31-1449",
+        "31-2091",
+        "31-2089"
+      ],
+      "tie_break": "none"
+    },
+    "man02": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "31-2216",
+        "31-2148"
+      ],
+      "tie_break": "none"
+    },
+    "man03": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "31-2254",
+        "31-2253"
+      ],
+      "tie_break": "none"
+    },
+    "man04": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "31-462",
+        "31-489"
+      ],
+      "tie_break": "none"
+    },
+    "man07": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "31-2417",
+        "31-2414",
+        "31-2415"
+      ],
+      "tie_break": "none"
+    },
+    "man09": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "31-1958",
+        "31-1956"
+      ],
+      "tie_break": "none"
+    },
+    "man10": {
+      "hit": false,
+      "status": "not_placed",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "man11": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "31-11",
+        "31-369",
+        "31-370"
+      ],
+      "tie_break": "none"
+    },
+    "man12": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "31-365",
+        "31-363"
+      ],
+      "tie_break": "none"
+    },
+    "man13": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "31-495",
+        "31-94",
+        "31-491",
+        "31-494"
+      ],
+      "tie_break": "none"
+    },
+    "man14": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "31-1311",
+        "31-1309",
+        "31-2034",
+        "31-2035"
+      ],
+      "tie_break": "none"
+    },
+    "man15": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "31-443",
+        "31-444"
+      ],
+      "tie_break": "none"
+    },
+    "man16": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "31-1995",
+        "31-1998",
+        "31-1999"
+      ],
+      "tie_break": "none"
+    },
+    "man17": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "31-52",
+        "31-55",
+        "31-56"
+      ],
+      "tie_break": "none"
+    },
+    "man18": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "31-2165",
+        "31-2164"
+      ],
+      "tie_break": "none"
+    },
+    "man19": {
+      "hit": false,
+      "status": "not_placed",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "bos20": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "15-1029",
+        "15-1030",
+        "15-1031"
+      ],
+      "tie_break": "none"
+    },
+    "bos22": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "15-223",
+        "15-227",
+        "15-206",
+        "15-548"
+      ],
+      "tie_break": "none"
+    },
+    "bos23": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "15-896",
+        "15-895",
+        "15-894"
+      ],
+      "tie_break": "none"
+    },
+    "bos24": {
+      "hit": false,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "bos25": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "15-1227",
+        "15-1222"
+      ],
+      "tie_break": "none"
+    },
+    "bos26": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "15-1107",
+        "15-1108"
+      ],
+      "tie_break": "none"
+    },
+    "bos28": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "15-955",
+        "15-954"
+      ],
+      "tie_break": "none"
+    },
+    "bos29": {
+      "hit": true,
+      "status": "confident",
+      "candidates": [
+        "15-1126"
+      ],
+      "tie_break": "none"
+    },
+    "bos30": {
+      "hit": false,
+      "status": "confident",
+      "candidates": [
+        "15-99"
+      ],
+      "tie_break": "none"
+    },
+    "bos31": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "15-895",
+        "15-894"
+      ],
+      "tie_break": "none"
+    },
+    "bos32": {
+      "hit": false,
+      "status": "candidates",
+      "candidates": [
+        "15-725",
+        "15-724"
+      ],
+      "tie_break": "none"
+    },
+    "bos33": {
+      "hit": false,
+      "status": "candidates",
+      "candidates": [
+        "15-594",
+        "15-597"
+      ],
+      "tie_break": "none"
+    },
+    "bos34": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "15-943",
+        "15-957",
+        "15-944",
+        "15-942"
+      ],
+      "tie_break": "none"
+    },
+    "bos35": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "15-1250",
+        "15-1249"
+      ],
+      "tie_break": "none"
+    },
+    "bos36": {
+      "hit": false,
+      "status": "candidates",
+      "candidates": [
+        "15-1067",
+        "15-1069",
+        "15-1068"
+      ],
+      "tie_break": "none"
+    },
+    "bos37": {
+      "hit": false,
+      "status": "candidates",
+      "candidates": [
+        "15-1138",
+        "15-1140",
+        "15-1141",
+        "15-1147"
+      ],
+      "tie_break": "none"
+    },
+    "bos38": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "15-1150",
+        "15-1149"
+      ],
+      "tie_break": "none"
+    },
+    "bos39": {
+      "hit": true,
+      "status": "candidates",
+      "candidates": [
+        "15-53",
+        "15-46",
+        "15-18"
+      ],
+      "tie_break": "none"
+    },
+    "chi00": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "chi01": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "chi02": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "chi04": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "chi05": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "chi06": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "chi07": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "chi09": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "det10": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "det11": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "det12": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "det13": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "det14": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "det15": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "det16": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "det17": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "det18": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "was19": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "was21": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "was23": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "was24": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "min26": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "min27": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "min29": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "min30": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "min31": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "hut32": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "hut33": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    },
+    "hut34": {
+      "hit": null,
+      "status": "not_covered",
+      "candidates": [],
+      "tie_break": "none"
+    }
+  },
+  "counts": {
+    "manhattan": {
+      "hits": 15,
+      "total": 17
+    },
+    "boston": {
+      "hits": 12,
+      "total": 18
+    }
+  }
+}

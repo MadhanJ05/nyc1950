@@ -241,8 +241,8 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - **User action after this task:** run `npm --prefix app run geocode:refresh` once (64 free Census requests). The agent does not run it
     - _Requirements: 20.12, 20.13, 20.14_
 
-- [ ] 7. Evaluation_Harness and initial Baseline
-  - [ ] 7.1 Implement the pure scoring function
+- [x] 7. Evaluation_Harness and initial Baseline
+  - [x] 7.1 Implement the pure scoring function
     - Create `app/src/lib/resolver/eval/score.ts` with `score(results, baseline) -> Report`. A hit means the true ED is in `candidates`. It computes the per-city counts of 20.4 (confident, confident hits, confident-wrong, `side_point`, `side_point_conflict`, `side_point`→`confident`, hits with 4 or fewer Candidates, per-miss Reason_Code or `no_outline`), the out-of-scope checks, floors 15/17 and 7/18, the Boston 13/18 target reported only, confident-wrong failure, Baseline regression, the `man10`/`man19` section, and a list of failed checks with fixture ids
     - Test: `app/tests/resolver/score.test.ts`. It has one example per failed-check type and checks that the target and the vanished section never change the verdict
     - _Requirements: 20.3, 20.4, 20.5, 20.8, 21.1, 21.2, 21.3, 21.4, 21.5, 21.8, 21.9_
@@ -252,7 +252,7 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - **Validates: Requirements 20.2, 20.3, 20.4, 20.5, 20.8, 21.1, 21.2, 21.3, 21.4, 21.5, 21.8, 21.9**
     - fast-check, in `score.test.ts`
 
-  - [ ] 7.3 Implement the harness command
+  - [x] 7.3 Implement the harness command
     - Create `app/scripts/eval-resolver.ts`, run order per design §5:
       - Block the network first: `fetch`, `http`, `https` and `net.Socket.connect` throw, naming the fixture id.
       - Check fixture SHA-256 hashes against the Baseline.
@@ -266,7 +266,7 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - Test: `app/tests/resolver/harness.test.ts`. It runs the harness function on temp fixtures, cache, baseline and dataset, and covers: a network attempt failing the run, a hash mismatch stopping before any address, a missing Baseline, `not_cached`, `error` on timeout, an unwritable results dir, and that update mode is the only writer of the Baseline
     - _Requirements: 20.1, 20.2, 20.6, 20.7, 20.8, 20.9, 20.10, 20.11, 21.6, 21.7, 21.10_
 
-  - [ ] 7.4 Create the initial Baseline
+  - [x] 7.4 Create the initial Baseline
     - Prerequisite: the user has run `geocode:refresh` (task 6.6). If `tests/fixtures/geocode_cache.json` is not yet in the `schema_version: 2` shape for all 64 fixtures, stop and ask the user
     - Run `npm --prefix app run eval:resolver`. If Manhattan ≥ 15/17 and Boston ≥ 7/18 hold, with no confident-wrong and no out-of-scope failure, ask the user to approve one `-- --update-baseline` run, then commit `tests/baselines/resolver_runtime.json`
     - If a floor fails, fix the minimal core (tasks 2 and 4) until it passes before creating the Baseline. Do not weaken floors or edit fixtures
