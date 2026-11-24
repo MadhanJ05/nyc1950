@@ -128,6 +128,12 @@ export const BOX_STRIP: Box = [5, 17, 13, 52];
 /** Household_Crop: lines 1-30, every person column. `lib.BOX_TOP`. */
 export const BOX_TOP: Box = [5, 17, 88, 52];
 
+/**
+ * Header_Crop: the printed header block at the top right of a page (date started, sheet number, enumerator's
+ * signature). Not part of `lib.py`; the box was read off sample pages (design section 17).
+ */
+export const BOX_HEADER: Box = [68, 3, 32, 11];
+
 export const MAX_EDGE = 2576;
 export const MAX_PIXELS = 3_750_000;
 

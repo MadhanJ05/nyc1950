@@ -26,6 +26,13 @@ export const LINE_CROP_QUALITY = 80;
 const ED_RE = /^\d{1,3}-\d{1,4}[A-Za-z]?$/;
 const LINE_CROP_PATH_RE = /^\/api\/reader\/line\/([^/]+)\/([^/]+)\/(\d+)$/;
 
+// ---------- Suppression_List (type only; the loader is task 10.1) ----------
+
+/** Keys `"${ed}|${file}|${line}"` of the persons removed on request (design section 9). */
+export type SuppressionSet = ReadonlySet<string>;
+export const EMPTY_SUPPRESSIONS: SuppressionSet = new Set<string>();
+export const suppressionKey = (ed: string, file: string, line: number): string => `${ed}|${file}|${line}`;
+
 // ---------- Evidence ----------
 
 /** Percent geometry of line `n` (its own band, one pitch tall) for the full-page zoom outline. */
@@ -51,6 +58,11 @@ export function buildEvidence(page: Page, line: number): Evidence {
     line_crop_url: `/api/reader/line/${encodeURIComponent(page.ed)}/${encodeURIComponent(page.file)}/${line}`,
     line_box_pct: Number.isInteger(line) && line >= 1 && line <= LINE_COUNT ? lineBoxPct(line) : { x: 0, y: 0, w: 0, h: 0 },
   };
+}
+
+/** `/api/reader/header/<ed>/<file>`: the Header_Crop of a Page (Req 18.12). The same two components as the Line_Crop URL. */
+export function headerCropUrl(ed: string, file: string): string {
+  return `/api/reader/header/${encodeURIComponent(ed)}/${encodeURIComponent(file)}`;
 }
 
 const isNonEmptyString = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";

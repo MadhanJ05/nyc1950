@@ -1,0 +1,634 @@
+// Lookup orchestration: the Lookup store, progress, the outcome, the read plan and the result.
+// Spec: .kiro/specs/page-reader/design.md, sections 1 ("Why the Lookup state is cache-backed") and 10;
+// requirements 1.3, 1.4, 3.8, 6.5-6.8, 7.12, 8.2, 9.1-9.4, 9.6, 9.8, 18.2, 18.12.
+//
+// Everything derived is recomputed from the store: the Lookup record, the cached Page_Scans, the attempt
+// hash and the counter hash. Progress, the current ED, the Line_Matches and the outcome are pure functions
+// of those inputs, so any request can be retried and a lookup that was interrupted never pays twice.
+//
+// Store keys (all under `rd:v1:`, 24 h TTL):
+//   rd:v1:lk:<id>      JSON LookupRecord
+//   rd:v1:lk:<id>:n    hash of integers: `pages`, `calls` (Lookup_Caps, task 8) and the stop flags below
+//   rd:v1:lk:<id>:att  hash of failed attempts `<kind>:<file>` (key function lives in pageOps.ts)
+//
+// This file reads no environment variable, makes no model call and no S3 request.
+
+import { randomBytes } from "node:crypto";
+import { normalize } from "../resolver/streetKey";
+import type { KvStore, PageRef, ReaderCache } from "./cache";
+import { REPORT_LINK } from "./config";
+import {
+  EMPTY_SUPPRESSIONS,
+  buildEvidence,
+  headerCropUrl,
+  suppressionKey,
+  validEvidence,
+  type SuppressionSet,
+} from "./evidence";
+import { EMPTY_ALIASES, carryForward, findLineMatches, type AliasIndex, type PageSlot } from "./match";
+import type { Page, PageIndex } from "./pageIndex";
+import { LOOKUP_TTL_SEC, MAX_ATTEMPTS, lookupAttemptsKey } from "./pageOps";
+import { selectPersons } from "./read";
+import type {
+  EdProgress,
+  HouseholdReading,
+  LineMatch,
+  LineSegment,
+  LineStatus,
+  LookupOutcome,
+  LookupRecord,
+  LookupRequest,
+  LookupResult,
+  LookupStarted,
+  MatchOut,
+  Notice,
+  PageHeader,
+  PageScan,
+  PersonOut,
+  Progress,
+  SegmentOut,
+} from "./types";
+import { canonicalStreet } from "./validate";
+
+export { LOOKUP_TTL_SEC, lookupAttemptsKey };
+
+/** At most this many Pages are scanned per scan request (Req 6.1). */
+export const SCAN_BATCH = 16;
+/** At most this many Pages are read per Lookup, cached Pages included (Req 7.12). */
+export const MAX_READ_PLAN_PAGES = 8;
+
+// ---------- Lookup store ----------
+
+/** A Lookup_Id is 128 random bits as base64url: 22 characters. */
+const LOOKUP_ID_RE = /^[A-Za-z0-9_-]{22}$/;
+
+export const lookupKey = (id: string): string => `rd:v1:lk:${id}`;
+export const lookupCountersKey = (id: string): string => `rd:v1:lk:${id}:n`;
+
+/** A fresh Lookup_Id. */
+export const randomLookupId = (): string => randomBytes(16).toString("base64url");
+
+export const isLookupId = (id: unknown): id is string => typeof id === "string" && LOOKUP_ID_RE.test(id);
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+const isStringArray = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
+
+/** Shape check of a stored Lookup record. A stored value that fails it is treated as unknown. */
+export function isLookupRecord(v: unknown): v is LookupRecord {
+  if (!isRecord(v) || v.v !== 1 || !isLookupId(v.id) || typeof v.created_ms !== "number") return false;
+  const r = v.request;
+  if (
+    !isRecord(r) ||
+    typeof r.house_number !== "string" ||
+    typeof r.street !== "string" ||
+    (r.city !== "manhattan" && r.city !== "boston") ||
+    !isStringArray(r.eds)
+  ) {
+    return false;
+  }
+  const k = v.street_key;
+  if (!isRecord(k) || typeof k.dir !== "string" || typeof k.core !== "string" || typeof k.type !== "string") {
+    return false;
+  }
+  if (!Array.isArray(v.eds)) return false;
+  return v.eds.every(
+    (e) =>
+      isRecord(e) &&
+      typeof e.ed === "string" &&
+      Array.isArray(e.pages) &&
+      e.pages.every((p) => isRecord(p) && typeof p.file === "string" && Number.isInteger(p.image_index)),
+  );
+}
+
+/** The stored Lookup, or null when the id was never issued, has expired, or holds a damaged value. */
+export async function loadLookup(store: KvStore, id: unknown): Promise<LookupRecord | null> {
+  if (!isLookupId(id)) return null;
+  let text: string | null;
+  try {
+    text = await store.get(lookupKey(id));
+  } catch {
+    return null;
+  }
+  if (text === null) return null;
+  try {
+    const v: unknown = JSON.parse(text);
+    return isLookupRecord(v) && v.id === id ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export interface StartLookupDeps {
+  store: KvStore;
+  pageIndex: PageIndex;
+  now: () => number;
+  randomId?: () => string;
+}
+
+/**
+ * Creates the Lookup record for a request that has already passed `validateLookupRequest` and stores it for
+ * 24 h. Makes no S3 request and no model call (Req 1.3). The response lists the candidate EDs in request
+ * order with their Pages from image index 1, and the first scan batch (the first 16 Pages of the first ED).
+ * Throws when the store cannot be written: no Lookup_Id is issued without a stored record.
+ */
+export async function startLookup(
+  request: LookupRequest,
+  deps: StartLookupDeps,
+): Promise<{ record: LookupRecord; started: LookupStarted }> {
+  const street_key = normalize(canonicalStreet(request.street));
+  if (street_key === null) throw new Error("startLookup: street has no Street_Key (validate first)");
+  const id = (deps.randomId ?? randomLookupId)();
+  if (!isLookupId(id)) throw new Error("startLookup: randomId must return 22 base64url characters");
+  const record: LookupRecord = {
+    v: 1,
+    id,
+    created_ms: deps.now(),
+    request: { house_number: request.house_number, street: request.street, city: request.city, eds: [...request.eds] },
+    street_key,
+    eds: request.eds.map((ed) => ({
+      ed,
+      pages: deps.pageIndex.pages(request.city, ed).map((p) => ({ file: p.file, image_index: p.image_index })),
+    })),
+  };
+  await deps.store.set(lookupKey(id), JSON.stringify(record), LOOKUP_TTL_SEC);
+  const first = progress(record, emptyInputs());
+  const started: LookupStarted = {
+    lookup_id: id,
+    eds: record.eds.map((e) => ({ ed: e.ed, page_count: e.pages.length, pages: e.pages.map((p) => p.file) })),
+    next: first.next,
+  };
+  return { record, started };
+}
+
+// ---------- counters and stops ----------
+
+/** Why a lookup cannot scan any more. `unavailable` means no model client is configured. */
+export type LookupStop = "budget" | "cap_pages" | "cap_calls" | "unavailable";
+
+/**
+ * The counter hash of one Lookup (`rd:v1:lk:<id>:n`). `pages` and `calls` are the Lookup_Caps counters that
+ * task 8 maintains. The three stop fields are integer flags written with `HINCRBY` (a flag is set when it is
+ * above 0), because KvStore has no string hash write: `budget_stop`, `cap_pages_stop`, `cap_calls_stop`.
+ */
+export interface LookupCounters {
+  pages: number;
+  calls: number;
+  budget_stop: boolean;
+  cap_pages_stop: boolean;
+  cap_calls_stop: boolean;
+}
+
+const toInt = (v: string | undefined): number => {
+  if (v === undefined) return 0;
+  const n = Number(v);
+  return Number.isInteger(n) && n > 0 ? n : 0;
+};
+
+export function parseCounters(hash: Readonly<Record<string, string>>): LookupCounters {
+  return {
+    pages: toInt(hash.pages),
+    calls: toInt(hash.calls),
+    budget_stop: toInt(hash.budget_stop) > 0,
+    cap_pages_stop: toInt(hash.cap_pages_stop) > 0,
+    cap_calls_stop: toInt(hash.cap_calls_stop) > 0,
+  };
+}
+
+export const EMPTY_COUNTERS: LookupCounters = parseCounters({});
+
+/** Counters of a Lookup. An unreadable or missing hash reads as all zero. */
+export async function readCounters(store: KvStore, id: string): Promise<LookupCounters> {
+  try {
+    return parseCounters(await store.hgetall(lookupCountersKey(id)));
+  } catch {
+    return EMPTY_COUNTERS;
+  }
+}
+
+/** Records that a lookup was stopped by the budget or a cap. Sticky for the life of the Lookup. */
+export async function markStop(store: KvStore, id: string, stop: Exclude<LookupStop, "unavailable">): Promise<void> {
+  const field = stop === "budget" ? "budget_stop" : stop === "cap_pages" ? "cap_pages_stop" : "cap_calls_stop";
+  await store.hincrBy(lookupCountersKey(id), field, 1, LOOKUP_TTL_SEC);
+}
+
+/** The stop recorded in the counters, if any. The budget wins over the caps. */
+export function stopFromCounters(c: LookupCounters): LookupStop | null {
+  if (c.budget_stop) return "budget";
+  if (c.cap_pages_stop) return "cap_pages";
+  if (c.cap_calls_stop) return "cap_calls";
+  return null;
+}
+
+/** The response notice that names a stop (Req 11.4, 11.6, 12.6). */
+export function stopNotice(stop: LookupStop | null): Notice | null {
+  switch (stop) {
+    case "budget":
+      return "budget_exhausted";
+    case "cap_pages":
+    case "cap_calls":
+      return stop;
+    case "unavailable":
+      return "reader_unavailable";
+    case null:
+      return null;
+  }
+}
+
+// ---------- inputs ----------
+
+const pageId = (ed: string, file: string): string => `${ed}|${file}`;
+
+/** Everything progress is derived from, apart from the Lookup record itself. */
+export interface LookupInputs {
+  /** Cached Page_Scans of the lookup's Pages, by `<ed>|<file>`. */
+  scans: ReadonlyMap<string, PageScan>;
+  /** The attempt hash: `<kind>:<file>` to the failed-attempt count, as strings. */
+  attempts: Readonly<Record<string, string>>;
+  counters: LookupCounters;
+}
+
+export function emptyInputs(): LookupInputs {
+  return { scans: new Map(), attempts: {}, counters: EMPTY_COUNTERS };
+}
+
+/** One MGET for every Page's scan, plus the attempt and counter hashes. Store errors read as empty. */
+export async function loadLookupInputs(
+  record: LookupRecord,
+  deps: { cache: ReaderCache; store: KvStore },
+): Promise<LookupInputs> {
+  const refs: PageRef[] = record.eds.flatMap((e) => e.pages.map((p) => ({ ed: e.ed, file: p.file })));
+  const [scans, attempts, counters] = await Promise.all([
+    deps.cache.getScans(refs),
+    deps.store.hgetall(lookupAttemptsKey(record.id)).catch((): Record<string, string> => ({})),
+    readCounters(deps.store, record.id),
+  ]);
+  const map = new Map<string, PageScan>();
+  refs.forEach((r, i) => {
+    const s = scans[i];
+    if (s) map.set(pageId(r.ed, r.file), s);
+  });
+  return { scans: map, attempts, counters };
+}
+
+// ---------- progress ----------
+
+export type UncheckedStatus = "fetch_failed" | "scan_failed" | "unscanned";
+export interface UncheckedPage {
+  ed: string;
+  file: string;
+  status: UncheckedStatus;
+}
+
+export interface ProgressState {
+  /** The wire object returned with every scan response (Req 6.8). */
+  progress: Progress;
+  /** The first <=16 unscanned Pages of the current ED, or null when the scan is finished. */
+  next: { ed: string; pages: string[] } | null;
+  /** Line_Matches of the EDs in scope, in ED order then image order. */
+  matches: LineMatch[];
+  /** Candidate EDs the scan has reached, in request order: up to and including the current or finishing ED. */
+  scope: string[];
+  /** The stop in force, if any. */
+  stop: LookupStop | null;
+  /** Pages of the EDs in scope that have no Page_Scan. */
+  unchecked: UncheckedPage[];
+  /** True when any Page of any candidate ED has a Page_Scan. */
+  anyScanned: boolean;
+}
+
+function slotState(ed: string, file: string, inputs: LookupInputs): "scanned" | "fetch_failed" | "scan_failed" | "unscanned" {
+  if (inputs.scans.has(pageId(ed, file))) return "scanned";
+  if (toInt(inputs.attempts[`f:${file}`]) >= MAX_ATTEMPTS) return "fetch_failed";
+  if (toInt(inputs.attempts[`s:${file}`]) >= MAX_ATTEMPTS) return "scan_failed";
+  return "unscanned";
+}
+
+/**
+ * Progress of a Lookup (requirements 1.4, 6.5-6.8). Pure.
+ *
+ * Every Page of every ED has one state: `scanned` (a cached Page_Scan), `fetch_failed` or `scan_failed`
+ * (2 failed attempts in the ledger) or `unscanned`. An ED is complete when no Page is `unscanned`. The scan
+ * walks the EDs in request order:
+ *   - an ED that is not complete is the current ED, unless a stop is in force, which finishes the scan
+ *     (nothing more can be scanned);
+ *   - a complete ED with at least one Line_Match finishes the scan, so later EDs are never offered (Req 6.6);
+ *   - a complete ED with none moves on to the next ED (Req 6.7);
+ *   - when every ED is complete the scan is finished.
+ * `next` therefore never names a Page of a later ED before the current ED is complete (Req 1.4).
+ * `opts.stop` overrides the stop stored in the counters (a handler passes the stop it just saw).
+ */
+export function progress(
+  record: LookupRecord,
+  inputs: LookupInputs,
+  aliases: AliasIndex = EMPTY_ALIASES,
+  opts: { stop?: LookupStop | null } = {},
+): ProgressState {
+  const stop = opts.stop !== undefined ? opts.stop : stopFromCounters(inputs.counters);
+  const request = record.request;
+
+  const eds = record.eds.map((e) => {
+    const slots: PageSlot[] = e.pages.map((p) => {
+      const state = slotState(e.ed, p.file, inputs);
+      const base = { file: p.file, image_index: p.image_index };
+      if (state === "scanned") {
+        return { state, ...base, scan: inputs.scans.get(pageId(e.ed, p.file))! };
+      }
+      return { state, ...base };
+    });
+    return { ed: e.ed, slots };
+  });
+
+  const edProgress: EdProgress[] = eds.map(({ ed, slots }) => ({
+    ed,
+    page_total: slots.length,
+    scanned: slots.filter((s) => s.state === "scanned").length,
+    complete: slots.every((s) => s.state !== "unscanned"),
+    failed: slots.flatMap((s) =>
+      s.state === "fetch_failed" || s.state === "scan_failed" ? [{ file: s.file, status: s.state }] : [],
+    ),
+  }));
+
+  const matches: LineMatch[] = [];
+  const scope: string[] = [];
+  const unchecked: UncheckedPage[] = [];
+  let finished = false;
+  let next: ProgressState["next"] = null;
+  let currentEd: string | null = null;
+  let ended = false;
+
+  for (const { ed, slots } of eds) {
+    scope.push(ed);
+    const found = findLineMatches(ed, carryForward(slots), request, aliases);
+    matches.push(...found);
+    for (const s of slots) {
+      if (s.state !== "scanned") unchecked.push({ ed, file: s.file, status: s.state });
+    }
+    const unscanned = slots.filter((s) => s.state === "unscanned");
+    if (unscanned.length > 0) {
+      if (stop !== null) {
+        finished = true;
+      } else {
+        currentEd = ed;
+        next = { ed, pages: unscanned.slice(0, SCAN_BATCH).map((s) => s.file) };
+      }
+      ended = true;
+      break;
+    }
+    if (found.length > 0) {
+      finished = true;
+      ended = true;
+      break;
+    }
+  }
+  if (!ended) finished = true; // every ED is complete with no Line_Match (Req 6.7)
+
+  return {
+    progress: { eds: edProgress, matches_found: matches.length, current_ed: currentEd, finished },
+    next,
+    matches,
+    scope,
+    stop,
+    unchecked,
+    anyScanned: inputs.scans.size > 0,
+  };
+}
+
+// ---------- outcome ----------
+
+export interface OutcomeFacts {
+  matches: readonly Pick<LineMatch, "match_strength">[];
+  /** The scan is finished (Req 6.6, 6.7, or a stop). */
+  finished: boolean;
+  stop: LookupStop | null;
+  /** Any Page of any candidate ED has a Page_Scan. */
+  anyScanned: boolean;
+  /** Any Page of the EDs in scope is failed or unscanned. */
+  anyUnchecked: boolean;
+}
+
+/**
+ * The single outcome of a Lookup, by the first rule that applies (Req 9.1):
+ * `found`, `found_unconfirmed`, `budget_exhausted`, `incomplete`, `not_found`.
+ * A lookup that is not finished is never `not_found`: it is reported as `incomplete`.
+ */
+export function outcome(f: OutcomeFacts): LookupOutcome {
+  if (f.matches.some((m) => m.match_strength === "exact")) return "found";
+  if (f.matches.length > 0) return "found_unconfirmed";
+  if (f.stop === "budget" && !f.anyScanned) return "budget_exhausted";
+  if (f.anyUnchecked || !f.finished) return "incomplete";
+  return "not_found";
+}
+
+/**
+ * Fixed message per outcome. Only `not_found` says that the address was not found on the census pages
+ * (Req 3.8, 9.2); `incomplete` and `budget_exhausted` never claim the address is absent (Req 9.3).
+ */
+export const OUTCOME_MESSAGES: Readonly<Record<LookupOutcome, string>> = Object.freeze({
+  found: "This address appears on the 1950 census pages.",
+  found_unconfirmed:
+    "Possible match: the house number appears on the census page, but the street name could not be read on the page.",
+  budget_exhausted: "Today's reading limit has been reached, so no census pages were checked. Please try again tomorrow.",
+  incomplete:
+    "Not every census page could be checked, so this search is incomplete. The address may be listed on a page that was not checked.",
+  not_found: "This address was not found on the census pages we checked.",
+});
+
+// ---------- read plan ----------
+
+export interface PlanPage {
+  ed: string;
+  file: string;
+  image_index: number;
+}
+
+/**
+ * The Pages whose households are read (Req 7.12): the distinct Pages of all Line_Matches in candidate-ED
+ * order, then image order. The first 8 make the plan; cached Pages count toward the 8.
+ */
+export function readPlan(
+  matches: readonly LineMatch[],
+  edOrder: readonly string[],
+  max = MAX_READ_PLAN_PAGES,
+): PlanPage[] {
+  const seen = new Map<string, PlanPage>();
+  for (const m of matches) {
+    for (const s of m.segments) {
+      const id = pageId(m.ed, s.file);
+      if (!seen.has(id)) seen.set(id, { ed: m.ed, file: s.file, image_index: s.image_index });
+    }
+  }
+  const rank = (ed: string): number => {
+    const i = edOrder.indexOf(ed);
+    return i < 0 ? edOrder.length : i;
+  };
+  return [...seen.values()]
+    .sort((a, b) => rank(a.ed) - rank(b.ed) || a.image_index - b.image_index)
+    .slice(0, max);
+}
+
+// ---------- result assembly ----------
+
+/**
+ * What is known about one Page of the read plan. This is the per-page payload that a segment is built from.
+ * `header` is the cached Page_Header (Req 18.12); it never influences a segment's status.
+ */
+export interface PageRead {
+  page: Page | undefined;
+  reading: HouseholdReading | null;
+  /** The cached header of the Page, or null (not read, failed or refused). */
+  header?: PageHeader | null;
+  /** Two failed read attempts or two failed fetch attempts: the reading will not arrive in this lookup. */
+  failed: boolean;
+}
+
+export interface AssembleContext {
+  suppressions: SuppressionSet;
+  /** Called for each person dropped because the Evidence check failed (Req 8.2). Carries no person data. */
+  onEvidenceInvalid?: (info: { ed: string; file: string; line: number }) => void;
+}
+
+function buildSegment(ed: string, seg: LineSegment, plan: ReadonlySet<string>, pr: PageRead | undefined, ctx: AssembleContext): SegmentOut {
+  const suppressed_lines: number[] = [];
+  for (let line = seg.first_line; line <= seg.last_line; line++) {
+    if (ctx.suppressions.has(suppressionKey(ed, seg.file, line))) suppressed_lines.push(line);
+  }
+  // `header` is null for a Page outside the read plan: only a Matched_Page has a header (Req 18.2, 18.12).
+  const inPlan = plan.has(pageId(ed, seg.file));
+  const base = {
+    ed,
+    file: seg.file,
+    image_index: seg.image_index,
+    first_line: seg.first_line,
+    last_line: seg.last_line,
+    header_crop_url: headerCropUrl(ed, seg.file),
+  };
+  const header: PageHeader | null = inPlan ? (pr?.header ?? null) : null;
+
+  if (!inPlan) {
+    return { ...base, status: "not_read", persons: [], suppressed_lines, header };
+  }
+  if (pr === undefined || pr.reading === null) {
+    const status: LineStatus = pr?.failed ? "read_failed" : "pending";
+    return { ...base, status, persons: [], suppressed_lines, header };
+  }
+
+  const selected = selectPersons(pr.reading, seg).filter((p) => !suppressed_lines.includes(p.line));
+  const persons: PersonOut[] = [];
+  for (const person of selected) {
+    // A person without valid Evidence is dropped, the others stay (Req 8.2).
+    const evidence = pr.page ? buildEvidence(pr.page, person.line) : null;
+    if (evidence !== null && validEvidence(evidence)) persons.push({ person, evidence });
+    else ctx.onEvidenceInvalid?.({ ed, file: seg.file, line: person.line });
+  }
+  let status: LineStatus;
+  if (persons.length > 0) status = "read";
+  else if (selected.length > 0) status = "read_failed"; // every person lost its Evidence: show nothing
+  else if (suppressed_lines.length > 0) status = "suppressed";
+  else status = "no_persons";
+  return { ...base, status, persons, suppressed_lines, header };
+}
+
+/**
+ * Builds the LookupResult from already-loaded data. Pure.
+ *
+ * - `match_strength` and `low_confidence` come from the matcher; a `street_unconfirmed` match carries
+ *   `street_note` (Req 9.4).
+ * - Each segment gets a Line_Status: `read`, `no_persons`, `read_failed` (read or fetch failed twice),
+ *   `not_read` (beyond the 8-Page read plan), `suppressed` (only suppressed lines hold a person) or
+ *   `pending` (in the plan, not read yet).
+ * - Suppressed persons never appear, cached readings included; their line numbers are listed in
+ *   `suppressed_lines` and nothing else about them is returned (Req 9.6).
+ * - `report_link` is present whenever there is at least one Line_Match (Req 9.8).
+ * - With no Line_Match (`not_found`, `incomplete`, `budget_exhausted`) the result holds no match and no
+ *   person, so no family is offered.
+ */
+export function buildResult(
+  record: LookupRecord,
+  state: ProgressState,
+  pages: ReadonlyMap<string, PageRead>,
+  ctx: AssembleContext,
+): LookupResult {
+  const plan = new Set(readPlan(state.matches, record.request.eds).map((p) => pageId(p.ed, p.file)));
+  const matches: MatchOut[] = state.matches.map((m) => {
+    const { segments, ...rest } = m;
+    const out: MatchOut = {
+      ...rest,
+      segments: segments.map((s) => buildSegment(m.ed, s, plan, pages.get(pageId(m.ed, s.file)), ctx)),
+    };
+    if (m.match_strength === "street_unconfirmed") out.street_note = "street not legible on the page";
+    return out;
+  });
+
+  const kind = outcome({
+    matches: state.matches,
+    finished: state.progress.finished,
+    stop: state.stop,
+    anyScanned: state.anyScanned,
+    anyUnchecked: state.unchecked.length > 0,
+  });
+  const result: LookupResult = {
+    outcome: kind,
+    message: OUTCOME_MESSAGES[kind],
+    candidate_eds: [...record.request.eds],
+    matches,
+    unchecked_pages: state.unchecked.map((u) => ({ ...u })),
+  };
+  if (matches.length > 0) result.report_link = REPORT_LINK;
+  return result;
+}
+
+export interface AssembleDeps {
+  cache: ReaderCache;
+  store: KvStore;
+  pageIndex: PageIndex;
+  aliases?: AliasIndex;
+  /** Defaults to empty until task 10 loads the committed list. */
+  suppressions?: SuppressionSet;
+  /** Overrides the stop stored in the counters. */
+  stop?: LookupStop | null;
+  onEvidenceInvalid?: AssembleContext["onEvidenceInvalid"];
+}
+
+export interface Assembled {
+  inputs: LookupInputs;
+  state: ProgressState;
+  /** Files of the read plan, in plan order (Req 7.12). Empty when there is no Line_Match. */
+  readPlan: string[];
+  result: LookupResult;
+}
+
+/**
+ * Recomputes everything from the store: the Page_Scans, the attempt hash and the counters, then the cached
+ * Household_Readings of the Pages in the read plan. Pass `prior` to reuse inputs a handler already loaded
+ * (the readings are still loaded fresh, so a reading written by this request is included).
+ */
+export async function assembleResult(
+  record: LookupRecord,
+  deps: AssembleDeps,
+  prior?: { inputs: LookupInputs },
+): Promise<Assembled> {
+  const inputs = prior?.inputs ?? (await loadLookupInputs(record, deps));
+  const state = progress(record, inputs, deps.aliases ?? EMPTY_ALIASES, deps.stop !== undefined ? { stop: deps.stop } : {});
+  const plan = readPlan(state.matches, record.request.eds);
+
+  const pages = new Map<string, PageRead>();
+  await Promise.all(
+    plan.map(async (p) => {
+      const [reading, header] = await Promise.all([
+        deps.cache.getReading({ ed: p.ed, file: p.file }),
+        deps.cache.getHeader({ ed: p.ed, file: p.file }),
+      ]);
+      const failed =
+        toInt(inputs.attempts[`r:${p.file}`]) >= MAX_ATTEMPTS || toInt(inputs.attempts[`f:${p.file}`]) >= MAX_ATTEMPTS;
+      pages.set(pageId(p.ed, p.file), { page: deps.pageIndex.page(p.ed, p.file), reading, header, failed });
+    }),
+  );
+
+  const result = buildResult(record, state, pages, {
+    suppressions: deps.suppressions ?? EMPTY_SUPPRESSIONS,
+    onEvidenceInvalid: deps.onEvidenceInvalid,
+  });
+  return { inputs, state, readPlan: plan.map((p) => p.file), result };
+}

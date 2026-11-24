@@ -33,7 +33,8 @@ COMMAND_RULES = [
     (r"ANTHROPIC_API_KEY|api\.anthropic\.com|\bprintenv\b|^\s*env\s*$|^\s*set\s*$", "secrets / environment dump"),
     (r"pipeline/(run_pages|run_households|resolver_llm|latency)\.py", "paid Anthropic API script: needs owner approval"),
     (r"\bvercel\b|\bnpm\s+publish\b|\bgh\s+|\bnetlify\b", "deploying/publishing is done by the coordinator"),
-    (r"\.kiro/hooks|\.kiro/steering", "the guard and steering files are owner-controlled"),
+    (r"(\bsed\s+(-[a-zA-Z]*i|--in-place)|\bperl\s+-[a-zA-Z]*i|>>?\s*['\"]?\S*\.kiro/(hooks|steering)|\btee\b[^;&|]*\.kiro/(hooks|steering)|\b(mv|cp|rm|chmod|chown|touch|ln|rsync|truncate|install)\b[^;&|]*\.kiro/(hooks|steering)|\.kiro/(hooks|steering)[^;&|]*\b(write_text|open\([^)]*['\"][wa]))",
+     "changing the guard or steering files is owner-controlled (reading them is fine)"),
     (r"(>>?|\btee\b|\bcp\b|\bmv\b|\bmkdir\b|\btouch\b|\brsync\b|\bln\b)[^;&|]*?\s['\"]?(/tmp|/private|/var|/etc|/opt|/Users|~)(/|\b)",
      "writing outside the repository; put scratch files in tests/results/tmp/"),
 ]

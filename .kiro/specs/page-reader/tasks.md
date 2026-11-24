@@ -107,13 +107,13 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
 
 - [x] 3. Household reading and evidence logic
   - [x] 3.1 Implement Household_Reading parsing and post-processing
-    - `app/src/lib/reader/read.ts`: `parseReading` (exactly 11 fields, lines 1–30, first entry per line, legibility restricted to `clear`, `unclear` or `illegible`), `postProcess` (ditto surnames, legibility that only rises, never fills or corrects a value) and `selectPersons`
-    - Example tests in `app/tests/reader/readParse.test.ts`: a ditto with no earlier surname; an empty given name becomes `illegible`; `unknown` is rejected; an extra field is dropped; a segment with no persons
-    - _Requirements: 7.2, 7.4, 7.5, 7.6, 7.7, 7.8, 7.10, 7.13, 9.5, 12.2_
+    - `app/src/lib/reader/read.ts`: `parseReading` (exactly 11 fields, lines 1–30, first entry per line; returns `null` only for a structurally invalid reply or any legibility `unknown`; a person with one bad field is kept with that field set to its uncertain value and legibility raised to at least `unclear`, decision D10), `postProcess` (ditto surnames, legibility that only rises, never fills or corrects a value) and `selectPersons`
+    - Example tests in `app/tests/reader/readParse.test.ts`: a ditto with no earlier surname; an empty given name becomes `illegible`; `unknown` rejects the whole reading; one person with a bad field is kept with that field uncertain while good persons are unchanged; a structurally invalid reply gives `null`; an extra field is dropped; a segment with no persons
+    - _Requirements: 7.2, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 7.10, 7.13, 7.14, 9.5, 12.2_
 
   - [ ]* 3.2 Write property test for Household_Reading parsing
     - **Property 18: Household_Reading parsing strips extras and round-trips**
-    - **Validates: Requirements 7.2, 7.10, 7.13, 12.2**
+    - **Validates: Requirements 7.2, 7.9, 7.10, 7.13, 7.14, 12.2**
 
   - [ ]* 3.3 Write property test for ditto surnames
     - **Property 19: Ditto surnames come from the nearest earlier written surname**
@@ -143,8 +143,8 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
 - [x] 4. Checkpoint: pure logic
   - Run `npm --prefix app test -- --run` and `.venv/bin/pytest -q`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 5. End-to-end lookup with mocked Claude and a mocked image fetcher
-  - [ ] 5.1 Implement the KvStore, the memory binding and the Reader_Cache
+- [x] 5. End-to-end lookup with mocked Claude and a mocked image fetcher
+  - [x] 5.1 Implement the KvStore, the memory binding and the Reader_Cache
     - `app/src/lib/reader/kv/memory.ts` (`MemoryKv` with get, mget, set with TTL, incrBy, hincrBy, hgetall) and `app/src/lib/reader/cache.ts` (`rd:v1:` key functions with percent-encoded file names; `ReaderCache` whose invalid or unreadable values are misses; puts that never throw and log only the key)
     - Unit tests in `app/tests/reader/cache.test.ts`: round trip, invalid value counts as a miss, put failure logs the key only
     - _Requirements: 10.1, 10.2, 10.6, 10.7, 10.8, 10.9_
@@ -157,7 +157,7 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - **Property 16: Cache keys separate every component**
     - **Validates: Requirements 10.1, 10.4**
 
-  - [ ] 5.4 Implement `scanPage` and `readPage` with deadlines and the attempt ledger
+  - [x] 5.4 Implement `scanPage` and `readPage` with deadlines and the attempt ledger
     - `app/src/lib/reader/model.ts`: the `ModelClient`, `ModelRequest` and `ModelResult` interfaces, plus `callStructured`
     - In `scan.ts` and `read.ts`, `scanPage` and `readPage` run cache check → guard → fetch (1 retry) → crop (BOX_STRIP or BOX_TOP) → call (1 retry) → parse → put. Each nominal timeout is capped at `t0 + 50 s`, nothing starts after 35 s, and the `f:`, `s:` and `r:` attempt counters are kept in the store
     - Usage and outcome of every call are reported to an injected `CallGuard` dependency. Until task 8 the guard allows every call
@@ -177,7 +177,7 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - **Property 14: Failures are never cached and are retried later**
     - **Validates: Requirements 3.7, 4.5, 6.4, 7.9, 10.6**
 
-  - [ ] 5.7 Implement lookup orchestration and outcomes
+  - [x] 5.7 Implement lookup orchestration and outcomes
     - `app/src/lib/reader/lookup.ts`:
       - the Lookup store (`rd:v1:lk:<id>`, `:n`, `:att`, 24 h TTL, 128-bit base64url IDs);
       - `progress` (ED order, early stop, next ≤16 pages);
@@ -203,7 +203,7 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - **Property 22: At most 8 Pages are read per lookup**
     - **Validates: Requirements 7.12**
 
-  - [ ] 5.11 Implement the logger and the request handlers
+  - [x] 5.11 Implement the logger and the request handlers
     - `app/src/lib/reader/log.ts`: closed `LogEvent` type and `console.info` sink
     - `app/src/lib/reader/handlers.ts`: `ReaderDeps`, plus `handleLookup`, `handleScan`, `handleRead` and `handleLineCrop`
       - error bodies, `Cache-Control: no-store` and 500 `internal`;
@@ -223,7 +223,7 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - **Property 30: Logs never hold person data or the address**
     - **Validates: Requirements 12.7**
 
-  - [ ] 5.14 Write the end-to-end lookup test (required)
+  - [x] 5.14 Write the end-to-end lookup test (required)
     - `app/tests/reader/e2e.test.ts` starts from a Resolve_Response fixture with 2 candidate EDs. It runs `splitAddress` → `handleLookup` → the client loop of `handleScan` → `handleRead` → `handleLineCrop` with `MemoryKv`, mock models, a mock fetcher and a fake clock
     - Assertions:
       - an original line and its callback-sheet line are both found;
@@ -234,13 +234,36 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - **Property 13: Everything parsed is cached, and a repeat lookup is free**
     - **Validates: Requirements 1.4, 1.5, 4.4, 6.3, 6.6, 7.2, 7.11, 8.1, 8.3, 9.2, 10.2, 10.3**
 
-- [ ] 6. Wire the real Claude client (code only, no live call)
-  - [ ] 6.1 Implement `anthropicClient(apiKey)` in `model.ts`
+  - [x] 5.15 Implement header reading and the header evidence crop (required)
+    - Owner-approved addition (Requirement 18, design section 17). One small Haiku call per matched Page, never for unmatched or `not_read` Pages
+    - `app/src/lib/reader/images.ts`: add `BOX_HEADER: Box = [68, 3, 32, 11]` (x, y, w, h in percent). It is not part of the `lib.py` golden table, so extend `cropParity.test.ts` only with a check that `cropBox` of `BOX_HEADER` stays within 2,576 px and 3,750,000 px for sizes 1,000 to 8,000 px
+    - `app/src/lib/reader/prompts.ts`: `HEADER_MODEL`, `HEADER_PROMPT_VERSION`, `HEADER_MAX_TOKENS`, `HEADER_PROMPT`, `HEADER_SCHEMA` and `HEADER_REQUEST` as in the design (no whole-word `race`, `color` or `column 9`, even in comments). Add a `header` entry to `prompts.lock.json`, and extend `app/tests/reader/prompts.test.ts` with a header request snapshot, the lock check and a check that the schema has exactly the 3 fields. Update the stored snapshot
+    - `app/src/lib/reader/types.ts`: `PageHeader` (exactly `v`, `date_started`, `sheet_number`, `enumerator_name`), `header` and `header_crop_url` on `SegmentOut`, and the `header_failed` notice
+    - `app/src/lib/reader/cache.ts`: `headerKey` (`rd:v1:hd:<model>:<version>:<ed>:<file>`, file percent-encoded) and `ReaderCache.getHeader` and `putHeader` (strict validity, misses on invalid values, puts that never throw and log only the key)
+    - `app/src/lib/reader/header.ts`: `parseHeader`, `isCanonicalHeader` and `readHeader` (cache check, guard, fetch through the per-request `imageMemo` shared with `readPage`, crop with `BOX_HEADER`, one call, one retry, parse, put). Header calls reserve `calls` but not `pages`. No attempt ledger
+    - Integration: `handleRead` starts `readPage` and `readHeader` together for each page of the read plan; `assembleResult` attaches `header` and `header_crop_url` to every segment; a failed or refused header adds its notice and changes nothing else
+    - `app/src/lib/reader/handlers.ts`: `handleHeaderCrop(req, deps, { ed, file })`, with the status rules of the line route (404 with no S3 request, 502 `no-store` after an S3 failure or 8 s, 200 JPEG with 30-day headers, no model call). The route file is created in task 9.2
+    - `app/tests/reader/header.test.ts` (mocks only; the money guard stays active):
+      - one header call per matched Page, none for unmatched Pages and none for a `not_read` Page or a scan request;
+      - a cached repeat makes 0 calls and 0 header fetches and adds $0;
+      - an illegible header gives 3 `null` fields and is cached;
+      - a whitespace-only, wrong-typed or missing field becomes `null`, and every other string is unchanged;
+      - a failing model (two failures) gives `header: null` with the `header_failed` notice, writes nothing to the cache and does not fail the lookup (persons, matches and outcome unchanged);
+      - the image sent to the model has the `BOX_HEADER` output size, and the Page is fetched once per request for the household and the header together;
+      - `handleHeaderCrop` statuses: 200 with 30-day headers and identical bytes on a repeat, 404 for an unknown page with no S3 request, 502 `no-store` after an S3 failure, no model call;
+      - the e2e flow of task 5.14 is extended: both matched Pages carry a `header` and a working `header_crop_url`, and repeating the lookup makes 0 header calls
+    - Extend `tests/test_reader_privacy.py` so that the whole-word `race`, `color` and `column 9` check also covers the header prompt and the header schema in `prompts.ts` and `header.ts`
+    - **Property 40: Header fields are as written or null, one call per matched page, cached repeat is free** (fast-check, in `header.test.ts`)
+    - **Validates: Requirements 18.1, 18.2, 18.3, 18.5, 18.6, 18.7, 18.8, 18.9, 18.16**
+    - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8, 18.9, 18.10, 18.11, 18.12, 18.13, 18.14, 18.15, 18.16, 18.17, 10.1, 12.1, 12.4_
+
+- [x] 6. Wire the real Claude client (code only, no live call)
+  - [x] 6.1 Implement `anthropicClient(apiKey)` in `model.ts`
     - Wrap `@anthropic-ai/sdk` `messages.create` with `output_config` (effort `low`, `json_schema` format), an image plus text content block, `maxRetries: 0` and an abort timeout. The wrapper never throws and maps usage, stop reason and `timeout`, `network` and `api` errors into `ModelResult`
     - Unit tests in `app/tests/reader/anthropicClient.test.ts` inject a fake SDK object. They check the exact request shape, the mapping of a `max_tokens` stop, and that usage is `null` on a timeout. No network is used, and the money guard stays active
     - _Requirements: 4.1, 4.3, 7.1, 11.1, 11.2, 16.1, 16.3_
 
-- [ ] 7. Checkpoint: end-to-end with mocks
+- [x] 7. Checkpoint: end-to-end with mocks
   - Run `npm --prefix app test -- --run` and `.venv/bin/pytest -q`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 8. Cost controls, Lookup_Caps and the Spend_Ledger
@@ -262,8 +285,8 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - **Validates: Requirements 4.3, 11.1, 11.2, 11.3, 11.4**
 
   - [ ] 8.3 Write the 43-page cost scenario test (required)
-    - `app/tests/reader/costScenario.test.ts`: 2 EDs, 43 uncached pages, 2 matched pages, mock usage at the measured tokens (scan 2,700 / 900, read 5,550 / 2,000). The ledger total must be ≤ 150,000 micro-dollars
-    - _Requirements: 11.8_
+    - `app/tests/reader/costScenario.test.ts`: 2 EDs, 43 uncached pages, 2 matched pages, mock usage at the measured tokens (scan 2,700 / 900, read 5,550 / 2,000). The scenario must include the header calls (task 5.15): 2 matched pages = 2 Haiku header calls at a small token count (estimated 1,600 in / 80 out, not measured). The ledger total must be ≤ 150,000 micro-dollars. The owner must re-check that 150,000 micro-dollar ceiling now that header calls are in the scenario; the coding agent does not change it
+    - _Requirements: 11.8, 18.10, 18.17_
 
   - [ ]* 8.4 Write property test for Lookup_Caps
     - **Property 28: Lookup_Caps bound every lookup**
@@ -283,12 +306,12 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - _Requirements: 10.4, 10.7, 10.8_
 
   - [ ] 9.2 Create the reader route files and bind real dependencies
-    - Create `app/src/app/api/reader/{lookup,scan,read}/route.ts` and `app/src/app/api/reader/line/[ed]/[file]/[line]/route.ts`. Each reads env (`ANTHROPIC_API_KEY`, `upstashCredentials()`, `READER_DAILY_BUDGET_USD`, `READER_MAX_PAGES`, `READER_MAX_CALLS`), binds `UpstashKv`, `anthropicClient` (or `null`) and the S3 fetcher, sets `maxDuration = 60`, and calls the handlers
+    - Create `app/src/app/api/reader/{lookup,scan,read}/route.ts` and `app/src/app/api/reader/line/[ed]/[file]/[line]/route.ts` and the header route file `app/src/app/api/reader/header/[ed]/[file]/route.ts` (which calls `handleHeaderCrop` from task 5.15). Each reads env (`ANTHROPIC_API_KEY`, `upstashCredentials()`, `READER_DAILY_BUDGET_USD`, `READER_MAX_PAGES`, `READER_MAX_CALLS`), binds `UpstashKv`, `anthropicClient` (or `null`) and the S3 fetcher, sets `maxDuration = 60`, and calls the handlers
     - A missing Upstash pair gives 503 `reader_unavailable`. A missing Page_Index gives `reader_unavailable` until task 13 commits the index
     - Add `aliases.json` and `suppressions.json` to `app/scripts/copy-data.mjs`, and `outputFileTracingIncludes` to `app/next.config.ts`
-    - Extend the env-reader allowlist in `app/tests/resolver/route.test.ts` to the 4 reader route files
+    - Extend the env-reader allowlist in `app/tests/resolver/route.test.ts` to the 5 reader route files
     - Add `app/tests/reader/secrets.test.ts`: with fake secret values, no response body or log line contains them, and a missing key or credentials gives a reader-unavailable error that names no value
-    - _Requirements: 2.4, 10.4, 10.5, 12.5, 12.6_
+    - _Requirements: 2.4, 10.4, 10.5, 12.5, 12.6, 18.13, 18.14, 18.15_
 
   - [ ] 9.3 Write the cache-binding and no-committed-cache test
     - `app/tests/reader/bindings.test.ts`:
@@ -302,12 +325,14 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - Add `data/ref/suppressions.json` (`{schema_version: 1, entries: []}`) and its loader in `evidence.ts`
     - Pass the loaded set into `assembleResult`, so cached readings are filtered too and a suppressed line becomes `suppressed_lines` holding only its line number
     - `handleLineCrop` returns 404 for a suppressed triple with no S3 request
-    - Unit tests in `app/tests/reader/suppression.test.ts`
-    - _Requirements: 8.7, 9.6, 9.7, 9.8_
+    - Header entries (owner decision): an entry with no `line` names an ED and a Page image file name and hides that Page's header. The loader keeps person keys `"${ed}|${file}|${line}"` and header keys `"${ed}|${file}|header"` in one set. `assembleResult` returns `header: null` on every segment of that Page, cached headers included, and changes no person. `handleHeaderCrop` returns 404 with no S3 request for a suppressed header. A person entry hides no header and a header entry hides no person. Response-time filtering only: `readHeader` takes no suppression input
+    - Unit tests in `app/tests/reader/suppression.test.ts` (person entries and header entries)
+    - _Requirements: 8.7, 9.6, 9.7, 9.8, 18.18, 18.19_
 
   - [ ] 10.2 Write property test for suppression (required)
     - **Property 25: Suppressed people never appear**
-    - **Validates: Requirements 8.7, 9.6, 9.7**
+    - Includes header entries: a suppressed (ED, file) gives `header: null` on every segment of the Page and a 404 from `handleHeaderCrop` with no S3 request, and no person changes
+    - **Validates: Requirements 8.7, 9.6, 9.7, 18.18, 18.19**
 
   - [ ]* 10.3 Write property test for result flags and the report link
     - **Property 26: Results carry strength, uncertainty and the report link**
@@ -495,7 +520,7 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     { "id": 7, "tasks": ["5.5", "5.6", "5.7"] },
     { "id": 8, "tasks": ["5.8", "5.9", "5.10", "5.11"] },
     { "id": 9, "tasks": ["5.12", "5.13", "5.14"] },
-    { "id": 10, "tasks": ["6.1"] },
+    { "id": 10, "tasks": ["5.15", "6.1"] },
     { "id": 11, "tasks": ["7"] },
     { "id": 12, "tasks": ["8.1"] },
     { "id": 13, "tasks": ["8.2", "8.3", "8.4", "8.5"] },

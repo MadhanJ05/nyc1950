@@ -13,7 +13,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 READER = os.path.join(REPO, "app", "src", "lib", "reader")
 
 # cache.ts does not exist until task 5.1; skipped while absent.
-FILES = ["prompts.ts", "types.ts", "cache.ts", "prompts.lock.json"]
+# header.ts is the page-header reader (task 5.15, Req 18.16).
+FILES = ["prompts.ts", "types.ts", "cache.ts", "log.ts", "handlers.ts", "header.ts", "prompts.lock.json"]
 
 FORBIDDEN = re.compile(r"\b(race|color)\b|\bcolumn\s*9\b", re.IGNORECASE)
 
@@ -40,4 +41,37 @@ def test_schemas_have_no_forbidden_field():
     text = open(os.path.join(READER, "prompts.ts"), encoding="utf-8").read()
     names = re.findall(r"^\s*(\w+):\s*\{\s*type:", text, re.MULTILINE)
     assert names, "no schema properties found in prompts.ts"
+    assert not [n for n in names if FORBIDDEN.search(n)]
+
+
+def _prompts_text():
+    return open(os.path.join(READER, "prompts.ts"), encoding="utf-8").read()
+
+
+def test_header_prompt_and_schema_are_covered():
+    """Req 18.16: the header prompt and the header schema in prompts.ts, and header.ts, hold no forbidden term.
+
+    The whole-file scan above already covers them. This test also proves that the header prompt and the header
+    schema are really present in the scanned text, so a rename cannot silently take them out of the check.
+    """
+    text = _prompts_text()
+    prompt = re.search(r"export const HEADER_PROMPT = `([^`]*)`", text)
+    assert prompt, "HEADER_PROMPT not found in prompts.ts"
+    schema = re.search(r"export const HEADER_SCHEMA = \{(.*?)\n\} as const;", text, re.DOTALL)
+    assert schema, "HEADER_SCHEMA not found in prompts.ts"
+    assert "Date sheet started" in prompt.group(1) and "Checked by" in prompt.group(1)
+    for label, part in (("HEADER_PROMPT", prompt.group(1)), ("HEADER_SCHEMA", schema.group(1))):
+        assert not FORBIDDEN.search(part), f"{label} mentions a forbidden term"
+    header_ts = open(os.path.join(READER, "header.ts"), encoding="utf-8").read()
+    assert not FORBIDDEN.search(header_ts)
+
+
+def test_header_schema_has_exactly_the_three_fields():
+    text = _prompts_text()
+    schema = re.search(r"export const HEADER_SCHEMA = \{(.*?)\n\} as const;", text, re.DOTALL)
+    assert schema
+    props = re.search(r"properties: \{(.*?)\n  \},", schema.group(1), re.DOTALL)
+    assert props
+    names = re.findall(r"^\s{4}(\w+):", props.group(1), re.MULTILINE)
+    assert names == ["date_started", "sheet_number", "enumerator_name"]
     assert not [n for n in names if FORBIDDEN.search(n)]

@@ -6,5 +6,9 @@
   "read": {
     "version": "read-2026-11-22a",
     "sha256": "00452fa77d8ae44d9f2de74e09f036887de8a4128bee97f9d953b14112c4a307"
+  },
+  "header": {
+    "version": "header-2026-11-23a",
+    "sha256": "1525b52db9eafe389e44b8728ce39e039745366d26530cafd01dcc40788e5201"
   }
 }

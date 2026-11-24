@@ -4,6 +4,12 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   EFFORT,
+  HEADER_MAX_TOKENS,
+  HEADER_MODEL,
+  HEADER_PROMPT,
+  HEADER_PROMPT_VERSION,
+  HEADER_REQUEST,
+  HEADER_SCHEMA,
   READ_MAX_TOKENS,
   READ_MODEL,
   READ_PROMPT,
@@ -24,7 +30,7 @@ const REPO = path.resolve(__dirname, "../../..");
 const LOCK_PATH = path.resolve(__dirname, "../../src/lib/reader/prompts.lock.json");
 
 type LockEntry = { version: string; sha256: string };
-type Lock = { scan: LockEntry; read: LockEntry };
+type Lock = { scan: LockEntry; read: LockEntry; header: LockEntry };
 
 const sha256 = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
 
@@ -52,12 +58,20 @@ describe("request shapes", () => {
     expect(READ_REQUEST).toMatchSnapshot();
   });
 
+  it("snapshots the header request", () => {
+    expect(HEADER_REQUEST).toMatchSnapshot();
+  });
+
   it("uses the agreed models, limits and effort", () => {
     expect(SCAN_MODEL).toBe("claude-haiku-5-5");
     expect(READ_MODEL).toBe("claude-sonnet-5-5");
     expect(SCAN_MAX_TOKENS).toBe(16000);
     expect(READ_MAX_TOKENS).toBe(8000);
     expect(EFFORT).toBe("low");
+    expect(HEADER_MODEL).toBe("claude-haiku-5-5");
+    expect(HEADER_MAX_TOKENS).toBe(500);
+    expect(HEADER_REQUEST.kind).toBe("header");
+    expect(HEADER_REQUEST.effort).toBe("low");
   });
 });
 
@@ -112,14 +126,39 @@ describe("read prompt and schema", () => {
   });
 });
 
+describe("header prompt and schema (Req 18.4)", () => {
+  it("the schema object holds exactly the 3 header fields, all required, each string or null, nothing extra", () => {
+    const fields = ["date_started", "sheet_number", "enumerator_name"];
+    expect(Object.keys(HEADER_SCHEMA.properties).sort()).toEqual([...fields].sort());
+    expect([...HEADER_SCHEMA.required].sort()).toEqual([...fields].sort());
+    expect(HEADER_SCHEMA.additionalProperties).toBe(false);
+    for (const f of fields) {
+      expect(HEADER_SCHEMA.properties[f as keyof typeof HEADER_SCHEMA.properties]).toEqual({
+        anyOf: [{ type: "string" }, { type: "null" }],
+      });
+    }
+  });
+
+  it("asks for the three entries as written and tells the model to ignore the Checked by entries", () => {
+    for (const f of ["date_started", "sheet_number", "enumerator_name"]) expect(HEADER_PROMPT).toContain(f);
+    expect(HEADER_PROMPT).toContain('"Date sheet started"');
+    expect(HEADER_PROMPT).toContain('"Sheet number"');
+    expect(HEADER_PROMPT).toContain(`"Enumerator's signature"`);
+    expect(HEADER_PROMPT).toContain('Ignore the "Checked by" entries');
+    expect(HEADER_PROMPT).toContain("Never guess, complete or correct a value.");
+  });
+});
+
 describe("privacy", () => {
   const forbidden = /\b(race|color|colour)\b|column\s*9/i;
   it("no prompt or schema mentions the forbidden items", () => {
     for (const text of [
       SCAN_PROMPT,
       READ_PROMPT,
+      HEADER_PROMPT,
       JSON.stringify(SCAN_SCHEMA),
       JSON.stringify(READ_SCHEMA),
+      JSON.stringify(HEADER_SCHEMA),
     ]) {
       expect(text).not.toMatch(forbidden);
     }
@@ -131,6 +170,7 @@ describe("prompt lock", () => {
   const cases: [string, ReaderRequestSpec, LockEntry, string][] = [
     ["scan", SCAN_REQUEST, lock.scan, SCAN_PROMPT_VERSION],
     ["read", READ_REQUEST, lock.read, READ_PROMPT_VERSION],
+    ["header", HEADER_REQUEST, lock.header, HEADER_PROMPT_VERSION],
   ];
 
   it.each(cases)("%s lock matches the current prompt, schema, model and max_tokens", (_k, spec, entry, version) => {

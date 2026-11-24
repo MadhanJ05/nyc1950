@@ -87,6 +87,18 @@ export interface HouseholdReading {
   persons: PersonRecord[];
 }
 
+// ---------- page header ----------
+/**
+ * The printed header of a matched Page, read once per Page (Req 18). Exactly three fields, each the string as
+ * written on the page or null. No other header field exists.
+ */
+export interface PageHeader {
+  v: 1;
+  date_started: string | null;
+  sheet_number: string | null;
+  enumerator_name: string | null;
+}
+
 // ---------- evidence ----------
 export interface Evidence {
   ed: string;
@@ -114,7 +126,7 @@ export type LineStatus =
   | "suppressed"
   | "read_failed"
   | "pending";
-export type Notice = "budget_exhausted" | "cap_pages" | "cap_calls" | "reader_unavailable";
+export type Notice = "budget_exhausted" | "cap_pages" | "cap_calls" | "reader_unavailable" | "header_failed";
 
 export interface EdProgress {
   ed: string;
@@ -162,6 +174,10 @@ export interface SegmentOut extends LineSegment {
   persons: PersonOut[];
   /** Line numbers only. */
   suppressed_lines: number[];
+  /** The Page's header, repeated on each segment of the Page. Null when not read, failed or not a read-plan Page. */
+  header: PageHeader | null;
+  /** /api/reader/header/<ed>/<file> */
+  header_crop_url: string;
 }
 export interface MatchOut extends Omit<LineMatch, "segments"> {
   street_note?: "street not legible on the page";

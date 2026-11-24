@@ -150,6 +150,7 @@ A signed stateless token would carry the request, but the Lookup_Caps (100 pages
 | `app/src/lib/reader/scan.ts` | TS | `parseScan`, `scanPage` (fetch → crop → call → parse → cache) |
 | `app/src/lib/reader/match.ts` | TS | Apartment rule, carry-forward, house/street equality, `findLineMatches` |
 | `app/src/lib/reader/read.ts` | TS | `parseReading`, ditto and legibility post-processing, `readPage`, `selectPersons` |
+| `app/src/lib/reader/header.ts` | TS | `parseHeader`, `readHeader` (cache → guard → fetch → crop → call → parse → put) for matched Pages (section 17) |
 | `app/src/lib/reader/lookup.ts` | TS | Lookup store, progress, current ED, read plan, outcome, result assembly |
 | `app/src/lib/reader/evidence.ts` | TS | Evidence builder, Line_Crop geometry, suppression lookup |
 | `app/src/lib/reader/cost.ts` | TS | Price_Table, token estimates, Spend_Ledger, caps, env parsing |
@@ -159,6 +160,7 @@ A signed stateless token would carry the request, but the Lookup_Caps (100 pages
 | `app/src/lib/reader/handlers.ts` | TS | Request → Response for each route; no env access |
 | `app/src/app/api/reader/{lookup,scan,read}/route.ts` | TS | Route files: read env, bind deps, call handlers |
 | `app/src/app/api/reader/line/[ed]/[file]/[line]/route.ts` | TS | Line_Crop route |
+| `app/src/app/api/reader/header/[ed]/[file]/route.ts` | TS | Header_Crop route (section 17) |
 | `app/scripts/eval-reader.ts` + `app/scripts/reader-eval/{adapter,score}.ts` | TS | Reader_Harness, Recording_Adapter, scorer, Paid_Eval |
 | `app/scripts/preread-showcase.ts` | TS | Showcase_Preread (`scan` and `read` stages) |
 | `pipeline/build_page_index.py` | Py | Page_Index builder |
@@ -171,7 +173,7 @@ Every module below receives its I/O (model client, image fetcher, store, clock, 
 
 ### 1. Route handlers and HTTP API
 
-All reader routes return `Content-Type: application/json` and `Cache-Control: no-store`, except the Line_Crop route. Error bodies are `{ error: ErrorCode, message, invalid_fields? }`.
+All reader routes return `Content-Type: application/json` and `Cache-Control: no-store`, except the Line_Crop and Header_Crop routes. Error bodies are `{ error: ErrorCode, message, invalid_fields? }`.
 
 | Route | Body | Success | Errors |
 |---|---|---|---|
@@ -179,8 +181,9 @@ All reader routes return `Content-Type: application/json` and `Cache-Control: no
 | `POST /api/reader/scan` | `ScanRequest` | 200 `ScanResponse` | 400 `invalid_request`; 503 `reader_unavailable` |
 | `POST /api/reader/read` | `ReadRequest` | 200 `ReadResponse` | 400 `invalid_request`; 503 `reader_unavailable` |
 | `GET /api/reader/line/:ed/:file/:line` | none | 200 `image/jpeg` | 404 (unknown page, bad line, suppressed); 502 `source_unavailable` |
+| `GET /api/reader/header/:ed/:file` | none | 200 `image/jpeg` | 404 (unknown page); 502 `source_unavailable` |
 
-Route files are the only reader files that read `process.env` (Req 12.5). They read `ANTHROPIC_API_KEY`, the Upstash pair (`upstashCredentials()` from the resolver), `READER_DAILY_BUDGET_USD`, `READER_MAX_PAGES` and `READER_MAX_CALLS`, then build a `ReaderDeps` object. `app/tests/resolver/route.test.ts`'s env-reader allowlist is extended with the four reader route files.
+Route files are the only reader files that read `process.env` (Req 12.5). They read `ANTHROPIC_API_KEY`, the Upstash pair (`upstashCredentials()` from the resolver), `READER_DAILY_BUDGET_USD`, `READER_MAX_PAGES` and `READER_MAX_CALLS`, then build a `ReaderDeps` object. `app/tests/resolver/route.test.ts`'s env-reader allowlist is extended with the five reader route files.
 
 Missing secrets (Req 12.6): with no Upstash pair, `lookup`, `scan` and `read` return 503 `reader_unavailable` before any work, because the Lookup store cannot exist. With no Anthropic key, the model client is `null`. Cached pages are still served, and any page that needs a model call gets the reader-unavailable notice (`notice: "reader_unavailable"`) in place of a call. No message names a variable value.
 
@@ -213,7 +216,7 @@ interface ReaderDeps {
 
 All four checks run, so `invalid_fields` names every failing field. Validation happens before any store, S3 or model access. A rejected request gets no Lookup_Id.
 
-`validateScanRequest` (Req 6.9): `lookup_id` resolves to a Lookup record; `pages` holds 1–16 distinct file names, each a Page of the lookup's current ED. `validateReadRequest`: `pages` holds 1–4 distinct file names, each in the lookup's read plan. A failed check changes nothing in the store.
+`validateScanRequest` (Req 6.9): `lookup_id` resolves to a Lookup record; `pages` holds 1–16 distinct file names, all Pages of one ED that the scan has reached (the current ED, or an earlier candidate ED that is already complete; a Page of a later ED is invalid). A Page that already has a cached Page_Scan is accepted and answered from the cache with no S3 request and no model call, which is what a repeat lookup over a warm cache sends (`LookupStarted.next` is computed before the cache is read). `validateReadRequest`: `pages` holds 1–4 distinct file names, each in the lookup's read plan. A failed check changes nothing in the store.
 
 ### 3. Page_Index (`pipeline/build_page_index.py`, `pageIndex.ts`)
 
@@ -372,7 +375,15 @@ A 43-page lookup with 2 matched pages (original plus callback) costs about $0.09
 
 ### 8. Household reader (`read.ts`)
 
-**`parseReading(text) → HouseholdReading | null`** (Req 7.2, 7.10, 7.13, 12.2): require `persons[]` objects with the 11 Person_Record fields and types. Drop entries whose `line` is not 1–30. The first entry wins per line. Each entry is rebuilt from exactly the 11 fields, so any extra field the model returns is discarded before return, cache or log. `legibility` must be `clear`, `unclear` or `illegible`. Any other value, including `unknown`, fails the parse (and a cached value with it is a miss, Req 10.9). Output is `{ v: 1, persons }`, sorted by line.
+**`parseReading(text, stopReason?) → HouseholdReading | null`** (Req 7.2, 7.9, 7.10, 7.13, 7.14, 12.2). It separates structural failures, which reject the whole reading, from field failures, which are repaired field by field.
+
+- **Structural failures return `null`** (a failed attempt, retried once): a `max_tokens` stop; text that is not JSON; a value that is not an object; `persons` missing or not an array; an entry that is not an object; an entry whose `line` is not an integer; and any entry whose `legibility` is the marker `unknown`. The `unknown` rule exists because the Recording_Adapter gives `unknown` to every old recording, and such a reading must never reach a user through the parser or the cache (Req 7.13). Old behaviour that rejected a whole reading because one person had one bad field is gone: it threw away good data.
+- **Kept as before:** integer lines outside 1–30 are dropped, the first entry per line wins, extra keys are discarded, each person is rebuilt from exactly the 11 fields, and the output is `{ v: 1, persons }` sorted by line.
+- **Field failures keep the person** (Req 7.14). A field fails when it is missing, has the wrong type, or (for `legibility`) is neither `clear`, `unclear` nor `illegible` and is not the marker `unknown`. The failing field is replaced by its uncertain value, and the person's legibility is raised to at least `unclear` (never lowered). Nothing is converted, corrected or guessed: a number `34` in `age_as_written` becomes `""`, not `"34"`.
+
+**Uncertain-field representation (decision D10).** The types stay exactly as in Data Models: no `null`, no new field. The existing "cannot be read" form of a string field is `""` (Req 7.5), so every one of the 8 string fields becomes `""`. `surname_from_ditto` becomes `false`, which records only that no ditto mark was recorded; it never triggers the ditto rule, so no surname is filled in from another line, and the raised legibility marks the line as uncertain. `legibility` itself becomes `unclear`. An empty surname or given name then reaches `postProcess`, which raises legibility to `illegible` as for any unreadable name.
+
+**Cache validity is strict** (Req 10.9). `parseReadingValue` is the lenient parser for fresh model output. The cache validates with `isCanonicalReading(value)`: the value must be `{ kind: "reading", v: 1, persons }` and parsing it must change nothing (no field repaired, nothing dropped, no extra key, sorted, unique lines, no `unknown`). Anything else is a miss, so a damaged cached value is never silently repaired.
 
 **Post-processing** `postProcess(reading)`. It runs after parsing and before caching, so the cache holds final values. It is idempotent.
 1. **Ditto** (Req 7.4): walk persons in line order, keeping `lastWritten` = surname of the latest person with `surname_from_ditto === false` and a non-empty surname. A ditto person gets `surname = lastWritten`. If there is none, it gets `surname = ""` and legibility raised to at least `unclear`.
@@ -417,7 +428,7 @@ The margin is 0.75 pitch beyond the line's own half-height, more than the requir
 
 The route makes no model call.
 
-**Suppression_List** `data/ref/suppressions.json`: `{schema_version: 1, entries: [{ed, file, line, added: "YYYY-MM-DD"}]}`, loaded into a `Set` of `"${ed}|${file}|${line}"`. It is applied at result assembly, so cached readings are filtered too (Req 9.6). A suppressed line appears as `{ line, status: "suppressed" }` with no person fields and no crop URL. A removal is a commit plus a redeploy. A Vercel deployment starts with an empty CDN cache, so the redeploy also stops serving the old line crop.
+**Suppression_List** `data/ref/suppressions.json`: `{schema_version: 1, entries: [{ed, file, line, added: "YYYY-MM-DD"}, {ed, file, added: "YYYY-MM-DD"}]}`. An entry with a `line` is a person entry; an entry with no `line` is a header entry (section 17, Req 18.18). The loader builds one `Set` of `"${ed}|${file}|${line}"` for person entries and `"${ed}|${file}|header"` for header entries. It is applied at result assembly, so cached readings are filtered too (Req 9.6). A suppressed line appears as `{ line, status: "suppressed" }` with no person fields and no crop URL. A removal is a commit plus a redeploy. A Vercel deployment starts with an empty CDN cache, so the redeploy also stops serving the old line crop.
 
 ### 10. Lookup orchestration and outcome (`lookup.ts`)
 
@@ -463,12 +474,15 @@ interface ReaderCache {
   putScan(page: PageRef, scan: PageScan): Promise<void>;  // never throws; logs key only on failure
   getReading(page: PageRef): Promise<HouseholdReading | null>;
   putReading(page: PageRef, r: HouseholdReading): Promise<void>;
+  getHeader(page: PageRef): Promise<PageHeader | null>;    // invalid or unreadable → null (miss)
+  putHeader(page: PageRef, h: PageHeader): Promise<void>;  // never throws; logs key only on failure
 }
 ```
 
 **Keys** (Req 10.1), prefix `rd:v1:`, which shares nothing with `geo:v1:` (Req 10.4):
 - `rd:v1:scan:<SCAN_MODEL>:<SCAN_PROMPT_VERSION>:<ed>:<file>`
 - `rd:v1:read:<READ_MODEL>:<READ_PROMPT_VERSION>:<ed>:<file>`
+- `rd:v1:hd:<HEADER_MODEL>:<HEADER_PROMPT_VERSION>:<ed>:<file>` (section 17; Req 18.7)
 
 Fields are joined with `:`. ED IDs, model IDs and versions never contain `:`, and file names are percent-encoded, so the key is injective.
 
@@ -477,7 +491,7 @@ Fields are joined with `:`. ED IDs, model IDs and versions never contain `:`, an
 - `UpstashKv`: REST over `fetch`, same pattern as `UpstashGeocodeCache`, with a 3 s timeout. Errors in `get`/`mget` become misses (Req 10.7). Errors in `set` are logged as `cache_write_failed` with the key only and swallowed (Req 10.8). `incrBy` and `hincrBy` errors throw, because the ledger and caps must fail closed. The route handlers and the Showcase_Preread both bind this, with the same `rd:v1:` key functions, so pre-read results are found by runtime lookups (Req 10.4, 10.5).
 - `FileKv`: a local JSON file, `{schema_version: 1, entries: {key: valueJson}}` with sorted keys, temp file and rename. Only offline tools use it: the Reader_Harness and Paid_Eval, with files under `tests/results/` (gitignored). No committed file holds Page_Scans, Household_Readings or other person data (Req 10.5).
 
-Values are canonical JSON (fixed field order), `{kind: "scan" | "reading", v: 1, ...}`. `getScan` validates with `parseScan`'s structural check and `getReading` with `parseReading`'s. A value that fails is a miss, and the next good result overwrites it (Req 10.9). Values have no expiry (Req 10.2).
+Values are canonical JSON (fixed field order), `{kind: "scan" | "reading", v: 1, ...}`. `getScan` validates with `parseScan`'s check, requiring that parsing changes nothing, and `getReading` with the strict `isCanonicalReading` (section 8), so the lenient field repair of Req 7.14 never touches a cached value. A value that fails is a miss, and the next good result overwrites it (Req 10.9). Values have no expiry (Req 10.2).
 
 ### 12. Showcase_Selector (`pipeline/select_showcases.py`)
 
@@ -566,6 +580,92 @@ Recordings are opened read-only, and hashes are compared before and after (Req 1
 
 `ReaderLogger.event(e: LogEvent)`, where `LogEvent` is a closed type: `{ code: LogCode; lookup_id?: string; ed?: string; file?: string; count?: number; ms?: number; cost_micro?: number }`. No field can hold a person value, a house number or a street (Req 12.7). The default sink writes `JSON.stringify(e)` with `console.info`. Model text is never logged, and errors carry only codes.
 
+### 17. Page header reading (`header.ts`, `handleHeaderCrop`)
+
+Requirement 18 adds a premium record page: for each matched Page, the printed header block is read (date sheet started, sheet number, enumerator's name as signed) and a header crop is returned as evidence. It adds one small Haiku call per matched Page and changes no existing call.
+
+**Crop box, verified on the cached sample pages.** The header block is at the **top right** of every sampled page. Its labels are printed (`f. DATE SHEET STARTED`, `g. ENUMERATOR'S SIGNATURE`, `h. CHECKED BY (Crew leader)`, a `SHEET NUMBER` box, and the line `Budget Bureau No. 41-4944` above it) and its entries are handwritten. I opened the pages with the image reader and cut them with PIL (scratch files in `tests/results/tmp/hdr/`, gitignored):
+
+- Layout check: the top 30% of `Massachusetts-061177-0023.jpg` (4,082 × 4,691 px) at full width.
+- Candidate box (x 68–100%, y 3–13%) on 8 pages: `Massachusetts-061177-0023`, `Massachusetts-176082-0002`, `New_York-009353-0003`, `New_York-163686-0013`, `Illinois-157517-0003`, `Michigan-099750-0005`, `Minnesota-072246-0012`, `District_of_Columbia-082620-0005`. The date, signature and sheet number were inside on all 8, but the "Checked by" row was cut off on at least 2 pages whose block sits lower, so y1 was raised.
+- Candidate box (x 68–100%, y 3.5–14%) on every 5th file of the 116 cached pages (24 pages, from `District_of_Columbia-017884-0028` to `New_York-223368-0006`). On `Massachusetts-176548-0018` the handwritten date sits close to the top edge, so y0 was lowered to 3%.
+- **Final box (x 68–100%, y 3–14%), checked on a different 23 pages** (files 3, 8, 13, … of the sorted list, 1 DC, 6 Illinois, 4 Massachusetts, 4 Michigan, 2 Minnesota and 6 New_York): the date, the signature and the sheet-number box were fully inside on all 23. Pages not looked at: the other 85 of the 116, and every page not in the cache.
+
+Measured by eye on those crops, the block spans about x 70–94% and y 5–12% of the page. Scan offsets move the block by a couple of percent in each direction between pages, which is why the box is wider than the block. These bounds are read off the crops by eye, not measured by a program.
+
+```ts
+export const BOX_HEADER: Box = [68, 3, 32, 11];   // (x, y, w, h) in percent: fractional (0.68, 0.03, 1.00, 0.14)
+```
+
+`cropBox` gives, for example, 1,307 × 516 px (674,412 px) for a 4,082 × 4,691 page and 1,376 × 539 px (741,664 px) for 4,300 × 4,900. Both are under 2,576 px and 3,750,000 px, so there is no downscale. The estimated input is about 1,600 tokens.
+
+Findings that shape the prompt:
+- Some dates are written without the year or in numbers (`4-3-`, `4/6/50`, `Apr 4`), and some entries run over the printed label. The prompt asks for the text as written and never completes it.
+- Sheet numbers are sometimes struck through and replaced (`20` → `21` on `New_York-012939-0022`, a struck-through number beside the correction on two Michigan pages). The prompt asks for the replacement, as the read prompt does for relationships.
+- `District_of_Columbia-082656-0007` has a blank date entry. Blank entries must give `null`.
+- A crew leader signature and a date fill the "Checked by" row of many pages. The prompt tells the model to ignore them, because that is a second person's name that this feature does not return.
+
+**Prompt, schema and version** (`prompts.ts`; no whole-word `race`, `color` or `column 9` appears, even in comments):
+
+```ts
+export const HEADER_MODEL = "claude-haiku-5-5";
+export const HEADER_PROMPT_VERSION = "header-2026-11-23a";
+export const HEADER_MAX_TOKENS = 500;   // three short strings are about 60 tokens
+export const HEADER_PROMPT = `This image shows the header block at the top right of a page of the handwritten 1950 United States census (Form P1).
+Return three values, each exactly as written, or null if the entry is blank or cannot be read:
+- date_started: the handwritten entry in "Date sheet started", for example "April 27" or "4/6/50". Copy it as written. Do not complete it, convert it or add a year.
+- sheet_number: the handwritten entry in the "Sheet number" box, as text. If a number is crossed out and replaced, give the replacement.
+- enumerator_name: the name handwritten in "Enumerator's signature", spelled exactly as the enumerator wrote it, even if unusual.
+Ignore the "Checked by" entries and everything else on the page.
+If a value cannot be read, return null for it. Never guess, complete or correct a value.`;
+export const HEADER_SCHEMA = {
+  type: "object",
+  properties: {
+    date_started: { anyOf: [{ type: "string" }, { type: "null" }] },
+    sheet_number: { anyOf: [{ type: "string" }, { type: "null" }] },
+    enumerator_name: { anyOf: [{ type: "string" }, { type: "null" }] },
+  },
+  required: ["date_started", "sheet_number", "enumerator_name"],
+  additionalProperties: false,
+} as const;
+export const HEADER_REQUEST: ReaderRequestSpec;   // kind "header", effort "low", like SCAN_REQUEST
+```
+
+`prompts.lock.json` gains a `header` entry (`{version, sha256}`, hashed like the other two), and `ReaderCallKind` gains `"header"`. The `anyOf` form is used because it is the form structured outputs support most widely. No live call checks it in this plan, so the owner's smoke lookup (task 14) is its first real test.
+
+**Parsing** (`header.ts`):
+
+```ts
+parseHeader(text: string | null, stopReason?: string | null): PageHeader | null
+parseHeaderValue(value: unknown): PageHeader | null
+isCanonicalHeader(value: unknown): PageHeader | null   // strict, for the cache (Req 10.9 style)
+```
+
+`parseHeader` returns `null` (a failed attempt) for a `max_tokens` stop, text that is not JSON, or a value that is not an object. Otherwise it rebuilds the header from exactly the three fields. Per field, a string that is empty or whitespace only becomes `null`, a missing field or a value that is neither string nor `null` becomes `null`, and every other string is kept **unchanged** (not trimmed). A header with three `null` fields is valid and is cached: it records that the page was read and the header was blank or illegible, so the call is not repeated. The cache check `isCanonicalHeader` requires `{kind: "header", v: 1, ...}` whose parse changes nothing (extra keys, wrong types or whitespace-only strings make it a miss).
+
+**`readHeader(page, deps, deadline, imageMemo)`** follows `scanPage` and `readPage`:
+1. `cache.getHeader(page)` hit → return it with no fetch and no call (Req 18.8).
+2. Guards, in order: model present, `calls` cap, budget reservation through the same `CallGuard` (Req 18.10). A refusal returns `{ state: "unread", stop }`. Header calls reserve `calls` only, never `pages`.
+3. Image bytes come from `imageMemo`, a per-request `Map<file, Promise<FetchPageResult>>` shared with `readPage`. The Page is fetched from S3 once per request even though two calls need it, and each call makes its own crop (BOX_TOP for the read, BOX_HEADER for the header). If the shared fetch failed, the header is unread.
+4. `makeCrop(bytes, BOX_HEADER)`, then one call (30 s nominal, capped by the request deadline), parse, report usage to the guard.
+5. A failed attempt (call error, timeout, `max_tokens`, structurally invalid output) is retried once if the request deadline allows. After the second failure, or when the deadline stops the retry, the result is `{ state: "failed" }`.
+6. `await cache.putHeader(page, header)` before returning. Failures are never written (Req 18.9).
+
+There is no `h:` attempt ledger. A header failure never changes a page state or an outcome, so nothing is derived from it, and a later read request or lookup simply tries again. Each try is bounded by the daily budget and the `calls` cap.
+
+**Where it plugs in.** `handleRead` already calls `readPage` for up to 4 pages of the read plan in parallel. For each such page it starts `readPage` and `readHeader` together with `Promise.all`, with one `imageMemo` per request, under the same `t0` deadlines (Req 18.11). `assembleResult` attaches `header` from `cache.getHeader` to each segment of a page in the read plan, `null` to the others, and `header_crop_url` to every segment. A Page of a `not_read` match is not a Matched_Page (Req 18.2). A `failed` or `unread` header adds `header_failed` or the guard's notice to the response `notices` and changes nothing else. Because both `readPage` and `readHeader` write only to the cache, the result of the next `assembleResult` is the same whether it is computed in this request or a later one (decision D8).
+
+**Header_Crop route** `GET /api/reader/header/:ed/:file` (Req 18.13–18.15), mirroring the line route:
+1. 404 if the page is not in the Page_Index. No S3 request.
+2. Fetch the image with an 8 s timeout and no retry. On failure, 502 `{error: "source_unavailable"}` with `Cache-Control: no-store`.
+3. 200 `image/jpeg` with `Cache-Control: public, max-age=2592000, s-maxage=2592000, immutable`. The body is `makeCrop(bytes, BOX_HEADER).jpeg`, the same image the model saw (grayscale, q85), so it is byte-identical across requests with the pinned sharp version.
+
+No model call is made. Step 1 also returns 404 when the Suppression_List holds a header entry for the (ed, file) (Req 18.19, owner decision; implemented by task 10). That check comes before any S3 request, so a suppressed header costs no fetch.
+
+**Cost impact.** One header call per matched Page: about 1,600 tokens in and 80 out on Haiku, estimated at $0.0002 (200 micro-dollars). These token counts are estimates from the crop size and the measured Haiku scan prompt, not measurements; the owner's live smoke lookup gives the first real numbers. The worst-case reservation is `costMicro(haiku, ceil(1.25 · 1,587), 500)` ≈ 450 micro-dollars. A 43-page lookup with 2 matched pages adds about 400 micro-dollars to the 93,000 of section 7, and the 8-page maximum adds at most about 1,600. The ledger ceiling of 150,000 micro-dollars (Req 11.8, 18.17) is far from either, but the cost scenario test is extended and the owner re-checks the ceiling (task 8.3).
+
+**Header suppression (owner decision).** The enumerator's name is a person's name shown with the page, so the owner can honour any removal request for it. A Suppression_List header entry `{ed, file, added}` (no `line` field) hides that Page's header (Req 18.18, 18.19). It is applied at response time only, as for persons (decision D5): `assembleResult` returns `header: null` on every segment of the Page, and the route returns 404 with no S3 request. A cached Header_Reading stays in the Reader_Cache and a header call may still be made for the Page. Only the response is filtered, which keeps `readHeader` free of any suppression input. The `header_crop_url` stays on the segment and returns 404, so the type of `SegmentOut` is unchanged. A person entry hides no header and a header entry hides no person. The runtime code is task 10; task 5.15 changed only this text.
+
 ## Data Models
 
 ```ts
@@ -597,10 +697,14 @@ interface PersonRecord {
 }                                                           // exactly these 11 fields
 interface HouseholdReading { v: 1; persons: PersonRecord[]; }
 
+// ---------- page header (section 17) ----------
+// Exactly three fields, each the string as written on the page or null. No other header field exists.
+interface PageHeader { v: 1; date_started: string | null; sheet_number: string | null; enumerator_name: string | null; }
+
 // ---------- progress and results ----------
 type LookupOutcome = "found" | "found_unconfirmed" | "budget_exhausted" | "incomplete" | "not_found";
 type LineStatus = "read" | "no_persons" | "not_read" | "suppressed" | "read_failed" | "pending";
-type Notice = "budget_exhausted" | "cap_pages" | "cap_calls" | "reader_unavailable";
+type Notice = "budget_exhausted" | "cap_pages" | "cap_calls" | "reader_unavailable" | "header_failed";
 
 interface EdProgress { ed: string; page_total: number; scanned: number; complete: boolean;
   failed: { file: string; status: "fetch_failed" | "scan_failed" }[]; }
@@ -621,6 +725,8 @@ interface PersonOut { person: PersonRecord; evidence: Evidence; }
 interface SegmentOut extends LineSegment {
   ed: string; status: LineStatus; persons: PersonOut[];
   suppressed_lines: number[];                               // line numbers only
+  header: PageHeader | null;                                // per Page, repeated on each segment of the Page (section 17)
+  header_crop_url: string;                                  // /api/reader/header/<ed>/<file>
 }
 interface MatchOut extends Omit<LineMatch, "segments"> {
   street_note?: "street not legible on the page"; segments: SegmentOut[];
@@ -655,7 +761,7 @@ No type, schema, prompt or cache value has a field for race. `PersonRecord` is t
 | `tests/baselines/reader_python_reference.json` | `{house: {...}, lookups: {...}, households: {...}}` per recording | `reader_reference.py` |
 | `app/src/lib/reader/prompts.lock.json` | `{scan: {version, sha256}, read: {version, sha256}}` | developer, on prompt change |
 
-`copy-data.mjs` gains `data/ref/aliases.json`, `page_index.json` and `suppressions.json` (all required). No reader cache file is copied or committed: Page_Scans and Household_Readings live only in Upstash. `next.config.ts` adds `outputFileTracingIncludes` for the four reader routes.
+`copy-data.mjs` gains `data/ref/aliases.json`, `page_index.json` and `suppressions.json` (all required). No reader cache file is copied or committed: Page_Scans and Household_Readings live only in Upstash. `next.config.ts` adds `outputFileTracingIncludes` for the five reader routes.
 
 ## Correctness Properties
 
@@ -673,7 +779,7 @@ Reflection notes. The criteria about caching a result, reusing it and making zer
 
 ### Property 2: Rejected scan and read requests change nothing
 
-*For any* lookup state and any scan request with 0 or more than 16 pages, a page outside the current ED, or an unknown lookup ID (and likewise any read request outside the read plan or over 4 pages), the response is `invalid_request`, and the store contents and mock call logs are identical before and after.
+*For any* lookup state and any scan request with 0 or more than 16 pages, a page of an ED the scan has not reached (or pages of more than one ED), or an unknown lookup ID (and likewise any read request outside the read plan or over 4 pages), the response is `invalid_request`, and the store contents and mock call logs are identical before and after.
 
 **Validates: Requirements 6.9**
 
@@ -755,7 +861,7 @@ Reflection notes. The criteria about caching a result, reusing it and making zer
 
 ### Property 15: Invalid cached values are misses and get replaced
 
-*For any* stored value at a scan or reading key that fails validation (malformed JSON, wrong kind, missing field, legibility `unknown`, line out of range), the cache returns a miss. After the next successful model result for that key, the cache returns that result.
+*For any* stored value at a scan or reading key that fails strict validation (malformed JSON, wrong kind, missing or wrong-typed field, extra key, legibility `unknown`, line out of range or repeated), the cache returns a miss. A reading is never repaired on the way out of the cache. After the next successful model result for that key, the cache returns that result.
 
 **Validates: Requirements 7.13, 10.9**
 
@@ -773,9 +879,12 @@ Reflection notes. The criteria about caching a result, reusing it and making zer
 
 ### Property 18: Household_Reading parsing strips extras and round-trips
 
-*For any* JSON value shaped like a read response, with extra fields (including arbitrary extra keys on persons), out-of-range lines and invalid legibility values mixed in, `parseReading` either fails or returns persons with exactly the 11 Person_Record fields and runtime legibility values. Serializing then parsing a valid reading yields an equal reading.
+*For any* JSON value shaped like a read response, with extra fields (including arbitrary extra keys on persons), out-of-range lines and wrong-typed or missing person fields mixed in:
+- `parseReading` returns `null` exactly when the value is structurally invalid (not an object, `persons` missing or not an array, an entry that is not an object, an entry whose `line` is not an integer, a `max_tokens` stop) or any entry has legibility `unknown`.
+- Otherwise it returns persons with exactly the 11 Person_Record fields and runtime legibility values. A person whose field failed is kept with that field set to its uncertain value and legibility at least as high as `unclear`. Every field of every other person, and every passing field, is identical to the input.
+- Serializing then parsing a returned reading yields an equal reading.
 
-**Validates: Requirements 7.2, 7.10, 7.13, 12.2**
+**Validates: Requirements 7.2, 7.9, 7.10, 7.13, 7.14, 12.2**
 
 ### Property 19: Ditto surnames come from the nearest earlier written surname
 
@@ -815,9 +924,9 @@ Reflection notes. The criteria about caching a result, reusing it and making zer
 
 ### Property 25: Suppressed people never appear
 
-*For any* Suppression_List and lookup result, including results built entirely from cached readings, no returned person matches a suppressed (ED, file, line). Each suppressed line appears only as a line number in `suppressed_lines`. The Line_Crop route returns 404 for every suppressed triple without an S3 request.
+*For any* Suppression_List and lookup result, including results built entirely from cached readings, no returned person matches a suppressed (ED, file, line). Each suppressed line appears only as a line number in `suppressed_lines`. The Line_Crop route returns 404 for every suppressed triple without an S3 request. A header entry for an (ED, file) makes every segment of that Page carry `header: null` (cached headers included), makes the Header_Crop route return 404 without an S3 request, and changes no person; a person entry changes no header.
 
-**Validates: Requirements 8.7, 9.6, 9.7**
+**Validates: Requirements 8.7, 9.6, 9.7, 18.18, 18.19**
 
 ### Property 26: Results carry strength, uncertainty and the report link
 
@@ -907,6 +1016,17 @@ Reflection notes. The criteria about caching a result, reusing it and making zer
 
 **Validates: Requirements 14.15, 14.18**
 
+### Property 40: Header fields are as written or null, one call per matched page, cached repeat is free
+
+*For any* lookup with 1–8 matched Pages (plus unmatched Pages and a 9th `not_read` match), any generated Header_Model outputs (valid strings and `null`, whitespace-only strings, wrong-typed or missing fields, extra keys, unparseable text, `max_tokens` stops, call errors) and any cache state:
+- The number of Header_Model calls equals the number of matched read-plan Pages with no cached header (plus one retry per failed attempt). There is no call for an unmatched or `not_read` Page and none in a scan request.
+- Every returned header has exactly the three fields. Each equals the model's string unchanged, or `null` when the model gave `null`, a missing field, a non-string or a whitespace-only string. No field ever holds a string that the model did not return.
+- The image sent has the BOX_HEADER output size.
+- A header that fails on both attempts is `null` with the notice `header_failed` and is absent from the cache. The persons, matches and outcome equal those of the same lookup with header reading disabled.
+- A valid header, including one with three `null` fields, is in the cache before the response returns. Repeating the lookup makes 0 header calls, adds $0 to the Spend_Ledger and returns equal headers.
+
+**Validates: Requirements 18.1, 18.2, 18.3, 18.5, 18.6, 18.7, 18.8, 18.9, 18.16**
+
 ## Error Handling
 
 | Condition | Where | Behaviour | Requirement |
@@ -917,13 +1037,19 @@ Reflection notes. The criteria about caching a result, reusing it and making zer
 | Anthropic key missing | route files | `model = null`; cached pages served; uncached pages return `notice: "reader_unavailable"` | 12.6 |
 | S3 timeout, connection error or 5xx | images.ts | One retry; then `fetch_failed` (not cached) | 3.2, 3.7 |
 | S3 4xx or undecodable image | images.ts | `fetch_failed` immediately | 3.2, 3.7 |
-| Model error, timeout, `max_tokens` stop, schema failure | scan.ts / read.ts | One retry (same or next request); then `scan_failed` / `read_failed`; nothing cached; cost booked | 4.5, 7.9, 11.1, 11.2 |
+| Model error, timeout, `max_tokens` stop, structurally invalid output (scan: schema failure; read: see section 8, including a `unknown` legibility) | scan.ts / read.ts | One retry (same or next request); then `scan_failed` / `read_failed`; nothing cached; cost booked | 4.5, 7.9, 11.1, 11.2 |
 | Request deadline reached | scan.ts / read.ts | Attempt counted; page returned unscanned; client re-sends it | 6.2 |
 | Daily_Budget refused or unset | cost.ts | Cache-only; `notice: "budget_exhausted"`; `budget_stop` set | 11.4, 11.5 |
 | Spend_Ledger read or write error | cost.ts | Refuse calls (fail closed); cache-only | 11.9 |
 | Lookup cap reached | cost.ts | No more calls; outcome `incomplete` unless matched; notice names cap | 11.6 |
 | Cache read error or invalid value | kv/upstash.ts, cache.ts | Miss; continue; invalid value overwritten by next good result | 10.7, 10.9 |
 | Cache write error | kv/upstash.ts | Log `cache_write_failed` with key only; return the result | 10.8 |
+| One bad field on one person in a structurally valid reading | read.ts | Person kept; that field becomes its uncertain value (`""`, `false`, `unclear`); legibility raised to at least `unclear`; nothing guessed | 7.14 |
+| Header call fails twice, times out, or its output is structurally invalid | header.ts | `header: null` for that Page, notice `header_failed`; nothing cached; persons, matches and outcome unchanged; a later request retries | 18.9 |
+| Header call refused by the guard (budget, cap, no key, ledger error) | header.ts, cost.ts | `header: null` with the guard's notice; persons unchanged | 18.10 |
+| Header_Crop: unknown page | header route | 404, no S3 request | 18.14 |
+| Header_Crop: S3 fails or > 8 s | header route | 502 `source_unavailable`, `no-store` | 18.15 |
+| Header suppressed (header entry on the Suppression_List) | assembleResult, header route | `header: null` on every segment of the Page; Header_Crop route 404 with no S3 request. Persons unchanged | 18.18, 18.19 |
 | Person Evidence invalid | evidence.ts | Drop that person; log `evidence_invalid` | 8.2 |
 | Line_Crop: unknown page, bad line, suppressed | line route | 404, no S3 request | 8.5, 8.7 |
 | Line_Crop: S3 fails or > 8 s | line route | 502 `source_unavailable`, `no-store` | 8.6 |
@@ -946,7 +1072,7 @@ Every component has a free offline test. No test calls the Claude API (section 1
 |---|---|
 | Prompts | Snapshot of the scan and read requests (model, `max_tokens`, effort, schema, prompt text); scan prompt equals `run_pages.py` PROMPT text; prompt-lock hash check (4.1, 7.1, 7.3) |
 | Privacy | pytest `tests/test_reader_privacy.py`: whole-word `race` / `color` and `column 9` absent from `prompts.ts`, `types.ts`, `cache.ts`, schemas and the response types (12.1, 12.4) |
-| Secrets | Static check: only the five route files read `process.env` (extends the resolver test); responses and logs from a run with fake secret values contain none of them (12.5, 12.6) |
+| Secrets | Static check: only the route files (the resolver's and the five reader routes) read `process.env` (extends the resolver test); responses and logs from a run with fake secret values contain none of them (12.5, 12.6) |
 | Crop parity | pytest asserts `crop_geometry_golden.json` equals fresh `lib.py` output; vitest Property 3 reads it (3.6) |
 | Crops sent | Mock model records image dimensions: scan images equal BOX_STRIP output size, read images equal BOX_TOP size (3.4, 3.5) |
 | Scorer parity | pytest `test_reader_reference.py` checks the committed Python reference; vitest checks that the TS scorer with the apartment rule off equals it; recordings give lookup pairs ≥ `lookups()` (5.11, 14.3, 14.4) |
@@ -955,6 +1081,7 @@ Every component has a free offline test. No test calls the Claude API (section 1
 | Cost scenario | 2 EDs, 43 uncached pages, 2 matched pages, measured tokens → ledger ≤ 150,000 micro-dollars (11.8); ledger store failure → no calls (11.9) |
 | Stores | Upstash binding with mocked `fetch`: prefix, MGET, INCRBY, error-as-miss, write-failure log without value (10.4, 10.7, 10.8); routes and the Showcase_Preread bind Upstash under the same `rd:v1:` key functions; tests bind memory; harness and Paid_Eval bind memory or file under `tests/results/`; no git-tracked file under `data/` or `app/data/` holds an `rd:v1:` key (10.5) |
 | Line_Crop route | 200 JPEG + cache headers; S3 failure → 502 `no-store`; no model client in deps (8.3, 8.6, 8.8) |
+| Header reading | `header.test.ts`, mocks only: one call per matched Page, none for unmatched or `not_read` Pages, cached repeat makes 0 calls, an illegible header is all-`null` and cached, a failing model gives `header: null` with `header_failed` and is not cached and does not fail the lookup, the image sent has the BOX_HEADER size, the Header_Crop route statuses, and the e2e flow includes the header (18.1–18.16) |
 | Start timing | `handleLookup` with in-memory deps returns in < 2 s with zero S3 or model calls (1.3) |
 | Pre-read CLI | Mock batch client and `MemoryKv` bound in place of Upstash: validation failures, counts and warnings, no-confirm exit, zero-selection exit, missing key, missing Upstash pair, rejected submission; scan and read estimates for 1,199 and 60 pages ≤ $0.80 / $1.50; after a mocked run, a runtime lookup sharing the same `MemoryKv` on a pre-read page makes 0 calls, proving the pre-read writes runtime keys (13.1–13.3, 13.5, 13.6, 13.10, 13.11, 13.13–13.19) |
 | Paid_Eval CLI | Mock client: plan printout, flag combinations, missing key, failure handling, recordings replaced only with both flags (15.1–15.8) |
@@ -976,3 +1103,5 @@ Every component has a free offline test. No test calls the Claude API (section 1
 | D7 | Retries can span requests (attempt ledger) | Retry only inside one request | A 30 s scan or 45 s read plus its retry does not fit the 50 s request budget |
 | D8 | Read requests of ≤ 4 pages, result reassembled from the cache on every response | A separate `/result` route | One route fewer; the client always holds the latest full result; no model call is needed to rebuild it |
 | D9 | Line crops served by a CDN-cached route at width 1,600 px | Pre-render crops into storage | No storage needed; the first view costs one S3 fetch; a redeploy (needed for any removal) clears the CDN cache |
+| D11 | One Haiku header call per matched Page, from one small crop at BOX_HEADER (68, 3, 32, 11); the header crop returned as evidence is that same image. **Owner-approved** | Read the header inside the Sonnet household call; read it for every scanned Page | A separate small Haiku call costs about $0.0002 and cannot change the measured household accuracy or the read prompt version. Reading it only for matched Pages keeps cost proportional to what the user sees |
+| D10 | A bad field on one person keeps the person: the field becomes `""` (string fields), `false` (`surname_from_ditto`) or `unclear` (legibility), and legibility rises to at least `unclear`. Only structural failure or legibility `unknown` rejects the whole reading. **Owner decision** | Reject the reading on any bad field (the old rule); a `null` field with widened types | The old rule lost good people for one bad field. `""` is already the spec's "cannot be read" form, so the types, schema and UI stay unchanged. `false` for the ditto flag never fills a surname. `unknown` stays a hard reject because the Recording_Adapter defaults old recordings to it, and those must never reach users |

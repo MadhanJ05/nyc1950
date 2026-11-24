@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { BOX_STRIP, BOX_TOP, MAX_EDGE, MAX_PIXELS, cropBox, makeCrop, type Box } from "../../src/lib/reader/images";
+import { BOX_HEADER, BOX_STRIP, BOX_TOP, MAX_EDGE, MAX_PIXELS, cropBox, makeCrop, type Box } from "../../src/lib/reader/images";
 
 interface Golden {
   schema_version: number;
@@ -89,4 +89,31 @@ describe("makeCrop output size (Property 3)", () => {
       expect((meta.width ?? 0) * (meta.height ?? 0)).toBeLessThanOrEqual(MAX_PIXELS);
     }, 30_000);
   }
+});
+
+// BOX_HEADER is not in the lib.py golden table (it has no Python counterpart): only its limits are checked.
+describe("BOX_HEADER output limits (page-reader task 5.15, Req 18)", () => {
+  it("is the box of the design", () => {
+    expect([...BOX_HEADER]).toEqual([68, 3, 32, 11]);
+  });
+
+  it("stays within 2,576 px and 3,750,000 pixels for page sizes 1,000 to 8,000 px", () => {
+    let checked = 0;
+    for (let W = 1000; W <= 8000; W += 250) {
+      for (let H = 1000; H <= 8000; H += 250) {
+        const g = cropBox(W, H, BOX_HEADER);
+        expect(Math.max(g.width, g.height)).toBeLessThanOrEqual(MAX_EDGE);
+        expect(g.width * g.height).toBeLessThanOrEqual(MAX_PIXELS);
+        expect(g.width).toBeGreaterThan(0);
+        expect(g.height).toBeGreaterThan(0);
+        checked += 1;
+      }
+    }
+    expect(checked).toBe(29 * 29);
+    // The two sizes of the design.
+    const a = cropBox(4082, 4691, BOX_HEADER);
+    expect([a.width, a.height]).toEqual([1307, 516]);
+    const b = cropBox(4300, 4900, BOX_HEADER);
+    expect([b.width, b.height]).toEqual([1376, 539]);
+  });
 });

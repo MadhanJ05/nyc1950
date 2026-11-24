@@ -1,5 +1,63 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`request shapes > snapshots the header request 1`] = `
+{
+  "effort": "low",
+  "kind": "header",
+  "maxTokens": 500,
+  "model": "claude-haiku-5-5",
+  "prompt": "This image shows the header block at the top right of a page of the handwritten 1950 United States census (Form P1).
+Return three values, each exactly as written, or null if the entry is blank or cannot be read:
+- date_started: the handwritten entry in "Date sheet started", for example "April 27" or "4/6/50". Copy it as written. Do not complete it, convert it or add a year.
+- sheet_number: the handwritten entry in the "Sheet number" box, as text. If a number is crossed out and replaced, give the replacement.
+- enumerator_name: the name handwritten in "Enumerator's signature", spelled exactly as the enumerator wrote it, even if unusual.
+Ignore the "Checked by" entries and everything else on the page.
+If a value cannot be read, return null for it. Never guess, complete or correct a value.",
+  "promptVersion": "header-2026-11-23a",
+  "schema": {
+    "additionalProperties": false,
+    "properties": {
+      "date_started": {
+        "anyOf": [
+          {
+            "type": "string",
+          },
+          {
+            "type": "null",
+          },
+        ],
+      },
+      "enumerator_name": {
+        "anyOf": [
+          {
+            "type": "string",
+          },
+          {
+            "type": "null",
+          },
+        ],
+      },
+      "sheet_number": {
+        "anyOf": [
+          {
+            "type": "string",
+          },
+          {
+            "type": "null",
+          },
+        ],
+      },
+    },
+    "required": [
+      "date_started",
+      "sheet_number",
+      "enumerator_name",
+    ],
+    "type": "object",
+  },
+}
+`;
+
 exports[`request shapes > snapshots the read request 1`] = `
 {
   "effort": "low",

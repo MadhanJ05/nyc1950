@@ -1,21 +1,24 @@
-// Prompts, schemas, model IDs, Prompt_Versions and limits for the two reader model calls.
+// Prompts, schemas, model IDs, Prompt_Versions and limits for the three reader model calls (scan, read, header).
 //
 // Changing ANY of the prompt, schema, model or max_tokens below changes the hash in prompts.lock.json.
-// A test then fails until SCAN_PROMPT_VERSION / READ_PROMPT_VERSION is bumped and the lock is updated,
+// A test then fails until the matching Prompt_Version is bumped and the lock is updated,
 // so cached results made with an old prompt can never be served under a new version (Req 10.1).
 //
-// Privacy (Req 12.1, 12.4): no prompt asks for, and no schema has a field for, the items the
+// Privacy (Req 12.1, 12.4, 18.16): no prompt asks for, and no schema has a field for, the items the
 // evidence-and-privacy rules forbid. tests/test_reader_privacy.py scans this file's whole text, so
 // those words must not appear even in comments.
 
 export const SCAN_MODEL = "claude-haiku-5-5";
 export const READ_MODEL = "claude-sonnet-5-5";
+export const HEADER_MODEL = "claude-haiku-5-5";
 
 export const SCAN_PROMPT_VERSION = "scan-2026-11-22a";
 export const READ_PROMPT_VERSION = "read-2026-11-22a";
+export const HEADER_PROMPT_VERSION = "header-2026-11-23a";
 
 export const SCAN_MAX_TOKENS = 16000; // pipeline/run_pages.py (Req 4.1)
 export const READ_MAX_TOKENS = 8000; // 30 people is about 3,600 tokens (decision D6)
+export const HEADER_MAX_TOKENS = 500; // three short strings are about 60 tokens (Req 18)
 export const EFFORT = "low"; // the recorded baselines were made at effort "low"
 
 /** Verbatim copy of PROMPT in pipeline/run_pages.py. A test compares the two texts. */
@@ -119,7 +122,31 @@ export const READ_SCHEMA = {
   additionalProperties: false,
 } as const;
 
-export type ReaderCallKind = "scan" | "read";
+/**
+ * Header prompt (Req 18.4, 18.5): the three handwritten entries as written, or null. The "Checked by" entries
+ * are named only to tell the model to ignore them.
+ */
+export const HEADER_PROMPT = `This image shows the header block at the top right of a page of the handwritten 1950 United States census (Form P1).
+Return three values, each exactly as written, or null if the entry is blank or cannot be read:
+- date_started: the handwritten entry in "Date sheet started", for example "April 27" or "4/6/50". Copy it as written. Do not complete it, convert it or add a year.
+- sheet_number: the handwritten entry in the "Sheet number" box, as text. If a number is crossed out and replaced, give the replacement.
+- enumerator_name: the name handwritten in "Enumerator's signature", spelled exactly as the enumerator wrote it, even if unusual.
+Ignore the "Checked by" entries and everything else on the page.
+If a value cannot be read, return null for it. Never guess, complete or correct a value.`;
+
+/** Exactly the three Page_Header fields, all required, each a string or null. */
+export const HEADER_SCHEMA = {
+  type: "object",
+  properties: {
+    date_started: { anyOf: [{ type: "string" }, { type: "null" }] },
+    sheet_number: { anyOf: [{ type: "string" }, { type: "null" }] },
+    enumerator_name: { anyOf: [{ type: "string" }, { type: "null" }] },
+  },
+  required: ["date_started", "sheet_number", "enumerator_name"],
+  additionalProperties: false,
+} as const;
+
+export type ReaderCallKind = "scan" | "read" | "header";
 
 export interface ReaderRequestSpec {
   kind: ReaderCallKind;
@@ -149,6 +176,16 @@ export const READ_REQUEST: ReaderRequestSpec = {
   effort: EFFORT,
   prompt: READ_PROMPT,
   schema: READ_SCHEMA,
+};
+
+export const HEADER_REQUEST: ReaderRequestSpec = {
+  kind: "header",
+  model: HEADER_MODEL,
+  promptVersion: HEADER_PROMPT_VERSION,
+  maxTokens: HEADER_MAX_TOKENS,
+  effort: EFFORT,
+  prompt: HEADER_PROMPT,
+  schema: HEADER_SCHEMA,
 };
 
 /** JSON with object keys sorted at every level, no whitespace. Stable input for the lock hash. */

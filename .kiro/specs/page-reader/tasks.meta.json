@@ -3,6 +3,10 @@
     "3.7 Write property test for Evidence (required)": {
       "status": "passed",
       "lastRunTimestamp": 1795529622840
+    },
+    "5.14 Write the end-to-end lookup test (required)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795533805327
     }
   },
   "executionHistory": {
@@ -169,6 +173,126 @@
         "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
         "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
         "timestamp": 1795529693821
+      }
+    ],
+    "5.1 Implement the KvStore, the memory binding and the Reader_Cache": [
+      {
+        "executionId": "22a03374-d999-411a-9353-fcf8a64999d5",
+        "chatSessionId": "sess_d5aa564f-d8e8-4dc1-a2a5-b581e0663d61",
+        "timestamp": 1795529926494
+      },
+      {
+        "executionId": "22a03374-d999-411a-9353-fcf8a64999d5",
+        "chatSessionId": "sess_d5aa564f-d8e8-4dc1-a2a5-b581e0663d61",
+        "timestamp": 1795530682382
+      }
+    ],
+    "5.4 Implement `scanPage` and `readPage` with deadlines and the attempt ledger": [
+      {
+        "executionId": "22a03374-d999-411a-9353-fcf8a64999d5",
+        "chatSessionId": "sess_d5aa564f-d8e8-4dc1-a2a5-b581e0663d61",
+        "timestamp": 1795530689844
+      },
+      {
+        "executionId": "22a03374-d999-411a-9353-fcf8a64999d5",
+        "chatSessionId": "sess_d5aa564f-d8e8-4dc1-a2a5-b581e0663d61",
+        "timestamp": 1795531027132
+      }
+    ],
+    "5.7 Implement lookup orchestration and outcomes": [
+      {
+        "executionId": "22a03374-d999-411a-9353-fcf8a64999d5",
+        "chatSessionId": "sess_d5aa564f-d8e8-4dc1-a2a5-b581e0663d61",
+        "timestamp": 1795531028998
+      },
+      {
+        "executionId": "22a03374-d999-411a-9353-fcf8a64999d5",
+        "chatSessionId": "sess_d5aa564f-d8e8-4dc1-a2a5-b581e0663d61",
+        "timestamp": 1795532543245
+      }
+    ],
+    "5.11 Implement the logger and the request handlers": [
+      {
+        "executionId": "22a03374-d999-411a-9353-fcf8a64999d5",
+        "chatSessionId": "sess_d5aa564f-d8e8-4dc1-a2a5-b581e0663d61",
+        "timestamp": 1795532545221
+      },
+      {
+        "executionId": "22a03374-d999-411a-9353-fcf8a64999d5",
+        "chatSessionId": "sess_d5aa564f-d8e8-4dc1-a2a5-b581e0663d61",
+        "timestamp": 1795533301775
+      }
+    ],
+    "5.14 Write the end-to-end lookup test (required)": [
+      {
+        "executionId": "22a03374-d999-411a-9353-fcf8a64999d5",
+        "chatSessionId": "sess_d5aa564f-d8e8-4dc1-a2a5-b581e0663d61",
+        "timestamp": 1795533304708
+      },
+      {
+        "executionId": "22a03374-d999-411a-9353-fcf8a64999d5",
+        "chatSessionId": "sess_d5aa564f-d8e8-4dc1-a2a5-b581e0663d61",
+        "timestamp": 1795533490028
+      },
+      {
+        "executionId": "7cf437de-c3bc-4629-8728-8a1dbbb55e6a",
+        "chatSessionId": "sess_831324a6-faa3-4fc0-af49-0709a7775073",
+        "timestamp": 1795533575284
+      },
+      {
+        "executionId": "7cf437de-c3bc-4629-8728-8a1dbbb55e6a",
+        "chatSessionId": "sess_831324a6-faa3-4fc0-af49-0709a7775073",
+        "timestamp": 1795533820791
+      }
+    ],
+    "5.15 Implement header reading and the header evidence crop (required)": [
+      {
+        "executionId": "7cf437de-c3bc-4629-8728-8a1dbbb55e6a",
+        "chatSessionId": "sess_831324a6-faa3-4fc0-af49-0709a7775073",
+        "timestamp": 1795533825027
+      },
+      {
+        "executionId": "7cf437de-c3bc-4629-8728-8a1dbbb55e6a",
+        "chatSessionId": "sess_831324a6-faa3-4fc0-af49-0709a7775073",
+        "timestamp": 1795534441531
+      }
+    ],
+    "5. End-to-end lookup with mocked Claude and a mocked image fetcher": [
+      {
+        "executionId": "7cf437de-c3bc-4629-8728-8a1dbbb55e6a",
+        "chatSessionId": "sess_831324a6-faa3-4fc0-af49-0709a7775073",
+        "timestamp": 1795534441534
+      }
+    ],
+    "6.1 Implement `anthropicClient(apiKey)` in `model.ts`": [
+      {
+        "executionId": "7cf437de-c3bc-4629-8728-8a1dbbb55e6a",
+        "chatSessionId": "sess_831324a6-faa3-4fc0-af49-0709a7775073",
+        "timestamp": 1795534444746
+      },
+      {
+        "executionId": "7cf437de-c3bc-4629-8728-8a1dbbb55e6a",
+        "chatSessionId": "sess_831324a6-faa3-4fc0-af49-0709a7775073",
+        "timestamp": 1795534606814
+      }
+    ],
+    "6. Wire the real Claude client (code only, no live call)": [
+      {
+        "executionId": "7cf437de-c3bc-4629-8728-8a1dbbb55e6a",
+        "chatSessionId": "sess_831324a6-faa3-4fc0-af49-0709a7775073",
+        "timestamp": 1795534606827
+      }
+    ],
+    "7. Checkpoint: end-to-end with mocks": [
+      {
+        "executionId": "7cf437de-c3bc-4629-8728-8a1dbbb55e6a",
+        "chatSessionId": "sess_831324a6-faa3-4fc0-af49-0709a7775073",
+        "timestamp": 1795534634014
+      },
+      {
+        "executionId": "7cf437de-c3bc-4629-8728-8a1dbbb55e6a",
+        "chatSessionId": "sess_831324a6-faa3-4fc0-af49-0709a7775073",
+        "timestamp": 1795534636293
       }
     ]
   }
