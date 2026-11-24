@@ -427,6 +427,199 @@
         "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
         "timestamp": 1795536214204
       }
+    ],
+    "12.1 Write the Python reference counts": [
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795536336919
+      },
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795536342607
+      },
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795537923082
+      }
+    ],
+    "12.2 Implement the Recording_Adapter": [
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795536336922
+      },
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795536342617
+      },
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795537923088
+      }
+    ],
+    "12.4 Implement the scorer with Python parity (required)": [
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795536336923
+      },
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795537924629
+      },
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795538799392
+      }
+    ],
+    "12.5 Implement the `eval-reader.ts` CLI and commit the baseline (required: accuracy floors)": [
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795536336925
+      },
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795538801145
+      },
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795539129102
+      }
+    ],
+    "12.6 Add the pytest gate for the harness (required)": [
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795536336927
+      },
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795539130860
+      },
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795539342002
+      }
+    ],
+    "13.1 Implement `pipeline/build_page_index.py` and commit the index": [
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795536336928
+      },
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795536342620
+      },
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795537923093
+      }
+    ],
+    "14. OWNER-APPROVAL CHECKPOINT (paid, never automatic): live smoke lookup": [
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795536336930
+      }
+    ],
+    "15.1 Implement `pipeline/select_showcases.py`, its criteria and the street list": [
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795536336931
+      }
+    ],
+    "16. Checkpoint: offline tools, then coordinator review of `data/ref/showcases.json`": [
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795536336933
+      }
+    ],
+    "17.1 Implement the batch client": [
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795536336934
+      }
+    ],
+    "17.2 Implement `app/scripts/preread-showcase.ts` with `scan` and `read` stages": [
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795536336935
+      }
+    ],
+    "18.1 Add `--paid` to `eval-reader.ts`": [
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795536336937
+      }
+    ],
+    "18.2 Write the guard test that keeps paid entry points out of tests, hooks and CI (required)": [
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795536336941
+      }
+    ],
+    "19. Final checkpoint: all offline suites": [
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795536336942
+      }
+    ],
+    "20. OWNER-APPROVAL CHECKPOINT (paid, never automatic): pre-read Stage 1, scan every showcase page": [
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795536336944
+      }
+    ],
+    "21. COORDINATOR CHECKPOINT: curate and review `data/ref/showcase_pages.json`": [
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795536336945
+      }
+    ],
+    "22. OWNER-APPROVAL CHECKPOINT (paid, never automatic): pre-read Stage 2, read the curated pages": [
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795536336946
+      }
+    ],
+    "13. Page_Index builder": [
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795537923095
+      }
+    ],
+    "12. Offline Reader_Harness with the Recording_Adapter and baselines": [
+      {
+        "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
+        "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
+        "timestamp": 1795539342006
+      }
     ]
   }
 }

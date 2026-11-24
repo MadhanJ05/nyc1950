@@ -1,0 +1,128 @@
+{
+  "households": {
+    "haiku": {
+      "error_count": 37,
+      "fields": {
+        "age": [
+          81,
+          81
+        ],
+        "birthplace": [
+          81,
+          82
+        ],
+        "given_close": [
+          69,
+          75
+        ],
+        "occupation": [
+          37,
+          37
+        ],
+        "relationship": [
+          75,
+          77
+        ],
+        "surname_close": [
+          60,
+          70
+        ],
+        "surname_exact": [
+          52,
+          70
+        ]
+      },
+      "file": "households_haiku.json",
+      "missed_persons": 0
+    },
+    "sonnet": {
+      "error_count": 12,
+      "fields": {
+        "age": [
+          81,
+          81
+        ],
+        "birthplace": [
+          82,
+          82
+        ],
+        "given_close": [
+          72,
+          75
+        ],
+        "occupation": [
+          37,
+          37
+        ],
+        "relationship": [
+          77,
+          77
+        ],
+        "surname_close": [
+          67,
+          70
+        ],
+        "surname_exact": [
+          64,
+          70
+        ]
+      },
+      "file": "households_sonnet.json",
+      "missed_persons": 0
+    }
+  },
+  "scans": {
+    "haiku_strip": {
+      "counts": {
+        "apt_only": 24,
+        "apt_only_noinvent": 4,
+        "entries": 395,
+        "extra": 5,
+        "house_entries": 367,
+        "house_ok": 357,
+        "low_conf": 130,
+        "low_conf_wrong": 10,
+        "missed": 4,
+        "unit_ok": 340
+      },
+      "error_count": 19,
+      "file": "pages_haiku_strip.json",
+      "lookups": {
+        "addresses": 44,
+        "all_pages_found": 40,
+        "pair_recall": 0.935,
+        "some_page_found": 41,
+        "spurious_pairs": 30,
+        "wrong_pages": 30
+      },
+      "pages_in_recording": 29,
+      "pages_scored": 29
+    },
+    "sonnet_strip": {
+      "counts": {
+        "apt_only": 26,
+        "apt_only_noinvent": 8,
+        "entries": 395,
+        "extra": 1,
+        "house_entries": 369,
+        "house_ok": 367,
+        "low_conf": 89,
+        "low_conf_wrong": 2,
+        "missed": 0,
+        "unit_ok": 359
+      },
+      "error_count": 3,
+      "file": "pages_sonnet_strip.json",
+      "lookups": {
+        "addresses": 44,
+        "all_pages_found": 41,
+        "pair_recall": 0.968,
+        "some_page_found": 44,
+        "spurious_pairs": 21,
+        "wrong_pages": 21
+      },
+      "pages_in_recording": 29,
+      "pages_scored": 29
+    }
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "answer_key_hashes": {
+    "tests/fixtures/house_numbers_key.json": "7090294965420be4804504979ce4de2185fdb9ccccf6662a9d1c3e30f7a2e971",
+    "tests/fixtures/households_key.json": "529da54e2f72262c020c2b2010f7b303e764539905fa25ec9b56a23c561947aa"
+  },
+  "households": {
+    "haiku": {
+      "fields": {
+        "age": {
+          "correct": 81,
+          "scored": 81
+        },
+        "birthplace": {
+          "correct": 81,
+          "scored": 82
+        },
+        "given_close": {
+          "correct": 69,
+          "scored": 75
+        },
+        "occupation": {
+          "correct": 37,
+          "scored": 37
+        },
+        "relationship": {
+          "correct": 75,
+          "scored": 77
+        },
+        "surname_close": {
+          "correct": 60,
+          "scored": 70
+        },
+        "surname_exact": {
+          "correct": 52,
+          "scored": 70
+        }
+      },
+      "missed_persons": 0
+    },
+    "sonnet": {
+      "fields": {
+        "age": {
+          "correct": 81,
+          "scored": 81
+        },
+        "birthplace": {
+          "correct": 82,
+          "scored": 82
+        },
+        "given_close": {
+          "correct": 72,
+          "scored": 75
+        },
+        "occupation": {
+          "correct": 37,
+          "scored": 37
+        },
+        "relationship": {
+          "correct": 77,
+          "scored": 77
+        },
+        "surname_close": {
+          "correct": 67,
+          "scored": 70
+        },
+        "surname_exact": {
+          "correct": 64,
+          "scored": 70
+        }
+      },
+      "missed_persons": 0
+    }
+  },
+  "lookups_informational": {
+    "haiku_strip": {
+      "python_parity": {
+        "addresses": 44,
+        "all_pages_found": 40,
+        "found": 87,
+        "key_pairs": 93,
+        "pair_recall": 0.935,
+        "some_page_found": 41,
+        "spurious_pairs": 30,
+        "wrong_pages": 30
+      },
+      "runtime_carried_street": {
+        "addresses": 44,
+        "all_pages_found": 41,
+        "found": 88,
+        "key_pairs": 93,
+        "pair_recall": 0.946,
+        "some_page_found": 41,
+        "spurious_pairs": 3,
+        "wrong_pages": 3
+      },
+      "runtime_key_street": {
+        "addresses": 44,
+        "all_pages_found": 14,
+        "found": 49,
+        "key_pairs": 93,
+        "pair_recall": 0.527,
+        "some_page_found": 25,
+        "spurious_pairs": 1,
+        "wrong_pages": 1
+      }
+    },
+    "sonnet_strip": {
+      "python_parity": {
+        "addresses": 44,
+        "all_pages_found": 41,
+        "found": 90,
+        "key_pairs": 93,
+        "pair_recall": 0.968,
+        "some_page_found": 44,
+        "spurious_pairs": 21,
+        "wrong_pages": 21
+      },
+      "runtime_carried_street": {
+        "addresses": 44,
+        "all_pages_found": 43,
+        "found": 92,
+        "key_pairs": 93,
+        "pair_recall": 0.989,
+        "some_page_found": 44,
+        "spurious_pairs": 1,
+        "wrong_pages": 1
+      },
+      "runtime_key_street": {
+        "addresses": 44,
+        "all_pages_found": 25,
+        "found": 68,
+        "key_pairs": 93,
+        "pair_recall": 0.731,
+        "some_page_found": 39,
+        "spurious_pairs": 1,
+        "wrong_pages": 1
+      }
+    }
+  },
+  "scans": {
+    "haiku_strip": {
+      "counts": {
+        "apt_only": 24,
+        "apt_only_noinvent": 23,
+        "entries": 395,
+        "extra": 5,
+        "house_entries": 367,
+        "house_ok": 357,
+        "low_conf": 130,
+        "low_conf_wrong": 10,
+        "missed": 4,
+        "unit_ok": 360
+      }
+    },
+    "sonnet_strip": {
+      "counts": {
+        "apt_only": 26,
+        "apt_only_noinvent": 26,
+        "entries": 395,
+        "extra": 1,
+        "house_entries": 369,
+        "house_ok": 367,
+        "low_conf": 89,
+        "low_conf_wrong": 2,
+        "missed": 0,
+        "unit_ok": 377
+      }
+    }
+  },
+  "schema_version": 1
+}

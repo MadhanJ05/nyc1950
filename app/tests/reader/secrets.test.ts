@@ -5,7 +5,7 @@
 // emulates an Upstash REST store (backed by MemoryKv); `anthropicClient` is replaced by a recording fake, so no
 // real client is built and the money guard (tests/setup/noAnthropic.ts) stays active. The working directory is a
 // temp dir holding the data files, copied the way `scripts/copy-data.mjs` does.
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 // @ts-expect-error plain .mjs script without type declarations
@@ -368,10 +368,11 @@ describe("a missing or broken store gives a reader-unavailable error that names 
     for (const v of ["not a url", "UPSTASH", "KV_REST", "VERCEL"]) expect(text).not.toContain(v);
   });
 
-  it("a missing Page_Index gives 503 reader_unavailable (until task 13 commits it)", async () => {
+  it("a missing Page_Index gives 503 reader_unavailable", async () => {
     setEnv({ ANTHROPIC_API_KEY: KEY });
     const noIndexCwd = mkdtempSync(path.join(tmpBase, "reader-noindex-"));
-    copyData({ repoRoot, destDir: path.join(noIndexCwd, "data") }); // page_index.json is optional there and absent
+    copyData({ repoRoot, destDir: path.join(noIndexCwd, "data") });
+    rmSync(path.join(noIndexCwd, "data", "page_index.json"), { force: true }); // task 13 commits it: remove the copy
     vi.spyOn(process, "cwd").mockReturnValue(noIndexCwd);
     const r = await freshRoutes();
     const a = await answer(await r.lookup.POST(post("lookup", REQUEST)));

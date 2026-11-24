@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Offline regression check for the district resolver. Free: no network, no paid API.
+# Offline regression check for the district resolver and the page reader. Free: no network, no paid API.
 # Runs every step even if an earlier one fails, prints a short summary, and exits
 # non-zero if any step failed. Output of failed steps is tailed from tests/results/tmp/.
 set -u
@@ -35,6 +35,7 @@ run_step pytest .venv/bin/pytest -q
 run_step vitest npm --prefix app run test -- --run
 run_step typecheck npm --prefix app run typecheck
 run_step eval-resolver npm --prefix app run eval:resolver
+run_step eval-reader npm --prefix app run eval:reader
 
 failed=0
 echo "==== regression-check summary ===="

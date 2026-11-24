@@ -11,12 +11,11 @@ export const DATA_FILES = [
   { src: "data/outlines/boston.geojson", required: true },
   { src: "data/ref/coverage.json", required: true },
   { src: "data/ref/manhattan_block_rule.json", required: false },
-  // Page reader (page-reader task 9.2). The reader loaders read `<cwd>/data/<basename>`, so the flat copy
-  // here is what they find. `page_index.json` is optional until task 13 commits it; without it the reader
-  // routes answer 503 `reader_unavailable` (Req 2.4).
+  // Page reader (page-reader tasks 9.2 and 13.1). The reader loaders read `<cwd>/data/<basename>`, so the
+  // flat copy here is what they find. `page_index.json` comes from pipeline/build_page_index.py.
   { src: "data/ref/aliases.json", required: true },
   { src: "data/ref/suppressions.json", required: true },
-  { src: "data/ref/page_index.json", required: false },
+  { src: "data/ref/page_index.json", required: true },
 ];
 
 /**

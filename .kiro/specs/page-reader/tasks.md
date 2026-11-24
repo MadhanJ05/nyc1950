@@ -341,13 +341,13 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
 - [x] 11. Checkpoint: runtime complete
   - Run `npm --prefix app test -- --run` and `.venv/bin/pytest -q`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 12. Offline Reader_Harness with the Recording_Adapter and baselines
-  - [ ] 12.1 Write the Python reference counts
+- [x] 12. Offline Reader_Harness with the Recording_Adapter and baselines
+  - [x] 12.1 Write the Python reference counts
     - Add `pipeline/reader_reference.py` (free, offline). It runs `score.score`, `score.lookups` and `run_households.score` on the 4 committed recordings and writes `tests/baselines/reader_python_reference.json`
     - Add `tests/test_reader_reference.py`, which asserts that the committed file equals a fresh run
     - _Requirements: 5.11, 14.3, 14.4_
 
-  - [ ] 12.2 Implement the Recording_Adapter
+  - [x] 12.2 Implement the Recording_Adapter
     - `app/scripts/reader-eval/adapter.ts`: `adaptScan` through `parseScan`; household defaults (`unknown`, `surname_from_ditto` false, `age_as_written` from `age`); type checks that report the ED and page on failure; `parseReadingForEval`
     - Tests in `app/tests/reader/adapter.test.ts`, including an isolation check that no file under `app/src` imports `scripts/reader-eval`
     - _Requirements: 14.12, 14.15, 14.16, 14.17_
@@ -356,7 +356,7 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - **Property 39: Recording_Adapter defaults and round trip**
     - **Validates: Requirements 14.15, 14.18**
 
-  - [ ] 12.4 Implement the scorer with Python parity (required)
+  - [x] 12.4 Implement the scorer with Python parity (required)
     - `app/scripts/reader-eval/score.ts`:
       - house numbers after the apartment rule, matched on the same line or ±1, with a missed-lines count;
       - household fields with Close_Match, `"?"` skipped and missing persons counted wrong;
@@ -365,7 +365,7 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - `app/tests/reader/scoreParity.test.ts`: with the apartment rule off, counts equal `reader_python_reference.json`. With the rule on, lookup pairs are ≥ the Python `lookups()` count for both scan recordings
     - _Requirements: 5.11, 14.1, 14.3, 14.4, 14.5_
 
-  - [ ] 12.5 Implement the `eval-reader.ts` CLI and commit the baseline (required: accuracy floors)
+  - [x] 12.5 Implement the `eval-reader.ts` CLI and commit the baseline (required: accuracy floors)
     - `app/scripts/eval-reader.ts` runs in this order:
       1. installs `installNetworkGuard`;
       2. checks the Answer_Key hashes against the baseline;
@@ -382,7 +382,7 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
       - the run finishes in under 30 s
     - _Requirements: 14.1, 14.2, 14.5, 14.6, 14.7, 14.8, 14.9, 14.10, 14.11, 14.12, 14.13, 14.14_
 
-  - [ ] 12.6 Add the pytest gate for the harness (required)
+  - [x] 12.6 Add the pytest gate for the harness (required)
     - `tests/test_reader_harness.py` runs `npx tsx app/scripts/eval-reader.ts` in offline mode and fails on a non-zero exit, so `.venv/bin/pytest -q` enforces the accuracy floors
     - _Requirements: 14.6, 14.7, 16.4_
 
@@ -390,8 +390,8 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - **Property 38: Harness gates compare unrounded ratios**
     - **Validates: Requirements 14.5, 14.6, 14.7, 14.9**
 
-- [ ] 13. Page_Index builder
-  - [ ] 13.1 Implement `pipeline/build_page_index.py` and commit the index
+- [x] 13. Page_Index builder
+  - [x] 13.1 Implement `pipeline/build_page_index.py` and commit the index
     - Read `ny.json` (place `New York`) and `ma.json` (place `Boston, Suffolk`) with `lib.eds()`, write one run per record with prefix compression, and keep the cover sheet at index 0
     - Write `sort_keys` compact JSON plus LF through a temp file and rename. The builder exits 1 for a missing or corrupt input, for output over 5,000,000 bytes, or for an outline ED with no entry or a cover sheet only, and lists every such ED ID
     - Run it once offline to commit `data/ref/page_index.json`, and add the file to `app/scripts/copy-data.mjs`
@@ -402,12 +402,12 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - **Property 31: Page_Index preserves metadata order and is deterministic**
     - **Validates: Requirements 2.1, 2.2, 2.3**
 
-- [ ] 14. OWNER-APPROVAL CHECKPOINT (paid, never automatic): live smoke lookup
+- [~] 14. OWNER-APPROVAL CHECKPOINT (paid, never automatic): live smoke lookup
   - Stop and ask the owner. Do not run anything in this step without explicit approval of this specific run. A live smoke lookup needs task 13's Page_Index, `READER_DAILY_BUDGET_USD` set to a small value, and the owner's own terminal and environment
   - Expected spend is about $0.10 for one cold lookup. The coding agent must not start it; it records only the owner's go or no-go.
 
 - [ ] 15. Showcase_Selector
-  - [ ] 15.1 Implement `pipeline/select_showcases.py`, its criteria and the street list
+  - [~] 15.1 Implement `pipeline/select_showcases.py`, its criteria and the street list
     - Add `data/ref/west_end_streets.json` and `pipeline/showcases_criteria.md`, which hold the criteria and the San Juan Hill allowed set with spelled-out variants
     - The selector:
       - finds the ward from a metadata field, otherwise from the name, then the description;
@@ -438,17 +438,17 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - **Property 34: Showcase output is ordered, unique and deterministic**
     - **Validates: Requirements 17.7, 17.8**
 
-- [ ] 16. Checkpoint: offline tools, then coordinator review of `data/ref/showcases.json`
+- [~] 16. Checkpoint: offline tools, then coordinator review of `data/ref/showcases.json`
   - Run `npm --prefix app test -- --run` and `.venv/bin/pytest -q`. Ensure all tests pass, ask the user if questions arise.
   - Run the free, offline selector to write `data/ref/showcases.json`, report the counts against 21 and 19, and stop so the coordinator can review the file before any paid pre-read (Requirement 17.12).
 
 - [ ] 17. Two-stage Showcase_Preread (code and mocked tests only)
-  - [ ] 17.1 Implement the batch client
+  - [~] 17.1 Implement the batch client
     - `app/scripts/preread/batch.ts`: a `BatchClient` interface (submit, poll, stream results) and an Anthropic Message Batches binding built only from an injected SDK. `custom_id` is `p<index>`, and bodies are chunked at ≤200 MB
     - Tests in `app/tests/reader/batchClient.test.ts` use a fake SDK: the request shape uses the runtime `prompts.ts` and crops, chunking works, and a rejected submission surfaces its cause without the key
     - _Requirements: 13.11, 13.12, 13.18_
 
-  - [ ] 17.2 Implement `app/scripts/preread-showcase.ts` with `scan` and `read` stages
+  - [~] 17.2 Implement `app/scripts/preread-showcase.ts` with `scan` and `read` stages
     - Validate `showcases.json` and, for the read stage, `showcase_pages.json` (1–60 Pages, unique, Showcase_EDs only)
     - Print the counts against 21 and 19 and warn on a mismatch. Exit 1 without values printed when the Upstash pair is missing
     - Selection: the scan stage takes every Page of every Showcase_ED with no cached scan. The read stage takes listed Pages with no cached reading, and reports Pages with no cached scan as "scan missing"
@@ -474,28 +474,28 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - **Validates: Requirements 13.11, 13.12, 13.13**
 
 - [ ] 18. Paid_Eval mode (opt-in, not part of the plan of record)
-  - [ ] 18.1 Add `--paid` to `eval-reader.ts`
+  - [~] 18.1 Add `--paid` to `eval-reader.ts`
     - Print the planned calls, the Prompt_Versions and the estimate. Without `--confirm-spend`, exit 0. `--update-recordings` without `--confirm-spend` exits 1. A missing key exits 1 without printing a value
     - With confirmation, call the runtime `scanPage` and `readPage` with a FileKv under `tests/results/tmp/`, write the raw outputs to `tests/results/paid_eval/`, print the actual cost and score the outputs
     - On failure, keep the outputs already written, list the failed pages and exit 1. Replace the committed recordings only when both flags are given and every call succeeded
     - Tests in `app/tests/reader/paidEval.test.ts` use a mock client for every flag combination
     - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8_
 
-  - [ ] 18.2 Write the guard test that keeps paid entry points out of tests, hooks and CI (required)
+  - [~] 18.2 Write the guard test that keeps paid entry points out of tests, hooks and CI (required)
     - `tests/test_reader_paid_entrypoints.py` fails when any `.kiro/hooks/*` file, any `app/package.json` test script or any CI config references `--paid`, `preread` or `--confirm-spend`, or when a test file imports `preread-showcase.ts` at module level
     - _Requirements: 15.9, 16.1, 16.4_
 
-- [ ] 19. Final checkpoint: all offline suites
+- [~] 19. Final checkpoint: all offline suites
   - Run `npm --prefix app test -- --run`, `npm --prefix app run typecheck` and `.venv/bin/pytest -q`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 20. OWNER-APPROVAL CHECKPOINT (paid, never automatic): pre-read Stage 1, scan every showcase page
+- [~] 20. OWNER-APPROVAL CHECKPOINT (paid, never automatic): pre-read Stage 1, scan every showcase page
   - Stop and ask the owner. This step requires that the coordinator has reviewed `data/ref/showcases.json` (task 16)
   - The owner runs `npm --prefix app run preread -- scan` without the flag to see the estimate (about $0.55), then with `--confirm-spend` in their own terminal. The coding agent does not run either command.
 
-- [ ] 21. COORDINATOR CHECKPOINT: curate and review `data/ref/showcase_pages.json`
+- [~] 21. COORDINATOR CHECKPOINT: curate and review `data/ref/showcase_pages.json`
   - Stop and ask the coordinator to choose at most 60 Showcase_Pages from the warm Stage 1 scans and to review the file before Stage 2 (Requirement 17.12). Validation runs in Stage 2's dry run (Requirement 13.5).
 
-- [ ] 22. OWNER-APPROVAL CHECKPOINT (paid, never automatic): pre-read Stage 2, read the curated pages
+- [~] 22. OWNER-APPROVAL CHECKPOINT (paid, never automatic): pre-read Stage 2, read the curated pages
   - Stop and ask the owner. The owner runs `npm --prefix app run preread -- read` without the flag to see the estimate (about $1), then with `--confirm-spend`. The coding agent does not run either command.
 
 ## Notes

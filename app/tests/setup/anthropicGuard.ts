@@ -59,9 +59,15 @@ export function normalizeHost(host: unknown): string | null {
   return h === "" ? null : h;
 }
 
+/**
+ * Host list that blocks every host. The offline Reader_Harness (`eval-reader.ts`, Req 14.2) passes it
+ * as `hosts`, because it may make no network connection at all. The default stays Anthropic only.
+ */
+export const BLOCK_ALL_HOSTS: readonly string[] = ["*"];
+
 export function isBlockedHost(host: unknown, blocked: readonly string[] = BLOCKED_HOSTS): boolean {
   const h = normalizeHost(host);
-  return h !== null && blocked.includes(h);
+  return h !== null && (blocked.includes("*") || blocked.includes(h));
 }
 
 function hostFromFetchInput(input: unknown): string | null {
@@ -137,7 +143,15 @@ export function installNetworkGuard(options: NetworkGuardOptions = {}): NetworkG
 
   patch(net.Socket.prototype, "connect", (original) => {
     return function guardedConnect(this: unknown, ...args: unknown[]) {
-      const host = hostsFromConnectArgs(args).find((h) => isBlockedHost(h, hosts));
+      const named = hostsFromConnectArgs(args);
+      let host = named.find((h) => isBlockedHost(h, hosts));
+      // With "block all", a TCP connect that names no host (node then uses localhost) is blocked too.
+      // A connect to a local socket path is not a network connection.
+      const first = Array.isArray(args[0]) ? (args[0] as unknown[])[0] : args[0];
+      const isPath =
+        typeof first === "string" ||
+        (first !== null && typeof first === "object" && typeof (first as { path?: unknown }).path === "string");
+      if (host === undefined && named.length === 0 && hosts.includes("*") && !isPath) host = "localhost";
       if (host !== undefined) throw block(host, "net.Socket.connect");
       return original.apply(this, args);
     };

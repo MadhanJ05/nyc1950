@@ -261,6 +261,51 @@ describe("Page_Index expansion (fixture)", () => {
   });
 });
 
+// Shared with tests/test_page_index_builder.py (page-reader task 13.1). The Python test builds
+// page_index.small.metadata.json into page_index.small.json byte for byte. Here the loader expands that
+// output and the result must equal the file lists read straight from the raw metadata records.
+describe("Page_Index builder output (shared fixture)", () => {
+  type Rec = { ed: string; schedule_image: { folder: string; files: string[] } };
+  const metadata = JSON.parse(
+    readFileSync(fileURLToPath(new URL("./fixtures/page_index.small.metadata.json", import.meta.url)), "utf8"),
+  ) as Record<"ny" | "ma", { "county/city": { name: string; enumeration: Rec[] }[] }>;
+
+  const cases = [
+    { city: "manhattan", file: "ny", place: "New York" },
+    { city: "boston", file: "ma", place: "Boston, Suffolk" },
+  ] as const;
+
+  for (const { city, file, place } of cases) {
+    it(`expands ${city} runs to the metadata file lists, in order, from image index 1`, () => {
+      const wanted = new Map<string, { file: string; folder: string; image_index: number }[]>();
+      for (const c of metadata[file]["county/city"].filter((x) => x.name === place)) {
+        for (const rec of c.enumeration) {
+          const rows = wanted.get(rec.ed) ?? [];
+          for (const f of rec.schedule_image.files) {
+            rows.push({ file: f, folder: rec.schedule_image.folder, image_index: rows.length });
+          }
+          wanted.set(rec.ed, rows);
+        }
+      }
+      expect(wanted.size).toBeGreaterThan(0);
+      for (const [ed, rows] of wanted) {
+        expect(index.has(city, ed), ed).toBe(true);
+        const got = index.pages(city, ed).map(({ file: f, folder, image_index }) => ({ file: f, folder, image_index }));
+        expect(got, ed).toEqual(rows.slice(1)); // the cover sheet (index 0) is not a Page
+      }
+    });
+  }
+
+  it("holds no ED of the decoy places and keeps the split-roll ED in both folders", () => {
+    for (const ed of ["41-1", "31-9999", "15-8888", "1-1"]) {
+      expect(index.has("manhattan", ed) || index.has("boston", ed), ed).toBe(false);
+    }
+    expect(index.pages("boston", "15-346").map((p) => p.folder.slice(-6))).toEqual([
+      "100002", "100002", "100003", "100003",
+    ]);
+  });
+});
+
 describe("Page_Index loader", () => {
   it("loads the fixture file from disk", async () => {
     const load = createPageIndexLoader({ path: FIXTURE });

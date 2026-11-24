@@ -1,0 +1,210 @@
+{
+ "ny": {
+  "state": "New York",
+  "abbreviation": "NY",
+  "county/city": [
+   {
+    "name": "Kings",
+    "enumeration": [
+     {
+      "ed": "41-1",
+      "description": "synthetic",
+      "roll": "7",
+      "schedule_image": {
+       "folder": "1950census/00000007-NewYork/00000007-NewYork-100007",
+       "files": [
+        "00000007-NewYork-100007-0001.jpg",
+        "00000007-NewYork-100007-0002.jpg"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "New York",
+    "enumeration": [
+     {
+      "ed": "31-1452",
+      "description": "synthetic",
+      "roll": "6",
+      "schedule_image": {
+       "folder": "1950census/00000006-NewYork/00000006-NewYork-100006",
+       "files": [
+        "00000006-NewYork-100006-0001.jpg",
+        "00000006-NewYork-100006-0002.jpg"
+       ]
+      }
+     },
+     {
+      "ed": "31-1450",
+      "description": "synthetic",
+      "roll": "5",
+      "schedule_image": {
+       "folder": "1950census/00000005-NewYork/00000005-NewYork-100005",
+       "files": [
+        "00000005-NewYork-100005-0001.jpg",
+        "00000005-NewYork-100005-0002.jpg",
+        "00000005-NewYork-100005-0003.jpg",
+        "00000005-NewYork-100005-0004.jpg",
+        "00000005-NewYork-100005-0071.jpg"
+       ]
+      }
+     },
+     {
+      "ed": "31-1453",
+      "description": "synthetic",
+      "roll": "6",
+      "schedule_image": {
+       "folder": "1950census/00000006-NewYork/00000006-NewYork-100006",
+       "files": [
+        "00000006-NewYork-100006-0001.jpg",
+        "00000006-NewYork-100006-0002.jpg"
+       ]
+      }
+     },
+     {
+      "ed": "31-1451",
+      "description": "synthetic",
+      "roll": "5",
+      "schedule_image": {
+       "folder": "1950census/00000005-NewYork/00000005-NewYork-100005",
+       "files": [
+        "00000005-NewYork-100005-0001.jpg",
+        "00000005-NewYork-100005-0002.jpg",
+        "00000005-NewYork-100005-0003.jpg"
+       ]
+      }
+     },
+     {
+      "ed": "31-1454",
+      "description": "synthetic",
+      "roll": "6",
+      "schedule_image": {
+       "folder": "1950census/00000006-NewYork/00000006-NewYork-100006",
+       "files": [
+        "00000006-NewYork-100006-0001.jpg",
+        "00000006-NewYork-100006-0002.jpg"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "New Yorkville",
+    "enumeration": [
+     {
+      "ed": "31-9999",
+      "description": "synthetic",
+      "roll": "9",
+      "schedule_image": {
+       "folder": "1950census/00000009-NewYork/00000009-NewYork-100009",
+       "files": [
+        "00000009-NewYork-100009-0001.jpg",
+        "00000009-NewYork-100009-0002.jpg"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "ma": {
+  "state": "Massachusetts",
+  "abbreviation": "MA",
+  "county/city": [
+   {
+    "name": "Barnstable",
+    "enumeration": [
+     {
+      "ed": "1-1",
+      "description": "synthetic",
+      "roll": "9",
+      "schedule_image": {
+       "folder": "1950census/00000009-Massachusetts/00000009-Massachusetts-100009",
+       "files": [
+        "00000009-Massachusetts-100009-0001.jpg",
+        "00000009-Massachusetts-100009-0002.jpg",
+        "00000009-Massachusetts-100009-0003.jpg"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "Boston, Suffolk",
+    "enumeration": [
+     {
+      "ed": "15-346",
+      "description": "synthetic",
+      "roll": "2",
+      "schedule_image": {
+       "folder": "1950census/00000002-Massachusetts/00000002-Massachusetts-100002",
+       "files": [
+        "00000002-Massachusetts-100002-0001.jpg",
+        "00000002-Massachusetts-100002-0002.jpg",
+        "00000002-Massachusetts-100002-0003.jpg"
+       ]
+      }
+     },
+     {
+      "ed": "15-1029",
+      "description": "synthetic",
+      "roll": "1",
+      "schedule_image": {
+       "folder": "1950census/00000001-Massachusetts/00000001-Massachusetts-100001",
+       "files": [
+        "00000001-Massachusetts-100001-0001.jpg",
+        "00000001-Massachusetts-100001-0002.jpg",
+        "00000001-Massachusetts-100001-0003.jpg",
+        "00000001-Massachusetts-100001-0004.jpg",
+        "00000001-Massachusetts-100001-0005.jpg",
+        "00000001-Massachusetts-100001-0071.jpg",
+        "00000001-Massachusetts-100001-0072.jpg"
+       ]
+      }
+     },
+     {
+      "ed": "15-346",
+      "description": "synthetic",
+      "roll": "3",
+      "schedule_image": {
+       "folder": "1950census/00000003-Massachusetts/00000003-Massachusetts-100003",
+       "files": [
+        "00000003-Massachusetts-100003-0001.jpg",
+        "00000003-Massachusetts-100003-0002.jpg"
+       ]
+      }
+     },
+     {
+      "ed": "15-9000",
+      "description": "synthetic",
+      "roll": "4",
+      "schedule_image": {
+       "folder": "1950census/00000004-Massachusetts/00000004-Massachusetts-100004",
+       "files": [
+        "00000004-Massachusetts-100004-0001.jpg"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "Suffolk",
+    "enumeration": [
+     {
+      "ed": "15-8888",
+      "description": "synthetic",
+      "roll": "8",
+      "schedule_image": {
+       "folder": "1950census/00000008-Massachusetts/00000008-Massachusetts-100008",
+       "files": [
+        "00000008-Massachusetts-100008-0001.jpg",
+        "00000008-Massachusetts-100008-0002.jpg"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

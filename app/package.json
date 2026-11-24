@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest",
     "eval:resolver": "tsx scripts/eval-resolver.ts",
+    "eval:reader": "tsx scripts/eval-reader.ts",
     "geocode:refresh": "tsx scripts/refresh-geocode-cache.ts"
   },
   "dependencies": {
