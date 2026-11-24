@@ -12,7 +12,8 @@
     "test": "vitest",
     "eval:resolver": "tsx scripts/eval-resolver.ts",
     "eval:reader": "tsx scripts/eval-reader.ts",
-    "geocode:refresh": "tsx scripts/refresh-geocode-cache.ts"
+    "geocode:refresh": "tsx scripts/refresh-geocode-cache.ts",
+    "record:nyc-boston": "tsx scripts/record-nyc-boston.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.13.0",

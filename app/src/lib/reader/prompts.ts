@@ -12,7 +12,7 @@ export const SCAN_MODEL = "claude-haiku-5-5";
 export const READ_MODEL = "claude-sonnet-5-5";
 export const HEADER_MODEL = "claude-haiku-5-5";
 
-export const SCAN_PROMPT_VERSION = "scan-2026-11-22a";
+export const SCAN_PROMPT_VERSION = "scan-2026-11-24a";
 export const READ_PROMPT_VERSION = "read-2026-11-22a";
 export const HEADER_PROMPT_VERSION = "header-2026-11-23a";
 
@@ -21,8 +21,20 @@ export const READ_MAX_TOKENS = 8000; // 30 people is about 3,600 tokens (decisio
 export const HEADER_MAX_TOKENS = 500; // three short strings are about 60 tokens (Req 18)
 export const EFFORT = "low"; // the recorded baselines were made at effort "low"
 
+/**
+ * The scan prompt is three parts joined by a blank line (design section 18.4): a head that names the two images, the
+ * measured prompt of the page-finder prototype kept verbatim (SCAN_PROMPT_BASE), and a tail for the Manhattan and
+ * Boston layout found in the live smoke test (house number above the unit; street names read from the rotated
+ * Street_Crop).
+ */
+export const SCAN_PROMPT_HEAD = `You are given two images of the same page of the handwritten 1950 United States census (Form P1).
+Image 1 shows the address columns: the printed line numbers and column 2, the house numbers and units. It is the source of house numbers, units and line numbers.
+Image 2 shows column 1, the street names, cut from the same page and rotated 90 degrees clockwise so that the vertical writing reads horizontally. Line 1 is at the right end and line 30 is at the left end. Read street names from image 2.
+Both images cover the same lines: a line at a given height in image 1 is at the same distance from the right edge in image 2.
+The text below describes image 1.`;
+
 /** Verbatim copy of PROMPT in pipeline/run_pages.py. A test compares the two texts. */
-export const SCAN_PROMPT = `This image is from a page of the handwritten 1950 United States census (Form P1), showing the address columns.
+export const SCAN_PROMPT_BASE = `This image is from a page of the handwritten 1950 United States census (Form P1), showing the address columns.
 
 Column 1, "Name of street, avenue, or road": street names are usually written vertically and span several lines. A street name applies to every line it spans and to the following lines until a different street name appears.
 Column 2, "House (and apartment) number": usually written only on the first line of each dwelling. It may hold a house number plus an apartment, floor or position (for example "1648 / 3 Fl", "1623 / B12", "688 / 2"), or only an apartment number when the house number was given on an earlier line.
@@ -35,6 +47,11 @@ Return one entry for every printed line (1-30) that has something written in col
 - confidence: "high" if the house number and unit are clearly legible, "low" otherwise.
 
 Do not infer numbers that are not written on that line. Omit lines with nothing written in column 2.`;
+
+export const SCAN_PROMPT_TAIL = `In Manhattan and Boston, a number written above an apartment or floor designation in the same column-2 cell is the house number, and the designation below it is the unit. Examples: "74" over "1F" gives house_number "74" and unit "1F"; "1393" over "1st" gives house_number "1393" and unit "1st"; "1417" over "Apt 101" gives house_number "1417" and unit "Apt 101".
+Street names: read each street name from image 2 and apply it to every line that it spans. A name written once, vertically, covers every line beside it until the next name.`;
+
+export const SCAN_PROMPT = [SCAN_PROMPT_HEAD, SCAN_PROMPT_BASE, SCAN_PROMPT_TAIL].join("\n\n");
 
 /** Verbatim copy of SCHEMA in pipeline/run_pages.py (Python False written as false). */
 export const SCAN_SCHEMA = {

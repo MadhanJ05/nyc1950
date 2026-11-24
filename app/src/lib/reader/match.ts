@@ -1,4 +1,4 @@
-// The matcher: apartment rule, carry-forward, house and street equality, and the search for the
+// The matcher: unit split, apartment rule, carry-forward, house and street equality, and the search for the
 // Line_Matches of one ED. Pure: no I/O, never throws on scan data, reads no environment variable.
 // Spec: .kiro/specs/page-reader/design.md section 6; requirements 5.1 to 5.9 (5.10 follows from
 // the construction: a line matches only when its carried house equals the requested house).
@@ -113,20 +113,48 @@ export function houseEqual(a: string, b: string): boolean {
   return da !== "" && da === db && houseSuffix(a) === houseSuffix(b);
 }
 
-// ---------- apartment rule ----------
+// ---------- unit split and apartment rule ----------
+
+/** Apartment_Floor_Token (glossary): a word that starts with a letter, or 1 to 3 digits plus up to 3 letters. */
+const APARTMENT_FLOOR_TOKEN = /^(?:[A-Za-z][A-Za-z0-9./-]*|[0-9]{1,3}[A-Za-z]{0,3})$/;
+/** A 2 to 5 digit number, whitespace, then the rest. */
+const UNIT_SPLIT = /^([0-9]{2,5})[ \t]+(.+)$/;
 
 /**
- * Apartment_Rule (requirement 5.1): a `house_number` that is exactly 1 or 2 ASCII digits after
- * trimming is an apartment. It moves to `unit` (ahead of any unit already read) and
- * `house_number` becomes "". Every other entry is returned unchanged.
+ * Unit_Split (requirement 5.12 to 5.14): the model sometimes puts the whole column-2 cell into `unit` ("74 1F": the
+ * house number written above the floor) and leaves `house_number` empty. When `house_number` is empty and the trimmed
+ * `unit` is a 2 to 5 digit number followed by whitespace and an Apartment_Floor_Token, that number becomes the
+ * `house_number` and the rest stays the `unit`. A 1-digit first number ("2 Fl"), 6 or more digits, or no token after
+ * the number is not split. `line`, `street` and `confidence` are untouched, and the input is never modified
+ * (the cached Page_Scan keeps the raw model values). Idempotent: after a split the house number is not empty.
  */
-export function applyApartmentRule(e: ScanEntry): ScanEntry {
+export function unitSplit(e: ScanEntry): ScanEntry {
+  if (e.house_number.trim() !== "") return e;
+  const m = UNIT_SPLIT.exec(e.unit.trim());
+  if (m === null) return e;
+  const firstWord = /^\S+/.exec(m[2])?.[0] ?? "";
+  if (!APARTMENT_FLOOR_TOKEN.test(firstWord)) return e;
+  return { ...e, house_number: m[1], unit: m[2] };
+}
+
+/** Digits of the leading number of a house number: `688` 3, `12A` 2, `12 1/2` 2, "" 0. */
+const digitCount = (h: string): number => /^\D*([0-9]+)/.exec(h)?.[1].length ?? 0;
+
+/**
+ * Apartment_Rule (requirement 5.15 to 5.17): a `house_number` that is a lone 1 or 2 digit number after trimming is an
+ * apartment ONLY WHEN the carried house number (the one in effect from the nearest earlier line) has more digits
+ * (`2` after `688`). It then moves to `unit` (ahead of any unit already read) and `house_number` becomes "".
+ * Otherwise it stays a house number (Manhattan has real house numbers like 74 and 76): that holds with no carried
+ * house number, and with a carried one of the same or fewer digits. Every other entry is returned unchanged.
+ */
+export function applyApartmentRule(e: ScanEntry, carriedHouse = ""): ScanEntry {
   const hn = e.house_number.trim();
   if (!/^[0-9]{1,2}$/.test(hn)) return e;
+  if (digitCount(carriedHouse) <= hn.length) return e;
   return { ...e, house_number: "", unit: e.unit ? `${hn} ${e.unit}` : hn };
 }
 
-// ---------- carry-forward ----------
+// ---------- interpretation and carry-forward ----------
 
 /** One Page of an ED as the matcher sees it. Only a `scanned` slot has a Page_Scan. */
 export type PageSlot =
@@ -141,24 +169,30 @@ export interface EffectivePage {
   lines: EffectiveLine[];
 }
 
+/** An EffectivePage plus the Scan_Entries after the Unit_Split and the Apartment_Rule (one per written line). */
+export interface InterpretedPage extends EffectivePage {
+  entries: ScanEntry[];
+}
+
 const LINES_PER_PAGE = 30;
 
 /**
- * Carry_Forward over the Pages of one ED (requirements 5.2 and 5.3). Slots are taken in image
- * order. The carried (house, street) starts empty and is reset to empty when a slot is not
- * scanned or when its image index is not the previous slot's index plus one. Each scanned Page
- * yields 30 lines:
- *   - an entry whose house number, after the apartment rule, is non-empty sets the carried house
- *     (the line is `written`);
- *   - an entry with a non-empty street sets the carried street;
- *   - every line takes the carried house and street, so a line with no entry, or an
- *     apartment-only entry, inherits both.
- * Each line records the `confidence` of its own entry (null when it has none). Values are kept
- * exactly as read. Non-scanned slots produce no output.
+ * The single interpretation pass over the Pages of one ED (requirements 5.1, 5.2, 5.3, 5.12 to 5.17). Slots are taken
+ * in image order. The carried (house, street) starts empty and is reset to empty when a slot is not scanned or when
+ * its image index is not the previous slot's index plus one. Each scanned Page yields 30 lines. For each entry, in
+ * line order:
+ *   1. the Unit_Split;
+ *   2. the Apartment_Rule against the carried house number (so the decision depends on the earlier lines);
+ *   3. an entry whose house number is then non-empty sets the carried house (the line is `written`); an apartment
+ *      leaves the carried house unchanged;
+ *   4. an entry with a non-empty street sets the carried street.
+ * Every line takes the carried house and street, so a line with no entry, or an apartment-only entry, inherits both.
+ * Each line records the `confidence` of its own entry (null when it has none). Values are kept exactly as read; the
+ * input is never modified. Non-scanned slots produce no output.
  */
-export function carryForward(slots: readonly PageSlot[]): EffectivePage[] {
+export function interpretPages(slots: readonly PageSlot[]): InterpretedPage[] {
   const ordered = [...slots].sort((a, b) => a.image_index - b.image_index);
-  const out: EffectivePage[] = [];
+  const out: InterpretedPage[] = [];
   let house = "";
   let street = "";
   let prevIndex: number | null = null;
@@ -173,24 +207,32 @@ export function carryForward(slots: readonly PageSlot[]): EffectivePage[] {
 
     const byLine = new Map<number, ScanEntry>();
     for (const raw of slot.scan.entries) {
-      if (!byLine.has(raw.line)) byLine.set(raw.line, applyApartmentRule(raw));
+      if (!byLine.has(raw.line)) byLine.set(raw.line, raw);
     }
     const lines: EffectiveLine[] = [];
+    const entries: ScanEntry[] = [];
     for (let line = 1; line <= LINES_PER_PAGE; line++) {
-      const e = byLine.get(line);
+      const raw = byLine.get(line);
       let written = false;
-      if (e !== undefined) {
+      if (raw !== undefined) {
+        const e = applyApartmentRule(unitSplit(raw), house);
+        entries.push(e);
         if (e.house_number.trim() !== "") {
           house = e.house_number;
           written = true;
         }
         if (e.street.trim() !== "") street = e.street;
       }
-      lines.push({ line, house, street, written, confidence: e?.confidence ?? null });
+      lines.push({ line, house, street, written, confidence: raw?.confidence ?? null });
     }
-    out.push({ file: slot.file, image_index: slot.image_index, lines });
+    out.push({ file: slot.file, image_index: slot.image_index, lines, entries });
   }
   return out;
+}
+
+/** Carry_Forward over the Pages of one ED: the lines of `interpretPages`, without the interpreted entries. */
+export function carryForward(slots: readonly PageSlot[]): EffectivePage[] {
+  return interpretPages(slots).map(({ entries: _entries, ...page }) => page);
 }
 
 // ---------- matching ----------

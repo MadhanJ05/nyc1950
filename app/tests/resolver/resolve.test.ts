@@ -188,6 +188,39 @@ describe("resolve: ZIP coverage (10.6 to 10.8, 10.10, 11.1)", () => {
   });
 });
 
+describe("resolve: Trailing_State in the city (10.15 to 10.18)", () => {
+  it("`New York, NY` is covered, and the geocoder gets the state once, from the Coverage_Table", async () => {
+    const h = harness();
+    const r = await resolve({ address: "74 E 7th St", city: "New York, NY" }, h.deps);
+    expect(r.status).not.toBe("not_covered");
+    expect(r.city).toBe("manhattan");
+    expect(h.calls.fetch).toBe(1);
+    expect(new URL(h.urls[0]).searchParams.get("address")).toBe("74 E 7th St, New York, NY");
+  });
+
+  it("`New York, NY` and `New York` share one geocode cache entry", async () => {
+    const h = harness();
+    await resolve({ address: "74 E 7th St", city: "New York" }, h.deps);
+    await resolve({ address: "74 E 7th St", city: "New York, NY" }, h.deps);
+    expect(h.calls.fetch).toBe(1);
+  });
+
+  it("`New York, NY` with a Boston ZIP is invalid_request with 0 fetch calls", async () => {
+    const h = harness();
+    const r = await resolve({ address: "74 E 7th St", city: "New York, NY", zip: "02108" }, h.deps);
+    expect(r.status).toBe("invalid_request");
+    expect(r.invalid_fields).toEqual(["city", "zip"]);
+    expect(h.calls.fetch).toBe(0);
+  });
+
+  it.each(["New York, CA", "Boston, NY", "Chicago, IL"])("%j is not_covered with 0 fetch calls", async (city) => {
+    const h = harness();
+    const r = await resolve({ address: "74 E 7th St", city }, h.deps);
+    expect(r.status).toBe("not_covered");
+    expect(h.calls.fetch).toBe(0);
+  });
+});
+
 describe("resolve: cache miss", () => {
   it("fetches once through deps.fetchGeocode and decides from the response", async () => {
     const h = harness();

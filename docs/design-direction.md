@@ -72,6 +72,12 @@ The séance is a feeling, never a gimmick: no ghosts, skulls, cobwebs or spooky 
 
 ## Screens
 1. **Home / The question.** Address field, city auto-detected (Manhattan or Boston, with neighborhood names and ZIP accepted), two "try" chips and the two showcase doors: *West End, Boston* and *San Juan Hill, Manhattan*.
+   - **Address suggestions as you type** (owner request, 24 Nov), like a maps search box, but built locally and free:
+     - **Source:** a small prebuilt index (target ≤ 250 KB gzipped) loaded in the browser, with no third-party service, no key and no per-request cost. What people type about their home never leaves the page.
+     - **Today's streets:** every current Manhattan and Boston street name from Census TIGER (edges + featnames), with aliases (6th Ave / Avenue of the Americas).
+     - **1950-only streets:** names found in NARA's 1950 district descriptions that don't exist today, labelled *"1950 street · no longer on the map"* in oxblood. They open the erased-neighborhood path (street-name fallback).
+     - **House numbers:** the number the person typed is kept and shown in each suggestion ("74 E 7th St, Manhattan"). The suggestions don't claim the house exists; the resolver decides.
+     - **Behaviour:** full keyboard support (arrow keys, Enter, Escape), ARIA combobox semantics, 8 suggestions at most, and a match that tolerates "7th"/"7", "St"/"Street", "Mt"/"Mount" and missing directions. Suggestions appear in under 50 ms.
 2. **Reading.** The reels (signature 2), with honest progress and a cancel link.
 3. **Record.** The household(s), evidence, map and callback note ("the enumerator came back on a later sheet"). Several households at one address are grouped by apartment and floor as written.
 4. **Choose a district.** When the resolver returns 2–4 candidates and the scan found nothing conclusive: the candidate districts drawn on the etched map, each with its boundary description, plus "read this district".

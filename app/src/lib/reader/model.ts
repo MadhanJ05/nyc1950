@@ -12,8 +12,11 @@ export interface ModelRequest {
   maxTokens: number;
   prompt: string;
   schema: object;
-  /** The crop, never a whole page (Req 3.4, 3.5). */
-  imageJpeg: Uint8Array;
+  /**
+   * The crops, never a whole page (Req 3.4, 3.5), in order: one image block each, before the prompt text. A scan
+   * sends the Address_Crop then the Street_Crop; a read or a header sends one crop.
+   */
+  imagesJpeg: readonly Uint8Array[];
 }
 
 /**
@@ -44,13 +47,13 @@ export interface ModelClient {
 }
 
 /**
- * Sends one crop with the prompt, schema, model and token limit of `spec`.
+ * Sends the crops with the prompt, schema, model and token limit of `spec`.
  * Never throws. A client that throws anyway is reported as a `network` error with no usage.
  */
 export async function callStructured(
   client: ModelClient,
   spec: Pick<ReaderRequestSpec, "model" | "maxTokens" | "prompt" | "schema">,
-  imageJpeg: Uint8Array,
+  imagesJpeg: readonly Uint8Array[],
   timeoutMs: number,
 ): Promise<ModelResult> {
   try {
@@ -60,7 +63,7 @@ export async function callStructured(
         maxTokens: spec.maxTokens,
         prompt: spec.prompt,
         schema: spec.schema,
-        imageJpeg,
+        imagesJpeg,
       },
       timeoutMs,
     );
@@ -158,7 +161,7 @@ function mapError(err: unknown, abortedByUs: boolean): NonNullable<ModelResult["
 
 /**
  * The real `ModelClient`: one `messages.create` call per `call`, with `output_config` (effort "low", JSON schema),
- * a user message of one image block and one text block, `maxRetries: 0` (our own retry and cost accounting own
+ * a user message of one image block per crop and one text block, `maxRetries: 0` (our own retry and cost accounting own
  * retries) and an abort timeout.
  *
  * Never throws. Usage comes only from a response that carries it, so a timeout or a failed call has `usage: null`.
@@ -214,15 +217,15 @@ export function anthropicClient(apiKey: string, options: AnthropicClientOptions 
             {
               role: "user",
               content: [
-                {
-                  type: "image",
+                ...req.imagesJpeg.map((jpeg) => ({
+                  type: "image" as const,
                   source: {
-                    type: "base64",
-                    media_type: "image/jpeg",
-                    data: Buffer.from(req.imageJpeg).toString("base64"),
+                    type: "base64" as const,
+                    media_type: "image/jpeg" as const,
+                    data: Buffer.from(jpeg).toString("base64"),
                   },
-                },
-                { type: "text", text: req.prompt },
+                })),
+                { type: "text" as const, text: req.prompt },
               ],
             },
           ],
@@ -262,9 +265,11 @@ export interface CallInfo {
   kind: ReaderCallKind;
   model: string;
   maxTokens: number;
-  /** Size of the crop that will be sent, for the worst-case estimate. */
+  /** Size of the first crop that will be sent, for the worst-case estimate. */
   imageWidth: number;
   imageHeight: number;
+  /** Sizes of the further crops of the same call (the scan's Street_Crop), counted in the estimate. */
+  extraImages?: readonly { width: number; height: number }[];
 }
 
 /** How a call ended, as reported to the guard. */

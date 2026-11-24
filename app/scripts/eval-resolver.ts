@@ -27,7 +27,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { blockAgreement, createBlockRuleLoader, type BlockAgreement, type BlockRule } from "../src/lib/resolver/blockRule";
 import { FileGeocodeCache } from "../src/lib/resolver/cache/file";
-import { loadCoverageTable } from "../src/lib/resolver/coverage";
+import { coverageDecision, loadCoverageTable, type CoverageTable } from "../src/lib/resolver/coverage";
 import { createDatasetLoader, type Dataset } from "../src/lib/resolver/dataset";
 import {
   score,
@@ -302,6 +302,7 @@ export type HarnessCheckName =
   | "fixture_count"
   | "baseline_unavailable"
   | "dataset"
+  | "city_state_coverage"
   | "network"
   | "results_write"
   | "baseline_write";
@@ -329,6 +330,25 @@ export interface HarnessResult {
 }
 
 class TimeoutError extends Error {}
+
+/**
+ * `cityStateCoverage` (10.18): runs `coverageDecision` on every fixture's `"City, ST"` text, with no network
+ * and no cache. An in-scope fixture must give its city (NY: manhattan, MA: boston), an out-of-scope fixture none.
+ * Returns the ids that disagree.
+ */
+export function cityStateCoverage(fixtures: readonly Fixture[], table: CoverageTable): string[] {
+  const bad: string[] = [];
+  for (const f of fixtures) {
+    const d = coverageDecision(
+      { address: f.address, house_number: "1", street: f.address, city: f.cityState, zip: null },
+      table,
+    );
+    const want = f.group === "manhattan" ? "manhattan" : f.group === "boston" ? "boston" : null;
+    const got = d.covered ? d.city : null;
+    if (got !== want) bad.push(f.id);
+  }
+  return bad;
+}
 
 async function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -513,6 +533,16 @@ export async function runHarness(opts: HarnessOptions): Promise<HarnessResult> {
         detail: "the Outline_Dataset contains no outlines; no address was run",
       });
       return await finish();
+    }
+
+    // 3b. City text with a state ("New York, NY") must be covered, without any network or cache (10.18).
+    const cityStateBad = cityStateCoverage(fixtures, coverage);
+    if (cityStateBad.length > 0) {
+      checks.push({
+        check: "city_state_coverage",
+        ids: cityStateBad,
+        detail: `coverageDecision on the "City, ST" text disagrees with the fixture scope for ${cityStateBad.length} fixture(s)`,
+      });
     }
 
     // 4. Run the addresses, one at a time.

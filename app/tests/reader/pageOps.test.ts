@@ -1,8 +1,9 @@
 // Tests for scanPage and readPage (page-reader task 5.4): cache, guard, fetch, crop, call, parse, put,
 // with deadlines and the f:/s:/r: attempt ledger. Mocks only: no network, no model call.
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { scanKey } from "../../src/lib/reader/cache";
-import { BOX_STRIP, BOX_TOP, S3_PREFIX, cropBox } from "../../src/lib/reader/images";
+import { BOX_STREET, BOX_STRIP, BOX_TOP, S3_PREFIX, cropBox } from "../../src/lib/reader/images";
 import { MemoryKv } from "../../src/lib/reader/kv/memory";
 import { callStructured } from "../../src/lib/reader/model";
 import {
@@ -96,9 +97,9 @@ describe("callStructured", () => {
         throw new Error("boom");
       },
     };
-    const r = await callStructured(client, { model: "m", maxTokens: 7, prompt: "p", schema: { a: 1 } }, new Uint8Array([1]), 5);
+    const r = await callStructured(client, { model: "m", maxTokens: 7, prompt: "p", schema: { a: 1 } }, [new Uint8Array([1])], 5);
     expect(r).toEqual({ text: null, stopReason: null, usage: null, error: "network" });
-    expect(seen).toEqual([{ model: "m", maxTokens: 7, prompt: "p", schema: { a: 1 }, imageJpeg: new Uint8Array([1]) }]);
+    expect(seen).toEqual([{ model: "m", maxTokens: 7, prompt: "p", schema: { a: 1 }, imagesJpeg: [new Uint8Array([1])] }]);
   });
 });
 
@@ -137,6 +138,45 @@ describe("scanPage", () => {
     expect(rig.guard.admitted[0]).toMatchObject({ kind: "scan", model: SCAN_MODEL, imageWidth: STRIP.width, imageHeight: STRIP.height });
     expect(rig.guard.settled).toEqual([{ kind: "scan", model: SCAN_MODEL, usage: { input: 2700, output: 900 }, outcome: "ok" }]);
     expect(await rig.cache.getScan(PAGE)).toEqual({ v: 1, entries: [entry(1, "145"), entry(2, "145")] });
+  });
+
+  it("sends two images per scan call: the Address_Crop, then the rotated Street_Crop, and tells the guard about both (Req 3.4, 4.1, 4.10)", async () => {
+    const rig = await createRig({ modelScript: [{ text: GOOD_SCAN }] });
+    await scanPage(PAGE, rig.deps, createDeadline(rig.clock.now));
+    const street = cropBox(PAGE_W, PAGE_H, BOX_STREET);
+    expect(rig.model.calls[0].images).toEqual([
+      { width: STRIP.width, height: STRIP.height },
+      { width: street.height, height: street.width }, // rotated 90 degrees clockwise
+    ]);
+    expect(rig.model.calls[0].images.some((i) => i.width === PAGE_W && i.height === PAGE_H)).toBe(false);
+    expect(rig.guard.admitted[0]).toMatchObject({ extraImages: [{ width: street.height, height: street.width }] });
+    expect(rig.fetcher.calls).toBe(1); // the Street_Crop adds no S3 request (Req 3.10)
+  });
+
+  it("sends the retry with both images as well", async () => {
+    const rig = await createRig({ modelScript: [{ text: "not json" }, { text: GOOD_SCAN }] });
+    await scanPage(PAGE, rig.deps, createDeadline(rig.clock.now));
+    expect(rig.model.calls.map((c) => c.images.length)).toEqual([2, 2]);
+  });
+
+  it("the scan cache key carries the new Prompt_Version, so a scan cached under the old version is a miss (Req 4.9)", async () => {
+    const rig = await createRig({ modelScript: [{ text: GOOD_SCAN }] });
+    expect(scanKey(PAGE)).toContain("scan-2026-11-24a");
+    expect(scanKey(PAGE)).not.toContain("scan-2026-11-22a");
+    await rig.kv.set(scanKey(PAGE, SCAN_MODEL, "scan-2026-11-22a"), JSON.stringify({ v: 1, entries: [entry(9, "999")] }));
+    const r = await scanPage(PAGE, rig.deps, createDeadline(rig.clock.now));
+    expect(r).toMatchObject({ state: "scanned", cached: false });
+    expect(rig.model.calls).toHaveLength(1);
+  });
+
+  it("a Page whose Street_Crop cannot be cut is fetch_failed: no model call, no one-image fallback (Req 3.11)", async () => {
+    // 10 x 10 px: the Address_Crop box is 1 px wide, the Street_Crop box is 0 px wide.
+    const tiny = new Uint8Array(await sharp({ create: { width: 10, height: 10, channels: 3, background: "#888" } }).jpeg().toBuffer());
+    const rig = await createRig({ image: tiny, modelScript: [{ text: GOOD_SCAN }] });
+    expect(await scanPage(PAGE, rig.deps, createDeadline(rig.clock.now))).toEqual({ state: "fetch_failed" });
+    expect(rig.model.calls).toHaveLength(0);
+    expect(await rig.kv.get(scanKey(PAGE))).toBeNull();
+    expect(await rig.attempts.count("f", PAGE.file)).toBe(2);
   });
 
   it("caches a scan with zero entries", async () => {

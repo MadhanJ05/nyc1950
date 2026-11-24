@@ -1,0 +1,32 @@
+{
+  "key_sha256": "e81545ca6cc119af14254c2782b439662a087c8c18068f3352e1c735331c7c03",
+  "pages": {
+    "bos_15-1029_i10": {
+      "cost_micro": 995,
+      "ed": "15-1029",
+      "file": "43290879-Massachusetts-170358-0011.jpg",
+      "image_index": 10,
+      "response_text": "{\"entries\":[{\"line\":1,\"house_number\":\"24\",\"unit\":\"1st\",\"street\":\"Mattapan St\",\"confidence\":\"high\"},{\"line\":4,\"house_number\":\"24\",\"unit\":\"2nd\",\"street\":\"Mattapan St\",\"confidence\":\"high\"},{\"line\":8,\"house_number\":\"24\",\"unit\":\"3rd\",\"street\":\"Mattapan St\",\"confidence\":\"high\"},{\"line\":13,\"house_number\":\"20\",\"unit\":\"1st\",\"street\":\"Mattapan St\",\"confidence\":\"high\"},{\"line\":15,\"house_number\":\"20\",\"unit\":\"2nd\",\"street\":\"Mattapan St\",\"confidence\":\"high\"},{\"line\":19,\"house_number\":\"1393\",\"unit\":\"1st\",\"street\":\"Blue Quill Ave\",\"confidence\":\"high\"},{\"line\":20,\"house_number\":\"1393\",\"unit\":\"2nd\",\"street\":\"Blue Quill Ave\",\"confidence\":\"high\"},{\"line\":21,\"house_number\":\"1393\",\"unit\":\"3rd\",\"street\":\"Blue Quill Ave\",\"confidence\":\"high\"},{\"line\":23,\"house_number\":\"1395\",\"unit\":\"1st\",\"street\":\"Blue Quill Ave\",\"confidence\":\"high\"},{\"line\":27,\"house_number\":\"1395\",\"unit\":\"2nd\",\"street\":\"Blue Quill Ave\",\"confidence\":\"high\"},{\"line\":28,\"house_number\":\"1395\",\"unit\":\"3rd\",\"street\":\"Blue Quill Ave\",\"confidence\":\"low\"},{\"line\":29,\"house_number\":\"17\",\"unit\":\"1st\",\"street\":\"Blue Quill Ave\",\"confidence\":\"low\"}]}",
+      "stop_reason": "end_turn",
+      "usage": {
+        "input": 3140,
+        "output": 1362
+      }
+    },
+    "man_31-533_s07": {
+      "cost_micro": 1157,
+      "ed": "31-533",
+      "file": "43290879-New_York-009353-0008.jpg",
+      "image_index": 7,
+      "response_text": "{\"entries\":[{\"line\":1,\"house_number\":\"74\",\"unit\":\"1F\",\"street\":\"\",\"confidence\":\"high\"},{\"line\":3,\"house_number\":\"74\",\"unit\":\"2F\",\"street\":\"\",\"confidence\":\"high\"},{\"line\":4,\"house_number\":\"74\",\"unit\":\"3F\",\"street\":\"\",\"confidence\":\"high\"},{\"line\":6,\"house_number\":\"74\",\"unit\":\"4E\",\"street\":\"East 7 Street\",\"confidence\":\"low\"},{\"line\":7,\"house_number\":\"74\",\"unit\":\"4B\",\"street\":\"East 7 Street\",\"confidence\":\"high\"},{\"line\":9,\"house_number\":\"74\",\"unit\":\"1B\",\"street\":\"East 7 Street\",\"confidence\":\"high\"},{\"line\":11,\"house_number\":\"74\",\"unit\":\"2B\",\"street\":\"East 7 Street\",\"confidence\":\"low\"},{\"line\":12,\"house_number\":\"74\",\"unit\":\"4D\",\"street\":\"East 7 Street\",\"confidence\":\"high\"},{\"line\":13,\"house_number\":\"74\",\"unit\":\"1A\",\"street\":\"East 7 Street\",\"confidence\":\"high\"},{\"line\":14,\"house_number\":\"74\",\"unit\":\"2D\",\"street\":\"East 7 Street\",\"confidence\":\"high\"},{\"line\":15,\"house_number\":\"76\",\"unit\":\"2\",\"street\":\"East 7 Street\",\"confidence\":\"high\"},{\"line\":18,\"house_number\":\"76\",\"unit\":\"1\",\"street\":\"East 7 Street\",\"confidence\":\"high\"},{\"line\":20,\"house_number\":\"76\",\"unit\":\"23\",\"street\":\"East 7 Street\",\"confidence\":\"low\"},{\"line\":22,\"house_number\":\"76\",\"unit\":\"21\",\"street\":\"East 7 Street\",\"confidence\":\"low\"},{\"line\":29,\"house_number\":\"76\",\"unit\":\"24\",\"street\":\"East 7 Street\",\"confidence\":\"low\"}]}",
+      "stop_reason": "end_turn",
+      "usage": {
+        "input": 3206,
+        "output": 1671
+      }
+    }
+  },
+  "scan_model": "claude-haiku-5-5",
+  "scan_prompt_version": "scan-2026-11-24a",
+  "schema_version": 1
+}

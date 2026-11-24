@@ -112,18 +112,27 @@ export function usageCostMicro(model: string, usage: ModelUsage, batch = false):
  * Input token estimate of a crop: the image-token formula of Claude's vision docs (`w*h/750`) plus a fixed
  * allowance of 600 for prompt and schema. For a 558 x 2,564 Address_Crop it gives 2,508 (measured 2,673).
  */
-export function estIn(width: number, height: number): number {
+export function estIn(width: number, height: number, extraImages: readonly { width: number; height: number }[] = []): number {
   const w = tokens(width);
   const h = tokens(height);
-  return Math.ceil((w * h) / 750) + 600;
+  let total = Math.ceil((w * h) / 750) + 600;
+  // Further images of the same call (the scan's Street_Crop, about 250 tokens): the image formula, no second allowance.
+  for (const e of extraImages) total += Math.ceil((tokens(e.width) * tokens(e.height)) / 750);
+  return total;
 }
 
 /**
  * The most a call can cost: the input estimate with the 25% safety factor, plus `maxTokens` of output.
  * This is the amount reserved in the Spend_Ledger before a call.
  */
-export function worstMicro(model: string, width: number, height: number, maxTokens: number): number {
-  const input = Math.ceil((estIn(width, height) * ESTIMATE_SAFETY_PERCENT) / 100);
+export function worstMicro(
+  model: string,
+  width: number,
+  height: number,
+  maxTokens: number,
+  extraImages: readonly { width: number; height: number }[] = [],
+): number {
+  const input = Math.ceil((estIn(width, height, extraImages) * ESTIMATE_SAFETY_PERCENT) / 100);
   return costMicro(model, input, maxTokens);
 }
 
@@ -294,7 +303,7 @@ export function createCostGuard(deps: CostGuardDeps): CallGuard {
       let worst: number;
       let dayKey: string;
       try {
-        worst = worstMicro(info.model, info.imageWidth, info.imageHeight, info.maxTokens);
+        worst = worstMicro(info.model, info.imageWidth, info.imageHeight, info.maxTokens, info.extraImages);
         dayKey = spendKey(now());
       } catch {
         return { ok: false, stop: await refuse("budget") }; // cannot price the call: do not make it

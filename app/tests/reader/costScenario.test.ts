@@ -10,10 +10,10 @@
 // network or the Claude API; the money guard (tests/setup/noAnthropic.ts) stays active.
 //
 // Expected, in micro-dollars (1 micro-dollar = $0.000001):
-//   43 scans   x    720 = 30,960   (Haiku: 2,700 x 0.10 + 900 x 0.50 per MTok)
+//   43 scans   x    745 = 32,035   (Haiku: 2,950 x 0.10 + 900 x 0.50 per MTok; 2,700 measured + 250 Street_Crop)
 //    2 reads   x 31,100 = 62,200   (Sonnet: 5,550 x 2.00 + 2,000 x 10.00 per MTok)
 //    2 headers x    200 =    400   (Haiku: 1,600 x 0.10 + 80 x 0.50 per MTok)
-//   total                = 93,560   ($0.09356), ceiling 150,000 ($0.15).
+//   total                = 94,635   ($0.094635), ceiling 150,000 ($0.15).
 //
 // The 150,000 ceiling is the owner's number. This file only checks the ledger against it.
 import { describe, expect, it } from "vitest";
@@ -45,7 +45,8 @@ import {
 /** The owner's ceiling (Req 11.8, 18.17). Not changed here; the owner re-checks it with header calls in. */
 const CEILING_MICRO = 150_000;
 
-const SCAN_USAGE = { input: 2700, output: 900 } as const; // measured
+// Measured 2,700 in / 900 out on the Address_Crop, plus about 250 tokens for the Street_Crop (Req 4.10).
+const SCAN_USAGE = { input: 2950, output: 900 } as const;
 const READ_USAGE = { input: 5550, output: 2000 } as const; // measured
 const HEADER_USAGE = { input: 1600, output: 80 } as const; // estimated, not measured
 
@@ -53,10 +54,10 @@ const SCANS = 43;
 const READS = 2;
 const HEADERS = 2;
 
-const SCAN_TOTAL = 30_960;
+const SCAN_TOTAL = 32_035;
 const READ_TOTAL = 62_200;
 const HEADER_TOTAL = 400;
-const GRAND_TOTAL = 93_560;
+const GRAND_TOTAL = 94_635;
 
 // ---------- the synthetic world ----------
 
@@ -260,16 +261,16 @@ const sumCost = (r: Rig, kind: Kind): number =>
 
 describe("43-page cost scenario (Requirements 11.8, 18.10, 18.17)", () => {
   it("prices one call of each kind at the mock token counts", () => {
-    expect(costMicro(SCAN_MODEL, SCAN_USAGE.input, SCAN_USAGE.output)).toBe(720);
+    expect(costMicro(SCAN_MODEL, SCAN_USAGE.input, SCAN_USAGE.output)).toBe(745);
     expect(costMicro(READ_MODEL, READ_USAGE.input, READ_USAGE.output)).toBe(31_100);
     expect(costMicro(HEADER_MODEL, HEADER_USAGE.input, HEADER_USAGE.output)).toBe(200);
-    expect(SCANS * 720).toBe(SCAN_TOTAL);
+    expect(SCANS * 745).toBe(SCAN_TOTAL);
     expect(READS * 31_100).toBe(READ_TOTAL);
     expect(HEADERS * 200).toBe(HEADER_TOTAL);
     expect(SCAN_TOTAL + READ_TOTAL + HEADER_TOTAL).toBe(GRAND_TOTAL);
   });
 
-  it("runs 43 scans, 2 reads and 2 headers through the real flow and books 93,560 micro-dollars, at most 150,000", async () => {
+  it("runs 43 scans, 2 reads and 2 headers through the real flow and books 94,635 micro-dollars, at most 150,000", async () => {
     const r = await makeRig();
     const run = await runClient(r);
 
@@ -329,7 +330,7 @@ describe("43-page cost scenario (Requirements 11.8, 18.10, 18.17)", () => {
 
     // The ceiling of Requirements 11.8 and 18.17 ($0.15), and the margin that is left.
     expect(GRAND_TOTAL).toBeLessThanOrEqual(CEILING_MICRO);
-    expect(CEILING_MICRO - GRAND_TOTAL).toBe(56_440);
+    expect(CEILING_MICRO - GRAND_TOTAL).toBe(55_365);
 
     // The Lookup_Caps counted the work: 43 pages needed a scan; 47 calls (43 + 2 reads + 2 headers), header
     // calls count a call and never a page (Req 18.10). Both stay under the defaults (100 pages, 120 calls).

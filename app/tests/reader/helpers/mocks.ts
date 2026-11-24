@@ -118,6 +118,8 @@ export interface RecordedCall {
   timeoutMs: number;
   imageWidth: number;
   imageHeight: number;
+  /** Sizes of every image of the call, in the order sent (the scan sends the Address_Crop, then the Street_Crop). */
+  images: { width: number; height: number }[];
 }
 
 export interface MockModel extends ModelClient {
@@ -133,8 +135,15 @@ export function createMockModel(
     calls,
     async call(req, timeoutMs) {
       const i = calls.length;
-      const meta = await sharp(req.imageJpeg).metadata();
+      const meta = await sharp(req.imagesJpeg[0]).metadata();
+      const images = await Promise.all(
+        req.imagesJpeg.map(async (j) => {
+          const m = await sharp(j).metadata();
+          return { width: m.width ?? 0, height: m.height ?? 0 };
+        }),
+      );
       calls.push({
+        images,
         model: req.model,
         maxTokens: req.maxTokens,
         prompt: req.prompt,

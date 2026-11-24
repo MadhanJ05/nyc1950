@@ -5,6 +5,8 @@
 //   timeout, a connection error or a 5xx response. Any other failure is final.
 // - cropBox / BOX_STRIP / BOX_TOP: the integer pixel geometry of pipeline/lib.py crop().
 // - makeCrop: sharp grayscale, lanczos3, JPEG quality 85, single channel, at most 4 decodes at once.
+// - makeStreetCrop / makeScanCrops: the Street_Crop (BOX_STREET rotated 90 degrees clockwise) and the pair of
+//   scan images, cut from one decoded page (design section 18).
 //
 // This file reads no environment variable and makes no model call. I/O is injected.
 
@@ -127,6 +129,11 @@ export type Box = readonly [number, number, number, number];
 export const BOX_STRIP: Box = [5, 17, 13, 52];
 /** Household_Crop: lines 1-30, every person column. `lib.BOX_TOP`. */
 export const BOX_TOP: Box = [5, 17, 88, 52];
+/**
+ * Street_Crop box: column 1 (the street names, written vertically in Manhattan and Boston). Same vertical band as
+ * BOX_STRIP, so line positions in the two crops line up. Read off 8 cached pages (design section 18.1).
+ */
+export const BOX_STREET: Box = [7.4, 17, 1.9, 52];
 
 /**
  * Header_Crop: the printed header block at the top right of a page (date started, sheet number, enumerator's
@@ -244,7 +251,32 @@ export interface CropResult {
  * Pixel values may differ slightly from PIL's; parity is defined on the box and the output size.
  */
 export async function makeCrop(bytes: Uint8Array, box: Box): Promise<CropResult> {
+  return decodeSemaphore.run(() => cropOnce(bytes, box, false));
+}
+
+/**
+ * Street_Crop (Req 3.9): BOX_STREET, grayscale, rotated 90 degrees clockwise so that the vertical street names read
+ * horizontally (line 1 at the right end, line 30 at the left end), then the shared downscale limits. `geometry` is
+ * the unrotated source box; `width` and `height` are the rotated output size.
+ */
+export async function makeStreetCrop(bytes: Uint8Array): Promise<CropResult> {
+  return decodeSemaphore.run(() => cropOnce(bytes, BOX_STREET, true));
+}
+
+/**
+ * The two images of a scan call, from one decode slot: image 1 the Address_Crop, image 2 the Street_Crop.
+ * Throws `ImageDecodeError` when either cannot be produced (the Page is then `fetch_failed`, Req 3.11).
+ */
+export async function makeScanCrops(bytes: Uint8Array): Promise<{ address: CropResult; street: CropResult }> {
   return decodeSemaphore.run(async () => {
+    const address = await cropOnce(bytes, BOX_STRIP, false);
+    const street = await cropOnce(bytes, BOX_STREET, true);
+    return { address, street };
+  });
+}
+
+async function cropOnce(bytes: Uint8Array, box: Box, rotateClockwise: boolean): Promise<CropResult> {
+  {
     try {
       const meta = await sharp(bytes).metadata();
       if (!meta.width || !meta.height) throw new Error("no image size");
@@ -253,8 +285,14 @@ export async function makeCrop(bytes: Uint8Array, box: Box): Promise<CropResult>
       let pipeline = sharp(bytes)
         .extract({ left, top, width: right - left, height: bottom - top })
         .grayscale();
-      if (width !== right - left || height !== bottom - top) {
-        pipeline = pipeline.resize(width, height, { kernel: "lanczos3", fit: "fill" });
+      // The rotation turns a w x h box into an h x w image; `width` and `height` are of the unrotated box.
+      if (rotateClockwise) pipeline = pipeline.rotate(90);
+      const outW = rotateClockwise ? height : width;
+      const outH = rotateClockwise ? width : height;
+      const srcW = rotateClockwise ? bottom - top : right - left;
+      const srcH = rotateClockwise ? right - left : bottom - top;
+      if (outW !== srcW || outH !== srcH) {
+        pipeline = pipeline.resize(outW, outH, { kernel: "lanczos3", fit: "fill" });
       }
       const { data, info } = await pipeline
         .toColourspace("b-w")
@@ -264,5 +302,5 @@ export async function makeCrop(bytes: Uint8Array, box: Box): Promise<CropResult>
     } catch (err) {
       throw new ImageDecodeError(err instanceof Error ? err.message : "undecodable image");
     }
-  });
+  }
 }

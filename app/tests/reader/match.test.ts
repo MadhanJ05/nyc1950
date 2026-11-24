@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   applyApartmentRule,
+  unitSplit,
   buildAliasIndex,
   carryForward,
   findLineMatches,
@@ -101,18 +102,68 @@ describe("houseEqual", () => {
   });
 });
 
-describe("applyApartmentRule", () => {
-  it("moves a 1 or 2 digit number to unit", () => {
-    expect(applyApartmentRule(entry(4, { house_number: " 7 ", street: "Pine St" }))).toEqual(
+describe("applyApartmentRule (carry-aware, requirements 5.15 to 5.17)", () => {
+  it("moves a lone 1 or 2 digit number to unit only when the carried house number has more digits", () => {
+    expect(applyApartmentRule(entry(4, { house_number: " 7 ", street: "Pine St" }), "120")).toEqual(
       entry(4, { house_number: "", unit: "7", street: "Pine St" }),
     );
-    expect(applyApartmentRule(entry(4, { house_number: "12", unit: "B" })).unit).toBe("12 B");
+    expect(applyApartmentRule(entry(4, { house_number: "12", unit: "B" }), "1648").unit).toBe("12 B");
+    expect(applyApartmentRule(entry(4, { house_number: "2" }), "688")).toEqual(entry(4, { house_number: "", unit: "2" }));
   });
-  it("leaves 3+ digits, letters, fractions and blanks unchanged", () => {
+  it.each([
+    ["76", "74"], // Manhattan: real two-digit houses
+    ["76", ""], // no carried house number
+    ["5", "7"], // 1 digit after 1 digit
+    ["12", "12"],
+    ["74", "5"], // fewer digits carried
+  ])("keeps %j as a house number after carried %j", (hn, carried) => {
+    const e = entry(1, { house_number: hn });
+    expect(applyApartmentRule(e, carried)).toBe(e);
+  });
+  it("counts the digits of the carried number by its leading digit run", () => {
+    expect(applyApartmentRule(entry(1, { house_number: "7" }), "12A").house_number).toBe("");
+    expect(applyApartmentRule(entry(1, { house_number: "12" }), "12A").house_number).toBe("12");
+  });
+  it("leaves 3+ digits, letters, fractions and blanks unchanged, whatever is carried", () => {
     for (const h of ["123", "7A", "1/2", "7½", ""]) {
       const e = entry(1, { house_number: h });
-      expect(applyApartmentRule(e)).toBe(e);
+      expect(applyApartmentRule(e, "1648")).toBe(e);
     }
+  });
+});
+
+describe("unitSplit (requirements 5.12 to 5.14)", () => {
+  it.each([
+    ["74 1F", "74", "1F"],
+    ["74 2F", "74", "2F"],
+    ["76 22", "76", "22"],
+    ["1393 1st", "1393", "1st"],
+    ["1417 Apt 101", "1417", "Apt 101"],
+    ["  1417   Apt 101 ", "1417", "Apt 101"],
+    ["12345 B", "12345", "B"],
+  ])("splits unit %j into house %j and unit %j", (unit, house, rest) => {
+    const e = entry(3, { unit, street: "East 7 Street", confidence: "low" });
+    expect(unitSplit(e)).toEqual({ ...e, house_number: house, unit: rest });
+  });
+  it.each(["2 Fl", "7", "123456 Fl", "74", "74-1F", "74 (1F)", "74 1/2", "", "Rear 74", "3Fl"])(
+    "does not split unit %j",
+    (unit) => {
+      const e = entry(3, { unit });
+      expect(unitSplit(e)).toBe(e);
+    },
+  );
+  it("does nothing when a house number is already written", () => {
+    const e = entry(3, { house_number: "74", unit: "76 1F" });
+    expect(unitSplit(e)).toBe(e);
+    const blank = entry(3, { house_number: "  ", unit: "74 1F" });
+    expect(unitSplit(blank).house_number).toBe("74");
+  });
+  it("is idempotent and does not modify its input", () => {
+    const e = entry(3, { unit: "1393 1st" });
+    const before = JSON.stringify(e);
+    const once = unitSplit(e);
+    expect(JSON.stringify(e)).toBe(before);
+    expect(unitSplit(once)).toBe(once);
   });
 });
 
@@ -282,8 +333,8 @@ describe("findLineMatches", () => {
         entry(3, { house_number: "12½" }),
       ]),
     ];
-    expect(find(slots, "12", "Pine St").map((x) => x.segments[0].first_line)).toEqual([]);
-    // "12" is an apartment under the rule, so only the lettered and fractional houses are written.
+    // "12" has no carried house number, so it stays a house number; "12A" and "12½" are other houses.
+    expect(find(slots, "12", "Pine St").map((x) => x.segments[0].first_line)).toEqual([1]);
     expect(find(slots, "12 1/2", "Pine St").map((x) => x.segments[0].first_line)).toEqual([3]);
     expect(find(slots, "12A", "Pine St").map((x) => x.segments[0].first_line)).toEqual([2]);
   });

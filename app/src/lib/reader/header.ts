@@ -152,7 +152,7 @@ export async function readHeader(
     if (!admission.ok) return { state: "unread", stop: admission.stop };
 
     const timeoutMs = attemptTimeout(deadline, deps.now(), HEADER_CALL_NOMINAL_MS);
-    const result = await callStructured(model, HEADER_REQUEST, crop.jpeg, timeoutMs);
+    const result = await callStructured(model, HEADER_REQUEST, [crop.jpeg], timeoutMs);
     const header = result.error ? null : parseHeader(result.text, result.stopReason);
     try {
       await deps.guard.settle(admission.ticket, {

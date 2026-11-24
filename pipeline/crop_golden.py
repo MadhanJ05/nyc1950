@@ -25,6 +25,11 @@ CORNER_VALUES = (1000, 1001, 2575, 2576, 2577, 4300, 4900, 7999, 8000)
 # Typical real scan sizes (width, height), added as fixed rows.
 TYPICAL = ((4300, 4900),)
 BOXES = {"strip": lib.BOX_STRIP, "top": lib.BOX_TOP}
+# Street_Crop box (page-reader requirement 3.9, design 18.1). Defined here, not in lib.py, which stays unchanged.
+# Column 1 (street names, written vertically in Manhattan and Boston); same vertical band as BOX_STRIP.
+STREET_BOX = (7.4, 17, 1.9, 52)
+# The Street_Crop is rotated 90 degrees clockwise, so its output width and height are the stand-in's height and width.
+STREET_SIZE_STEP = 500
 
 
 class _Sized:
@@ -65,6 +70,17 @@ def sizes():
     return sorted(out | corners | set(TYPICAL))
 
 
+def street_geometry(W, H):
+    """(left, top, right, bottom, out_width, out_height) of the Street_Crop: box from lib.crop(), size rotated."""
+    left, top, right, bottom, width, height = geometry(W, H, STREET_BOX)
+    return [left, top, right, bottom, height, width]
+
+
+def street_sizes():
+    multiples = range(LO, HI + 1, STREET_SIZE_STEP)
+    return sorted(set(sizes()) | {(w, h) for w in multiples for h in multiples})
+
+
 def build():
     rows = []
     for name in sorted(BOXES):
@@ -78,6 +94,8 @@ def build():
         "max_edge": 2576,
         "max_pixels": 3_750_000,
         "rows": rows,
+        "street_box": list(STREET_BOX),
+        "street_rows": [{"W": W, "H": H, "geometry": street_geometry(W, H)} for W, H in street_sizes()],
     }
 
 

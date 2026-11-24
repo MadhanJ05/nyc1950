@@ -1,6 +1,6 @@
 // Page_Scan parsing and `scanPage`. Spec: .kiro/specs/page-reader/design.md, section 6.
 
-import { BOX_STRIP } from "./images";
+import { makeScanCrops } from "./images";
 import type { Page } from "./pageIndex";
 import {
   SCAN_CALL_NOMINAL_MS,
@@ -100,7 +100,10 @@ export async function scanPage(page: Page, deps: PageOpDeps, deadline: Deadline)
     kind: "scan",
     ledger: "s",
     request: SCAN_REQUEST,
-    box: BOX_STRIP,
+    makeCrops: async (bytes) => {
+      const { address, street } = await makeScanCrops(bytes);
+      return [address, street];
+    },
     nominalTimeoutMs: SCAN_CALL_NOMINAL_MS,
     parse: parseScan,
   });

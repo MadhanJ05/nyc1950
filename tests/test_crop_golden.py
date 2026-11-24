@@ -39,3 +39,21 @@ def test_stand_in_geometry_matches_a_real_pil_image():
             for box in (lib.BOX_STRIP, lib.BOX_TOP):
                 real = lib.crop(path, box).size
                 assert tuple(crop_golden.geometry(W, H, box)[4:]) == real
+
+
+def test_street_rows_are_new_keys_and_rotated():
+    """The Street_Crop table (requirement 3.9) is extra keys: output width and height are of the rotated crop."""
+    table = json.load(open(crop_golden.OUT))
+    assert table["street_box"] == list(crop_golden.STREET_BOX) == [7.4, 17, 1.9, 52]
+    rows = table["street_rows"]
+    assert len(rows) >= 2000
+    assert any(r["W"] == 4030 or (r["W"], r["H"]) == (4300, 4900) for r in rows)
+    for r in rows:
+        left, top, right, bottom, width, height = r["geometry"]
+        assert 0 <= left < right <= r["W"] and 0 <= top < bottom <= r["H"]
+        assert max(width, height) <= 2576 and width * height <= 3_750_000
+        # Rotated: the long side is the vertical extent of the box, so the output is wider than tall.
+        assert width > height
+        # Same vertical band as the Address_Crop, by the same expressions (Property 41).
+        strip = crop_golden.geometry(r["W"], r["H"], lib.BOX_STRIP)
+        assert (top, bottom) == (strip[1], strip[3])

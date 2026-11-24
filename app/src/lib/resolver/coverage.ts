@@ -1,5 +1,5 @@
 // Coverage_Table loading, alias normalization and the coverage decision from the city alias
-// and the ZIP (Requirements 10.3 to 10.10, 10.14).
+// and the ZIP (Requirements 10.3 to 10.10, 10.14 to 10.17).
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { CoveredCity, ResolveResponse } from "./types";
@@ -47,6 +47,49 @@ export function normalizeCity(name: string): string {
     .replace(/[^\p{L}\p{N}\s]/gu, "")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** A final comma plus a two-letter state code, with an optional period after each letter (10.15). */
+const TRAILING_STATE = /,\s*([A-Za-z])\.?\s*([A-Za-z])\.?\s*$/;
+
+/** Result of looking for a Trailing_State on a city (10.15 to 10.17). */
+export type TrailingStateResult =
+  /** The city does not end with a Trailing_State: compare it as typed (10.4). */
+  | { kind: "absent" }
+  /** The name before the Trailing_State is an alias and the code is that city's state. */
+  | { kind: "accepted"; city: CoveredCity; name: string }
+  /** A Trailing_State is present but the name is empty, no alias, or the code is another state (10.16). */
+  | { kind: "rejected" };
+
+/**
+ * Remove one Trailing_State from the end of a city for the alias comparison (10.15 to 10.17). Pure.
+ * Accepted only when the remaining name is an alias of a Covered_City whose Coverage_Table `state` equals
+ * the code (case-insensitive, periods ignored). A rejected Trailing_State matches no alias, even when the
+ * unstripped text would (`, NY` normalizes to the alias `ny`).
+ */
+export function stripTrailingState(city: string, table: CoverageTable): TrailingStateResult {
+  const trimmed = city.trim();
+  const m = TRAILING_STATE.exec(trimmed);
+  if (m === null) return { kind: "absent" };
+  const name = trimmed.slice(0, m.index).trim();
+  const code = (m[1] + m[2]).toUpperCase();
+  const matched = normalizeCity(name) === "" ? undefined : table.aliasIndex.get(normalizeCity(name));
+  if (matched === undefined || table.cities[matched].state.toUpperCase() !== code) return { kind: "rejected" };
+  return { kind: "accepted", city: matched, name };
+}
+
+/** The Covered_City named by a city text: `stripTrailingState` first, then the alias index (10.4, 10.15, 10.16). */
+export function aliasCity(city: string, table: CoverageTable): CoveredCity | undefined {
+  const t = stripTrailingState(city, table);
+  if (t.kind === "accepted") return t.city;
+  if (t.kind === "rejected") return undefined;
+  return table.aliasIndex.get(normalizeCity(city));
+}
+
+/** The city text to send to the Census_Geocoder: the name without an accepted Trailing_State (10.17). */
+export function geocoderCity(city: string, table: CoverageTable): string {
+  const t = stripTrailingState(city, table);
+  return t.kind === "accepted" ? t.name : city;
 }
 
 function fail(source: string, why: string): never {
@@ -137,7 +180,7 @@ export function zipCity(zip: string | null, table: CoverageTable): CoveredCity |
  * - otherwise not covered (10.9).
  */
 export function coverageDecision(req: ValidRequest, table: CoverageTable): CoverageDecision {
-  const byCity = req.city !== null ? table.aliasIndex.get(normalizeCity(req.city)) : undefined;
+  const byCity = req.city !== null ? aliasCity(req.city, table) : undefined;
   const byZip = zipCity(req.zip, table);
   if (byCity !== undefined) {
     if (byZip !== null && byZip !== byCity) return { covered: false, conflict: "city_zip" };

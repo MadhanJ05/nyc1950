@@ -13,7 +13,7 @@
 //   - ages are compared as `age_as_written === String(key.age)` (requirement 14.4);
 //   - similarity thresholds are compared as exact fractions, not floats (requirement 14.5).
 
-import { applyApartmentRule, carryForward, findLineMatches, houseEqual } from "../../src/lib/reader/match";
+import { carryForward, findLineMatches, houseEqual, interpretPages } from "../../src/lib/reader/match";
 import type { AliasIndex, PageSlot } from "../../src/lib/reader/match";
 import type { CoveredCity, PageScan, ScanEntry } from "../../src/lib/reader/types";
 import type { EvalReading } from "./adapter";
@@ -246,6 +246,38 @@ export interface HouseScoreOptions {
 }
 
 /**
+ * The Scan_Entries of each sheet after the runtime interpretation (Unit_Split, then the Apartment_Rule against the
+ * carried house number, requirements 5.12 to 5.17), from the same `interpretPages` pass the product uses (design
+ * section 19.4). For each ED of the key the sheets become `PageSlot`s (image index = the key's `idx`; a sheet with
+ * no scan is `unscanned`), so the carried house number follows the product's rules (reset at a gap or a missing
+ * scan). With `interpret` false the raw entries are returned, which is what `score.py` reads.
+ */
+export function interpretedEntries(
+  key: Readonly<Record<string, { ed: string; idx: number }>>,
+  scans: Readonly<Record<string, PageScan | undefined>>,
+  tags: readonly string[],
+  interpret: boolean,
+): Record<string, ScanEntry[]> {
+  const out: Record<string, ScanEntry[]> = {};
+  if (!interpret) {
+    for (const t of tags) out[t] = [...(scans[t]?.entries ?? [])];
+    return out;
+  }
+  for (const ed of new Set(tags.map((t) => key[t].ed))) {
+    const inEd = tags.filter((t) => key[t].ed === ed);
+    const slots: PageSlot[] = inEd.map((t): PageSlot => {
+      const scan = scans[t];
+      return scan === undefined
+        ? { state: "unscanned", file: t, image_index: key[t].idx }
+        : { state: "scanned", file: t, image_index: key[t].idx, scan };
+    });
+    for (const t of inEd) out[t] = [];
+    for (const page of interpretPages(slots)) out[page.file] = page.entries;
+  }
+  return out;
+}
+
+/**
  * House-number scoring on adapted scans (requirement 14.3), the rules of `score.score`:
  * a key line is matched to the scan entry on the same line, or on a line 1 away when that line
  * has no key entry of its own and was not used already. The house-number denominator counts
@@ -272,9 +304,11 @@ export function scoreHouseNumbers(
   };
   const errors: ScoreError[] = [];
 
-  for (const tag of opts.tags ?? Object.keys(key)) {
+  const tagList = opts.tags ?? Object.keys(key);
+  const interpreted = interpretedEntries(key, scans, tagList, rule);
+  for (const tag of tagList) {
     const k = key[tag];
-    const ments: ScanEntry[] = (scans[tag]?.entries ?? []).map((e) => (rule ? applyApartmentRule(e) : e));
+    const ments: ScanEntry[] = interpreted[tag] ?? [];
     const byLine = new Map<number, ScanEntry>();
     for (const m of ments) if (!byLine.has(m.line)) byLine.set(m.line, m);
     const used = new Set<number>();
@@ -452,8 +486,9 @@ export function scoreLookupsPython(
   const rule = opts.apartmentRule ?? true;
   const tags = opts.tags ?? Object.keys(key).filter((t) => scans[t] !== undefined);
   const K = keyPairs(key, tags);
+  const interpreted = interpretedEntries(key, scans, tags, rule);
   const M = pairsOf(key, tags, (t) =>
-    (scans[t]?.entries ?? []).map((e): [number, string] => [e.line, nhouse((rule ? applyApartmentRule(e) : e).house_number)]),
+    (interpreted[t] ?? []).map((e): [number, string] => [e.line, nhouse(e.house_number)]),
   );
   return summarizePairs(K, M);
 }

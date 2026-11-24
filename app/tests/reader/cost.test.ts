@@ -87,6 +87,17 @@ describe("Price_Table and costMicro", () => {
     expect(worstMicro(READ_MODEL, 2361, 1590, 8000)).toBeGreaterThan(90_000);
   });
 
+  it("counts the Street_Crop as a further image without a second prompt allowance (Req 4.10)", () => {
+    const street = { width: 2505, height: 76 };
+    const extra = Math.ceil((2505 * 76) / 750);
+    expect(extra).toBe(254);
+    expect(estIn(558, 2564, [street])).toBe(estIn(558, 2564) + extra);
+    expect(estIn(558, 2564, [])).toBe(estIn(558, 2564));
+    expect(worstMicro(SCAN_MODEL, 558, 2564, 16_000, [street])).toBeGreaterThan(worstMicro(SCAN_MODEL, 558, 2564, 16_000));
+    // The extra image adds well under 1,000 micro-dollars at Haiku prices, next to the 16,000-token output reserve.
+    expect(worstMicro(SCAN_MODEL, 558, 2564, 16_000, [street]) - worstMicro(SCAN_MODEL, 558, 2564, 16_000)).toBeLessThan(1000);
+  });
+
   it("the 43-page, 2-match scenario with 2 header calls adds up to 93,560 micro-dollars", () => {
     const scans = 43 * costMicro(SCAN_MODEL, 2700, 900);
     const reads = 2 * costMicro(READ_MODEL, 5550, 2000);
@@ -381,7 +392,7 @@ describe("anthropicClient usage with cache fields", () => {
     messages: { create: async () => ({ content: [{ type: "text", text: "{}" }], stop_reason: "end_turn", usage }) },
   });
   const call = (usage: unknown) =>
-    callStructured(anthropicClient("k", { sdk: fakeSdk(usage) }), HEADER_REQUEST, new Uint8Array([1]), 1000);
+    callStructured(anthropicClient("k", { sdk: fakeSdk(usage) }), HEADER_REQUEST, [new Uint8Array([1])], 1000);
 
   it("carries cache-read and cache-write tokens when the API reports them", async () => {
     const r = await call({ input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 700, cache_creation_input_tokens: 300 });

@@ -460,6 +460,44 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     - `npm --prefix app run eval:resolver` exits 0
     - `RUN_SLOW=1 .venv/bin/pytest -q tests/test_resolver_regression.py tests/test_outline_build_slow.py` (free: Census geocoder plus cache)
 
+- [ ] 16. Trailing state in the city (smoke-test finding: `New York, NY` rejected)
+  - [ ] 16.1 Implement `stripTrailingState` and the `aliasCity` wrapper, with unit tests
+    - In `app/src/lib/resolver/coverage.ts`, add the exported pure `stripTrailingState(city, table)` returning `absent`, `accepted` (with `city` and `name`) or `rejected`, and the `aliasCity(city, table)` wrapper, per design §3.1.1. `coverageDecision` replaces `table.aliasIndex.get(normalizeCity(req.city))` with `aliasCity(req.city, table)` and nothing else in it changes. `normalizeCity` and the alias indexing stay as they are. The geocoder `state` always comes from the Coverage_Table of the decided Covered_City
+    - Unit tests in `app/tests/resolver/validate.test.ts`: a table of the 10.18 cases
+      - `manhattan`: `New York, NY`, `New York City, NY`, `Manhattan, NY`, `NYC`, `NYC, NY`, `NY`, `NY, NY`, `N.Y.C., N.Y.`, `new york, ny`;
+      - `boston`: `Boston, MA`, `Dorchester, ma`, `Jamaica Plain, MA`;
+      - no Covered_City from the city alone: `New York, CA`, `Boston, NY`, `Manhattan, MA`, `Chicago, IL`, `Springfield, MA`, `, NY`, `New York NY`;
+      - direct `stripTrailingState` results (`absent`, `accepted` with `name`, `rejected`), and `normalizeCity` still giving `nyc` for `N.Y.C.` and ` NYC `
+    - Unit tests in `app/tests/resolver/resolve.test.ts`: `New York, NY` with a Boston ZIP gives Status `invalid_request` and a fetch stub called 0 times (10.17, 10.18). Also `New York, NY` with a Manhattan ZIP or no ZIP reaches the geocoder with `state=NY`, and `Chicago, IL` gives `not_covered` with 0 fetch calls
+    - No network and no Claude call. The tests build the Coverage_Table with `parseCoverageTable` from an in-memory object, or read the committed `coverage.json`
+    - _Requirements: 10.4, 10.5, 10.7, 10.15, 10.16, 10.17, 10.18_
+
+  - [ ] 16.2 Write property test for a Trailing_State of the city's own or the other state
+    - **Property 33: Trailing_State of the city's own state is a no-op, of the other state is no match**
+    - **Validates: Requirements 10.4, 10.15, 10.16, 10.17, 10.18**
+    - fast-check, in `app/tests/resolver/validate.test.ts`. Generators: the table's aliases, the two state codes and a random 2-letter code, random case, optional periods, random whitespace around the comma, and a ZIP that is absent, in either city's entry or in none. The table comes from `parseCoverageTable` on an in-memory object. Tag comment `Feature: district-resolver, Property 33: ...`
+
+  - [ ] 16.3 Write property test for one final comma-separated code only
+    - **Property 34: Trailing_State removal is confined to one final comma-separated code**
+    - **Validates: Requirements 10.15, 10.16, 10.17, 10.18**
+    - fast-check, in `app/tests/resolver/validate.test.ts`. Covers `absent` for non-matching strings, `rejected` for `"<a>, <v1>, <v2>"`, no match for `"<a> <v>"` (no comma), and `rejected` for an empty remaining name with every code. Tag comment `Feature: district-resolver, Property 34: ...`
+
+  - [ ] 16.4 Add the `cityStateCoverage` check to the offline resolver evaluation
+    - In `app/scripts/eval-resolver.ts` (and the pure scoring part in `app/src/lib/resolver/eval/score.ts` if the check is scored there), add `cityStateCoverage`. For each of the 64 fixtures it runs `coverageDecision({city: <"City, ST" value>, zip: null}, table)` with no geocoder, cache or network access. The 35 in-scope rows (17 Manhattan, 18 Boston) must give their Covered_City, and the 29 out-of-scope rows none
+    - Print `city_state_coverage: 64/64` and the mismatching fixture ids. A mismatch is a failed check and makes the run exit 1. The harness keeps passing only the `City` part to `resolve()`, so the geocode cache keys, the hit counts and the Baseline do not change. Floors stay Manhattan ≥ 15/17 and Boston ≥ 7/18. Do not run `--update-baseline`, and do not edit fixtures
+    - Test: extend `app/tests/resolver/harness.test.ts` and `score.test.ts`. They cover a passing run on temp fixtures, a mismatch listing its ids and failing the run, and that the block-network guard sees no network call from the check
+    - Run `npm --prefix app run eval:resolver` offline. It uses the committed geocode cache, and any scratch output goes in `tests/results/tmp/`
+    - _Requirements: 10.18, 20.2, 20.8_
+
+  - [ ] 16.5 Verify the whole suite and report the real counts
+    - Run, in this order, and report the real pass counts from each output (never an assumed number):
+      - `.venv/bin/pytest -q`
+      - `npm --prefix app test -- --run`
+      - `bash scripts/regression-check.sh`
+    - All three must pass with the floors and the Baseline unchanged (Manhattan ≥ 15/17, Boston ≥ 7/18, `city_state_coverage: 64/64`). Fix failures in code introduced by this group. Do not weaken a floor, a test or a fixture
+    - No live Claude call, no network (the resolver evaluation uses the committed geocode cache), scratch files in `tests/results/tmp/`, and no commits
+    - _Requirements: 10.18, 20.8, 21.1, 21.2_
+
 ## Notes
 
 - Tasks marked with `*` are optional property tests and can be skipped for a faster MVP. These property tests are required and have no `*`, as the owner asked:
@@ -480,6 +518,8 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
 - No task calls the Anthropic API.
 - Baseline updates happen only through an approved `--update-baseline` run. Fixtures and answer keys are never edited.
 - Each property test carries a tag comment `Feature: district-resolver, Property N: <title>`.
+- Task 16 (trailing state in the city) comes from a smoke-test finding. Its example tests and Properties 33 and 34 (16.2, 16.3) are required, with no `*`, because the bug rejected a valid city. The check runs offline: the `cityStateCoverage` harness check (16.4) reads only the fixtures and the Coverage_Table, with no geocoder or cache access. Floors and Baseline do not change, and no `--update-baseline` run is needed.
+- Task 16 follows the global rules: no live Claude call, no network, scratch in `tests/results/tmp/`, no commits.
 
 ## Task Dependency Graph
 
@@ -536,7 +576,11 @@ The Baseline changes only through an explicit `--update-baseline` run that the u
     { "id": 47, "tasks": ["13.7", "13.8"] },
     { "id": 48, "tasks": ["13.9"] },
     { "id": 49, "tasks": ["14.1", "14.2"] },
-    { "id": 50, "tasks": ["15"] }
+    { "id": 50, "tasks": ["15"] },
+    { "id": 51, "tasks": ["16.1"] },
+    { "id": 52, "tasks": ["16.2", "16.4"] },
+    { "id": 53, "tasks": ["16.3"] },
+    { "id": 54, "tasks": ["16.5"] }
   ]
 }
 ```

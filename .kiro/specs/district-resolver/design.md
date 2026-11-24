@@ -350,7 +350,7 @@ Modules in `app/src/lib/resolver/`:
 |---|---|---|
 | `types.ts` | Public types (below) | 10.13, 18 |
 | `validate.ts` | Request validation | 10.1, 10.2 |
-| `coverage.ts` | Coverage_Table load, alias normalization, coverage decision | 10.3–10.9, 10.14 |
+| `coverage.ts` | Coverage_Table load, alias normalization, Trailing_State removal (`stripTrailingState`, `geocoderCity`), coverage decision | 10.3–10.9, 10.14–10.18 |
 | `streetKey.ts` | Street_Normalizer | 2 |
 | `geocoder.ts` | URL builder, fetch with timeout/retry, response parsing, Side_Point extraction, flip filter | 10.12, 11, 14.1 |
 | `geocodeCache.ts` | `GeocodeCache` interface, key function, bindings | 11.5–11.7 |
@@ -385,7 +385,7 @@ export function decideFromGeocode(req: ValidRequest, cov: CoverageDecision,
 ```
 resolve(raw):
   v = validate(raw)                         -> invalid_request (no geocoder call)          10.1, 10.2
-  cov = coverageDecision(v, coverageTable)  -> invalid_request (city/zip conflict) | not_covered   10.4–10.9
+  cov = coverageDecision(v, coverageTable)  -> invalid_request (city/zip conflict) | not_covered   10.4–10.9, 10.15–10.17
   ds  = dataset()                            -> throws DatasetError -> route 500           19.10
   key = cacheKey(v, cov)
   entry = cache.get(key) ?? geocodeWithRetry(v, cov)   -> geocoder_unavailable on failure  11.1, 11.4
@@ -411,6 +411,52 @@ decideFromGeocode:
 
 City bounding box: the union bbox of all non-null Outlines of the Covered_City, computed at load. "Outside the bounding box of every Outline" (10.11) is read as outside this union bbox. The alternative reading (outside every single outline's bbox) would call an in-city address "not covered" when its ED is unresolved, which is a wrong message.
 
+#### 3.1.1 City check and Trailing_State (Requirements 10.4, 10.15 to 10.18)
+
+`normalizeCity(name)` is unchanged (10.4): lowercase, delete `[^\p{L}\p{N}\s]`, collapse whitespace, trim. The only change is how `coverageDecision` finds the alias match for `req.city`. A new pure, exported helper in `coverage.ts` runs first:
+
+```ts
+const TRAILING_STATE = /,\s*([A-Za-z]\.?){2}\s*$/;      // applied to the trimmed city
+
+export type TrailingStateResult =
+  | { kind: "absent" }                                   // no Trailing_State: use the city as typed
+  | { kind: "accepted"; city: CoveredCity; name: string } // remaining name is an alias and the code matches its state
+  | { kind: "rejected" };                                // Trailing_State present, criterion 15 not satisfied
+
+export function stripTrailingState(city: string, table: CoverageTable): TrailingStateResult;
+```
+
+```
+stripTrailingState(city, table):
+  s = city.trim()
+  m = TRAILING_STATE.exec(s)
+  if m is null:                          return absent                      # 10.17: no comma, or not at the end
+  name  = normalizeCity(s.slice(0, m.index))                                 # remove ONE suffix, then 10.4 normalization
+  code  = m[0].replace(/[^A-Za-z]/g, "").toLowerCase()                       # "N.Y." -> "ny"
+  match = table.aliasIndex.get(name)                                         # undefined when name is "" (no empty alias)
+  if match !== undefined and code == table.cities[match].state.toLowerCase():
+                                          return accepted(match, name)       # 10.15
+  return rejected                                                            # 10.16
+
+aliasCity(city, table):                  # used by coverageDecision for req.city
+  r = stripTrailingState(city, table)
+  absent   -> table.aliasIndex.get(normalizeCity(city))                      # exactly today's behaviour (10.4)
+  accepted -> r.city
+  rejected -> undefined                                                      # falls through to ZIP (10.6) and not_covered (10.9)
+```
+
+`coverageDecision` replaces `table.aliasIndex.get(normalizeCity(req.city))` with `aliasCity(req.city, table)`. Nothing else in the function changes, so the ZIP rules (10.6), the conflict (10.7, `New York, NY` with a Boston ZIP) and the unknown-ZIP rule (10.8) apply to a Trailing_State city exactly as to a plain alias.
+
+Design points:
+
+- **`absent` keeps today's behaviour.** A city with no comma suffix goes through the old path, so `NY`, `N.Y.C.` and ` NYC ` are unchanged, and `New York NY` (no comma) normalizes to `new york ny`, which matches no alias (10.17).
+- **`rejected` is a result of its own, not a fallback to the unstripped name.** Falling back would break `, NY`: its unstripped normalization is `ny`, which is the Manhattan alias `NY`, but 10.16 requires no match. For the other rejected examples (`New York, CA`, `Boston, NY`, `Manhattan, MA`, `Chicago, IL`, `Springfield, MA`) the unstripped name (`new york ca`, ...) matches no alias either, so the explicit `rejected` changes only `, NY`-style cases (empty remaining name).
+- **One suffix, end only (10.17).** The regex is anchored at the end and applied once. `New York, NY, NY` strips the last `, NY`, leaves `new york ny`, matches no alias and is `rejected`. `New York, NY, USA` has no Trailing_State (`USA` has 3 letters), so it is `absent` and matches no alias. `NYC` and `, NYC` do not match the 2-letter pattern.
+- **The code only validates, it never selects (10.17).** The Covered_City comes from the alias; `CoverageDecision.state` is always `table.cities[city].state`, so the geocoder `state` parameter never comes from the typed city. The code is compared case-insensitively with periods ignored, so `ny`, `N.Y.` and `NY` are the same.
+- **The geocoder city has no accepted Trailing_State.** `geocoderCity(city, table)` in `coverage.ts` returns `name` of an `accepted` result and the city as typed otherwise (`absent`, or `rejected`, which never reaches the geocoder because it is `not_covered`). `resolve.ts` uses it for the geocode request, so `New York, NY` is sent as city `New York` and the one-line address is `74 E 7th St, New York, NY`, not `..., New York, NY, NY`. `New York, NY` and `New York` therefore share one Geocode_Cache entry.
+- **Aliases are not stripped.** `parseCoverageTable` still indexes aliases with `normalizeCity` only. `NY` is an alias; `NY, NY` is the alias `NY` plus a Trailing_State `NY`.
+- **Complexity.** One regex and one `Map` lookup, no I/O. The helper is pure and takes the already-built `CoverageTable`, so property tests need no files.
+
 #### 3.2 Geocoding (Requirement 11)
 
 URL (built with `URLSearchParams`, which percent-encodes every value, Requirement 10.12):
@@ -418,8 +464,8 @@ URL (built with `URLSearchParams`, which percent-encodes every value, Requiremen
 ```
 https://geocoding.geo.census.gov/geocoder/geographies/address
   ?street=<house number + street>
-  &city=<city as typed, trimmed>        (omitted when coverage came from ZIP)
-  &state=<NY|MA>
+  &city=<geocoderCity(city, table)>     (omitted when coverage came from ZIP; the city without an accepted Trailing_State, otherwise as typed)
+  &state=<NY|MA>                        (always the Coverage_Table state of the decided Covered_City, 10.17)
   &zip=<zip>                            (only when given)
   &benchmark=Public_AR_Current
   &vintage=Current_Current
@@ -687,8 +733,9 @@ Run order:
    - confident-wrong → fail (21.4); baseline hit now miss → fail (21.5);
    - vanished section: `man10`, `man19` yes/no (21.8);
    - block-rule agreement (16.9): for Manhattan fixtures that geocode today on a numbered E/W street and have a rule, does the block segment contain the geocoded point (projection onto the segment within its ends and ≤ 60 m from it). Prints agree/evaluated, percent, disagreeing ids, excluded count.
+   - city check (10.18): `cityStateCoverage(fixtures, table)`, an exported function in `app/scripts/eval-resolver.ts` (check name `city_state_coverage`, passing on all 64 fixtures), runs `coverageDecision({city: <"City, ST" value>, zip: null})` for all 64 fixtures with no geocoder or cache access; the 35 in-scope rows must give their Covered_City and the 29 out-of-scope rows none. Prints `city_state_coverage: 64/64` and the mismatching ids.
 6. **Write** `tests/results/resolver_eval.json` (per-address rows + report) and `tests/results/resolver_eval_summary.txt`, replacing the previous run. Write failure → still print, exit 1 (20.6).
-7. **Exit code:** 0 iff floors pass, no `not_cached`, no `error`, no out-of-scope failure, no confident-wrong, no baseline regression and the hash check passed. Otherwise 1, with one line per failed check and its fixture ids (20.8, 21.9). Exit 2 is reserved for harness crashes.
+7. **Exit code:** 0 iff floors pass, no `not_cached`, no `error`, no out-of-scope failure, no confident-wrong, no baseline regression, no `cityStateCoverage` mismatch and the hash check passed. Otherwise 1, with one line per failed check and its fixture ids (20.8, 21.9). Exit 2 is reserved for harness crashes.
 8. `--update-baseline` writes `tests/baselines/resolver_runtime.json` from this run, including fresh fixture hashes. It is the only way the Baseline or the hashes change (20.9, 21.7).
 
 Summary table printed to stdout:
@@ -844,7 +891,7 @@ All 17 Reason_Codes appear in each `reasons` map (0 when none). No timestamps or
 }
 ```
 
-ZIP entries are integers (single) or `[low, high]` inclusive. The request ZIP's first 5 digits are parsed as an integer for comparison, so `02108` → 2108. Alias comparison key: trim, lowercase, delete `[^\p{L}\p{N}\s]`, collapse whitespace (10.4). `N.Y.C.` → `nyc`.
+ZIP entries are integers (single) or `[low, high]` inclusive. The request ZIP's first 5 digits are parsed as an integer for comparison, so `02108` → 2108. Alias comparison key: trim, lowercase, delete `[^\p{L}\p{N}\s]`, collapse whitespace (10.4). `N.Y.C.` → `nyc`. A final Trailing_State (`,\s*([A-Za-z]\.?){2}\s*$`) is removed first and validated against the `state` member of the matched city (3.1.1, 10.15 to 10.17); the table format itself does not change.
 
 ### Block_Rule: `data/ref/manhattan_block_rule.json`
 
@@ -1206,7 +1253,7 @@ Reflection on redundancy: the prework produced about 120 testable criteria. Many
 
 ### Property 17: Request validation and coverage decision
 
-*For any* request object (random address, city, ZIP strings including edge lengths and reserved characters), the Runtime_Resolver SHALL return `invalid_request` listing exactly the fields that fail Requirement 10.1 (or `city` and `zip` on a city/ZIP conflict), and otherwise SHALL decide coverage as: the city alias's Covered_City if the city matches an alias (after the 10.4 normalization, for any case/punctuation/whitespace variant of an alias); else the ZIP's Covered_City; else `not_covered`. In every `invalid_request` and `not_covered` case the mocked geocoder SHALL have been called 0 times.
+*For any* request object (random address, city, ZIP strings including edge lengths and reserved characters), the Runtime_Resolver SHALL return `invalid_request` listing exactly the fields that fail Requirement 10.1 (or `city` and `zip` on a city/ZIP conflict), and otherwise SHALL decide coverage as: the city alias's Covered_City if the city matches an alias (after the 10.4 normalization, for any case/punctuation/whitespace variant of an alias); else the ZIP's Covered_City; else `not_covered`. In every `invalid_request` and `not_covered` case the mocked geocoder SHALL have been called 0 times. Cities with a Trailing_State are covered by Properties 33 and 34.
 
 **Validates: Requirements 10.1, 10.2, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9**
 
@@ -1300,6 +1347,18 @@ Reflection on redundancy: the prework produced about 120 testable criteria. Many
 
 **Validates: Requirements 20.2, 20.3, 20.4, 20.5, 20.8, 21.1, 21.2, 21.3, 21.4, 21.5, 21.8, 21.9**
 
+### Property 33: Trailing_State of the city's own state is a no-op, of the other state is no match
+
+*For any* Covered_City `c`, any alias `a` of `c`, any case and period variant `v` of the state code of `c` (each letter upper or lower case, optional period after each letter, any whitespace around the comma, leading or trailing whitespace), and any ZIP that is absent, inside a ZIP entry of `c`, inside a ZIP entry of the other Covered_City, or inside no entry: `coverageDecision` for the city `"<a>, <v>"` SHALL equal `coverageDecision` for the city `"<a>"` (same `covered`, `city`, `state`, `fromZip` and `conflict`), and its `state` SHALL be the Coverage_Table state of `c`. *For any* such `c`, `a` and any variant `v` of the state code of the *other* Covered_City, `coverageDecision` for `"<a>, <v>"` SHALL equal `coverageDecision` for the same request with the city omitted, so the city alone yields no Covered_City. *For any* two-letter code that is the state of neither city (generated letters, any case, periods) the same holds. The same-state half also SHALL hold for the normalization variants of Property 17 (case, punctuation and whitespace inside the alias).
+
+**Validates: Requirements 10.4, 10.15, 10.16, 10.17, 10.18**
+
+### Property 34: Trailing_State removal is confined to one final comma-separated code
+
+*For any* city string `s` that does not match the Trailing_State pattern after trimming (generated from aliases, plus appended text such as a code without a comma, a state in the middle, a 1-letter or 3-letter suffix, and `, <code>, <text>`), `stripTrailingState` SHALL return `absent`, and `coverageDecision` SHALL equal the decision from the alias index lookup of `normalizeCity(s)` alone, so cities without a Trailing_State behave exactly as under 10.4. *For any* alias `a` and any two codes `v1`, `v2` (each the state of either city, in any case, with or without periods), `stripTrailingState` for `"<a>, <v1>, <v2>"` SHALL return `rejected`, so the city alone yields no Covered_City (only the last suffix is removed, and `"<a>, <v1>"` is not an alias). *For any* alias `a` and any code `v` written without a preceding comma (`"<a> <v>"`), the city alone SHALL yield no Covered_City. *For any* city whose remaining name is empty or whitespace (`", <code>"`) the result SHALL be `rejected` for every code, including the alias `NY`.
+
+**Validates: Requirements 10.15, 10.16, 10.17**
+
 ## Error Handling
 
 | Condition | Component | Behaviour | Requirement |
@@ -1371,7 +1430,8 @@ Command: `npm --prefix app run test -- --run`. `fast-check` with `{ numRuns: 100
 | File | Content |
 |---|---|
 | `tests/resolver/streetKey.test.ts` | Golden file; Properties 4, 5, 6 |
-| `tests/resolver/validate.test.ts` | Property 17; coverage-table examples (10.3, 10.14) |
+| `tests/resolver/validate.test.ts` | Property 17; coverage-table examples (10.3, 10.14); `stripTrailingState` and `coverageDecision` examples of 10.18 (below); Properties 33, 34 |
+| `tests/resolver/resolve.test.ts` | Example (10.17, 10.18): `New York, NY` with a Boston ZIP gives `invalid_request` naming `city` and `zip`, and a counting fetch stub is called 0 times; `New York, CA` with no ZIP gives `not_covered` with 0 calls; `New York, NY` with no ZIP calls the stub once with `state=NY` |
 | `tests/resolver/geocoder.test.ts` | Properties 18, 20, 22; mocked fetch: parameters, 10 s timeout, 2 attempts, 30 s worst case with fake timers (11.1, 19.6) |
 | `tests/resolver/cache.test.ts` | Property 21; file binding read-only in harness mode |
 | `tests/resolver/search.test.ts` | Property 24 against a brute-force model; Property 31 |
@@ -1385,6 +1445,20 @@ Command: `npm --prefix app run test -- --run`. `fast-check` with `{ numRuns: 100
 Generated datasets for properties are axis-aligned and rotated rectangles plus random convex polygons in a 2 km square near each city, so containment, tolerance and side-point cases occur often.
 
 Performance checks (13.10, 19.4, 19.5) run in `dataset.test.ts` only when the committed GeoJSON exists: 1,000 random in-city points, p100 search under 100 ms.
+
+**City check tests (Requirement 10.18).** Unit tests in `validate.test.ts` call `coverageDecision` with the table parsed from the committed `data/ref/coverage.json` (the same file the harness uses) and assert the Covered_City (or its absence) of the city alone:
+
+| Group | City values | Expected |
+|---|---|---|
+| accepted, `manhattan` | `New York, NY`, `New York City, NY`, `Manhattan, NY`, `NYC`, `NYC, NY`, `NY`, `NY, NY`, plus `N.Y.C., N.Y.`, `new york, ny`, ` New York ,  N.Y. ` | `covered: true`, `city: "manhattan"`, `state: "NY"` |
+| accepted, `boston` | `Boston, MA`, `Dorchester, ma`, `Jamaica Plain, MA` | `covered: true`, `city: "boston"`, `state: "MA"` |
+| still not covered | `New York, CA`, `Boston, NY`, `Manhattan, MA`, `Chicago, IL`, `Springfield, MA`, `, NY`, `New York NY`, `New York, NY, NY`, `New York, NYC` | `covered: false` (no `conflict`) |
+| conflict | `New York, NY` with ZIP `02108`; `Boston, MA` with ZIP `10001` | `covered: false`, `conflict: "city_zip"` (10.7, 10.17) |
+| ZIP unaffected | `New York, CA` with ZIP `10001`; `Boston, NY` with ZIP `02108`; `New York, NY` with ZIP `99999` | `fromZip` Manhattan; `fromZip` Boston; Manhattan (10.8) |
+
+Further unit examples cover `stripTrailingState` directly (`absent`, `accepted` with `name`, `rejected`) and that `normalizeCity` still returns `nyc` for `N.Y.C.` and ` NYC `. Properties 33 and 34 use `fast-check` generators over the table's aliases, the two state codes and a random 2-letter code, with random case, optional periods after each letter and random whitespace around the comma; the table is built by `parseCoverageTable` from an in-memory object, so these tests read no file.
+
+**Offline evaluation fixtures.** The fixture rows already carry the full `"City, ST"` value (`New York, NY`, `Boston, MA`, and the 29 out-of-scope values such as `Chicago, IL`, `Washington, DC`, `Hutchinson, MN`). The geocoder cache key uses the geocoder city (`geocoderCity`, 3.1.1), and the harness keeps passing only the `City` part to `resolve()`. It adds one offline, network-free check, the exported function `cityStateCoverage(fixtures, table)` in `app/scripts/eval-resolver.ts` (check name `city_state_coverage`, passing on all 64 fixtures): for each of the 64 fixtures, `coverageDecision({city: f.cityState, zip: null}, table)` must give the fixture's Covered_City for the 35 in-scope rows (17 Manhattan, 18 Boston) and no Covered_City for the 29 out-of-scope rows. A mismatch lists the fixture ids and makes the run exit 1; the check does not change any hit count or the Baseline.
 
 ### Evaluation_Harness
 
@@ -1413,3 +1487,4 @@ Performance checks (13.10, 19.4, 19.5) run in `dataset.test.ts` only when the co
 | 10 | Vercel bundling of files outside the Next project root | Data missing in production | `prebuild` copies data into `app/data/` and `outputFileTracingIncludes` traces it; a route test asserts the files load from `process.cwd()/data` |
 | 11 | Bundle size | Estimated ~3 MB of data, far below 250 MB | Size checks in pytest (≤ 5 MB per city file) |
 | 12 | Upstash free tier limits (requests/month) and a new account | Cache misses cost only Census calls (free) | If Upstash is down, resolve still works without caching |
+| 13 | **Resolved.** A city with a Trailing_State (`New York, NY`) could have been sent to the Census_Geocoder as typed, giving a doubled state in the one-line address (`..., New York, NY, NY`) and a cache key different from the one for `New York` | None remaining. The Census matcher was not called to test the old form; the chosen form is free of the doubled state | `geocoderCity(city, table)` (3.1.1) sends `New York` for `New York, NY`, and the city as typed otherwise. `resolve.ts` uses it for the geocode request, so `New York, NY` and `New York` share one Geocode_Cache entry. 10.17 was adjusted to match |

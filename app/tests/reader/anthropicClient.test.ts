@@ -64,7 +64,7 @@ describe("request shape (Req 4.1, 7.1, 11.1)", () => {
   it("sends exactly model, max_tokens, output_config and one image + text user message for the scan request", async () => {
     const { sdk, calls } = fakeSdk(() => okMessage());
     const client = anthropicClient(KEY, { sdk });
-    await callStructured(client, SCAN_REQUEST, JPEG, 30_000);
+    await callStructured(client, SCAN_REQUEST, [JPEG], 30_000);
 
     expect(calls).toHaveLength(1);
     expect(calls[0].params).toStrictEqual({
@@ -88,9 +88,20 @@ describe("request shape (Req 4.1, 7.1, 11.1)", () => {
     expect(calls[0].params.messages[0].content.map((b) => b.type)).toEqual(["image", "text"]);
   });
 
+  it("sends one image block per image, in order, before the prompt text (two-image scan, Req 4.1)", async () => {
+    const { sdk, calls } = fakeSdk(() => okMessage());
+    const second = new Uint8Array([9, 8, 7]);
+    await callStructured(anthropicClient(KEY, { sdk }), SCAN_REQUEST, [JPEG, second], 30_000);
+    const content = calls[0].params.messages[0].content;
+    expect(content.map((b) => b.type)).toEqual(["image", "image", "text"]);
+    expect(content[0]).toMatchObject({ source: { data: Buffer.from(JPEG).toString("base64") } });
+    expect(content[1]).toMatchObject({ source: { data: Buffer.from(second).toString("base64") } });
+    expect(content[2]).toEqual({ type: "text", text: SCAN_REQUEST.prompt });
+  });
+
   it("sends the read request with the Sonnet model and its max_tokens", async () => {
     const { sdk, calls } = fakeSdk(() => okMessage('{"persons":[]}'));
-    await callStructured(anthropicClient(KEY, { sdk }), READ_REQUEST, JPEG, 30_000);
+    await callStructured(anthropicClient(KEY, { sdk }), READ_REQUEST, [JPEG], 30_000);
     expect(calls[0].params.model).toBe("claude-sonnet-5-5");
     expect(calls[0].params.max_tokens).toBe(8000);
     expect(calls[0].params.output_config).toStrictEqual({
@@ -106,7 +117,7 @@ describe("request shape (Req 4.1, 7.1, 11.1)", () => {
       stop_reason: "end_turn",
       usage: { input_tokens: 1600, output_tokens: 80 },
     }));
-    const result = await callStructured(anthropicClient(KEY, { sdk }), HEADER_REQUEST, JPEG, 30_000);
+    const result = await callStructured(anthropicClient(KEY, { sdk }), HEADER_REQUEST, [JPEG], 30_000);
 
     expect(calls[0].params).toStrictEqual({
       model: "claude-haiku-5-5",
@@ -135,7 +146,7 @@ describe("request shape (Req 4.1, 7.1, 11.1)", () => {
   it("sets maxRetries 0, the timeout and an abort signal on every request", async () => {
     const { sdk, calls } = fakeSdk(() => okMessage());
     await anthropicClient(KEY, { sdk }).call(
-      { model: "m", maxTokens: 10, prompt: "p", schema: { type: "object" }, imageJpeg: JPEG },
+      { model: "m", maxTokens: 10, prompt: "p", schema: { type: "object" }, imagesJpeg: [JPEG] },
       12_345,
     );
     expect(calls[0].options.maxRetries).toBe(0);
@@ -150,7 +161,7 @@ describe("request shape (Req 4.1, 7.1, 11.1)", () => {
       throw sdkError("InternalServerError", 500);
     });
     const r = await anthropicClient(KEY, { sdk }).call(
-      { model: "m", maxTokens: 1, prompt: "p", schema: {}, imageJpeg: JPEG },
+      { model: "m", maxTokens: 1, prompt: "p", schema: {}, imagesJpeg: [JPEG] },
       1000,
     );
     expect(r.error).toBe("api");
@@ -161,7 +172,7 @@ describe("request shape (Req 4.1, 7.1, 11.1)", () => {
 describe("result mapping (Req 4.3, 11.1, 11.2)", () => {
   it("maps text, stop reason and usage of a normal reply", async () => {
     const { sdk } = fakeSdk(() => okMessage("hello"));
-    const r = await callStructured(anthropicClient(KEY, { sdk }), SCAN_REQUEST, JPEG, 1000);
+    const r = await callStructured(anthropicClient(KEY, { sdk }), SCAN_REQUEST, [JPEG], 1000);
     expect(r).toStrictEqual({ text: "hello", stopReason: "end_turn", usage: { input: 2700, output: 900 } });
     expect("error" in r).toBe(false);
   });
@@ -172,7 +183,7 @@ describe("result mapping (Req 4.3, 11.1, 11.2)", () => {
       stop_reason: "max_tokens",
       usage: { input_tokens: 2700, output_tokens: 16000 },
     }));
-    const r = await callStructured(anthropicClient(KEY, { sdk }), SCAN_REQUEST, JPEG, 1000);
+    const r = await callStructured(anthropicClient(KEY, { sdk }), SCAN_REQUEST, [JPEG], 1000);
     expect(r.stopReason).toBe("max_tokens");
     expect(r.usage).toStrictEqual({ input: 2700, output: 16000 });
     expect(r.text).toBe('{"entries":[{"line":1,');
@@ -190,7 +201,7 @@ describe("result mapping (Req 4.3, 11.1, 11.2)", () => {
       usage: { input_tokens: 1, output_tokens: 2 },
     }));
     const r = await anthropicClient(KEY, { sdk }).call(
-      { model: "m", maxTokens: 1, prompt: "p", schema: {}, imageJpeg: JPEG },
+      { model: "m", maxTokens: 1, prompt: "p", schema: {}, imagesJpeg: [JPEG] },
       1000,
     );
     expect(r.text).toBe("abcd");
@@ -203,7 +214,7 @@ describe("result mapping (Req 4.3, 11.1, 11.2)", () => {
       usage: { input_tokens: 10, output_tokens: 0 },
     }));
     const r = await anthropicClient(KEY, { sdk }).call(
-      { model: "m", maxTokens: 1, prompt: "p", schema: {}, imageJpeg: JPEG },
+      { model: "m", maxTokens: 1, prompt: "p", schema: {}, imagesJpeg: [JPEG] },
       1000,
     );
     expect(r).toStrictEqual({ text: null, stopReason: "refusal", usage: { input: 10, output: 0 } });
@@ -222,7 +233,7 @@ describe("result mapping (Req 4.3, 11.1, 11.2)", () => {
       usage,
     }));
     const r = await anthropicClient(KEY, { sdk }).call(
-      { model: "m", maxTokens: 1, prompt: "p", schema: {}, imageJpeg: JPEG },
+      { model: "m", maxTokens: 1, prompt: "p", schema: {}, imagesJpeg: [JPEG] },
       1000,
     );
     expect(r.usage).toBeNull();
@@ -231,7 +242,7 @@ describe("result mapping (Req 4.3, 11.1, 11.2)", () => {
 });
 
 describe("errors never throw (Req 4.3, 11.1)", () => {
-  const req = { model: "m", maxTokens: 1, prompt: "p", schema: {}, imageJpeg: JPEG };
+  const req = { model: "m", maxTokens: 1, prompt: "p", schema: {}, imagesJpeg: [JPEG] };
 
   it("maps an unanswered request to timeout with usage null, and aborts the signal", async () => {
     let signal: AbortSignal | undefined;
@@ -322,13 +333,13 @@ describe("errors never throw (Req 4.3, 11.1)", () => {
     const { sdk } = fakeSdk(() => {
       throw sdkError("APIError", 500);
     });
-    const r = await callStructured(anthropicClient(KEY, { sdk }), HEADER_REQUEST, JPEG, 1000);
+    const r = await callStructured(anthropicClient(KEY, { sdk }), HEADER_REQUEST, [JPEG], 1000);
     expect(r.error).toBe("api");
   });
 });
 
 describe("the API key never leaks (Req 12.5, 12.6)", () => {
-  const req = { model: "m", maxTokens: 1, prompt: "p", schema: {}, imageJpeg: JPEG };
+  const req = { model: "m", maxTokens: 1, prompt: "p", schema: {}, imagesJpeg: [JPEG] };
 
   it("is absent from every result, even when the SDK error message holds it, and from every console line", async () => {
     const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) =>

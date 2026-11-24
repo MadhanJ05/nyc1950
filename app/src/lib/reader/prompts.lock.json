@@ -1,7 +1,7 @@
 {
   "scan": {
-    "version": "scan-2026-11-22a",
-    "sha256": "0e83380605d0624f4726a4a7f2d9493741a47ab30248f733450fcefbf3fb1b5b"
+    "version": "scan-2026-11-24a",
+    "sha256": "5e68525ff56530295c7e9ed526f0e3afb597b019c9dc7cbb88f7876d28314f45"
   },
   "read": {
     "version": "read-2026-11-22a",

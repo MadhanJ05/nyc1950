@@ -6,12 +6,15 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   CoverageTableError,
+  aliasCity,
   cityZipConflictResponse,
   coverageDecision,
+  geocoderCity,
   loadCoverageTable,
   normalizeCity,
   notCoveredResponse,
   parseCoverageTable,
+  stripTrailingState,
   zipCity,
 } from "../../src/lib/resolver/coverage";
 import { buildGeocodeUrl } from "../../src/lib/resolver/geocoder";
@@ -258,5 +261,100 @@ describe("city alias normalization and coverage decision", () => {
         const d = decide(city.trim() === "" ? alias : city);
         expect(d.covered && d.city).toBe(expected);
       }));
+  });
+});
+
+// Trailing_State in the city (10.15 to 10.18). Smoke test: "New York, NY" was rejected as not covered.
+describe("Trailing_State in the city (10.15 to 10.18)", () => {
+  const table = parseCoverageTable(JSON.parse(JSON.stringify({
+    cities: {
+      manhattan: { state: "NY", aliases: ["Manhattan", "New York", "New York City", "NYC", "NY"], zips: [[10001, 10282]] },
+      boston: { state: "MA", aliases: ["Boston", "Dorchester", "Jamaica Plain", "West End"], zips: [[2108, 2137], 2163] },
+    },
+  })));
+  const decide = (city: string, zip?: string) => coverageDecision(ok({ address: "1 Main St", city, zip }), table);
+  const MANHATTAN = { covered: true, city: "manhattan", state: "NY" } as const;
+  const BOSTON = { covered: true, city: "boston", state: "MA" } as const;
+
+  it.each([
+    "New York, NY", "New York City, NY", "Manhattan, NY", "NYC", "NYC, NY", "NY", "NY, NY", "N.Y.C., N.Y.", "new york, ny",
+    "New York ,NY", " New York,  ny ",
+  ])("accepted Manhattan: %j", (city) => {
+    expect(decide(city)).toEqual(MANHATTAN);
+  });
+  it.each(["Boston, MA", "Dorchester, ma", "Jamaica Plain, MA", "Boston, M.A."])("accepted Boston: %j", (city) => {
+    expect(decide(city)).toEqual(BOSTON);
+  });
+  it.each([
+    "New York, CA", "Boston, NY", "Manhattan, MA", "Chicago, IL", "Springfield, MA", ", NY", "New York NY",
+    "New York, NY, NY", "New York, NYC", "Boston MA",
+  ])("still not covered: %j", (city) => {
+    expect(decide(city)).toEqual({ covered: false });
+  });
+
+  it("a rejected Trailing_State also rejects what the unstripped text would match (`, NY` is not the alias `ny`)", () => {
+    expect(table.aliasIndex.get(normalizeCity(", NY"))).toBe("manhattan");
+    expect(decide(", NY")).toEqual({ covered: false });
+    expect(stripTrailingState(", NY", table)).toEqual({ kind: "rejected" });
+  });
+  it("a rejected Trailing_State falls back to a covered ZIP (10.6)", () => {
+    expect(decide("Chicago, IL", "10003")).toMatchObject({ covered: true, city: "manhattan", fromZip: true });
+    expect(decide("Boston, NY", "10003")).toMatchObject({ covered: true, city: "manhattan", fromZip: true });
+  });
+  it("10.17: a city accepted through a Trailing_State still conflicts with the other city's ZIP", () => {
+    expect(decide("New York, NY", "02108")).toEqual({ covered: false, conflict: "city_zip" });
+    expect(decide("Boston, MA", "10003")).toEqual({ covered: false, conflict: "city_zip" });
+  });
+  it("10.17: an accepted Trailing_State with a ZIP outside the table keeps the city (10.8)", () => {
+    expect(decide("New York, NY", "99999")).toEqual(MANHATTAN);
+  });
+
+  it("stripTrailingState returns absent, accepted and rejected", () => {
+    expect(stripTrailingState("New York", table)).toEqual({ kind: "absent" });
+    expect(stripTrailingState("N.Y.C.", table)).toEqual({ kind: "absent" });
+    expect(stripTrailingState("New York, NY", table)).toEqual({ kind: "accepted", city: "manhattan", name: "New York" });
+    expect(stripTrailingState("Chicago, IL", table)).toEqual({ kind: "rejected" });
+  });
+  it("10.17: the geocoder city loses an accepted Trailing_State and is otherwise as typed", () => {
+    expect(geocoderCity("New York, NY", table)).toBe("New York");
+    expect(geocoderCity("Boston, MA", table)).toBe("Boston");
+    expect(geocoderCity("Boston", table)).toBe("Boston");
+    expect(geocoderCity("N.Y.C.", table)).toBe("N.Y.C.");
+    expect(aliasCity("New York, NY", table)).toBe("manhattan");
+  });
+
+  // Property 33: appending a city's own state, in any case and with or without periods, changes nothing.
+  const own = [["manhattan", "NY", ["Manhattan", "New York", "New York City", "NYC", "NY"]],
+    ["boston", "MA", ["Boston", "Dorchester", "Jamaica Plain", "West End"]]] as const;
+  const aliasArb = fc.constantFrom(...own.flatMap(([city, state, aliases]) => aliases.map((a) => ({ city, state, alias: a }))));
+  const zipArb = fc.constantFrom<string | undefined>(undefined, "10003", "02108", "99999");
+  const caseArb = fc.constantFrom((s: string) => s, (s: string) => s.toLowerCase(), (s: string) => s.toUpperCase());
+  const dotArb = fc.constantFrom("", ".");
+  const ws = fc.constantFrom("", " ", "  ");
+
+  it("property 33: appending the own state gives the same decision as the alias alone", () => {
+    fc.assert(fc.property(aliasArb, zipArb, caseArb, dotArb, ws, ws, ({ alias, state }, zip, f, dot, w1, w2) => {
+      const st = f(state).split("").join(dot) + dot;
+      expect(decide(`${alias}${w1},${w2}${st}`, zip)).toEqual(decide(alias, zip));
+    }));
+  });
+  it("property 33: appending the other city's state, or any other two letters, gives the decision without the city", () => {
+    const letters = fc.stringMatching(/^[A-Za-z]{2}$/);
+    fc.assert(fc.property(aliasArb, zipArb, letters, ({ state, alias }, zip, code) => {
+      fc.pre(code.toUpperCase() !== state);
+      const expected = zip === undefined ? { covered: false } : coverageDecision(ok({ address: "1 Main St", zip }), table);
+      const got = decide(`${alias}, ${code}`, zip);
+      expect(got).toEqual(expected);
+    }));
+  });
+  // Property 34: a city without a Trailing_State behaves as under 10.4.
+  it("property 34: no Trailing_State, no change; two commas or no comma match nothing", () => {
+    fc.assert(fc.property(aliasArb, ({ alias, city, state }) => {
+      expect(stripTrailingState(alias, table)).toEqual({ kind: "absent" });
+      expect(decide(alias)).toEqual({ covered: true, city, state });
+      expect(decide(`${alias}, ${state}, ${state}`)).toEqual({ covered: false });
+      expect(decide(`${alias} ${state}`)).toEqual({ covered: false });
+      expect(stripTrailingState(`, ${state}`, table)).toEqual({ kind: "rejected" });
+    }));
   });
 });

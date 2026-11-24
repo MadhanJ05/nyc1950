@@ -5,7 +5,19 @@ import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { BOX_HEADER, BOX_STRIP, BOX_TOP, MAX_EDGE, MAX_PIXELS, cropBox, makeCrop, type Box } from "../../src/lib/reader/images";
+import {
+  BOX_HEADER,
+  BOX_STREET,
+  BOX_STRIP,
+  BOX_TOP,
+  MAX_EDGE,
+  MAX_PIXELS,
+  cropBox,
+  makeCrop,
+  makeScanCrops,
+  makeStreetCrop,
+  type Box,
+} from "../../src/lib/reader/images";
 
 interface Golden {
   schema_version: number;
@@ -14,6 +26,8 @@ interface Golden {
   max_edge: number;
   max_pixels: number;
   rows: { box: string; W: number; H: number; geometry: number[] }[];
+  street_box: number[];
+  street_rows: { W: number; H: number; geometry: number[] }[];
 }
 
 const GOLDEN_PATH = path.resolve(__dirname, "../../../tests/fixtures/crop_geometry_golden.json");
@@ -115,5 +129,113 @@ describe("BOX_HEADER output limits (page-reader task 5.15, Req 18)", () => {
     expect([a.width, a.height]).toEqual([1307, 516]);
     const b = cropBox(4300, 4900, BOX_HEADER);
     expect([b.width, b.height]).toEqual([1376, 539]);
+  });
+});
+
+// Street_Crop (Requirements 3.9 to 3.11, Property 41). The golden `street_rows` hold the box of lib.crop() for
+// BOX_STREET and the ROTATED output size.
+describe("Street_Crop geometry (Property 41)", () => {
+  it("BOX_STREET is the box of the golden table", () => {
+    expect([...BOX_STREET]).toEqual(golden.street_box);
+    expect([...BOX_STREET]).toEqual([7.4, 17, 1.9, 52]);
+    expect(golden.street_rows.length).toBeGreaterThanOrEqual(2000);
+  });
+
+  it("every street row equals cropBox (box exact, output size swapped by the rotation)", () => {
+    const mismatches: string[] = [];
+    for (const r of golden.street_rows) {
+      const g = cropBox(r.W, r.H, BOX_STREET);
+      const got = [g.left, g.top, g.right, g.bottom, g.height, g.width];
+      if (got.some((v, i) => v !== r.geometry[i])) {
+        if (mismatches.length < 5) mismatches.push(`${r.W}x${r.H}: got ${got} want ${r.geometry}`);
+      }
+      expect(Math.max(g.width, g.height)).toBeLessThanOrEqual(MAX_EDGE);
+      expect(g.width * g.height).toBeLessThanOrEqual(MAX_PIXELS);
+    }
+    expect(mismatches).toEqual([]);
+  });
+
+  it("has the same rows as the Address_Crop on every page size", () => {
+    for (const r of golden.street_rows) {
+      const a = cropBox(r.W, r.H, BOX_STRIP);
+      const s = cropBox(r.W, r.H, BOX_STREET);
+      expect([s.top, s.bottom]).toEqual([a.top, a.bottom]);
+    }
+  });
+});
+
+async function marked(width: number, height: number): Promise<Uint8Array> {
+  // White page with a dark block at the top and another at the bottom of the column 1 box.
+  const g = cropBox(width, height, BOX_STREET);
+  const w = g.right - g.left;
+  const topMark = { input: { create: { width: w, height: 60, channels: 3 as const, background: { r: 0, g: 0, b: 0 } } }, left: g.left, top: g.top };
+  const botMark = { input: { create: { width: w, height: 60, channels: 3 as const, background: { r: 0, g: 0, b: 0 } } }, left: g.left, top: g.bottom - 60 };
+  const buf = await sharp({ create: { width, height, channels: 3, background: { r: 255, g: 255, b: 255 } } })
+    .composite([topMark, botMark])
+    .jpeg({ quality: 90 })
+    .toBuffer();
+  return new Uint8Array(buf);
+}
+
+describe("makeStreetCrop and makeScanCrops (Requirements 3.9, 3.10)", () => {
+  it("is single-channel, rotated clockwise (page top at the right end), sized as the geometry says", async () => {
+    const W = 2400;
+    const H = 3000;
+    const crop = await makeStreetCrop(await marked(W, H));
+    const g = cropBox(W, H, BOX_STREET);
+    expect([crop.width, crop.height]).toEqual([g.height, g.width]);
+    const meta = await sharp(crop.jpeg).metadata();
+    expect(meta.channels).toBe(1);
+    expect([meta.width, meta.height]).toEqual([crop.width, crop.height]);
+    const { data, info } = await sharp(crop.jpeg).raw().toBuffer({ resolveWithObject: true });
+    const colDark = (x: number): number => {
+      let sum = 0;
+      for (let y = 0; y < info.height; y++) sum += 255 - data[y * info.width + x];
+      return sum / info.height;
+    };
+    const tenth = Math.floor(info.width / 10);
+    const left = Array.from({ length: tenth }, (_, i) => colDark(i)).reduce((a, b) => a + b, 0);
+    const right = Array.from({ length: tenth }, (_, i) => colDark(info.width - 1 - i)).reduce((a, b) => a + b, 0);
+    // Both marks are 60 rows tall, so each end holds one mark; the page top is the RIGHT end.
+    expect(right).toBeGreaterThan(5000);
+    expect(left).toBeGreaterThan(5000);
+    // A mark at the top only lands on the right end.
+    const topOnly = await sharp(await marked(W, H)).composite([
+      { input: { create: { width: g.right - g.left, height: 120, channels: 3, background: { r: 255, g: 255, b: 255 } } }, left: g.left, top: g.bottom - 120 },
+    ]).jpeg({ quality: 90 }).toBuffer();
+    const c2 = await makeStreetCrop(new Uint8Array(topOnly));
+    const raw2 = await sharp(c2.jpeg).raw().toBuffer({ resolveWithObject: true });
+    const dark = (x: number): number => {
+      let sum = 0;
+      for (let y = 0; y < raw2.info.height; y++) sum += 255 - raw2.data[y * raw2.info.width + x];
+      return sum / raw2.info.height;
+    };
+    const t2 = Math.floor(raw2.info.width / 10);
+    const l2 = Array.from({ length: t2 }, (_, i) => dark(i)).reduce((a, b) => a + b, 0);
+    const r2 = Array.from({ length: t2 }, (_, i) => dark(raw2.info.width - 1 - i)).reduce((a, b) => a + b, 0);
+    expect(r2).toBeGreaterThan(5000);
+    expect(l2).toBeLessThan(500);
+  });
+
+  it("downscales a large page within the shared limits", async () => {
+    const crop = await makeStreetCrop(await grayJpeg(8000, 8000));
+    expect(Math.max(crop.width, crop.height)).toBeLessThanOrEqual(MAX_EDGE);
+    expect(crop.width * crop.height).toBeLessThanOrEqual(MAX_PIXELS);
+    expect(crop.width).toBeGreaterThan(crop.height);
+  });
+
+  it("makeScanCrops gives the Address_Crop first and the Street_Crop second, from one buffer", async () => {
+    const bytes = await grayJpeg(3000, 3600);
+    const both = await makeScanCrops(bytes);
+    const a = await makeCrop(bytes, BOX_STRIP);
+    const s = await makeStreetCrop(bytes);
+    expect([both.address.width, both.address.height]).toEqual([a.width, a.height]);
+    expect([both.street.width, both.street.height]).toEqual([s.width, s.height]);
+  });
+
+  it("an undecodable buffer throws ImageDecodeError for both functions", async () => {
+    const junk = new Uint8Array([1, 2, 3, 4]);
+    await expect(makeStreetCrop(junk)).rejects.toMatchObject({ name: "ImageDecodeError" });
+    await expect(makeScanCrops(junk)).rejects.toMatchObject({ name: "ImageDecodeError" });
   });
 });

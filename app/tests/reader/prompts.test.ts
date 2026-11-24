@@ -19,6 +19,9 @@ import {
   SCAN_MAX_TOKENS,
   SCAN_MODEL,
   SCAN_PROMPT,
+  SCAN_PROMPT_BASE,
+  SCAN_PROMPT_HEAD,
+  SCAN_PROMPT_TAIL,
   SCAN_PROMPT_VERSION,
   SCAN_REQUEST,
   SCAN_SCHEMA,
@@ -79,7 +82,7 @@ describe("scan prompt and schema are verbatim from pipeline/run_pages.py", () =>
   it("prompt text is identical", () => {
     const m = /^PROMPT = """([\s\S]*?)"""/m.exec(pythonSource());
     expect(m).not.toBeNull();
-    expect(SCAN_PROMPT).toBe(m![1]);
+    expect(SCAN_PROMPT_BASE).toBe(m![1]);
   });
 
   it("schema is identical", () => {
@@ -92,6 +95,34 @@ describe("scan prompt and schema are verbatim from pipeline/run_pages.py", () =>
   it("max_tokens equals the one in run_pages.py", () => {
     const m = /max_tokens=(\d+)/.exec(pythonSource());
     expect(Number(m![1])).toBe(SCAN_MAX_TOKENS);
+  });
+});
+
+describe("scan prompt for the Manhattan and Boston layout (Requirements 4.7 to 4.9)", () => {
+  it("is head, verbatim base and tail, joined by blank lines", () => {
+    expect(SCAN_PROMPT).toBe([SCAN_PROMPT_HEAD, SCAN_PROMPT_BASE, SCAN_PROMPT_TAIL].join("\n\n"));
+  });
+
+  it("says a number above an apartment or floor designation in the same cell is the house number, with the three examples", () => {
+    expect(SCAN_PROMPT_TAIL).toMatch(/number written above an apartment or floor designation in the same column-2 cell is the house number/);
+    expect(SCAN_PROMPT_TAIL).toContain('"74" over "1F" gives house_number "74" and unit "1F"');
+    expect(SCAN_PROMPT_TAIL).toContain('"1393" over "1st" gives house_number "1393" and unit "1st"');
+    expect(SCAN_PROMPT_TAIL).toContain('"1417" over "Apt 101" gives house_number "1417" and unit "Apt 101"');
+  });
+
+  it("names image 2 as the rotated street column, line 1 at the right end, and asks for the name on every line it spans", () => {
+    expect(SCAN_PROMPT_HEAD).toMatch(/Image 2 shows column 1, the street names/);
+    expect(SCAN_PROMPT_HEAD).toMatch(/rotated 90 degrees clockwise/);
+    expect(SCAN_PROMPT_HEAD).toMatch(/Line 1 is at the right end and line 30 is at the left end/);
+    expect(SCAN_PROMPT_TAIL).toMatch(/read each street name from image 2 and apply it to every line that it spans/);
+    expect(SCAN_PROMPT_HEAD).toMatch(/Image 1 shows the address columns/);
+  });
+
+  it("has a new scan Prompt_Version, and the read and header versions are unchanged", () => {
+    expect(SCAN_PROMPT_VERSION).toBe("scan-2026-11-24a");
+    expect(SCAN_PROMPT_VERSION).not.toBe("scan-2026-11-22a");
+    expect(READ_PROMPT_VERSION).toBe("read-2026-11-22a");
+    expect(HEADER_PROMPT_VERSION).toBe("header-2026-11-23a");
   });
 });
 

@@ -46,6 +46,21 @@ import {
   type HouseholdsKey,
   type LookupScore,
 } from "./reader-eval/score";
+import {
+  NYC_KEY_FILE,
+  NYC_RECORDINGS_FILE,
+  adaptNycBostonPage,
+  nycBostonSummaryLines,
+  parseNycBostonKey,
+  parseNycBostonRecordings,
+  scoreNycBoston,
+  sha256Hex,
+  NycBostonInputError,
+  type NycBostonKey,
+  type NycBostonMeasures,
+  type NycBostonRecordings,
+} from "./reader-eval/nycBoston";
+import { SCAN_PROMPT_VERSION } from "../src/lib/reader/prompts";
 import type { PageScan } from "../src/lib/reader/types";
 
 export const BASELINE_SCHEMA_VERSION = 1;
@@ -78,6 +93,10 @@ export interface HarnessPaths {
   pythonReference: string;
   /** `tests/results/reader_eval/` */
   resultsDir: string;
+  /** The owner-controlled NYC_Boston_Key (Req 14.19). Default `tests/fixtures/house_numbers_key_nyc_boston.json`. */
+  nycKey?: string;
+  /** Its recordings, written only by scripts/record-nyc-boston.ts. Default `tests/baselines/pages_haiku_nyc_boston.json`. */
+  nycRecordings?: string;
 }
 
 export function defaultPaths(repoRoot: string): HarnessPaths {
@@ -90,6 +109,8 @@ export function defaultPaths(repoRoot: string): HarnessPaths {
     baseline: path.join(baselines, "reader_baseline.json"),
     pythonReference: path.join(baselines, "reader_python_reference.json"),
     resultsDir: path.join(repoRoot, "tests", "results", "reader_eval"),
+    nycKey: path.join(repoRoot, NYC_KEY_FILE),
+    nycRecordings: path.join(repoRoot, NYC_RECORDINGS_FILE),
   };
 }
 
@@ -267,6 +288,12 @@ async function hashInputs(paths: HarnessPaths): Promise<Record<string, string>> 
   for (const f of [paths.houseKey, paths.householdsKey, ...recordingFiles(paths)]) {
     out[rel(paths, f)] = sha256(await readBytes(f, "input file"));
   }
+  // The NYC_Boston_Key and its recordings are read when they exist (Req 14.23); they must not change either.
+  for (const f of [paths.nycKey, paths.nycRecordings]) {
+    if (f === undefined) continue;
+    const bytes = await readFile(f).catch(() => null);
+    if (bytes !== null) out[rel(paths, f)] = sha256(bytes);
+  }
   return out;
 }
 
@@ -335,6 +362,38 @@ export async function runReaderHarness(opts: HarnessOptions): Promise<HarnessRes
   result.exitCode = failures.length === 0 ? 0 : 1;
   return result;
 
+  /** Loads, validates and adapts the NYC_Boston recordings. Null when there are none (Req 14.21). */
+  async function loadNycBoston(): Promise<{ key: NycBostonKey; recs: NycBostonRecordings; scans: Record<string, PageScan> } | null> {
+    if (paths.nycRecordings === undefined || paths.nycKey === undefined) return null;
+    const recBytes = await readFile(paths.nycRecordings).catch(() => null);
+    if (recBytes === null) return null;
+    const keyBytes = await readFile(paths.nycKey).catch(() => null);
+    if (keyBytes === null) {
+      throw new HarnessInputError(`NYC_Boston recordings exist but the NYC_Boston_Key is missing: ${rel(paths, paths.nycKey)}`);
+    }
+    try {
+      const key = parseNycBostonKey(keyBytes.toString("utf8"));
+      const recs = parseNycBostonRecordings(recBytes.toString("utf8"), key);
+      if (recs.key_sha256 !== sha256Hex(keyBytes)) {
+        throw new NycBostonInputError(
+          `NYC_Boston_Key ${rel(paths, paths.nycKey)} differs from the hash stored in its recordings; nothing was scored. Answer keys are never edited to make a test pass`,
+        );
+      }
+      const scans: Record<string, PageScan> = {};
+      for (const [tag, k] of Object.entries(key)) {
+        const page = recs.pages[tag];
+        if (page === undefined) {
+          throw new NycBostonInputError(`no Recorded_Response for ED ${k.ed} page ${tag} in ${rel(paths, paths.nycRecordings)}`);
+        }
+        scans[tag] = adaptNycBostonPage(page, tag, k.ed);
+      }
+      return { key, recs, scans };
+    } catch (e) {
+      if (e instanceof NycBostonInputError) throw new HarnessInputError(e.message);
+      throw e;
+    }
+  }
+
   async function run(): Promise<void> {
     // 2. Answer_Key hashes against the baseline, before anything is scored (Req 14.10).
     const keyBytes = {
@@ -363,6 +422,14 @@ export async function runReaderHarness(opts: HarnessOptions): Promise<HarnessRes
     const hashesBefore: Record<string, string> = { ...keyHashes };
     const KEY = parseJsonInput(keyBytes[rel(paths, paths.houseKey)], rel(paths, paths.houseKey)) as HouseNumbersKey;
     const HKEY = parseJsonInput(keyBytes[rel(paths, paths.householdsKey)], rel(paths, paths.householdsKey)) as HouseholdsKey;
+
+    // 2b. NYC_Boston_Key and its recordings, when they exist (Req 14.19 to 14.23). A key whose hash differs from the
+    // one stored in its recordings, a one-page recording, or an unconvertible one stops the run before any page is scored.
+    const nyc = await loadNycBoston();
+    if (nyc !== null && paths.nycKey !== undefined && paths.nycRecordings !== undefined) {
+      hashesBefore[rel(paths, paths.nycKey)] = sha256(await readBytes(paths.nycKey, "NYC_Boston_Key"));
+      hashesBefore[rel(paths, paths.nycRecordings)] = sha256(await readBytes(paths.nycRecordings, "NYC_Boston recordings"));
+    }
 
     // 3. Recordings: every file and every sheet must be there before anything is scored (Req 14.12).
     const scanRecs = {} as Record<ScanName, Record<string, unknown>>;
@@ -501,6 +568,15 @@ export async function runReaderHarness(opts: HarnessOptions): Promise<HarnessRes
       log(`       lookups [${n}] runtime key-street (informational): ${lookupText(l.runtime_key_street)}`);
     }
 
+    // 5a. NYC_Boston_Key: reported only, never gated, never in the baseline (Req 14.19 to 14.21, 14.24).
+    let nycMeasures: NycBostonMeasures | null = null;
+    if (nyc === null) {
+      log("       NYC_Boston_Key: no recordings");
+    } else {
+      nycMeasures = scoreNycBoston(nyc.key, nyc.scans);
+      for (const line of nycBostonSummaryLines(nycMeasures, nyc.recs, SCAN_PROMPT_VERSION)) log(line);
+    }
+
     // 5b. Per-page result files (Req 14.13).
     const pages = [...new Set([...Object.keys(KEY), ...Object.keys(HKEY)])].sort();
     await mkdir(paths.resultsDir, { recursive: true });
@@ -523,6 +599,7 @@ export async function runReaderHarness(opts: HarnessOptions): Promise<HarnessRes
     await writeJsonAtomic(path.join(paths.resultsDir, "_summary.json"), {
       measured,
       lookups_informational: lookups,
+      nyc_boston: nycMeasures,
       failures: [...failures],
     });
     result.resultsWritten = true;

@@ -8,7 +8,7 @@
 // No match after the flip filter goes to `noMatchPath`: the vanished-address block rule (13.2), then the
 // street-name fallback (13.4).
 import { blockRuleResult, numberedStreet, type BlockRule } from "./blockRule";
-import { cityZipConflictResponse, coverageDecision, notCoveredResponse, type CoverageDecision, type CoverageTable } from "./coverage";
+import { cityZipConflictResponse, coverageDecision, geocoderCity, notCoveredResponse, type CoverageDecision, type CoverageTable } from "./coverage";
 import type { Bbox, Dataset } from "./dataset";
 import { decide } from "./decide";
 import { allSameEdSet, analyseMatch, chooseResolved, disambiguationResponse, zipFilter } from "./disambiguate";
@@ -165,7 +165,7 @@ export async function resolve(req: unknown, deps: ResolverDeps): Promise<Resolve
 
   const geoReq: GeocodeRequest = {
     street: v.request.address,
-    city: cov.fromZip ? null : v.request.city, // 11.1: no city when coverage came from the ZIP
+    city: cov.fromZip || v.request.city === null ? null : geocoderCity(v.request.city, table), // 11.1: no city when coverage came from the ZIP; 10.17: no Trailing_State
     state: cov.state,
     zip: v.request.zip,
   };

@@ -155,7 +155,13 @@ exports[`request shapes > snapshots the scan request 1`] = `
   "kind": "scan",
   "maxTokens": 16000,
   "model": "claude-haiku-5-5",
-  "prompt": "This image is from a page of the handwritten 1950 United States census (Form P1), showing the address columns.
+  "prompt": "You are given two images of the same page of the handwritten 1950 United States census (Form P1).
+Image 1 shows the address columns: the printed line numbers and column 2, the house numbers and units. It is the source of house numbers, units and line numbers.
+Image 2 shows column 1, the street names, cut from the same page and rotated 90 degrees clockwise so that the vertical writing reads horizontally. Line 1 is at the right end and line 30 is at the left end. Read street names from image 2.
+Both images cover the same lines: a line at a given height in image 1 is at the same distance from the right edge in image 2.
+The text below describes image 1.
+
+This image is from a page of the handwritten 1950 United States census (Form P1), showing the address columns.
 
 Column 1, "Name of street, avenue, or road": street names are usually written vertically and span several lines. A street name applies to every line it spans and to the following lines until a different street name appears.
 Column 2, "House (and apartment) number": usually written only on the first line of each dwelling. It may hold a house number plus an apartment, floor or position (for example "1648 / 3 Fl", "1623 / B12", "688 / 2"), or only an apartment number when the house number was given on an earlier line.
@@ -167,8 +173,11 @@ Return one entry for every printed line (1-30) that has something written in col
 - street: the street name that applies to this line, taken from column 1; "" if no street name is written anywhere on the page.
 - confidence: "high" if the house number and unit are clearly legible, "low" otherwise.
 
-Do not infer numbers that are not written on that line. Omit lines with nothing written in column 2.",
-  "promptVersion": "scan-2026-11-22a",
+Do not infer numbers that are not written on that line. Omit lines with nothing written in column 2.
+
+In Manhattan and Boston, a number written above an apartment or floor designation in the same column-2 cell is the house number, and the designation below it is the unit. Examples: "74" over "1F" gives house_number "74" and unit "1F"; "1393" over "1st" gives house_number "1393" and unit "1st"; "1417" over "Apt 101" gives house_number "1417" and unit "Apt 101".
+Street names: read each street name from image 2 and apply it to every line that it spans. A name written once, vertically, covers every line beside it until the next name.",
+  "promptVersion": "scan-2026-11-24a",
   "schema": {
     "additionalProperties": false,
     "properties": {

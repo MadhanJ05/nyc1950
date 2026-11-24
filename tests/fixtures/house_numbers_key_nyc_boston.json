@@ -1,0 +1,181 @@
+{
+ "_provenance": "Hand-transcribed from the original page images by the coordinator (Claude Code), 2026-11-24. Manhattan and Boston write the house number above the apartment or floor in the same column-2 cell, and street names vertically in column 1. Do not edit to make a test pass.",
+ "man_31-533_s07": {
+  "ed": "31-533",
+  "state": "NY",
+  "idx": 7,
+  "sheet": "7",
+  "file": "43290879-New_York-009353-0008.jpg",
+  "entries": [
+   {
+    "line": 1,
+    "street": "East 7 Street",
+    "house": "74",
+    "unit": "1F"
+   },
+   {
+    "line": 3,
+    "street": "East 7 Street",
+    "house": "74",
+    "unit": "2F"
+   },
+   {
+    "line": 4,
+    "street": "East 7 Street",
+    "house": "74",
+    "unit": "3F"
+   },
+   {
+    "line": 6,
+    "street": "East 7 Street",
+    "house": "74",
+    "unit": "4F"
+   },
+   {
+    "line": 7,
+    "street": "East 7 Street",
+    "house": "74",
+    "unit": "4B"
+   },
+   {
+    "line": 9,
+    "street": "East 7 Street",
+    "house": "74",
+    "unit": "1B"
+   },
+   {
+    "line": 11,
+    "street": "East 7 Street",
+    "house": "74",
+    "unit": "2B"
+   },
+   {
+    "line": 12,
+    "street": "East 7 Street",
+    "house": "74",
+    "unit": "4D"
+   },
+   {
+    "line": 13,
+    "street": "East 7 Street",
+    "house": "74",
+    "unit": "1A"
+   },
+   {
+    "line": 14,
+    "street": "East 7 Street",
+    "house": "74",
+    "unit": "2D"
+   },
+   {
+    "line": 15,
+    "street": "East 7 Street",
+    "house": "76",
+    "unit": "2"
+   },
+   {
+    "line": 18,
+    "street": "East 7 Street",
+    "house": "76",
+    "unit": "1"
+   },
+   {
+    "line": 20,
+    "street": "East 7 Street",
+    "house": "76",
+    "unit": "22"
+   },
+   {
+    "line": 22,
+    "street": "East 7 Street",
+    "house": "76",
+    "unit": "21"
+   },
+   {
+    "line": 29,
+    "street": "East 7 Street",
+    "house": "76",
+    "unit": "24"
+   }
+  ]
+ },
+ "bos_15-1029_i10": {
+  "ed": "15-1029",
+  "state": "MA",
+  "idx": 10,
+  "entries": [
+   {
+    "line": 1,
+    "street": "Mattapan St",
+    "house": "24",
+    "unit": "1st"
+   },
+   {
+    "line": 4,
+    "street": "Mattapan St",
+    "house": "24",
+    "unit": "2nd"
+   },
+   {
+    "line": 8,
+    "street": "Mattapan St",
+    "house": "24",
+    "unit": "3rd"
+   },
+   {
+    "line": 13,
+    "street": "Mattapan St",
+    "house": "20",
+    "unit": "1st"
+   },
+   {
+    "line": 15,
+    "street": "Mattapan St",
+    "house": "20",
+    "unit": "2nd"
+   },
+   {
+    "line": 19,
+    "street": "Blue Hill Ave",
+    "house": "1393",
+    "unit": "1st"
+   },
+   {
+    "line": 20,
+    "street": "Blue Hill Ave",
+    "house": "1393",
+    "unit": "2nd"
+   },
+   {
+    "line": 21,
+    "street": "Blue Hill Ave",
+    "house": "1393",
+    "unit": "3rd"
+   },
+   {
+    "line": 23,
+    "street": "Blue Hill Ave",
+    "house": "1395",
+    "unit": "1st"
+   },
+   {
+    "line": 27,
+    "street": "Blue Hill Ave",
+    "house": "1395",
+    "unit": "2nd"
+   },
+   {
+    "line": 28,
+    "street": "Blue Hill Ave",
+    "house": "1395",
+    "unit": "3rd"
+   },
+   {
+    "line": 29,
+    "street": "Hiawatha Rd",
+    "house": "17",
+    "unit": "1st"
+   }
+  ]
+ }
+}

@@ -18,8 +18,7 @@ import type { KvStore, ReaderCache } from "./cache";
 import {
   FETCH_TIMEOUT_MS,
   fetchPage,
-  makeCrop,
-  type Box,
+  type CropResult,
   type FetchFailureReason,
   type FetchLike,
 } from "./images";
@@ -206,7 +205,11 @@ export interface ModelPageConfig<T> {
   /** Attempt counter kind: `s` for a scan, `r` for a read. */
   ledger: "s" | "r";
   request: ReaderRequestSpec;
-  box: Box;
+  /**
+   * Cuts the images of the call from the fetched page, in the order they are sent. A scan cuts the Address_Crop and
+   * the Street_Crop, a read the Household_Crop. Throws `ImageDecodeError` when any cannot be cut.
+   */
+  makeCrops: (bytes: Uint8Array) => Promise<readonly CropResult[]>;
   nominalTimeoutMs: number;
   /** Parses the model text. Null is a failed attempt. */
   parse: (text: string | null, stopReason: string | null) => T | null;
@@ -246,9 +249,9 @@ export async function runModelPage<T>(
   const img = await loadPageImage(page, deps, deadline);
   if (!img.ok) return img.reason === "deadline" ? { state: "unfinished", stop: "deadline" } : { state: "fetch_failed" };
 
-  let crop: Awaited<ReturnType<typeof makeCrop>>;
+  let crops: readonly CropResult[];
   try {
-    crop = await makeCrop(img.bytes, cfg.box);
+    crops = await cfg.makeCrops(img.bytes);
   } catch {
     await deps.attempts.fail("f", page.file, true);
     return { state: "fetch_failed" };
@@ -262,13 +265,14 @@ export async function runModelPage<T>(
       kind: cfg.kind,
       model: cfg.request.model,
       maxTokens: cfg.request.maxTokens,
-      imageWidth: crop.width,
-      imageHeight: crop.height,
+      imageWidth: crops[0].width,
+      imageHeight: crops[0].height,
+      extraImages: crops.slice(1).map((c) => ({ width: c.width, height: c.height })),
     });
     if (!admission.ok) return { state: "unfinished", stop: admission.stop };
 
     const timeoutMs = attemptTimeout(deadline, deps.now(), cfg.nominalTimeoutMs);
-    const result = await callStructured(model, cfg.request, crop.jpeg, timeoutMs);
+    const result = await callStructured(model, cfg.request, crops.map((c) => c.jpeg), timeoutMs);
     const value = result.error ? null : cfg.parse(result.text, result.stopReason);
     try {
       await deps.guard.settle(admission.ticket, {

@@ -5,7 +5,7 @@
 // ditto surname (Req 7.4) and a field that failed its check, which becomes its uncertain value
 // (Req 7.14). Legibility can only move toward "illegible".
 
-import { BOX_TOP } from "./images";
+import { BOX_TOP, makeCrop } from "./images";
 import type { Page } from "./pageIndex";
 import {
   READ_CALL_NOMINAL_MS,
@@ -218,7 +218,7 @@ export async function readPage(page: Page, deps: PageOpDeps, deadline: Deadline)
     kind: "read",
     ledger: "r",
     request: READ_REQUEST,
-    box: BOX_TOP,
+    makeCrops: async (bytes) => [await makeCrop(bytes, BOX_TOP)],
     nominalTimeoutMs: READ_CALL_NOMINAL_MS,
     parse: (text, stopReason) => {
       const parsed = parseReading(text, stopReason);
