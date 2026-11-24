@@ -1,0 +1,340 @@
+<title>The Previous Occupants</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..600&display=swap">
+<style>
+/* Layout: two moods. The Reading Room (night, one sodium lamp) for searching; the Record (microfilm silver) for what was found. Editorial 12-column grid, one focal point per frame. */
+:root {
+  --night: #0B0C0D;
+  --night-2: #15161A;
+  --smoke: #8E8C84;
+  --film: #EEEDE8;
+  --film-2: #E3E2DB;
+  --ink: #141412;
+  --graphite: #5A5953;
+  --rule: rgba(20, 20, 18, .14);
+  --rule-night: rgba(238, 237, 232, .12);
+  --lamp: #E3A23B;
+  --lamp-soft: rgba(227, 162, 59, .16);
+  --oxblood: #8A2E25;
+  --f-display: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --f-ui: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --f-data: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ease: cubic-bezier(.2, .7, .1, 1);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { background: var(--night); color: var(--film); font-family: var(--f-ui); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; border-radius: 2px; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.label { font-family: var(--f-ui); font-stretch: 72%; font-weight: 600; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+.ref { font-family: var(--f-data); font-size: 12.5px; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.grain::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .045; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+
+/* Preview notice */
+.notice { border-bottom: 1px solid var(--rule-night); color: var(--smoke); }
+.notice .wrap { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: space-between; padding-block: 10px; }
+
+/* ===== The Reading Room ===== */
+.room { position: relative; overflow: hidden; color-scheme: dark;
+  background: radial-gradient(1100px 620px at 50% 8%, rgba(227, 162, 59, .13), transparent 62%), var(--night); }
+.room::before { content: ""; position: absolute; inset: -20% 10% auto; height: 70%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(227, 162, 59, .10), transparent); animation: lamp 7s ease-in-out infinite; }
+@keyframes lamp { 0%, 100% { opacity: 1; } 40% { opacity: .93; } 55% { opacity: .98; } 70% { opacity: .95; } }
+.mast { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 22px; position: relative; }
+.brand { font-stretch: 68%; font-weight: 700; font-size: 14px; letter-spacing: .24em; text-transform: uppercase; }
+.brand b { color: var(--lamp); font-weight: 700; }
+.mast nav { display: flex; gap: 22px; color: var(--smoke); font-size: 14px; }
+.mast nav a { text-decoration: none; }
+.mast nav a:hover { color: var(--film); }
+.ask { position: relative; padding-block: clamp(56px, 11vw, 132px) clamp(48px, 8vw, 96px); text-align: left; }
+.ask h1 { font-family: var(--f-display); font-weight: 300; font-size: clamp(44px, 8.2vw, 104px); line-height: .98; letter-spacing: -.02em; margin: 0; max-width: 11ch; text-wrap: balance; }
+.ask h1 em { font-style: italic; color: var(--lamp); font-weight: 300; }
+.ask p.lede { color: var(--smoke); max-width: 52ch; font-size: 18px; margin: 26px 0 38px; }
+form.find { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto; gap: 0; max-width: 820px;
+  border: 1px solid rgba(238, 237, 232, .22); background: rgba(21, 22, 26, .72); backdrop-filter: none; }
+form.find label { display: flex; flex-direction: column; gap: 4px; padding: 14px 18px; border-right: 1px solid var(--rule-night); min-width: 0; }
+form.find label span { color: var(--smoke); }
+form.find input { background: transparent; border: 0; color: var(--film); font: 400 22px/1.2 var(--f-display); padding: 2px 0; min-width: 0; }
+form.find input:focus { outline: none; }
+form.find label:focus-within { background: rgba(227, 162, 59, .07); }
+form.find button { border: 0; background: var(--lamp); color: var(--night); font: 700 14px var(--f-ui); font-stretch: 80%; letter-spacing: .12em; text-transform: uppercase; padding: 0 26px; cursor: pointer; transition: filter .3s var(--ease); }
+form.find button:hover { filter: brightness(1.08); }
+.tries { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; color: var(--smoke); align-items: center; }
+.tries button { background: transparent; border: 1px solid var(--rule-night); color: var(--film); font: 400 14px var(--f-ui); padding: 7px 12px; border-radius: 999px; cursor: pointer; }
+.tries button:hover { border-color: var(--lamp); }
+
+/* The reels */
+.reading { position: relative; padding-block: 28px 72px; }
+.ledger { display: flex; flex-wrap: wrap; gap: 8px 22px; color: var(--smoke); padding-bottom: 18px; border-bottom: 1px solid var(--rule-night); }
+.ledger .live { color: var(--lamp); }
+.ledger .live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--lamp); margin-right: 8px; box-shadow: 0 0 0 4px var(--lamp-soft); animation: pulse 1.8s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 8px rgba(227, 162, 59, 0); } }
+.viewer { position: relative; margin-top: 26px; height: 360px; overflow: hidden; border-block: 1px solid var(--rule-night);
+  background: linear-gradient(90deg, var(--night) 0, transparent 14%, transparent 86%, var(--night) 100%), #0F1012; }
+.film { position: absolute; top: 18px; left: 0; display: flex; gap: 14px; animation: wind 46s linear infinite; }
+@keyframes wind { to { transform: translateX(-50%); } }
+.film img { height: 324px; width: auto; filter: grayscale(1) contrast(1.05) brightness(.62); border: 1px solid rgba(255, 255, 255, .06); }
+.gate { position: absolute; inset: 0 auto 0 50%; width: 190px; transform: translateX(-50%); pointer-events: none;
+  background: radial-gradient(closest-side, rgba(227, 162, 59, .26), transparent 78%); border-inline: 1px solid rgba(227, 162, 59, .35); mix-blend-mode: screen; }
+.found { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px 26px; align-items: center; margin-top: 30px; }
+.found .tag { color: var(--lamp); }
+.found figure { margin: 0; border: 1px solid rgba(227, 162, 59, .55); box-shadow: 0 0 0 6px var(--lamp-soft), 0 18px 60px rgba(227, 162, 59, .12); background: #fff; }
+.found figure img { filter: grayscale(1) contrast(1.08); }
+
+/* ===== The Record ===== */
+.record { position: relative; background: var(--film); color: var(--ink); color-scheme: light; }
+.record .wrap { position: relative; z-index: 1; }
+.bridge { height: 120px; background: linear-gradient(var(--night), var(--film)); }
+.rec-head { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 32px 56px; padding-block: 40px 44px; border-bottom: 1px solid var(--rule); align-items: end; }
+.rec-head h2 { font-family: var(--f-display); font-weight: 400; font-size: clamp(40px, 6.4vw, 84px); line-height: .98; letter-spacing: -.02em; margin: 10px 0 0; text-wrap: balance; }
+.rec-head .where { color: var(--graphite); font-size: 18px; margin-top: 10px; }
+.rec-head .meta { display: grid; gap: 14px; }
+.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 18px; margin: 0; }
+.facts dt { color: var(--graphite); }
+.facts dd { margin: 0; font-family: var(--f-data); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.sig { display: grid; gap: 6px; }
+.sig img { width: 100%; max-width: 420px; mix-blend-mode: multiply; filter: grayscale(1) contrast(1.1); border: 1px solid var(--rule); }
+.sig figcaption { color: var(--graphite); font-size: 13px; }
+.intro { font-family: var(--f-display); font-size: clamp(21px, 2.3vw, 27px); line-height: 1.4; max-width: 46ch; padding-block: 36px 8px; margin: 0; font-weight: 400; }
+.intro .q { color: var(--graphite); font-style: italic; }
+
+.households { display: grid; gap: 0; padding-block: 18px 40px; }
+.apt { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 0 28px; padding-block: 26px; border-bottom: 1px solid var(--rule); }
+.apt > .label { color: var(--graphite); padding-top: 10px; }
+.apt > .label b { display: block; font-family: var(--f-display); font-stretch: 100%; font-weight: 400; font-size: 34px; letter-spacing: -.01em; text-transform: none; color: var(--ink); margin-top: 2px; }
+.people { display: grid; gap: 22px; }
+.person { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 10px 32px; align-items: center; }
+.person h3 { font-family: var(--f-display); font-weight: 500; font-size: clamp(25px, 2.6vw, 32px); line-height: 1.1; margin: 0; letter-spacing: -.005em; animation: develop .9s var(--ease) both; }
+@keyframes develop { from { opacity: .35; filter: blur(2px); } to { opacity: 1; filter: none; } }
+.person .who { margin: 6px 0 0; color: var(--graphite); font-size: 15px; }
+.person .who strong { color: var(--ink); font-weight: 600; }
+.person .work { margin: 4px 0 0; font-size: 15px; }
+.ink { margin: 0; position: relative; display: grid; gap: 6px; }
+.ink button { all: unset; cursor: zoom-in; display: block; border: 1px solid var(--rule); background: #fff; transition: box-shadow .35s var(--ease), border-color .35s var(--ease), transform .35s var(--ease); }
+.ink button:hover, .ink button:focus-visible { border-color: var(--lamp); box-shadow: 0 0 0 5px var(--lamp-soft); transform: translateY(-1px); }
+.ink img { width: 100%; mix-blend-mode: multiply; filter: grayscale(1) contrast(1.06); }
+.ink figcaption { display: flex; justify-content: space-between; gap: 12px; color: var(--graphite); }
+.callbacks { background: var(--film-2); border: 1px solid var(--rule); padding: 22px 24px; display: grid; gap: 16px; margin-bottom: 44px; }
+.callbacks h3 { font-family: var(--f-display); font-weight: 500; font-size: 24px; margin: 0; }
+.callbacks p { margin: 0; color: var(--graphite); max-width: 64ch; }
+.cb-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 22px; }
+.cb-list figure { margin: 0; display: grid; gap: 6px; }
+.cb-list img { width: 100%; border: 1px solid var(--rule); mix-blend-mode: multiply; filter: grayscale(1) contrast(1.06); background: #fff; }
+
+/* Page viewer */
+.page-view { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 28px 48px; padding-block: 44px; border-top: 1px solid var(--rule); align-items: start; }
+.page-frame { position: relative; margin: 0; border: 1px solid var(--rule); background: #fff; box-shadow: 0 24px 60px -30px rgba(20, 20, 18, .35); }
+.page-frame img { width: 100%; filter: grayscale(1) contrast(1.04); }
+.hl { position: absolute; left: 0; right: 0; top: var(--top); height: var(--h); outline: 2px solid var(--lamp); box-shadow: 0 0 0 9999px rgba(238, 237, 232, .42); transition: top .6s var(--ease); pointer-events: none; }
+.page-view h3, .map-sec h3 { font-family: var(--f-display); font-weight: 400; font-size: clamp(28px, 3.4vw, 42px); line-height: 1.05; margin: 8px 0 14px; letter-spacing: -.01em; text-wrap: balance; }
+.page-view p, .map-sec p { color: var(--graphite); max-width: 52ch; margin: 0 0 12px; }
+
+/* Map */
+.map-sec { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 28px 48px; padding-block: 44px 64px; border-top: 1px solid var(--rule); align-items: center; }
+.map { border: 1px solid var(--rule); background: #F4F3EF; }
+.map svg { display: block; width: 100%; height: auto; }
+.map .st { fill: none; stroke: #2B2A26; stroke-opacity: .55; stroke-linecap: round; stroke-linejoin: round; }
+.map .park { fill: #DADBD2; stroke: #2B2A26; stroke-opacity: .25; stroke-width: .8; }
+.map .ed { fill: rgba(227, 162, 59, .22); stroke: #C9851F; stroke-width: 3; stroke-linejoin: round; }
+.map .pin { fill: var(--ink); stroke: #fff; stroke-width: 2.5; }
+.map .lbl { font: 600 11px var(--f-ui); font-stretch: 72%; letter-spacing: .16em; fill: #3A3934; paint-order: stroke; stroke: #F4F3EF; stroke-width: 4px; text-anchor: middle; dominant-baseline: middle; }
+blockquote.bounds { margin: 14px 0 18px; padding-left: 16px; border-left: 2px solid var(--lamp); font-family: var(--f-display); font-style: italic; font-size: 19px; color: var(--ink); max-width: 44ch; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 20px; color: var(--graphite); font-size: 14px; margin-top: 6px; }
+.legend i { display: inline-block; width: 18px; height: 10px; vertical-align: middle; margin-right: 8px; }
+
+/* Share card + erased */
+.coda { background: var(--night); color: var(--film); padding-block: 64px; position: relative; overflow: hidden; }
+.coda-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px 56px; align-items: center; }
+.card { position: relative; aspect-ratio: 1200 / 630; max-width: 100%; overflow: hidden; border: 1px solid var(--rule-night); background: #0E0F10; box-shadow: 0 30px 80px -40px rgba(227, 162, 59, .35); }
+.card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 0 30%; opacity: .34; filter: grayscale(1) contrast(1.2); }
+.card .shade { position: absolute; inset: 0; background: linear-gradient(100deg, rgba(14, 15, 16, .96) 30%, rgba(14, 15, 16, .55)); }
+.card .copy { position: absolute; inset: 0; padding: 7% 7%; display: flex; flex-direction: column; justify-content: space-between; }
+.card .copy p { margin: 0; font-family: var(--f-display); font-weight: 300; font-size: clamp(22px, 3.5vw, 44px); line-height: 1.05; max-width: 14ch; }
+.card .copy p em { color: var(--lamp); font-style: italic; }
+.card .copy .brand { font-size: 11px; color: var(--smoke); }
+.coda h3 { font-family: var(--f-display); font-weight: 300; font-size: clamp(30px, 3.6vw, 46px); line-height: 1.05; margin: 8px 0 14px; }
+.coda p { color: var(--smoke); max-width: 50ch; }
+.erased { border-top: 1px solid var(--rule-night); margin-top: 56px; padding-top: 44px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+.door { display: grid; gap: 10px; padding: 26px; border: 1px solid var(--rule-night); text-decoration: none; transition: border-color .35s var(--ease), background .35s var(--ease); }
+.door:hover, .door:focus-visible { border-color: rgba(138, 46, 37, .9); background: rgba(138, 46, 37, .08); }
+.door .label { color: #C46A5E; }
+.door strong { font-family: var(--f-display); font-weight: 400; font-size: 32px; line-height: 1.05; }
+.door span { color: var(--smoke); }
+footer { background: var(--night); color: var(--smoke); border-top: 1px solid var(--rule-night); }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 28px; padding-block: 26px 34px; font-size: 13px; }
+footer button { background: none; border: 1px solid var(--rule-night); color: var(--film); padding: 6px 12px; font: 500 13px var(--f-ui); cursor: pointer; }
+
+@media (max-width: 860px) {
+  form.find { grid-template-columns: minmax(0, 1fr); }
+  form.find label { border-right: 0; border-bottom: 1px solid var(--rule-night); }
+  form.find button { padding: 16px; }
+  .rec-head, .page-view, .map-sec, .coda-grid, .erased { grid-template-columns: minmax(0, 1fr); }
+  .apt { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .person { grid-template-columns: minmax(0, 1fr); }
+  .cb-list { grid-template-columns: minmax(0, 1fr); }
+  .viewer { height: 260px; } .film img { height: 226px; }
+  .mast nav { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html { scroll-behavior: auto; }
+}
+</style>
+
+<div class="notice"><div class="wrap ref"><span>DESIGN PREVIEW · static mock of the product</span><span>Real 1950 census records · U.S. National Archives</span></div></div>
+
+<section class="room" aria-labelledby="q">
+  <div class="wrap">
+    <header class="mast">
+      <div class="brand">The <b>Previous</b> Occupants</div>
+      <nav aria-label="Primary"><a href="#erased">Erased neighborhoods</a><a href="#how">How it works</a></nav>
+    </header>
+    <div class="ask">
+      <h1 id="q">Who lived here <em>before you?</em></h1>
+      <p class="lede">Type a Manhattan or Boston address. We read the original 1950 census pages, in the enumerator’s own handwriting, and bring back the people who lived there.</p>
+      <form class="find" id="find" novalidate>
+        <label for="addr"><span class="label">Street address</span><input id="addr" name="addr" autocomplete="street-address" value="74 E 7th St"></label>
+        <label for="city"><span class="label">City or neighborhood</span><input id="city" name="city" value="Manhattan"></label>
+        <button type="submit">Read 1950</button>
+      </form>
+      <div class="tries"><span class="label">Try</span>
+        <button type="button" data-a="74 E 7th St" data-c="Manhattan">74 E 7th St, Manhattan</button>
+        <button type="button" data-a="200 Bremen St" data-c="East Boston">200 Bremen St, East Boston</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="reading" id="reading" aria-label="Reading the census pages">
+    <div class="wrap">
+      <div class="ledger ref" role="status">
+        <span class="live">READING THE REEL</span>
+        <span>ENUMERATION DISTRICT 31-533</span>
+        <span>SHEET 7 OF {{SHEETS}}</span>
+        <span>BOUNDED BY E. 7TH ST · 1ST AVE · E. 6TH ST</span>
+      </div>
+    </div>
+    <div class="viewer" aria-hidden="true">
+      <div class="film">{{REEL}}</div>
+      <div class="gate"></div>
+    </div>
+    <div class="wrap">
+      <div class="found">
+        <div><div class="label tag">Found · line 1</div><div class="ref" style="color:var(--smoke);margin-top:6px">74 E 7th St, apartment 1F</div></div>
+        <figure><img src="assets/line_01.jpg" alt="Handwritten census line 1: 74, apartment 1F. Prostak, John. Head. Age 45. Born in Poland." width="1400" height="47"></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="bridge" aria-hidden="true"></div>
+
+<main class="record grain" id="record">
+  <div class="wrap">
+    <div class="rec-head">
+      <div>
+        <div class="label" style="color:var(--graphite)">April 1950 · The record</div>
+        <h2>74 East 7th Street</h2>
+        <div class="where">Manhattan, New York · East Village</div>
+      </div>
+      <div class="meta">
+        <dl class="facts">
+          <dt class="label">Enumerated</dt><dd>April 27, 1950</dd>
+          <dt class="label">District</dt><dd>31-533</dd>
+          <dt class="label">Sheet</dt><dd>7, lines 1–14</dd>
+        </dl>
+        <figure class="sig" style="margin:0"><img src="assets/header_date_signature.jpg" alt="Sheet header in ink: Date sheet started, April 27, 1950. Enumerator’s signature: Sidney Kluger." width="900" height="300"><figcaption>The enumerator signed the sheet: <strong>Sidney Kluger</strong>.</figcaption></figure>
+      </div>
+    </div>
+
+    <p class="intro">Six households answered the door when Sidney Kluger came by. Four apartments were empty, and he came back for them later. <span class="q">Every name below is set as he wrote it.</span></p>
+
+    <section class="households" aria-label="Households at 74 East 7th Street">
+      {{HOUSEHOLDS}}
+    </section>
+
+    <section class="callbacks" aria-label="Apartments enumerated later">
+      <h3>No one at home</h3>
+      <p>The enumerator marked four apartments empty on April 27 and recorded them on later sheets. The full product follows these notes to sheets 72, 74 and 75 and reads those households too.</p>
+      <div class="cb-list">{{CALLBACKS}}</div>
+    </section>
+
+    <section class="page-view" aria-labelledby="pv">
+      <figure class="page-frame" id="pageFrame" style="--top:2.2%;--h:6.6%">
+        <img src="assets/page_block.jpg" alt="The top of census sheet 7, lines 1 to 14, in the enumerator’s handwriting." width="1600" height="900">
+        <div class="hl" id="hl"></div>
+      </figure>
+      <div>
+        <div class="label" style="color:var(--graphite)">Ink to type</div>
+        <h3 id="pv">Every name is one click from its line of ink.</h3>
+        <p>Select any handwritten line above and the original page opens here with that line lit. The page is the proof: if the reading is wrong, you can see it.</p>
+        <p class="ref" id="pvRef">SHEET 7 · LINE 1 · PROSTAK, JOHN</p>
+      </div>
+    </section>
+
+    <section class="map-sec" aria-labelledby="mp" id="how">
+      <div>
+        <div class="label" style="color:var(--graphite)">Then and now</div>
+        <h3 id="mp">The district, redrawn from its 1950 description</h3>
+        <p>The Census Bureau described each district in words. We rebuilt its outline from that text and today’s street map:</p>
+        <blockquote class="bounds">“Bounded by E. 7th from and excluding dwelling at house number 62; 1st Ave.; E. 6th to and including dwelling at house number 319.”</blockquote>
+        <div class="legend"><span><i style="background:rgba(227,162,59,.3);border:2px solid #C9851F"></i>District 31-533, 1950</span><span><i style="background:#141412;border-radius:50%;width:10px"></i>74 E 7th St</span><span><i style="background:#DADBD2"></i>Parks today</span></div>
+      </div>
+      <div class="map">{{MAP}}</div>
+    </section>
+  </div>
+</main>
+
+<section class="coda" aria-label="Share and explore">
+  <div class="wrap">
+    <div class="coda-grid">
+      <div class="card" role="img" aria-label="Share card: Who lived at 74 E 7th St in 1950?">
+        <img src="assets/page_block.jpg" alt="" width="1600" height="900">
+        <div class="shade"></div>
+        <div class="copy"><p>Who lived at 74&nbsp;E&nbsp;7th&nbsp;St in <em>1950?</em></p><div class="brand">The Previous Occupants</div></div>
+      </div>
+      <div>
+        <div class="label" style="color:var(--smoke)">Every address gets its own card</div>
+        <h3>Send someone the people who lived in their house.</h3>
+        <p>Each record has a shareable image made from its own handwriting. When the share opens, it shows the record, the page and the line.</p>
+      </div>
+    </div>
+
+    <div class="erased" id="erased">
+      <a class="door" href="#erased"><span class="label">Erased neighborhood · Boston</span><strong>The West End</strong><span>Demolished 1958–1960. The 1950 census recorded every household on its streets.</span></a>
+      <a class="door" href="#erased"><span class="label">Erased neighborhood · Manhattan</span><strong>San Juan Hill</strong><span>Cleared from 1959 for Lincoln Center. Its 1950 households, street by street.</span></a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>1950 Census population schedules: U.S. National Archives, via AWS Open Data. Street data: U.S. Census Bureau TIGER/Line 2024. Built with Kiro.</span>
+    <button type="button" id="report">Report an error or request removal</button>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var f = document.getElementById("find");
+  f.addEventListener("submit", function (e) { e.preventDefault(); document.getElementById("reading").scrollIntoView({ behavior: "smooth" }); });
+  document.querySelectorAll(".tries button").forEach(function (b) {
+    b.addEventListener("click", function () { document.getElementById("addr").value = b.dataset.a; document.getElementById("city").value = b.dataset.c; document.getElementById("addr").focus(); });
+  });
+  var hl = document.getElementById("hl"), frame = document.getElementById("pageFrame"), ref = document.getElementById("pvRef");
+  document.querySelectorAll(".ink button[data-line]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var n = +b.dataset.line, pitch = 6.9, first = 2.2;
+      frame.style.setProperty("--top", (first + (n - 1) * pitch) + "%");
+      ref.textContent = "SHEET 7 · LINE " + n + " · " + b.dataset.name.toUpperCase();
+      frame.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  });
+  document.getElementById("report").addEventListener("click", function () { this.textContent = "In the product this opens the removal form"; });
+})();
+</script>

@@ -1,0 +1,173 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  EFFORT,
+  READ_MAX_TOKENS,
+  READ_MODEL,
+  READ_PROMPT,
+  READ_PROMPT_VERSION,
+  READ_REQUEST,
+  READ_SCHEMA,
+  SCAN_MAX_TOKENS,
+  SCAN_MODEL,
+  SCAN_PROMPT,
+  SCAN_PROMPT_VERSION,
+  SCAN_REQUEST,
+  SCAN_SCHEMA,
+  lockInput,
+  type ReaderRequestSpec,
+} from "../../src/lib/reader/prompts";
+
+const REPO = path.resolve(__dirname, "../../..");
+const LOCK_PATH = path.resolve(__dirname, "../../src/lib/reader/prompts.lock.json");
+
+type LockEntry = { version: string; sha256: string };
+type Lock = { scan: LockEntry; read: LockEntry };
+
+const sha256 = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
+
+/** Returns null when the lock is consistent, else the reason the build must fail. */
+function checkLock(entry: LockEntry, version: string, hash: string): string | null {
+  if (entry.sha256 !== hash && entry.version === version) {
+    return "prompt, schema, model or max_tokens changed but the Prompt_Version did not: bump it";
+  }
+  if (entry.sha256 !== hash || entry.version !== version) {
+    return "prompts.lock.json is stale: update it to the new version and hash";
+  }
+  return null;
+}
+
+function pythonSource(): string {
+  return readFileSync(path.join(REPO, "pipeline/run_pages.py"), "utf8");
+}
+
+describe("request shapes", () => {
+  it("snapshots the scan request", () => {
+    expect(SCAN_REQUEST).toMatchSnapshot();
+  });
+
+  it("snapshots the read request", () => {
+    expect(READ_REQUEST).toMatchSnapshot();
+  });
+
+  it("uses the agreed models, limits and effort", () => {
+    expect(SCAN_MODEL).toBe("claude-haiku-5-5");
+    expect(READ_MODEL).toBe("claude-sonnet-5-5");
+    expect(SCAN_MAX_TOKENS).toBe(16000);
+    expect(READ_MAX_TOKENS).toBe(8000);
+    expect(EFFORT).toBe("low");
+  });
+});
+
+describe("scan prompt and schema are verbatim from pipeline/run_pages.py", () => {
+  it("prompt text is identical", () => {
+    const m = /^PROMPT = """([\s\S]*?)"""/m.exec(pythonSource());
+    expect(m).not.toBeNull();
+    expect(SCAN_PROMPT).toBe(m![1]);
+  });
+
+  it("schema is identical", () => {
+    const m = /^SCHEMA = (\{[\s\S]*?\})\n\n\n/m.exec(pythonSource());
+    expect(m).not.toBeNull();
+    const asJson = m![1].replace(/\bFalse\b/g, "false").replace(/\bTrue\b/g, "true");
+    expect(SCAN_SCHEMA).toEqual(JSON.parse(asJson));
+  });
+
+  it("max_tokens equals the one in run_pages.py", () => {
+    const m = /max_tokens=(\d+)/.exec(pythonSource());
+    expect(Number(m![1])).toBe(SCAN_MAX_TOKENS);
+  });
+});
+
+describe("read prompt and schema", () => {
+  it("schema items hold exactly the 11 Person_Record fields, all required, nothing extra", () => {
+    const items = READ_SCHEMA.properties.persons.items;
+    const fields = [
+      "line",
+      "surname",
+      "given_name",
+      "surname_from_ditto",
+      "relationship",
+      "sex",
+      "age_as_written",
+      "birthplace",
+      "occupation",
+      "industry",
+      "legibility",
+    ];
+    expect(Object.keys(items.properties).sort()).toEqual([...fields].sort());
+    expect([...items.required].sort()).toEqual([...fields].sort());
+    expect(items.additionalProperties).toBe(false);
+    expect(READ_SCHEMA.additionalProperties).toBe(false);
+    expect(items.properties.legibility.enum).toEqual(["clear", "unclear", "illegible"]);
+  });
+
+  it("asks for age as written, ditto and legibility", () => {
+    expect(READ_PROMPT).toContain("age_as_written");
+    expect(READ_PROMPT).toContain("surname_from_ditto");
+    expect(READ_PROMPT).toContain("legibility");
+    expect(READ_PROMPT).toContain("Never guess or correct a value.");
+  });
+});
+
+describe("privacy", () => {
+  const forbidden = /\b(race|color|colour)\b|column\s*9/i;
+  it("no prompt or schema mentions the forbidden items", () => {
+    for (const text of [
+      SCAN_PROMPT,
+      READ_PROMPT,
+      JSON.stringify(SCAN_SCHEMA),
+      JSON.stringify(READ_SCHEMA),
+    ]) {
+      expect(text).not.toMatch(forbidden);
+    }
+  });
+});
+
+describe("prompt lock", () => {
+  const lock = JSON.parse(readFileSync(LOCK_PATH, "utf8")) as Lock;
+  const cases: [string, ReaderRequestSpec, LockEntry, string][] = [
+    ["scan", SCAN_REQUEST, lock.scan, SCAN_PROMPT_VERSION],
+    ["read", READ_REQUEST, lock.read, READ_PROMPT_VERSION],
+  ];
+
+  it.each(cases)("%s lock matches the current prompt, schema, model and max_tokens", (_k, spec, entry, version) => {
+    expect(spec.promptVersion).toBe(version);
+    expect(checkLock(entry, version, sha256(lockInput(spec)))).toBeNull();
+  });
+
+  it("fails when the hash changes but the version does not", () => {
+    const entry: LockEntry = { version: "v1", sha256: "a".repeat(64) };
+    expect(checkLock(entry, "v1", "b".repeat(64))).toMatch(/bump it/);
+  });
+
+  it("fails when the version changes but the lock was not updated", () => {
+    const entry: LockEntry = { version: "v1", sha256: "a".repeat(64) };
+    expect(checkLock(entry, "v2", "b".repeat(64))).toMatch(/stale/);
+    expect(checkLock(entry, "v2", "a".repeat(64))).toMatch(/stale/);
+  });
+
+  it("accepts an unchanged lock", () => {
+    const entry: LockEntry = { version: "v1", sha256: "a".repeat(64) };
+    expect(checkLock(entry, "v1", "a".repeat(64))).toBeNull();
+  });
+
+  it("every ingredient of the request changes the hash", () => {
+    const base = sha256(lockInput(SCAN_REQUEST));
+    const variants: ReaderRequestSpec[] = [
+      { ...SCAN_REQUEST, prompt: SCAN_REQUEST.prompt + " " },
+      { ...SCAN_REQUEST, model: "other-model" },
+      { ...SCAN_REQUEST, maxTokens: SCAN_REQUEST.maxTokens + 1 },
+      { ...SCAN_REQUEST, schema: { ...SCAN_SCHEMA, required: [] } },
+    ];
+    for (const v of variants) expect(sha256(lockInput(v))).not.toBe(base);
+  });
+
+  it("the hash does not depend on schema key order", () => {
+    const a = { ...SCAN_REQUEST, schema: { type: "object", required: ["x"] } };
+    const b = { ...SCAN_REQUEST, schema: { required: ["x"], type: "object" } };
+    expect(lockInput(a)).toBe(lockInput(b));
+  });
+});

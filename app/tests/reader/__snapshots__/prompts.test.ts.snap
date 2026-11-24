@@ -1,0 +1,159 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`request shapes > snapshots the read request 1`] = `
+{
+  "effort": "low",
+  "kind": "read",
+  "maxTokens": 8000,
+  "model": "claude-sonnet-5-5",
+  "prompt": "This image shows lines 1-30 of a page of the handwritten 1950 United States census (Form P1).
+Transcribe every person listed. For each line that names a person, return:
+- line: printed line number
+- surname, given_name: as written ("Last name first" column). A dash or ditto mark under a surname means the same surname as the line above: write that surname out and set surname_from_ditto to true; otherwise set surname_from_ditto to false.
+- relationship: relationship to head as written (head, wife, son, lodger, ...). If crossed out and replaced, give the replacement; if only crossed out, give "".
+- sex: "M" or "F"
+- age_as_written: the age exactly as written, as text ("34", "3/12" for an infant recorded in months, "" if it cannot be read).
+- birthplace: state or country, spelled out in full (e.g. "Ill." -> "Illinois").
+- occupation, industry: columns 20a and 20b as written, "" if blank.
+- legibility: "clear" if every value on the line is clearly legible; "unclear" if any value is uncertain or any field other than the names cannot be read; "illegible" if the surname or given name cannot be read.
+If a value cannot be read, return "" for it. Never guess or correct a value.
+Spell names exactly as the enumerator wrote them, even if unusual. Skip lines that say "No one home", "vacant" or similar, and lines that are struck through.",
+  "promptVersion": "read-2026-11-22a",
+  "schema": {
+    "additionalProperties": false,
+    "properties": {
+      "persons": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "age_as_written": {
+              "type": "string",
+            },
+            "birthplace": {
+              "type": "string",
+            },
+            "given_name": {
+              "type": "string",
+            },
+            "industry": {
+              "type": "string",
+            },
+            "legibility": {
+              "enum": [
+                "clear",
+                "unclear",
+                "illegible",
+              ],
+              "type": "string",
+            },
+            "line": {
+              "type": "integer",
+            },
+            "occupation": {
+              "type": "string",
+            },
+            "relationship": {
+              "type": "string",
+            },
+            "sex": {
+              "type": "string",
+            },
+            "surname": {
+              "type": "string",
+            },
+            "surname_from_ditto": {
+              "type": "boolean",
+            },
+          },
+          "required": [
+            "line",
+            "surname",
+            "given_name",
+            "surname_from_ditto",
+            "relationship",
+            "sex",
+            "age_as_written",
+            "birthplace",
+            "occupation",
+            "industry",
+            "legibility",
+          ],
+          "type": "object",
+        },
+        "type": "array",
+      },
+    },
+    "required": [
+      "persons",
+    ],
+    "type": "object",
+  },
+}
+`;
+
+exports[`request shapes > snapshots the scan request 1`] = `
+{
+  "effort": "low",
+  "kind": "scan",
+  "maxTokens": 16000,
+  "model": "claude-haiku-5-5",
+  "prompt": "This image is from a page of the handwritten 1950 United States census (Form P1), showing the address columns.
+
+Column 1, "Name of street, avenue, or road": street names are usually written vertically and span several lines. A street name applies to every line it spans and to the following lines until a different street name appears.
+Column 2, "House (and apartment) number": usually written only on the first line of each dwelling. It may hold a house number plus an apartment, floor or position (for example "1648 / 3 Fl", "1623 / B12", "688 / 2"), or only an apartment number when the house number was given on an earlier line.
+
+Return one entry for every printed line (1-30) that has something written in column 2:
+- line: the printed line number.
+- house_number: the house number written on that line, digits (and a fraction such as 1/2 if written) only. Use "" if only an apartment/floor/position is written on that line. If a number is crossed out and corrected, give the correction.
+- unit: the apartment, floor or position exactly as written ("3 Fl", "Base", "Rear", "B12", "2"), or "".
+- street: the street name that applies to this line, taken from column 1; "" if no street name is written anywhere on the page.
+- confidence: "high" if the house number and unit are clearly legible, "low" otherwise.
+
+Do not infer numbers that are not written on that line. Omit lines with nothing written in column 2.",
+  "promptVersion": "scan-2026-11-22a",
+  "schema": {
+    "additionalProperties": false,
+    "properties": {
+      "entries": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "confidence": {
+              "enum": [
+                "high",
+                "low",
+              ],
+              "type": "string",
+            },
+            "house_number": {
+              "type": "string",
+            },
+            "line": {
+              "type": "integer",
+            },
+            "street": {
+              "type": "string",
+            },
+            "unit": {
+              "type": "string",
+            },
+          },
+          "required": [
+            "line",
+            "house_number",
+            "unit",
+            "street",
+            "confidence",
+          ],
+          "type": "object",
+        },
+        "type": "array",
+      },
+    },
+    "required": [
+      "entries",
+    ],
+    "type": "object",
+  },
+}
+`;

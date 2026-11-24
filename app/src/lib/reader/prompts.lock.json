@@ -1,0 +1,10 @@
+{
+  "scan": {
+    "version": "scan-2026-11-22a",
+    "sha256": "0e83380605d0624f4726a4a7f2d9493741a47ab30248f733450fcefbf3fb1b5b"
+  },
+  "read": {
+    "version": "read-2026-11-22a",
+    "sha256": "00452fa77d8ae44d9f2de74e09f036887de8a4128bee97f9d953b14112c4a307"
+  }
+}

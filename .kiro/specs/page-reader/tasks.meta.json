@@ -1,0 +1,175 @@
+{
+  "pbtResults": {
+    "3.7 Write property test for Evidence (required)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795529622840
+    }
+  },
+  "executionHistory": {
+    "1.1 Add dependencies, shared types and config": [
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795528835918
+      },
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795528951008
+      }
+    ],
+    "1.2 Block `api.anthropic.com` in every test run (required)": [
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795528952719
+      },
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529208758
+      }
+    ],
+    "1. Reader scaffolding and the test money guard": [
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529208760
+      }
+    ],
+    "2.1 Implement request validation and the Page_Index loader": [
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529216247
+      },
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529394044
+      }
+    ],
+    "2.3 Implement image fetch and crops": [
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529216252
+      },
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529394050
+      }
+    ],
+    "2.6 Implement prompts, schemas, the prompt lock and the no-race check (required)": [
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529216264
+      },
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529394108
+      }
+    ],
+    "2.7 Implement Page_Scan parsing": [
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529216267
+      },
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529395138
+      }
+    ],
+    "3.1 Implement Household_Reading parsing and post-processing": [
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529216271
+      },
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529395506
+      }
+    ],
+    "2.9 Implement the matcher": [
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529402841
+      },
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529568049
+      }
+    ],
+    "3.6 Implement Evidence and Line_Crop geometry": [
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529402848
+      },
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529567718
+      }
+    ],
+    "2.4 Crop geometry parity with `pipeline/lib.py` (required)": [
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529406385
+      },
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529567724
+      }
+    ],
+    "2. Scan-side pure logic": [
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529568051
+      }
+    ],
+    "3.7 Write property test for Evidence (required)": [
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529569709
+      },
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529632871
+      }
+    ],
+    "3. Household reading and evidence logic": [
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529632873
+      }
+    ],
+    "4. Checkpoint: pure logic": [
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529636148
+      },
+      {
+        "executionId": "198e24f0-3d0f-41ec-9b09-365509b56cf2",
+        "chatSessionId": "sess_0e1b8cc6-50d8-4129-957b-d9c4d6b7a32d",
+        "timestamp": 1795529693821
+      }
+    ]
+  }
+}

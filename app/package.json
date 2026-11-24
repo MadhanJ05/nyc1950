@@ -14,10 +14,12 @@
     "geocode:refresh": "tsx scripts/refresh-geocode-cache.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.13.0",
     "flatbush": "4.7.0",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "sharp": "0.35.5",
     "typescript": "7.0.2"
   },
   "devDependencies": {

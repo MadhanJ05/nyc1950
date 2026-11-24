@@ -45,10 +45,15 @@ describe("resolver static checks", () => {
     }
   });
 
-  it("19.1: the app does not depend on the Anthropic SDK", () => {
+  // The page-reader spec adds the SDK to the app for the reader only. The resolver files are
+  // still checked above, so the resolver stays free of Claude calls (19.1).
+  it("19.1: the app's Anthropic SDK dependency (page-reader) is pinned to an exact version", () => {
     const pkg = readJson(path.join(appRoot, "package.json"));
     const deps = { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) };
-    expect(Object.keys(deps).filter((d) => /anthropic/i.test(d))).toEqual([]);
+    for (const name of Object.keys(deps).filter((d) => /anthropic/i.test(d))) {
+      expect(name).toBe("@anthropic-ai/sdk");
+      expect(deps[name]).toMatch(/^\d+\.\d+\.\d+$/);
+    }
   });
 
   it("19.2: only the known modules read files from disk", () => {

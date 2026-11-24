@@ -14,23 +14,23 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
 
 ## Tasks
 
-- [ ] 1. Reader scaffolding and the test money guard
-  - [ ] 1.1 Add dependencies, shared types and config
+- [x] 1. Reader scaffolding and the test money guard
+  - [x] 1.1 Add dependencies, shared types and config
     - Add pinned `sharp` and `@anthropic-ai/sdk` to `app/package.json` dependencies
     - Create `app/src/lib/reader/types.ts` with every type from the design's Data Models section. `PersonRecord` gets exactly the 11 fields and no race or color field
     - Create `app/src/lib/reader/config.ts` with the `REPORT_LINK` constant and the default caps (100 pages, 120 calls)
     - Add `app/tests/reader/scaffold.test.ts`, which checks that the modules import and that `PersonRecord` keys equal the 11 Person_Record fields
     - _Requirements: 12.1, 16.3_
 
-  - [ ] 1.2 Block `api.anthropic.com` in every test run (required)
+  - [x] 1.2 Block `api.anthropic.com` in every test run (required)
     - Create `app/tests/setup/noAnthropic.ts`. It wraps `globalThis.fetch`, `net.Socket.prototype.connect` and `tls.connect`, throws before any byte is sent, records the current test name, and fails that test in `afterEach`
     - Register the file in `app/vitest.config.ts` `setupFiles`, creating or extending the config without breaking the resolver tests
     - Add an autouse fixture to `tests/conftest.py` that patches `socket.getaddrinfo` and `socket.create_connection` for `api.anthropic.com`
     - Write the meta-tests `app/tests/reader/moneyGuard.test.ts` and `tests/test_reader_money_guard.py`. Each makes a deliberate attempt, asserts it is blocked before sending, and asserts that the test name appears in the failure
     - _Requirements: 16.1, 16.2, 16.4_
 
-- [ ] 2. Scan-side pure logic
-  - [ ] 2.1 Implement request validation and the Page_Index loader
+- [x] 2. Scan-side pure logic
+  - [x] 2.1 Implement request validation and the Page_Index loader
     - `app/src/lib/reader/validate.ts`: `validateLookupRequest`, `validateScanRequest`, `validateReadRequest`, plus `canonicalStreet` (ordinal stripping, decision D3), used here for street validation
     - `app/src/lib/reader/pageIndex.ts`: load the prefix-compressed format, expand runs to `Page { ed, file, folder, image_index ≥ 1 }`, retry a failed load on the next call, and throw a typed `reader_unavailable` error when the file is missing or unparseable
     - Add the synthetic fixture `app/tests/reader/fixtures/page_index.small.json`, with a split-roll ED, a cover sheet and callback sheets
@@ -41,12 +41,12 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - **Property 1: Lookup_Request validation is exact and side-effect free**
     - **Validates: Requirements 1.1, 1.2, 1.3**
 
-  - [ ] 2.3 Implement image fetch and crops
+  - [x] 2.3 Implement image fetch and crops
     - `app/src/lib/reader/images.ts`: `fetchPage` (S3 URL with encoded segments, `AbortSignal.timeout`, retry only after a timeout, connection error or 5xx, at most 2 attempts, no IIIF path), `cropBox`, `BOX_STRIP`, `BOX_TOP`, `makeCrop` (sharp grayscale, lanczos3, JPEG q85, single channel), and a decode semaphore of 4
     - Unit tests in `app/tests/reader/images.test.ts` use an injected fetch: 4xx gives no retry; an undecodable body gives `fetch_failed`; every URL has the S3 prefix
     - _Requirements: 3.1, 3.2, 3.3, 3.7_
 
-  - [ ] 2.4 Crop geometry parity with `pipeline/lib.py` (required)
+  - [x] 2.4 Crop geometry parity with `pipeline/lib.py` (required)
     - Add `pipeline/crop_golden.py`, a free offline script that writes `tests/fixtures/crop_geometry_golden.json` with 2,000 seeded sizes plus corner sizes, for both boxes, using `lib.crop()` geometry. Run it once to commit the table
     - Add `tests/test_crop_golden.py`, which asserts that the committed table equals a fresh Python computation
     - Add `app/tests/reader/cropParity.test.ts`. It checks every row against `cropBox`, checks the 2,576 px and 3,750,000 px limits, and checks that `makeCrop` on a generated JPEG gives a single-channel image of that size
@@ -57,13 +57,13 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - **Property 4: S3 retry classification**
     - **Validates: Requirements 3.1, 3.2, 3.3, 3.7**
 
-  - [ ] 2.6 Implement prompts, schemas, the prompt lock and the no-race check (required)
+  - [x] 2.6 Implement prompts, schemas, the prompt lock and the no-race check (required)
     - `app/src/lib/reader/prompts.ts`: model IDs, Prompt_Versions, `max_tokens` (scan 16000, read 8000), effort `low`, the scan prompt and schema copied verbatim from `pipeline/run_pages.py`, and the extended read prompt and schema from the design
     - `app/src/lib/reader/prompts.lock.json`, plus `app/tests/reader/prompts.test.ts`, which snapshots both requests, checks that the scan prompt equals the `run_pages.py` PROMPT text, and fails when a hash changes but its version does not
     - `tests/test_reader_privacy.py`: fails if whole-word `race` or `color`, or `column 9`, appears (case-insensitive) in `prompts.ts`, `types.ts`, `cache.ts` (once it exists) or the schemas
     - _Requirements: 4.1, 7.1, 7.2, 7.3, 7.13, 10.1, 12.1, 12.4_
 
-  - [ ] 2.7 Implement Page_Scan parsing
+  - [x] 2.7 Implement Page_Scan parsing
     - `parseScan` in `app/src/lib/reader/scan.ts`: rebuild each entry from exactly the 5 fields, keep lines 1–30, keep the first entry of a repeated line, sort by line, and return `null` on a schema failure or a `max_tokens` stop
     - Unit tests in `app/tests/reader/scanParse.test.ts`: extra fields are dropped, values are left unchanged, a zero-entry scan is accepted
     - _Requirements: 4.2, 4.5, 4.6, 12.3_
@@ -72,7 +72,7 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - **Property 5: Page_Scan parsing keeps valid entries unchanged and round-trips**
     - **Validates: Requirements 4.2, 4.6, 12.3, 14.16**
 
-  - [ ] 2.9 Implement the matcher
+  - [x] 2.9 Implement the matcher
     - `app/src/lib/reader/match.ts`: `applyApartmentRule`, `houseEqual`, `streetMatch` (Street_Normalizer + `canonicalStreet` + Alias_Table), `carryForward` (reset after a failed slot or an index gap), and `findLineMatches` (maximal runs, per-Page segments, `low_confidence`, ordering)
     - Example tests in `app/tests/reader/match.test.ts`:
       - `W 61st St` matches `W 61 St`;
@@ -105,8 +105,8 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - **Property 10: Matching is sound and carry-forward is idempotent**
     - **Validates: Requirements 5.10**
 
-- [ ] 3. Household reading and evidence logic
-  - [ ] 3.1 Implement Household_Reading parsing and post-processing
+- [x] 3. Household reading and evidence logic
+  - [x] 3.1 Implement Household_Reading parsing and post-processing
     - `app/src/lib/reader/read.ts`: `parseReading` (exactly 11 fields, lines 1–30, first entry per line, legibility restricted to `clear`, `unclear` or `illegible`), `postProcess` (ditto surnames, legibility that only rises, never fills or corrects a value) and `selectPersons`
     - Example tests in `app/tests/reader/readParse.test.ts`: a ditto with no earlier surname; an empty given name becomes `illegible`; `unknown` is rejected; an extra field is dropped; a segment with no persons
     - _Requirements: 7.2, 7.4, 7.5, 7.6, 7.7, 7.8, 7.10, 7.13, 9.5, 12.2_
@@ -127,12 +127,12 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - **Property 21: Only persons inside the matched lines are returned**
     - **Validates: Requirements 7.7, 7.8**
 
-  - [ ] 3.6 Implement Evidence and Line_Crop geometry
+  - [x] 3.6 Implement Evidence and Line_Crop geometry
     - `app/src/lib/reader/evidence.ts`: `buildEvidence`, `validEvidence`, `lineCropBox(W, H, n)` (evenly spaced rows, x from 5% to 93%, ±1.25 pitch) and `renderLineCrop` (grayscale, width 1600, JPEG q80, no metadata)
     - Unit tests in `app/tests/reader/evidence.test.ts`: box values for a 4,300 × 4,900 page; two renders of the same line are byte-identical
     - _Requirements: 8.1, 8.2, 8.4_
 
-  - [ ] 3.7 Write property test for Evidence (required)
+  - [x] 3.7 Write property test for Evidence (required)
     - **Property 23: Evidence always points at the source line**
     - **Validates: Requirements 8.1, 8.2**
 
@@ -140,7 +140,7 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - **Property 24: Line_Crop geometry is fixed by the line number**
     - **Validates: Requirements 8.4, 8.5**
 
-- [ ] 4. Checkpoint: pure logic
+- [x] 4. Checkpoint: pure logic
   - Run `npm --prefix app test -- --run` and `.venv/bin/pytest -q`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 5. End-to-end lookup with mocked Claude and a mocked image fetcher
