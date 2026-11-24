@@ -15,15 +15,16 @@
 // Errors carry fixed messages. A body or a log line never holds an error message, a person value, the address,
 // a header or a secret.
 //
-//   GET header crop           Same status rules as the line crop, without a line or a suppression check:
-//                             200 `image/jpeg` with 30-day headers; 404 `not_found` (unknown page, no S3 request);
-//                             502 `source_unavailable` with `no-store`. No model call.
+//   GET header crop           Same status rules as the line crop: 200 `image/jpeg` with 30-day headers; 404 `not_found`
+//                             (unknown page, or a header on the Suppression_List, no S3 request);
+//                             502 `source_unavailable` with `no-store`; 503 when the Suppression_List cannot be
+//                             loaded. No model call.
 //
 // `handleRead` starts the household read and the header read of each Page together (Req 18.1, 18.11). A header that
 // fails or is refused adds its notice and changes nothing else (Req 18.9, 18.10).
 
 import type { KvStore, ReaderCache } from "./cache";
-import { renderLineCrop, suppressionKey, type SuppressionSet } from "./evidence";
+import { headerSuppressionKey, renderLineCrop, suppressionKey, type SuppressionSet } from "./evidence";
 import { readHeader, type ReadHeaderResult } from "./header";
 import { BOX_HEADER, fetchPage, makeCrop, type FetchLike } from "./images";
 import {
@@ -75,7 +76,7 @@ export interface ReaderDeps {
   store: KvStore;
   /** Null when no API key is configured: cached pages are served and nothing else is attempted. */
   model: ModelClient | null;
-  /** The guard of one Lookup. Task 8 supplies the Spend_Ledger and Lookup_Caps implementation. */
+  /** The guard of one Lookup: `createCostGuard` (cost.ts) bound to the lookup's Id, the limits and the store. */
   createGuard: (lookupId: string) => CallGuard;
   /** The image fetcher (S3). The global `fetch` fits. */
   fetch: FetchLike;
@@ -115,6 +116,14 @@ function errorResponse(code: ErrorCode, status: number, invalid_fields?: string[
   const body: ErrorBody = { error: code, message: MESSAGES[code] };
   if (invalid_fields) body.invalid_fields = invalid_fields;
   return json(body, status);
+}
+
+/**
+ * The 503 `reader_unavailable` response with its fixed message. Used by the route files when the reader cannot be
+ * bound (task 9.2: a misconfigured store, or no durable store on Vercel). It names no value and no variable.
+ */
+export function readerUnavailableResponse(): Response {
+  return errorResponse("reader_unavailable", 503);
 }
 
 const log = (deps: ReaderDeps, e: LogEvent): void => safeLog(deps.log, e);
@@ -301,6 +310,12 @@ export async function handleLookup(req: Request, deps: ReaderDeps): Promise<Resp
       // The Lookup record could not be stored: no Lookup_Id is issued.
       throw new ReaderUnavailableError("The lookup could not be stored.", { cause: e });
     }
+    // `UpstashKv.set` swallows write errors (Req 10.8), so a failed write of the Lookup record would not throw
+    // above, and the client would get a Lookup_Id that every later scan rejects as `invalid_request`. One read
+    // back (a single GET) turns that into an honest 503 now: no Lookup_Id is issued without a stored record.
+    if ((await loadLookup(deps.store, started.lookup_id)) === null) {
+      throw new ReaderUnavailableError("The lookup could not be stored.");
+    }
     log(deps, { code: "lookup_started", lookup_id: started.lookup_id, count: started.eds.length, ms: deps.now() - t0 });
     return json(started, 200);
   } catch (err) {
@@ -420,6 +435,8 @@ export async function handleRead(req: Request, deps: ReaderDeps): Promise<Respon
     if (!v.ok) return rejected(deps, v.invalid_fields, { lookup_id: record.id });
 
     const pageIndex = await staticData(deps.pageIndex);
+    // Loaded before any paid work: an unreadable Suppression_List makes the reader unavailable, and no call is spent on a result that cannot be shown.
+    const suppressions = await staticData(deps.suppressions);
     const opDeps = pageOpDeps(deps, record.id);
     // The household read and the header read of a Page start together and share one image fetch (Req 18.11).
     // A header never throws into the request: any surprise is a failed header.
@@ -438,7 +455,6 @@ export async function handleRead(req: Request, deps: ReaderDeps): Promise<Respon
     const headers = both.map(([, h]) => h);
 
     const stop = effectiveStop(deps, inputs.counters, firstStop(results));
-    const suppressions = await staticData(deps.suppressions);
     const assembled = await assembleResult(record, {
       cache: deps.cache,
       store: deps.store,
@@ -449,13 +465,15 @@ export async function handleRead(req: Request, deps: ReaderDeps): Promise<Respon
       onEvidenceInvalid: (i) => log(deps, { code: "evidence_invalid", lookup_id: record.id, ed: i.ed, file: i.file }),
     });
 
-    // Pages still to read: in the plan, no reading yet and not failed. With a stop in force no call can be made,
-    // so nothing is left to ask for (the segments stay `pending` and the notice says why).
+    // Pages still to read: in the plan, no reading yet and not failed. With a stop in force that blocks reads
+    // no call can be made, so nothing is left to ask for (the segments stay `pending` and the notice says
+    // why). A `cap_pages` stop only ends scanning: household reads count calls, not pages (Req 11.6, 18.10).
     const pending = new Set<string>();
     for (const m of assembled.result.matches) {
       for (const s of m.segments) if (s.status === "pending") pending.add(s.file);
     }
-    const remaining = assembled.state.stop !== null ? [] : assembled.readPlan.filter((f) => pending.has(f));
+    const readsBlocked = assembled.state.stop !== null && assembled.state.stop !== "cap_pages";
+    const remaining = readsBlocked ? [] : assembled.readPlan.filter((f) => pending.has(f));
 
     const response: ReadResponse = {
       lookup_id: record.id,
@@ -538,7 +556,8 @@ export interface HeaderCropParams {
  * The Header_Crop of one Page (Req 18.13-18.15): the same image the Header_Model saw (`BOX_HEADER`, grayscale).
  * Makes no model call.
  *
- * 404, with no S3 request: the ED or Page is not in the Page_Index.
+ * 404, with no S3 request: the ED or Page is not in the Page_Index, or the header of the Page is on the
+ * Suppression_List (an entry without a line; a person entry does not apply).
  * 502 `source_unavailable` with `no-store`: the S3 fetch failed or took over 8 s (no retry), or the image
  * could not be decoded. A later request can try again.
  * 200 `image/jpeg` with 30-day caching headers otherwise. The bytes are a pure function of the page image.
@@ -548,6 +567,10 @@ export async function handleHeaderCrop(_req: Request, deps: ReaderDeps, params: 
     const pageIndex = await staticData(deps.pageIndex);
     const page = pageIndex.page(String(params.ed), String(params.file));
     if (page === undefined) return notFound(deps);
+
+    // A header on the Suppression_List is a 404 with no S3 request (Req 18.19). A person entry does not apply.
+    const suppressions = await staticData(deps.suppressions);
+    if (suppressions.has(headerSuppressionKey(page.ed, page.file))) return notFound(deps);
 
     const fetched = await fetchPage(page, { fetch: deps.fetch, timeoutMs: LINE_FETCH_TIMEOUT_MS, maxAttempts: 1 });
     let jpeg: Uint8Array | null = null;

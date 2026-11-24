@@ -1,12 +1,14 @@
 // Evidence builder, Line_Crop geometry and Line_Crop rendering.
 // Spec: .kiro/specs/page-reader/design.md section 9; requirements 8.1, 8.2 and 8.4.
 //
-// Not in this file: the suppression-list loader (task 10.1) and the Line_Crop route.
+// Also holds the Suppression_List loader (task 10.1). Not in this file: the Line_Crop route.
 // Reads no environment variable and makes no model call.
 
+import { readFile as fsReadFile } from "node:fs/promises";
+import path from "node:path";
 import sharp from "sharp";
 import { ImageDecodeError, decodeSemaphore, pageUrl } from "./images";
-import type { Page } from "./pageIndex";
+import { ReaderUnavailableError, type Page } from "./pageIndex";
 import type { Evidence } from "./types";
 
 // ---------- constants ----------
@@ -26,12 +28,96 @@ export const LINE_CROP_QUALITY = 80;
 const ED_RE = /^\d{1,3}-\d{1,4}[A-Za-z]?$/;
 const LINE_CROP_PATH_RE = /^\/api\/reader\/line\/([^/]+)\/([^/]+)\/(\d+)$/;
 
-// ---------- Suppression_List (type only; the loader is task 10.1) ----------
+// ---------- Suppression_List ----------
 
-/** Keys `"${ed}|${file}|${line}"` of the persons removed on request (design section 9). */
+/**
+ * The removals made on request, as one set of keys (requirements 8.7, 9.6, 9.7, 18.18, 18.19):
+ * - a person entry (ED, file, line) is the key `"${ed}|${file}|${line}"` and hides that person;
+ * - a header entry (ED, file, no line) is the key `"${ed}|${file}|header"` and hides that Page's header.
+ * A person key never equals a header key (a line is an integer), so neither kind hides the other.
+ */
 export type SuppressionSet = ReadonlySet<string>;
 export const EMPTY_SUPPRESSIONS: SuppressionSet = new Set<string>();
 export const suppressionKey = (ed: string, file: string, line: number): string => `${ed}|${file}|${line}`;
+export const headerSuppressionKey = (ed: string, file: string): string => `${ed}|${file}|header`;
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** An ED or file name usable inside a key: non-empty, no surrounding blanks (they would never match), no `|`. */
+const isKeyPart = (v: unknown): v is string => typeof v === "string" && v !== "" && v === v.trim() && !v.includes("|");
+
+/**
+ * Parses the text of `suppressions.json`: `{ "schema_version": 1, "entries": [ { "ed", "file", "line"? } ] }`.
+ * Other fields of an entry (a note, a date) are ignored.
+ *
+ * Fails safe: any problem (bad JSON, another schema version, an entry that is not an object, an `ed` or
+ * `file` that is not a usable string, a `line` that is present but not an integer 1-30) throws
+ * `ReaderUnavailableError`. A removal that cannot be read must never turn into "show everyone", so the
+ * reader is unavailable instead. Messages name no entry value.
+ */
+export function parseSuppressions(text: string): SuppressionSet {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch (e) {
+    throw new ReaderUnavailableError("The Suppression_List cannot be parsed.", { cause: e });
+  }
+  if (!isRecord(raw) || raw.schema_version !== 1 || !Array.isArray(raw.entries)) {
+    throw new ReaderUnavailableError("The Suppression_List has an unsupported layout.");
+  }
+  const keys = new Set<string>();
+  for (const entry of raw.entries) {
+    if (!isRecord(entry) || !isKeyPart(entry.ed) || !isKeyPart(entry.file)) {
+      throw new ReaderUnavailableError("The Suppression_List has an invalid entry.");
+    }
+    if (!("line" in entry)) {
+      keys.add(headerSuppressionKey(entry.ed, entry.file));
+    } else if (Number.isInteger(entry.line) && (entry.line as number) >= 1 && (entry.line as number) <= LINE_COUNT) {
+      keys.add(suppressionKey(entry.ed, entry.file, entry.line as number));
+    } else {
+      throw new ReaderUnavailableError("The Suppression_List has an invalid entry.");
+    }
+  }
+  return keys;
+}
+
+export interface SuppressionLoaderOptions {
+  /** Default: `<cwd>/data/suppressions.json` (copied from `data/ref/` at prebuild, task 9.2). */
+  path?: string;
+  /** Default: node:fs/promises readFile(path, "utf8"). */
+  readFile?: (path: string) => Promise<string>;
+}
+
+/**
+ * A loader that reads the file once per instance and returns the same set afterwards. A failed load is
+ * forgotten, so the next call tries again; it is never turned into an empty set. Rejects with
+ * `ReaderUnavailableError` when the file is missing, unreadable or invalid. Concurrent callers share one load.
+ */
+export function createSuppressionLoader(options: SuppressionLoaderOptions = {}): () => Promise<SuppressionSet> {
+  const file = options.path ?? path.join(process.cwd(), "data", "suppressions.json");
+  const read = options.readFile ?? ((p: string) => fsReadFile(p, "utf8"));
+  let pending: Promise<SuppressionSet> | null = null;
+  return () => {
+    if (pending) return pending;
+    const attempt = (async () => {
+      let text: string;
+      try {
+        text = await read(file);
+      } catch (e) {
+        throw new ReaderUnavailableError("The Suppression_List file cannot be read.", { cause: e });
+      }
+      return parseSuppressions(text);
+    })();
+    pending = attempt;
+    attempt.catch(() => {
+      if (pending === attempt) pending = null;
+    });
+    return attempt;
+  };
+}
+
+/** Process-wide loader for the committed file. The route files (task 9.2) bind it as `ReaderDeps.suppressions`. */
+export const loadSuppressions = createSuppressionLoader();
 
 // ---------- Evidence ----------
 

@@ -7,6 +7,10 @@
     "5.14 Write the end-to-end lookup test (required)": {
       "status": "passed",
       "lastRunTimestamp": 1795533805327
+    },
+    "8.2 Write property test for spend accounting (required)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795535367608
     }
   },
   "executionHistory": {
@@ -293,6 +297,135 @@
         "executionId": "7cf437de-c3bc-4629-8728-8a1dbbb55e6a",
         "chatSessionId": "sess_831324a6-faa3-4fc0-af49-0709a7775073",
         "timestamp": 1795534636293
+      }
+    ],
+    "8.1 Implement `cost.ts` and replace the allow-all guard": [
+      {
+        "executionId": "d383a046-1f61-466a-bced-1c99f77ec23f",
+        "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
+        "timestamp": 1795534734843
+      },
+      {
+        "executionId": "d383a046-1f61-466a-bced-1c99f77ec23f",
+        "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
+        "timestamp": 1795535203934
+      }
+    ],
+    "8.2 Write property test for spend accounting (required)": [
+      {
+        "executionId": "d383a046-1f61-466a-bced-1c99f77ec23f",
+        "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
+        "timestamp": 1795535206933
+      },
+      {
+        "executionId": "d383a046-1f61-466a-bced-1c99f77ec23f",
+        "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
+        "timestamp": 1795535378032
+      }
+    ],
+    "8.3 Write the 43-page cost scenario test (required)": [
+      {
+        "executionId": "d383a046-1f61-466a-bced-1c99f77ec23f",
+        "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
+        "timestamp": 1795535206939
+      },
+      {
+        "executionId": "d383a046-1f61-466a-bced-1c99f77ec23f",
+        "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
+        "timestamp": 1795535378313
+      }
+    ],
+    "8. Cost controls, Lookup_Caps and the Spend_Ledger": [
+      {
+        "executionId": "d383a046-1f61-466a-bced-1c99f77ec23f",
+        "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
+        "timestamp": 1795535378315
+      }
+    ],
+    "9.1 Implement `kv/upstash.ts`": [
+      {
+        "executionId": "d383a046-1f61-466a-bced-1c99f77ec23f",
+        "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
+        "timestamp": 1795535384255
+      },
+      {
+        "executionId": "d383a046-1f61-466a-bced-1c99f77ec23f",
+        "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
+        "timestamp": 1795535582480
+      }
+    ],
+    "10.1 Implement the Suppression_List and apply it": [
+      {
+        "executionId": "d383a046-1f61-466a-bced-1c99f77ec23f",
+        "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
+        "timestamp": 1795535384261
+      },
+      {
+        "executionId": "d383a046-1f61-466a-bced-1c99f77ec23f",
+        "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
+        "timestamp": 1795535582487
+      }
+    ],
+    "9.2 Create the reader route files and bind real dependencies": [
+      {
+        "executionId": "d383a046-1f61-466a-bced-1c99f77ec23f",
+        "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
+        "timestamp": 1795535585616
+      },
+      {
+        "executionId": "d383a046-1f61-466a-bced-1c99f77ec23f",
+        "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
+        "timestamp": 1795536005203
+      }
+    ],
+    "10.2 Write property test for suppression (required)": [
+      {
+        "executionId": "d383a046-1f61-466a-bced-1c99f77ec23f",
+        "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
+        "timestamp": 1795535585624
+      },
+      {
+        "executionId": "d383a046-1f61-466a-bced-1c99f77ec23f",
+        "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
+        "timestamp": 1795536005195
+      }
+    ],
+    "10. Suppression list and report link": [
+      {
+        "executionId": "d383a046-1f61-466a-bced-1c99f77ec23f",
+        "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
+        "timestamp": 1795536005197
+      }
+    ],
+    "9.3 Write the cache-binding and no-committed-cache test": [
+      {
+        "executionId": "d383a046-1f61-466a-bced-1c99f77ec23f",
+        "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
+        "timestamp": 1795536006945
+      },
+      {
+        "executionId": "d383a046-1f61-466a-bced-1c99f77ec23f",
+        "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
+        "timestamp": 1795536148126
+      }
+    ],
+    "9. Upstash binding and route files": [
+      {
+        "executionId": "d383a046-1f61-466a-bced-1c99f77ec23f",
+        "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
+        "timestamp": 1795536148128
+      }
+    ],
+    "11. Checkpoint: runtime complete": [
+      {
+        "executionId": "d383a046-1f61-466a-bced-1c99f77ec23f",
+        "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
+        "timestamp": 1795536150655
+      },
+      {
+        "executionId": "d383a046-1f61-466a-bced-1c99f77ec23f",
+        "chatSessionId": "sess_ecf2bb28-aa58-40e8-ad47-35c162a1790e",
+        "timestamp": 1795536214204
       }
     ]
   }

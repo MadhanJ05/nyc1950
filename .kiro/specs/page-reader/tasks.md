@@ -266,8 +266,8 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
 - [x] 7. Checkpoint: end-to-end with mocks
   - Run `npm --prefix app test -- --run` and `.venv/bin/pytest -q`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 8. Cost controls, Lookup_Caps and the Spend_Ledger
-  - [ ] 8.1 Implement `cost.ts` and replace the allow-all guard
+- [x] 8. Cost controls, Lookup_Caps and the Spend_Ledger
+  - [x] 8.1 Implement `cost.ts` and replace the allow-all guard
     - `app/src/lib/reader/cost.ts` holds:
       - the Price_Table in micro-dollars, `costMicro` (with batch option), `estIn` and `worstMicro`;
       - `parseBudget` and `parseCap`;
@@ -280,11 +280,11 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
       - a cap stop with no match gives `incomplete` with a notice naming the cap
     - _Requirements: 4.3, 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.9_
 
-  - [ ] 8.2 Write property test for spend accounting (required)
+  - [x] 8.2 Write property test for spend accounting (required)
     - **Property 27: Spend accounting never exceeds the Daily_Budget**
     - **Validates: Requirements 4.3, 11.1, 11.2, 11.3, 11.4**
 
-  - [ ] 8.3 Write the 43-page cost scenario test (required)
+  - [x] 8.3 Write the 43-page cost scenario test (required)
     - `app/tests/reader/costScenario.test.ts`: 2 EDs, 43 uncached pages, 2 matched pages, mock usage at the measured tokens (scan 2,700 / 900, read 5,550 / 2,000). The scenario must include the header calls (task 5.15): 2 matched pages = 2 Haiku header calls at a small token count (estimated 1,600 in / 80 out, not measured). The ledger total must be ≤ 150,000 micro-dollars. The owner must re-check that 150,000 micro-dollar ceiling now that header calls are in the scenario; the coding agent does not change it
     - _Requirements: 11.8, 18.10, 18.17_
 
@@ -296,8 +296,8 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - **Property 29: Environment limits parse safely**
     - **Validates: Requirements 11.5, 11.7**
 
-- [ ] 9. Upstash binding and route files
-  - [ ] 9.1 Implement `kv/upstash.ts`
+- [x] 9. Upstash binding and route files
+  - [x] 9.1 Implement `kv/upstash.ts`
     - REST over `fetch` in the same style as the resolver's `UpstashGeocodeCache`, with a 3 s timeout:
       - `get` and `mget` errors become misses;
       - `set` errors log `cache_write_failed` with the key only;
@@ -305,7 +305,7 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - Unit tests in `app/tests/reader/upstashKv.test.ts` mock `fetch`. They check the `rd:v1:` prefix, that no reader key starts with `geo:`, the MGET and INCRBY bodies, and that a logged failure holds no value
     - _Requirements: 10.4, 10.7, 10.8_
 
-  - [ ] 9.2 Create the reader route files and bind real dependencies
+  - [x] 9.2 Create the reader route files and bind real dependencies
     - Create `app/src/app/api/reader/{lookup,scan,read}/route.ts` and `app/src/app/api/reader/line/[ed]/[file]/[line]/route.ts` and the header route file `app/src/app/api/reader/header/[ed]/[file]/route.ts` (which calls `handleHeaderCrop` from task 5.15). Each reads env (`ANTHROPIC_API_KEY`, `upstashCredentials()`, `READER_DAILY_BUDGET_USD`, `READER_MAX_PAGES`, `READER_MAX_CALLS`), binds `UpstashKv`, `anthropicClient` (or `null`) and the S3 fetcher, sets `maxDuration = 60`, and calls the handlers
     - A missing Upstash pair gives 503 `reader_unavailable`. A missing Page_Index gives `reader_unavailable` until task 13 commits the index
     - Add `aliases.json` and `suppressions.json` to `app/scripts/copy-data.mjs`, and `outputFileTracingIncludes` to `app/next.config.ts`
@@ -313,15 +313,15 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - Add `app/tests/reader/secrets.test.ts`: with fake secret values, no response body or log line contains them, and a missing key or credentials gives a reader-unavailable error that names no value
     - _Requirements: 2.4, 10.4, 10.5, 12.5, 12.6, 18.13, 18.14, 18.15_
 
-  - [ ] 9.3 Write the cache-binding and no-committed-cache test
+  - [x] 9.3 Write the cache-binding and no-committed-cache test
     - `app/tests/reader/bindings.test.ts`:
       - the routes bind Upstash under the `rd:v1:` key functions;
       - test deps bind `MemoryKv`;
       - no git-tracked file under `data/` or `app/data/` contains an `rd:v1:` key
     - _Requirements: 10.4, 10.5_
 
-- [ ] 10. Suppression list and report link
-  - [ ] 10.1 Implement the Suppression_List and apply it
+- [x] 10. Suppression list and report link
+  - [x] 10.1 Implement the Suppression_List and apply it
     - Add `data/ref/suppressions.json` (`{schema_version: 1, entries: []}`) and its loader in `evidence.ts`
     - Pass the loaded set into `assembleResult`, so cached readings are filtered too and a suppressed line becomes `suppressed_lines` holding only its line number
     - `handleLineCrop` returns 404 for a suppressed triple with no S3 request
@@ -329,7 +329,7 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - Unit tests in `app/tests/reader/suppression.test.ts` (person entries and header entries)
     - _Requirements: 8.7, 9.6, 9.7, 9.8, 18.18, 18.19_
 
-  - [ ] 10.2 Write property test for suppression (required)
+  - [x] 10.2 Write property test for suppression (required)
     - **Property 25: Suppressed people never appear**
     - Includes header entries: a suppressed (ED, file) gives `header: null` on every segment of the Page and a 404 from `handleHeaderCrop` with no S3 request, and no person changes
     - **Validates: Requirements 8.7, 9.6, 9.7, 18.18, 18.19**
@@ -338,7 +338,7 @@ Every task carries its own free offline test. TS tests run with `npm --prefix ap
     - **Property 26: Results carry strength, uncertainty and the report link**
     - **Validates: Requirements 9.4, 9.5, 9.8**
 
-- [ ] 11. Checkpoint: runtime complete
+- [x] 11. Checkpoint: runtime complete
   - Run `npm --prefix app test -- --run` and `.venv/bin/pytest -q`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 12. Offline Reader_Harness with the Recording_Adapter and baselines

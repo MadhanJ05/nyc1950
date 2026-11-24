@@ -1,0 +1,16 @@
+// GET /api/reader/header/:ed/:file: the handwritten Header_Crop of one page (page-reader task 9.2, requirement 18).
+// Reads the environment (one of the five reader files that may) and hands it to `bindReader`. Makes no model call.
+// No secret reaches a response body, a log line or an error message. Only the names Next.js allows are exported.
+import { bindReader } from "../../../../../../lib/reader/bind";
+import { handleHeaderCrop, readerUnavailableResponse } from "../../../../../../lib/reader/handlers";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+export async function GET(req: Request, ctx: { params: Promise<{ ed: string; file: string }> }): Promise<Response> {
+  const bound = bindReader(process.env);
+  if (!bound.ok) return readerUnavailableResponse();
+  const { ed, file } = await ctx.params;
+  return handleHeaderCrop(req, bound.deps, { ed, file });
+}

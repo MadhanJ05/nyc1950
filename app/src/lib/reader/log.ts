@@ -24,6 +24,8 @@ export const LOG_CODES = [
   "source_unavailable",
   "not_found",
   "internal_error",
+  // Cost guard (cost.ts): a refused model call. Carries the lookup only, never a value.
+  "call_refused",
 ] as const;
 
 export type LogCode = (typeof LOG_CODES)[number];

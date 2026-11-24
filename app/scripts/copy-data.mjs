@@ -1,5 +1,5 @@
-// Copies the resolver's static data into app/data/ so that one route handler
-// bundle (outputFileTracingIncludes "/api/resolve": ["./data/**"]) ships it.
+// Copies the static data of the resolver and the page reader into app/data/ so that each route handler
+// bundle (outputFileTracingIncludes in next.config.ts) ships it.
 // Runs as the npm `prebuild` step. Offline: reads committed files only.
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
@@ -11,6 +11,12 @@ export const DATA_FILES = [
   { src: "data/outlines/boston.geojson", required: true },
   { src: "data/ref/coverage.json", required: true },
   { src: "data/ref/manhattan_block_rule.json", required: false },
+  // Page reader (page-reader task 9.2). The reader loaders read `<cwd>/data/<basename>`, so the flat copy
+  // here is what they find. `page_index.json` is optional until task 13 commits it; without it the reader
+  // routes answer 503 `reader_unavailable` (Req 2.4).
+  { src: "data/ref/aliases.json", required: true },
+  { src: "data/ref/suppressions.json", required: true },
+  { src: "data/ref/page_index.json", required: false },
 ];
 
 /**

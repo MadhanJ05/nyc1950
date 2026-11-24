@@ -21,6 +21,7 @@ import {
   EMPTY_SUPPRESSIONS,
   buildEvidence,
   headerCropUrl,
+  headerSuppressionKey,
   suppressionKey,
   validEvidence,
   type SuppressionSet,
@@ -495,7 +496,10 @@ function buildSegment(ed: string, seg: LineSegment, plan: ReadonlySet<string>, p
     if (ctx.suppressions.has(suppressionKey(ed, seg.file, line))) suppressed_lines.push(line);
   }
   // `header` is null for a Page outside the read plan: only a Matched_Page has a header (Req 18.2, 18.12).
+  // A Page on the Suppression_List as a header entry has no header on any segment, cached or fresh (Req 18.18).
+  // The URL stays: the Header_Crop route answers 404 for it (Req 18.19). A header entry changes no person.
   const inPlan = plan.has(pageId(ed, seg.file));
+  const headerHidden = ctx.suppressions.has(headerSuppressionKey(ed, seg.file));
   const base = {
     ed,
     file: seg.file,
@@ -504,7 +508,7 @@ function buildSegment(ed: string, seg: LineSegment, plan: ReadonlySet<string>, p
     last_line: seg.last_line,
     header_crop_url: headerCropUrl(ed, seg.file),
   };
-  const header: PageHeader | null = inPlan ? (pr?.header ?? null) : null;
+  const header: PageHeader | null = inPlan && !headerHidden ? (pr?.header ?? null) : null;
 
   if (!inPlan) {
     return { ...base, status: "not_read", persons: [], suppressed_lines, header };
@@ -584,7 +588,7 @@ export interface AssembleDeps {
   store: KvStore;
   pageIndex: PageIndex;
   aliases?: AliasIndex;
-  /** Defaults to empty until task 10 loads the committed list. */
+  /** Defaults to empty (tests). The routes bind `loadSuppressions` through `ReaderDeps.suppressions`. */
   suppressions?: SuppressionSet;
   /** Overrides the stop stored in the counters. */
   stop?: LookupStop | null;

@@ -16,11 +16,25 @@ export interface ModelRequest {
   imageJpeg: Uint8Array;
 }
 
+/**
+ * Token usage of one call, as the API reports it. `input` counts only the tokens that were not read from or
+ * written to the prompt cache, as in the API. The two cache fields are absent unless prompt caching is in use;
+ * the cost code prices them (cache write 1.25x input, cache read 0.1x input) so spend is never under-counted.
+ */
+export interface ModelUsage {
+  input: number;
+  output: number;
+  /** Tokens read from the prompt cache (`cache_read_input_tokens`). */
+  cacheRead?: number;
+  /** Tokens written to the prompt cache (`cache_creation_input_tokens`). */
+  cacheWrite?: number;
+}
+
 export interface ModelResult {
   text: string | null;
   stopReason: string | null;
   /** Null when the call ended without usage (a timeout, for example). */
-  usage: { input: number; output: number } | null;
+  usage: ModelUsage | null;
   error?: "timeout" | "network" | "api";
 }
 
@@ -104,7 +118,19 @@ function mapUsage(usage: unknown): ModelResult["usage"] {
   if (usage === null || typeof usage !== "object") return null;
   const u = usage as Record<string, unknown>;
   if (!isRealNumber(u.input_tokens) || !isRealNumber(u.output_tokens)) return null;
-  return { input: u.input_tokens, output: u.output_tokens };
+  const out: ModelUsage = { input: u.input_tokens, output: u.output_tokens };
+  // Cache fields are optional. A field that is present with a value we cannot read makes the whole usage
+  // unreadable (null), so the cost code books the worst case instead of under-counting.
+  for (const [field, key] of [
+    ["cache_read_input_tokens", "cacheRead"],
+    ["cache_creation_input_tokens", "cacheWrite"],
+  ] as const) {
+    const v = u[field];
+    if (v === undefined || v === null) continue;
+    if (!isRealNumber(v)) return null;
+    out[key] = v;
+  }
+  return out;
 }
 
 function mapText(content: unknown): string | null {
@@ -253,7 +279,7 @@ export type CallOutcome =
 export interface CallReport {
   kind: ReaderCallKind;
   model: string;
-  usage: { input: number; output: number } | null;
+  usage: ModelUsage | null;
   outcome: CallOutcome;
 }
 
@@ -261,7 +287,8 @@ export type CallAdmission = { ok: true; ticket: unknown } | { ok: false; stop: G
 
 /**
  * The injected dependency through which every model call is checked before it starts and reported after it
- * ends (Req 4.3, 11.1-11.3, 11.6). Task 8.1 supplies the Spend_Ledger and Lookup_Caps implementation.
+ * ends (Req 4.3, 11.1-11.3, 11.6). The implementation is `createCostGuard` in cost.ts (Spend_Ledger and
+ * Lookup_Caps); tests may pass a recording guard instead.
  */
 export interface CallGuard {
   /**
@@ -275,19 +302,6 @@ export interface CallGuard {
   /** Called after every admitted call ends, whether it succeeded or failed. */
   settle(ticket: unknown, report: CallReport): Promise<void>;
 }
-
-/** The guard in force until task 8: it allows every call and records nothing. */
-export const allowAllGuard: CallGuard = {
-  async admitPage() {
-    return null;
-  },
-  async admitCall() {
-    return { ok: true, ticket: undefined };
-  },
-  async settle() {
-    /* nothing to record */
-  },
-};
 
 /** Classifies a finished call for the guard. */
 export function callOutcome(result: ModelResult, parsed: boolean): CallOutcome {

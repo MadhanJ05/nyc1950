@@ -177,7 +177,7 @@ describe("route module", () => {
     for (const k of Object.keys(route)) expect(allowed.has(k)).toBe(true);
   });
 
-  it("is the only source file that reads the process environment (19.9)", () => {
+  it("only the resolver route and the five reader route files read the process environment (19.9, reader 12.5)", () => {
     const srcDir = path.join(repoRoot, "app", "src");
     const files: string[] = [];
     const walk = (d: string): void => {
@@ -189,7 +189,19 @@ describe("route module", () => {
     };
     walk(srcDir);
     const readers = files.filter((f) => /process\s*\.\s*env|import\s*\.\s*meta\s*\.\s*env/.test(readFileSync(f, "utf8")));
-    expect(readers.map((f) => path.relative(srcDir, f))).toEqual([path.join("app", "api", "resolve", "route.ts")]);
+    // Allowlist: the resolver route, and the 5 reader route files (page-reader task 9.2). Nothing else, in
+    // particular no file of `lib/`: the reader's `bind.ts` takes the environment as an argument.
+    const apiDir = (...p: string[]): string => path.join("app", "api", ...p);
+    expect(readers.map((f) => path.relative(srcDir, f)).sort()).toEqual(
+      [
+        apiDir("resolve", "route.ts"),
+        apiDir("reader", "lookup", "route.ts"),
+        apiDir("reader", "scan", "route.ts"),
+        apiDir("reader", "read", "route.ts"),
+        apiDir("reader", "line", "[ed]", "[file]", "[line]", "route.ts"),
+        apiDir("reader", "header", "[ed]", "[file]", "route.ts"),
+      ].sort(),
+    );
   });
 });
 
