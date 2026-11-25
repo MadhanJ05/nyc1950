@@ -15,6 +15,27 @@ The feature builds on the `experience` spec as it stands after group 12 (zero-ch
 
 Requirements 1 to 6 carry over the open items of group 12 and form the first task group.
 
+### Amendment of 25 Nov 2026: a map app set in 1950
+
+The owner's direction of 25 Nov 2026: "We're designing Google Maps of the 1950s for New York", and then "add landmarks too". The first version of this document treated the map as a stage for the census lookup. This amendment makes the map something a person explores freely, with the census household as its richest card. Each requirement is judged by one question: would this feel like Google Maps, set in 1950?
+
+The amendment adds Requirements 37 to 55 and amends Requirements 1, 4 to 7, 12 to 15, 17 to 20, 23, 24, 26 to 31 and 33 to 36. It adds:
+
+5. **Free exploring.** Map_Home opens on an explorable Manhattan. Pan and zoom work everywhere inside the Manhattan_Tile_Bounds with no search (Requirement 37).
+6. **1950 street names on every street.** Street_Labels along the street lines, avenues from zoom 13 and every street from zoom 15, with the name the street carried in 1950 where it differs from today, and the streets that are gone drawn dashed with their names (Requirements 38 to 42).
+7. **Tap anything.** A tap or click finds the nearest PLUTO lot and opens a Place_Card with its address, year built, 1950 district, 1950 neighbourhood and nearest landmark, and one action, "See who lived here in April 1950", which runs the same Search as typing the address (Requirements 43 to 45).
+8. **Neighbourhoods and landmarks of 1950.** Neighbourhood_Labels with the names New Yorkers used circa 1950, and a landmarks layer of places as they stood in 1950, many gone today, each opening a Landmark_Card with its sources (Requirements 46 to 51).
+9. **A link that carries the view**, and a **Layers_Control** (Requirements 52 and 53), with budgets for the new map data (Requirement 54) and the visual fixes of the answer screens that the Map_App re-hosts (Requirement 55).
+
+Findings from the committed data that shaped the amendment (checked 25 Nov 2026):
+
+- The 1950 NARA district descriptions write "Avenue of the Americas" 59 times and "6th Ave" never. TIGER 2024 names the same edges both "6th Ave" (86 feature names) and "Ave of the Americas" (87). The Alias_Table entry for this pair has `old` "6th Ave" and `new` "Avenue of the Americas", the reverse of 1950 usage, so the Street_Labels take their 1950 names from a new Street_Name_Table and not from the direction of Alias_Table entries.
+- The 1950 descriptions write "Lenox Ave" (63 Sides), "7th Ave" (about 130) and "8th Ave" (about 150) in Harlem, where TIGER 2024 has Malcolm X Blvd, Adam Clayton Powell Jr Blvd and Frederick Douglass Blvd. The Alias_Table has none of these pairs. "4th Ave" (15 Sides) is in the Alias_Table as today's Park Ave S.
+- West End Avenue already carried that name in 1950 north of 59th Street, and 11th Avenue below it, as today. TIGER 2024 spells it "W End Ave" (its parser reads "West" as a direction), and the same happens to "E End Ave" and "Central Park W". The Street_Labels use display names, not TIGER's abbreviated FULLNAME.
+- No city-wide Vanished_Segment data exists. A Vanished_Segment today is one block segment that the Block_Rule returns for one Vanished_Address. Requirement 41 adds a builder for all vanished numbered-street blocks.
+- The Stuyvesant Town grid was gone before April 1950: ED 31-949 is described as one superblock "E. 20th extended, East River, E. 14th, Ave. C", with no inner street. Its old streets are therefore not drawn as 1950 streets; Stuyvesant Town (opened 1947) belongs in the landmarks layer as 1950 housing.
+- The district-resolver spec already uses "landmark" for a kind of non-street Side (a park or cemetery boundary). The Landmark of this document is a different thing, defined in the Glossary.
+
 Product rules that shape this feature (steering `product.md`, `evidence-and-privacy.md`, `design-system.md`, `tech.md`):
 
 - No person is shown without their ED, page image and line number, and the handwritten line crop is one gesture away. The map itself shows no person.
@@ -25,6 +46,8 @@ Product rules that shape this feature (steering `product.md`, `evidence-and-priv
 - Erased neighborhoods are presented plainly, with no effects.
 - Secrets stay in environment variables. `NYC_API_KEY` reaches no browser, log, test fixture or response.
 - No paid API call in tests, hooks, CI or Fixture_Mode. No test touches the network.
+- No person is drawn on the map. Landmarks and neighbourhoods carry no private individual.
+- One answer, no picker: a Place_Card offers one action, never a choice of districts. The Layers_Control changes what is drawn, never the answer.
 
 ### Assumptions (decided by the author in a headless run; listed again with the questions and decisions at the end)
 
@@ -38,6 +61,12 @@ Product rules that shape this feature (steering `product.md`, `evidence-and-priv
 - A8. The fixture address for a building put up after 1950 is 331 E 6th St (PLUTO `yearbuilt` 2012, lot 1004480040), which resolves to the recorded ED 31-533, where E 6th St is a Side. The first candidate was 92 E 7th St (PLUTO `yearbuilt` 2009, lot 1004340010), but the design's point-in-polygon check on the committed `manhattan.geojson` places it in ED 31-549/31-551, which has no recording, so it was replaced under the fallback of Q14.
 - A9. The Washington St multi-place fixture is Boston and deferred. This spec leaves it as it is.
 - A10. The map is north-up with rotation and pitch disabled. The 1951 aerial is a vertical survey, and a north-up map keeps the labels and the attribution simple.
+- A11. Map labels drawn along lines (Street_Labels, District_Labels, Neighbourhood_Labels and landmark names) use MapLibre symbol layers with glyph files generated offline from the project's own OFL fonts and served from the Web_App's origin, because hundreds of line-placed labels need the engine's collision and line placement. The Pin_Tag, Layer_Tags and Map_Notices stay DOM text. This amends the first version's "no glyphs" rule and the `design-system.md` line "Labels are DOM text in our fonts"; the rule that nothing is fetched from a third-party host is unchanged (Q24).
+- A12. Street_Labels have no drawn street line under them, except for Vanished_Streets. The aerial shows the streets; the label is placed along the invisible TIGER line.
+- A13. A Street_Label shows a street only when the street is known to have existed in 1950 (Label_Eligible), and shows the 1950 name. A street whose 1950 existence the data cannot show gets no label rather than a guessed one.
+- A14. Reverse_Lookup matches lot centroids, because PLUTO 26v3 has no lot polygons (A5). A tap on a large building far from its centroid may find a neighbouring lot or none. MapPLUTO polygons would fix this later (Q27).
+- A15. The Camera_URL is written with `history.replaceState`, so moving the map adds no history entries. Leaving a Map_Record for a card is the one `pushState`, so that Back returns to the record.
+- A16. The Landmark_Table is compiled from cited sources and committed by the coordinator. This feature writes its schema, the validator, the builders and a test fixture, and invents no landmark, date or note.
 
 ## Glossary
 
@@ -90,24 +119,24 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 - **Pin**: The mark of the address position (`map_position` point, or the Position_Estimate of an Erased_Address) on the Map_View.
 - **Estimated_Pin**: The Pin of an address whose position is a Position_Estimate (Candidate Basis `street_position`): a hollow, dashed ring with no solid core.
 - **Pin_Tag**: The paper label beside the Pin: `<ADDRESS> · APRIL 1950` for a found Search, `<ADDRESS>` for any other outcome, with `· ABOUT HERE` added for an Estimated_Pin.
-- **Map_Street_Label**: A Data_Font small-caps street name drawn on the Map_View at zoom 16 or more, taken from the Sides of the shown districts as written in 1950.
-- **Map_Overlays**: The District_Overlays, the Pin, the Pin_Tag, the Map_Street_Labels, the Vanished_Segment and the Exhibition_Markers.
+- **Map_Street_Label**: Superseded by Street_Label (amendment of 25 Nov 2026). The first version drew at most 6 Side-street names; Requirement 40 now labels every Label_Eligible street.
+- **Map_Overlays**: The District_Overlays, the District_Layer, the Pin, the Pin_Tag, the Place_Pin, the Street_Labels, the Vanished_Streets, the Vanished_Segment, the Neighbourhood_Labels, the Landmark_Markers, the Landmark_Lines and the Exhibition_Markers.
 - **Map_Texture**: The film grain, the vignette and the Lamp_Glow drawn over the aerial layers. None of them is baked into a tile.
 - **Lamp_Glow**: The soft warm radial light centred on the Pin, drawn with `--lamp-soft`.
 - **Compare_Slider**: The then-and-now control: a vertical Divider across the Map_View with a round handle. The Then_Layer shows to the left of the Divider and `today` to its right.
 - **Divider**: The vertical line of the Compare_Slider. Its position is a value from 0 to 100, the percentage of the visible map area's width that lies left of it.
 - **Then_Layer**: The Historic_Layer selected by the Year_Switch (`1951` by default, or `1924`).
 - **Year_Switch**: The segmented control `1924 · 1951 · TODAY` at the top right of the Map_View.
-- **Map_Controls**: The Year_Switch, the Compare_Slider with its two Layer_Tags, the zoom-in and zoom-out buttons, and the Bottom_Sheet handle. They change the view only. None of them is a Choice_Control.
+- **Map_Controls**: The Year_Switch, the Compare_Slider with its two Layer_Tags, the zoom-in and zoom-out buttons, the Layers_Control, the What_Is_Here_Control and the Bottom_Sheet handle. They change the view only. None of them is a Choice_Control.
 - **Layer_Tag**: The small tags "1951" (or "1924") and "TODAY" on either side of the Divider. Each is a button that moves the Divider to show only its side.
-- **Attribution_Line**: The text that credits the sources of the Map_View: "Aerial survey <year> · © City of New York, CC BY 4.0 · Building years: NYC PLUTO, NYC Open Data · Census: National Archives", where `<year>` names the aerial years in view (for example "1951 and 2024").
+- **Attribution_Line**: The text that credits the sources of the Map_View: "Aerial survey <year> · © City of New York, CC BY 4.0 · Streets: U.S. Census Bureau TIGER/Line · Building years: NYC PLUTO, NYC Open Data · Census: National Archives", where `<year>` names the aerial years in view (for example "1951 and 2024"), followed by "· Landmarks: sources on each card" while the Landmark_Layer is on.
 - **Map_Notice**: A short status text in a corner of the Map_View about the map only, for example the tile error notice.
 - **PLUTO_Extract**: The file `data/pluto/pluto_manhattan.json` (gitignored), downloaded by `data/fetch_data.sh` from NYC Open Data dataset `64uk-42ks` (PLUTO 26v3), Manhattan lots only.
 - **Lot_Index_Builder**: The deterministic, offline TypeScript script that builds the Lot_Index from the PLUTO_Extract with the existing Street_Normalizer.
 - **Lot_Index**: The committed file `data/ref/lot_index.json` (copied to `app/data/` by `copy-data.mjs`). It maps each Lot_Key to one Lot_Entry.
 - **Lot_Key**: `<house number>|<Street_Key>`: the house number as written by PLUTO, trimmed and upper-cased (`97 1/2`, `15A`), and the Street_Key of the PLUTO street name.
 - **Lot_Entry**: `{ bbl, year, approximate, conflict, lat, lon }`. `year` is the PLUTO `yearbuilt`, `approximate` is true for an Approximate_Year, `conflict` is true when lots with different years share the Lot_Key, and `lat` and `lon` are the PLUTO lot centroid.
-- **Approximate_Year**: A PLUTO `yearbuilt` value at or before 1950 that is divisible by 5. Such years are often coarse estimates for old buildings (in the extract, 5,880 lots carry 1910 and 4,163 carry 1900).
+- **Approximate_Year**: A PLUTO `yearbuilt` value at or before 1950 that is divisible by 5. Such years are often coarse estimates for old buildings (in the extract, 5,880 lots carry 1910 and 4,163 carry 1900). The count of Approximate_Years that this document and the design quote is replaced by the figure the Lot_Index_Builder report measures (Requirement 19.13).
 - **Lot_Match**: The Lot_Entry whose Lot_Key equals the house number and Street_Key of the Lookup's parsed address, directly or through the Alias_Table. There is at most one.
 - **Post_1950_Building**: A Lot_Match whose `year` is greater than 1950 and whose `conflict` is false.
 - **Post_1950_Notice**: The first sentence of the Record_Panel, the Not_Found_Answer or the Partial_Answer for a Post_1950_Building, for example "This building went up in 2012, after the census."
@@ -116,6 +145,62 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 - **Map_Lighthouse_Pages**: The pages the Lighthouse_Check measures for this feature: Map_Home (`/`), the cached `found` Map_Record (`/record/manhattan/74-E-7th-St`) and the Map_Exhibition (`/erased/san-juan-hill`).
 - **Map_Chunk_Budget**: The gzip-compressed size limit of the Map_Chunk, measured by the Budget_Check.
 - **Fixture_Geometry_Snapshot**: A committed copy of the Page_Geometry that `computeGeometry` returns for the Fixture_Page_Image of ED 31-533 sheet 7, used by the Fixture_Mode seeding in place of decoding the image at every start.
+
+Terms added by the amendment of 25 Nov 2026:
+
+- **Explore_Mode**: The state of a Map_App screen in which the visitor pans, zooms and taps the map with no Search running. Map_Home starts in it.
+- **Map_Data**: The committed, offline-built files that the Map_Chunk loads lazily from the Web_App's origin: the District_Set, the Avenue_Label_Set, the Street_Label_Set, the Vanished_Street_Set, the Landmark_Set and the Map_Glyphs. Each file name carries a content hash.
+- **Map_Data_Budget**: The gzip-compressed size limit of one Map_Data file, measured by the Budget_Check (Requirement 54).
+- **District_Set**: The Map_Data file of every Manhattan 1950 ED outline with a geometry, with its ED ID and nothing else.
+- **District_Layer**: The drawing of the District_Set in Explore_Mode, fainter than a District_Overlay, switched by the Layers_Control.
+- **Street_Name_Table**: The committed file `data/ref/street_names_1950.json`, compiled by the coordinator from cited sources and seeded from the Alias_Table and the 1950 Sides. It holds the 1950 names of renamed streets (`renames`), the display names that replace TIGER's abbreviated names (`display`), the Street_Keys of the major crosstown streets (`major`) and the TIGER names to leave unlabelled (`exclude`), each with a source.
+- **Display_Name**: The name a label or a Place_Card shows for a TIGER street: the TIGER FULLNAME, replaced by its `display` entry of the Street_Name_Table when there is one ("W End Ave" becomes "West End Ave").
+- **Name_1950**: The name a street carried in 1950: its `renames` entry of the Street_Name_Table for the stretch the entry covers, otherwise its Display_Name.
+- **Label_Eligible**: A TIGER street of feature class S1100, S1200 or S1400 that the 1950 data shows existed in 1950: its Street_Key matches a Side of a Manhattan outline with the outline builder's Side matcher (aliases included), or it is the `today` name of a `renames` entry, or its line lies inside the union of the Manhattan 1950 outlines; and it has no `exclude` entry.
+- **Avenue_Class**: A Label_Eligible street whose street type is Ave, Blvd or Dr, or whose name is Broadway, Bowery or Park Row, or whose Street_Key is in the `major` list of the Street_Name_Table.
+- **Street_Label_Builder**: The deterministic, offline script that builds the Avenue_Label_Set and the Street_Label_Set from TIGER 2024 edges, the Street_Name_Table and the committed outlines.
+- **Avenue_Label_Set**: The Map_Data file of the Avenue_Class lines for zoom 13 and above.
+- **Street_Label_Set**: The Map_Data file of every Label_Eligible line for zoom 15 and above.
+- **Street_Label**: A street name drawn along its street line on the Map_View, showing the Name_1950, with "· today <Display_Name>" after it when the two differ. (The experience spec's Street_Label on the Then_And_Now_Map keeps its meaning there.)
+- **Vanished_Street**: Here, a stretch of a 1950 street that is not on today's map, drawn dashed with its name. (The experience spec's Vanished_Street, a Suggestion street with no road today, keeps its meaning for Suggestions.)
+- **Vanished_Street_Builder**: The deterministic, offline script that builds the Vanished_Street_Set from the Block_Rule, its intersections, TIGER 2024 edges and the 1950 Sides.
+- **Vanished_Street_Set**: The Map_Data file of the Vanished_Streets, each with its 1950 name and the EDs whose Sides name it.
+- **Map_Glyphs**: The glyph files (`.pbf`, the MapLibre signed-distance-field format) of the Label_Fonts for the character range U+0000 to U+00FF, generated offline from committed OFL font files and served from `/map-glyphs/` on the Web_App's origin.
+- **Label_Fonts**: IBM Plex Mono (the Data_Font) for Street_Labels and District_Labels, and Inter Tight (the Text_Font) for Neighbourhood_Labels and landmark names.
+- **Glyph_Builder**: The deterministic, offline script that writes the Map_Glyphs.
+- **Map_Icons**: The project's own small SVG icons, one per Landmark kind, drawn into the Map_Engine from the Map_Chunk with no sprite file.
+- **Reverse_Lookup**: Finding the Lot_Point nearest to a map position within the Reverse_Radius.
+- **Lot_Point**: One lot of the Lot_Index as Reverse_Lookup sees it: its BBL, its centroid, its Display_Address and its Lot_Entry. Lots that share a BBL form one Lot_Point.
+- **Reverse_Radius**: 50 m, measured on the ground from the tap position to a Lot_Point centroid.
+- **Reverse_Grid**: The server-side spatial index of the Lot_Points, built in memory from the Lot_Index on first use, with square cells of 100 m.
+- **Display_Address**: The address of a Lot_Point as the Place_Card shows it and a Search takes it: the house number, then the Display_Name of the Lot_Key's Street_Key formatted by the existing Street_Normalizer ("74 E 7th St"). For a lot whose Lot_Keys cover a range, the lowest and highest numbers joined by an en dash ("242–248 W 64th St").
+- **Search_Address**: The address a Place_Card's primary action submits: the Display_Address, using the lowest house number for a range, with the city `Manhattan`.
+- **Here_Route**: The new route handler `GET /api/here` that answers a Reverse_Lookup (`?lat=&lon=`) or a Lot_Point by BBL (`?bbl=`) with the facts of a Place_Card.
+- **Place_Card**: The Panel (or Bottom_Sheet) card of a tapped place: the Display_Address or the "no lot" statement, the year built, the 1950 districts with their Sides, the Neighbourhood_1950, the Nearest_Landmark, the primary action and the Municipal Archives link-out.
+- **Place_Pin**: The mark of a Place_Card's Lot_Point centroid, or of the tap position when no lot is found.
+- **Place_Action**: The one primary action of a Place_Card with a lot: the button "See who lived here in April 1950".
+- **What_Is_Here_Control**: The button "What's here?" that runs a Reverse_Lookup at the centre of the visible map area, for keyboard and screen-reader use, with a crosshair shown at that centre while the map canvas or the button has focus.
+- **Neighbourhood_1950**: The `name_1950` of the Neighbourhood whose point is nearest to a position, within 1,500 m.
+- **Nearest_Landmark**: The Landmark with a Point geometry nearest to a position, within 300 m, with its distance rounded to 10 m.
+- **Landmark_Table**: The committed file `data/ref/landmarks_1950.json`, compiled by the coordinator from cited sources, holding the Landmarks and the Neighbourhoods of Requirement 47.
+- **Landmark**: One entry of the Landmark_Table's `landmarks`: a place as it stood in April 1950, standing, operating or under construction then, many gone today. (Not the district-resolver's `landmark` Side kind.)
+- **Neighbourhood**: One entry of the Landmark_Table's `neighborhoods`: a name New Yorkers used circa 1950 for part of Manhattan, with a label point.
+- **Landmark_Validator**: The offline check that a Landmark_Table meets the schema and rules of Requirement 47.
+- **Landmark_Builder**: The deterministic, offline script that validates the Landmark_Table, places Landmarks given only by a Corner_Text, builds Landmark_Lines from their routes, and writes the Landmark_Set and its report.
+- **Corner_Text**: A `location_text` of the form `<street> & <street>` or `<street> and <street>`, naming one street corner.
+- **Route**: The structured route of a line Landmark: a list of legs `{ along, from, to }`, each naming a TIGER street and two cross streets or places.
+- **Landmark_Line**: The line geometry the Landmark_Builder makes for a Landmark with a Route, by following the TIGER 2024 edges of each leg's `along` street between the corners of `from` and `to`.
+- **Landmark_Set**: The Map_Data file of the placed Landmarks (with their Landmark_Lines) and the placed Neighbourhoods, holding only the fields the Map_App shows.
+- **Landmark_Marker**: The Map_Icon and name label of a Landmark with a Point geometry, shown from its `min_zoom`.
+- **Landmark_Layer**: The Landmark_Markers and Landmark_Lines, switched by the Layers_Control.
+- **Landmark_Card**: The Panel (or Bottom_Sheet) card of a Landmark: name, today's name, its state in 1950, its fate, the note, the sources as links and the Compare_Action.
+- **Compare_Action**: The button "Compare with today" of a Landmark_Card, which centres the map on the Landmark and puts the Divider through it.
+- **Neighbourhood_Label**: The name of a Neighbourhood drawn at its point from zoom 11 to below 15, with a second, smaller line "today: <name_today>" when the Neighbourhood's `name_today` is not null and differs.
+- **Landmarks_In_View**: The Panel list, in text, of the Landmarks whose Point or Landmark_Line is in the visible map area.
+- **Layers_Control**: The button "Layers" over the Map_View that opens a small group of four checkboxes, "1950 districts", "Landmarks", "Street names" and "Neighbourhoods", each switching one map layer on or off.
+- **Camera_URL**: The query parameters of a Map_App URL that carry the view: `at=<lat>,<lon>,<zoom>z`, and at most one of `place=<BBL>` or `landmark=<id>`.
+- **Card_Actions**: The close button, the Place_Action, the Compare_Action and the link-outs of a Place_Card or Landmark_Card. None of them is a Choice_Control.
+- **Landmark_Fixture**: The small committed test file `app/tests/fixtures/map/landmarks_fixture.json`: a valid Landmark_Table holding entries copied unchanged from the committed Landmark_Table for the Demo_Areas, used by the E2E_Suite and the Component_Tests. Invalid tables for the Landmark_Validator tests are generated in the tests and never committed.
 
 ## Requirements
 
@@ -133,6 +218,7 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 4. WHEN the Record_Panel of the `found` Fixture_Scenario (74 E 7th St, world `main`) is shown, THE Record_Panel SHALL show lines 1 to 10 as Person_Rows, line 12 as "1 line withheld on request", and each of lines 11, 13 and 14 with its Line_Crop under the Line_Accounting statement that the Household_Reading's coverage data supports: "No person recorded on lines 11, 13 and 14" for lines the reading covered and found no Person_Record on, or "These lines weren't read: lines …" for lines the reading did not cover. The statement SHALL be chosen from the coverage data, not from a fixed rule, and THE Record_Panel SHALL drop none of lines 11 to 14.
 5. THE Web_App SHALL state "No one at home", or any other reason why a line holds no person, only when that text comes from a field of the reader result. The reader result has no such field today, so the Web_App SHALL show the Line_Crops of those lines and let the handwriting speak.
 6. THE Component_Tests SHALL check criterion 1 as a property over generated segments and Nearby_Households (line ranges, Person_Records on some lines, suppressed lines, Line_Status values, Geometry_Source values), and SHALL check criterion 4 on the Fixture_Data.
+7. **[Added 25 Nov 2026, coordinator answer 4]** WHILE Fixture_Mode is on, THE Fixture_Mode seeding SHALL take the coverage of the fixture Household_Reading from the `transcribed_lines` declaration of the Household_Fixture, so that the Line_Accounting statements of criterion 4 follow the lines the fixture actually transcribed.
 
 ### Requirement 2: The "also written" count counts only written numbers
 
@@ -168,11 +254,12 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 
 #### Acceptance Criteria
 
-1. WHILE a scan is in progress, THE Ledger_Line SHALL show one primary line: "District {ED} · sheet {k} of {n}" for a Lookup of one ED, or "District {ED} · {i} of {m} districts" for a Lookup of several EDs.
+1. WHILE a scan is in progress, THE Ledger_Line SHALL show one primary line: "District {ED} · sheet {k} of {n}" for a Lookup of one ED, or "District {ED} · {i} of {m} districts" for a Lookup of several EDs. **[Amended 25 Nov 2026: see criterion 6 for the line before the first finished sheet]**
 2. WHILE a scan is in progress, THE Ledger_Line SHALL show at most one detail line, in the Data_Font at the size of the labels in `--smoke`, holding the Lookup_Page_Count with the Lookup page total ("38 of 150 pages") when the Lookup has several EDs, the Duration_Estimate when it exists, and "· {k} couldn't be read" when pages have failed.
 3. THE Ledger_Line SHALL keep the counter, the estimate and the cap rules of experience Requirement 40.2 to 40.9, and SHALL not show the Boundary_Text Sides while a scan is in progress (the Sides appear in the Record_Panel facts list and in the map's accessible text).
 4. FOR ALL Fixture_Scenarios, THE primary line SHALL be at most 40 characters and the detail line at most 48 characters.
 5. THE Ledger_Line SHALL change its text only when an API response arrives, and SHALL use no animation on the figures other than the 300 ms opacity fade of a changed line (none under `prefers-reduced-motion: reduce`).
+6. **[Added 25 Nov 2026]** WHILE no sheet of a one-ED Lookup has finished scanning, THE Ledger_Line SHALL show the primary line "District {ED} · {n} sheets" (for example "District 31-533 · 34 sheets"), and SHALL show "sheet {k} of {n}" only from the first finished sheet on, so that the line never reads "sheet 0 of {n}".
 
 ### Requirement 5: Headroom on the Record_Page
 
@@ -184,7 +271,7 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 
 1. THE Web_App SHALL load the code of the Not_Found_Answer, the Partial_Answer, the Not_Placed_Screen, the not covered screen, the Service_State screens, the Reading_Screen and the Page_Viewer only when the state that shows them is reached, and SHALL include none of them in the first-load JavaScript of the Record_Page.
 2. THE Budget_Check SHALL list the first-load chunks of the Record_Page and SHALL fail WHEN any of them contains the code of a component of criterion 1.
-3. WHEN the first task group of this feature is complete, THE Lighthouse_Check SHALL report a performance score of at least 96 for the cached `found` Record_Page, measured before the Map_Engine is added.
+3. WHEN the first task group of this feature is complete, THE Lighthouse_Check SHALL report a performance score of at least 96 for the cached `found` Record_Page, measured before the Map_Engine is added. **[Waived 25 Nov 2026, coordinator answer 1: the group 1 checkpoint measured 94; the Manhattan Record_Page becomes the Map_Record, which Requirement 29.9 measures in the performance task group. This criterion is kept for its history and is no longer a gate.]**
 4. THE Server_Rendered_Record SHALL keep its markup and its hydration rules (experience Requirement 33.2 and 33.5) when its code is split.
 
 ### Requirement 6: A faster regression check
@@ -197,8 +284,9 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 
 1. THE Fixture_Mode seeding SHALL read the Page_Geometry of ED 31-533 sheet 7 from the Fixture_Geometry_Snapshot and SHALL not decode the Fixture_Page_Image to compute it at start.
 2. THE Component_Tests SHALL include one test that computes the Page_Geometry from the Fixture_Page_Image and fails WHEN it differs from the Fixture_Geometry_Snapshot.
-3. WHEN the first task group of this feature is complete, THE Regression_Check SHALL finish in at most 42 seconds on the owner's machine, so that later groups keep at least 8 seconds of margin under the 50-second limit of experience Requirement 28.8.
+3. WHEN the first task group of this feature is complete, THE Regression_Check SHALL finish in at most 42 seconds on the owner's machine, so that later groups keep at least 8 seconds of margin under the 50-second limit of experience Requirement 28.8. **[Amended 25 Nov 2026, coordinator answer 3: superseded by criterion 5 for every later group.]**
 4. THE Component_Tests added by this feature after the first task group SHALL add at most 5 seconds in total to the Regression_Check with `PROPERTY_QUICK=1`.
+5. **[Added 25 Nov 2026]** WHEN any task group after the first is complete, THE Regression_Check SHALL finish in at most 45 seconds on the owner's machine, and SHALL never take more than the hard cap of 50 seconds.
 
 ### Requirement 7: Map engine
 
@@ -207,12 +295,13 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 #### Acceptance Criteria
 
 1. THE Web_App SHALL use the Map_Engine `maplibre-gl` from the npm registry, pinned in `app/package.json` to the exact version `6.18.0` with no range prefix (or to `5.24.1` only when 6.18.0 exceeds the Map_Chunk_Budget or blocks a required feature), and SHALL use no Google, Mapbox or other map service, SDK or account.
-2. THE Map_Engine SHALL take its raster sources only from the Tile_Proxy and its overlay data only from the Web_App's own origin, and THE Map_App SHALL make no request to any other host.
-3. THE Map_App SHALL draw every text label on the Map_View (District_Label, Pin_Tag, Map_Street_Label, Layer_Tag, Map_Notice) with the self-hosted Data_Font, and SHALL request no glyph, sprite or style file from any host.
+2. THE Map_Engine SHALL take its raster sources only from the Tile_Proxy and its overlay data, Map_Data and Map_Glyphs only from the Web_App's own origin, and THE Map_App SHALL make no request to any other host. **[Amended 25 Nov 2026]**
+3. THE Map_App SHALL draw the Pin_Tag, the Layer_Tags and the Map_Notices as DOM text in the self-hosted fonts, SHALL draw the District_Labels, Street_Labels, Neighbourhood_Labels and Landmark_Marker names with Map_Engine symbol layers using only the Map_Glyphs (Requirement 42), and SHALL request no glyph, sprite or style file from any other host and no sprite file at all. **[Amended 25 Nov 2026, Assumption A11]**
 4. THE Web_App SHALL load the Map_Chunk with a dynamic import, so that the Map_Chunk is not part of the first-load JavaScript or CSS of any route.
 5. THE Map_Engine SHALL run north-up with drag rotation, touch rotation and pitch disabled.
 6. THE Map_Engine SHALL keep the camera inside the Manhattan_Tile_Bounds and between zoom 11 and zoom 19.5, and SHALL set the bounds of each raster source to the Manhattan_Tile_Bounds and its maximum zoom to 18, so that it requests no tile outside the Proxied_Zoom_Range or the Manhattan_Tile_Bounds.
 7. THE amendment of experience Requirement 28.11 (packages) SHALL add `maplibre-gl` as the one package this feature adds to the runtime dependencies.
+8. **[Added 25 Nov 2026]** THE Map_Engine SHALL let the visitor pan and zoom anywhere inside the Manhattan_Tile_Bounds on every Map_App screen, in Explore_Mode and after a Search, with mouse drag, wheel, pinch, double-tap, the keyboard and the zoom buttons.
 
 ### Requirement 8: Tile proxy requests
 
@@ -275,6 +364,7 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 6. THE Tile_Recorder SHALL read `NYC_API_KEY` from the environment only, SHALL write it to no file, SHALL write the tiles and `manifest.json` with sorted keys and no timestamp, and SHALL be run only by the coordinator, outside any agent session, so that the key never enters an agent session.
 7. THE Component_Tests SHALL verify that every Fixture_Tile_Set file is listed in `manifest.json` with its SHA-256, and that no file of the Fixture_Tile_Set and no fixture under `app/tests/fixtures/` contains the string `Ocp-Apim` or a value read from `NYC_API_KEY` when one is set.
 8. THE Component_Tests and the E2E_Suite SHALL make no request to the Upstream_Tile_Service, and the Component_Test setup SHALL fail any test that calls `fetch` with a URL on `api.nyc.gov`.
+9. **[Added 25 Nov 2026]** THE Fixture_Tile_Set SHALL gain tiles for the explore features only where a Landmark_Fixture camera (the Compare_Action camera of the Landmark used by the E2E_Suite) needs tiles that criterion 4 does not already hold, and THE Tile_Recorder's dry plan SHALL list those added tiles separately; the limits of criterion 5 stay.
 
 ### Requirement 12: The map view
 
@@ -290,6 +380,8 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 6. THE Map_View SHALL show zoom-in and zoom-out buttons with the accessible names "Zoom in" and "Zoom out", each at least 44 × 44 px, so that zoom works with a single pointer and no drag.
 7. THE Panel SHALL have an opaque ground of `--ink` or a darkened mix of `--ink` and `--sepia`, with no backdrop blur, so that text contrast is measured against a known colour.
 8. THE Map_App SHALL keep the Design_Tokens as its only colours (experience Requirement 1.1), with the Duotone end points `#2E241B` and `#F3EDE1` being the `--sepia` and `--paper` tokens.
+9. **[Added 25 Nov 2026]** THE Map_View SHALL place the Year_Switch, the Layers_Control and the What_Is_Here_Control together at its top right (below the floating Map_Search_Field below 900 px), and the zoom buttons at its right edge, so that none of them covers the Panel, the Attribution_Line or another control.
+10. **[Added 25 Nov 2026]** WHILE the Map_View is in Explore_Mode, THE Map_View SHALL draw the District_Layer, the Street_Labels, the Vanished_Streets, the Neighbourhood_Labels and the Landmark_Layer of every layer the Layers_Control has on, at the zooms their requirements give.
 
 ### Requirement 13: Map overlays
 
@@ -303,13 +395,16 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 4. WHEN the Candidate `geometry` of a shown district is null, THE Map_View SHALL draw no District_Overlay for that district, and THE Panel SHALL show its Sides with the statement of experience Requirement 13.10.
 5. THE Pin SHALL be a 12 px `--paper` dot with a 2 px `--lamp` ring and a soft `--lamp-soft` halo of 28 px radius, and an Estimated_Pin SHALL be a 14 px hollow ring dashed in `--lamp` with no dot.
 6. THE Pin_Tag SHALL be set in the Data_Font small caps in `--sepia` on a `--paper` chip beside the Pin, with the text defined in the Glossary, and SHALL not cover the Pin.
-7. WHILE the zoom is 16 or more, THE Map_View SHALL draw at most 6 Map_Street_Labels for the streets of the Sides of the shown districts, placed along today's street line of the same Street_Key from the Map_Tiles, with no label over another label, the Pin, the Pin_Tag or a District_Label.
-8. WHERE a Map_Street_Label's 1950 name differs from today's name of the same street (an Alias_Table pair), THE Map_Street_Label SHALL show the 1950 name with a second, smaller line "today: <today's name>".
-9. WHERE a Vanished_Segment exists, THE Map_View SHALL draw it as a dashed `--oxblood` line on a 1 px `--paper` casing with the Vanished_Label on a `--paper` chip in `--oxblood`, on both sides of the Divider.
+7. WHILE the zoom is 16 or more, THE Map_View SHALL draw at most 6 Map_Street_Labels for the streets of the Sides of the shown districts, placed along today's street line of the same Street_Key from the Map_Tiles, with no label over another label, the Pin, the Pin_Tag or a District_Label. **[Superseded 25 Nov 2026 by Requirement 40: every Label_Eligible street gets a Street_Label, and the Sides of a shown district are labelled by the same rule.]**
+8. WHERE a Map_Street_Label's 1950 name differs from today's name of the same street (an Alias_Table pair), THE Map_Street_Label SHALL show the 1950 name with a second, smaller line "today: <today's name>". **[Superseded 25 Nov 2026 by Requirement 40.4: the 1950 name comes from the Street_Name_Table, and the today name follows on the same line.]**
+9. WHERE a Vanished_Segment exists, THE Map_View SHALL draw it as a dashed `--oxblood` line on a 1 px `--paper` casing with the Vanished_Label on a `--paper` chip in `--oxblood`, on both sides of the Divider. **[Amended 25 Nov 2026: the Vanished_Streets of Requirement 41 use the same line style.]**
 10. THE Map_Overlays SHALL be drawn once over both sides of the Divider, at the same screen positions on both sides.
 11. THE Map_View SHALL show every text label on a chip or with a halo so that its contrast against its own backing is at least 4.5:1, and SHALL give the District_Overlay line a contrast of at least 3:1 against the `--sepia` end of the Duotone.
 12. THE Map_Overlays SHALL show no person's name, age, occupation or other Person_Record value, and no race information.
 13. WHEN a Search shows several districts (a Not_Found_Answer, a Partial_Answer or a Lookup over several EDs), THE Map_View SHALL draw every candidate district's District_Overlay with its District_Label, with no selectable outline and no button (experience Requirement 41.7).
+14. **[Added 25 Nov 2026]** WHILE the Layers_Control has "1950 districts" on and the zoom is 14 or more, THE Map_View SHALL draw the District_Layer as a 1 px `--lamp` line at 35% opacity with no fill, with each District_Label from zoom 16, so that every 1950 district can be seen while exploring; the District_Overlays of a Search or record SHALL be drawn over it in the style of criteria 1 to 3 whether the layer is on or off.
+15. **[Added 25 Nov 2026]** THE Map_View SHALL place no Street_Label, District_Label, Neighbourhood_Label or Landmark_Marker over the Pin, the Pin_Tag or the Place_Pin, and SHALL let the District_Labels of a Search or record take precedence over every other label where two collide.
+16. **[Added 25 Nov 2026, coordinator's visual issue list]** WHEN a Search shows several District_Overlays, THE Map_View SHALL draw every candidate that has a geometry (all four for the `erased_w63` scenario), SHALL fit all of them with the Pin_Tag inside the visible map area with no part of the Pin_Tag clipped, and SHALL place their District_Labels so that no two overlap.
 
 ### Requirement 14: Map loading and error states
 
@@ -323,6 +418,8 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 4. WHEN at least half of the tiles of the Then_Layer requested for the current view are Fallback_Tiles, THE Map_View SHALL show the Map_Notice "The 1951 aerial isn't loading right now. The census record is not affected." (with the year of the Then_Layer), and SHALL remove it WHEN that share drops below half.
 5. IF the Map_Chunk fails to load or the Map_Engine cannot create a WebGL context, THEN THE Map_View SHALL keep the Hero_Image or the `--ink` ground, SHALL show the Map_Notice "The map couldn't start in this browser. The census record is below." (or "…is in the panel" at 900 px or more), and THE Panel SHALL keep working.
 6. THE Map_View SHALL show no error page, stack trace or HTTP status for any map failure, and SHALL not change the Search, its Lookup_Outcome or the Panel content because of a map failure.
+7. **[Added 25 Nov 2026]** IF a Map_Data file or a Map_Glyphs file fails to load, THEN THE Map_View SHALL keep working without the layers that need it, THE Layers_Control SHALL state "not loading right now" beside each such layer, and THE Panel SHALL keep working.
+8. **[Added 25 Nov 2026]** WHILE Street_Labels, Neighbourhood_Labels or Landmark_Markers are still loading, THE Map_View SHALL draw no placeholder text, and SHALL show each label set at once when it is ready (with the 300 ms fade of criterion 3, none under `prefers-reduced-motion: reduce`).
 
 ### Requirement 15: Map_Home
 
@@ -330,13 +427,14 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 
 #### Acceptance Criteria
 
-1. THE Map_Home SHALL show the Map_View at the Home_Camera and the Panel with the brand line "THE PREVIOUS OCCUPANTS" and "NEW YORK · 1950", the Map_Search_Field and the Home_Card.
+1. THE Map_Home SHALL show the Map_View at the Home_Camera (or at the Camera_URL camera, Requirement 52) in Explore_Mode and the Panel with the brand line "THE PREVIOUS OCCUPANTS" and "NEW YORK · 1950", the Map_Search_Field, the Home_Card and the Landmarks_In_View list. **[Amended 25 Nov 2026]**
 2. THE Home_Card SHALL show the `h1` "Who lived here before you?" in the Display_Font, one lede sentence, the Try_Chip `74 E 7th St, Manhattan`, a door to the Map_Exhibition with one sourced sentence from its Exhibition_Text, and a link to the How_It_Works_Page.
 3. THE Map_Home SHALL show no Boston Try_Chip, no West End door and no Boston Suggestion.
 4. WHEN a visitor activates the Try_Chip, THE Map_Search_Field SHALL be filled with `74 E 7th St, Manhattan` and focus SHALL move to the search button.
 5. THE Map_Home SHALL stay statically prerendered, with the Fixture_Mode badge decided at build time (experience Requirement 24.7).
 6. THE Map_Home SHALL replace the reading-room Home of experience Requirements 2, 30, 31 and 32: the Lamp_Vignette, the Door_Cards pair and the Home_Print SHALL no longer be shown on `/`.
 7. WHEN the visitor uses the browser's back navigation from a Record_URL reached by a Search to `/`, THE Map_Home SHALL show the Home_Card in the Panel, keep the current camera, and remove the Pin and the District_Overlays.
+8. **[Added 25 Nov 2026]** WHEN a Place_Card or a Landmark_Card is closed on Map_Home, THE Panel SHALL show the Home_Card again, keep the camera, and remove the Place_Pin.
 
 ### Requirement 16: The map search field
 
@@ -371,6 +469,8 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 11. WHEN a Search starts from a Map_Record, THE Map_View SHALL fly from the current camera to the new Landing_Camera.
 12. THE Search on the map SHALL render no Choice_Control in any Search_Flow state, and THE Map_Controls SHALL not count as Choice_Controls.
 13. WHEN the Map_View reaches the Landing_Camera, THE Map_App SHALL announce in a polite live region "Map moved to {address}, district {ED}" once, with the ED list joined by "and" for several districts.
+14. **[Added 25 Nov 2026]** WHEN a Search starts from a Place_Action, THE Lookup_Orchestrator SHALL run the same Search, with the same limits, caching and cost, as a Search of the Search_Address typed into the Map_Search_Field, and THE Map_Search_Field SHALL show the Search_Address.
+15. **[Added 25 Nov 2026]** WHILE a Search is running or its answer is shown, THE Map_View SHALL stay explorable under Requirement 7.8, and a pan or zoom by the visitor SHALL change neither the Search nor the Panel content.
 
 ### Requirement 18: The record panel
 
@@ -389,6 +489,9 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 9. THE Record_Panel SHALL scroll inside the Panel or the Bottom_Sheet, and SHALL keep the Map_Search_Field visible above it.
 10. THE Record_Panel SHALL use `--paper` for primary text and `--smoke` for secondary text on its dark ground, and the Line_Crops SHALL keep their page colours.
 11. THE Record_Panel SHALL not show the Then_And_Now_Map SVG, because the Map_View shows the district; the Then_And_Now_Map SHALL stay on the Boston Record_Page.
+12. **[Added 25 Nov 2026, coordinator answer 5]** THE Record_Panel and the Not_Found_Answer SHALL show under each Line_Crop of an Unread_Line or a No_Person_Line a caption in the Data_Font at label size, "Line {n} · not read" or "Line {n} · no person recorded", so that every crop without a Person_Row names its line and its Line_Accounting category.
+13. **[Added 25 Nov 2026, coordinator's visual issue list]** WHILE the Lookup_Outcome is `found_unconfirmed`, THE Record_Panel SHALL place the statement of experience Requirement 8.13 directly under the Summary_Heading and the Household_Groups directly under it, with no empty block between them taller than the Panel's normal paragraph spacing.
+14. **[Added 25 Nov 2026]** WHEN a Record_Panel is shown, THE Map_View SHALL keep its explore behaviour, and a tap on the map SHALL open a Place_Card under Requirement 44.9 without changing the Record_URL's record until the visitor leaves it.
 
 ### Requirement 19: Build the year-built index
 
@@ -407,6 +510,9 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 9. THE Lot_Index_Builder SHALL write its report to `tests/results/tmp/lot-index-report.json` with the input count, the counts per reason, the count of Post_1950_Buildings and of Approximate_Years, and SHALL exit with a non-zero status and write no Lot_Index when the Lot_Index is larger than 4 MB uncompressed.
 10. WHEN the Lot_Index_Builder runs on the committed PLUTO_Extract, THE Lot_Index SHALL give the Lot_Key of `74 EAST 7 STREET` the year 1897, the Lot_Key of `92 EAST 7 STREET` the year 2009 and the Lot_Key of `331 EAST 6 STREET` the year 2012, and a Component_Test SHALL check all three on the committed Lot_Index.
 11. THE Lot_Index SHALL be read only on the server and SHALL not be sent to the browser as a file.
+12. **[Added 25 Nov 2026]** THE Lot_Index SHALL hold everything Reverse_Lookup needs with no new field: the server SHALL derive each Lot_Point from the Lot_Entries that share a BBL (centroid from their `lat` and `lon`, Display_Address from their Lot_Keys), so that the 4 MB cap of criterion 9 and the field list of criterion 3 stay unchanged.
+13. **[Added 25 Nov 2026, coordinator answer 7]** WHEN the data foundations checkpoint runs the Lot_Index_Builder on the committed PLUTO_Extract, THE checkpoint SHALL record the measured counts of Approximate_Years and Post_1950_Buildings from the build report, and those measured figures SHALL replace the estimated counts in the design.
+14. **[Added 25 Nov 2026]** FOR ALL Lot_Points, formatting the Display_Address of a single-number Lot_Point and computing its Lot_Key SHALL give a Lot_Key of that Lot_Point (Display_Address round-trip property).
 
 ### Requirement 20: Year built in the panel
 
@@ -414,7 +520,7 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 
 #### Acceptance Criteria
 
-1. THE Lot_Route SHALL return HTTP 200 with the Lot_Match `{ year, approximate, conflict }` of a Manhattan house number and street, or `{ "lot": null }` when there is none, SHALL return HTTP 400 for a missing or overlong parameter (house over 12 characters, street over 80), SHALL make no network request and no model call, and SHALL send `Cache-Control: public, max-age=86400`.
+1. THE Lot_Route SHALL return HTTP 200 with the Lot_Match `{ year, approximate, conflict }` of a Manhattan house number and street, or `{ "lot": null }` when there is none, SHALL return HTTP 400 for a missing or overlong parameter (house over 12 characters, street over 80), SHALL make no network request and no model call, and SHALL send `Cache-Control: public, max-age=86400, s-maxage=86400` and `CDN-Cache-Control: public, max-age=86400`, so that the Vercel CDN caches it. **[Amended 25 Nov 2026, coordinator answer 6]**
 2. WHEN a Search on the map ends and its address has a Post_1950_Building, THE Panel SHALL show the Post_1950_Notice as the first sentence of the Record_Panel, the Not_Found_Answer or the Partial_Answer, before any household.
 3. THE Post_1950_Notice SHALL read "This building went up in {year}, after the census.", with the exact year (a year after 1950 is never an Approximate_Year, so the notice never says "about" or "around"), followed by "In April 1950 the census found {Count} people at number {N}:" on a Record_Panel, or "The census pages of April 1950 don't show number {N}; here is what they show nearby." on a Not_Found_Answer with Nearby_Households.
 4. FOR ALL Lot_Matches, THE Panel SHALL show the Post_1950_Notice if and only if the Lot_Match `year` is greater than 1950 and its `conflict` is false (after-1950 property).
@@ -423,6 +529,7 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 7. WHEN the Map_App shows a Post_1950_Building, THE Then_Layer SHALL stay the default `1951` so that the old buildings are in view, and THE Post_1950_Notice SHALL add no claim about what stood on the lot.
 8. WHEN a Lot_Match exists with `year` from 1 to 1950 and its centroid lies within 150 m of the resolver's `map_position` point, THE Pin SHALL be placed at the Lot_Match centroid; otherwise THE Pin SHALL be placed at the resolver's position.
 9. THE Server_Rendered_Record SHALL read the Lot_Index directly on the server, so that a Direct_Load shows the Post_1950_Notice with no client request.
+10. **[Added 25 Nov 2026]** WHEN a Place_Card shows a Lot_Point, THE Place_Card SHALL apply criteria 4 to 6 to its Lot_Entry: the sentence "This building went up in {year}, after the census." for a Post_1950_Building, otherwise "Built {year} (NYC PLUTO)" or "Built about {year} (NYC PLUTO)" for a year from 1 to 1950 with `conflict` false, and no year text otherwise.
 
 ### Requirement 21: Then and now
 
@@ -440,6 +547,7 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 8. FOR ALL Divider positions, THE width of the Then_Layer area SHALL equal the Divider position times the visible map area's width divided by 100, to within 1 px, and SHALL not decrease when the position increases (monotonic property).
 9. WHILE the Divider moves, THE Map_App SHALL make no layout shift outside the Map_View and SHALL use no transition on the Divider other than direct manipulation.
 10. THE Compare_Slider SHALL appear only after the Map_Engine has loaded, and SHALL reserve no space in the page layout.
+11. **[Added 25 Nov 2026]** WHEN the Compare_Action of a Landmark_Card is activated, THE Map_View SHALL select `1951` in the Year_Switch if `TODAY` was selected, keep `1924` or `1951` otherwise, move the camera so that the Landmark is in the visible map area at a zoom of at least its `min_zoom` plus 1, and set the Divider so that it passes through the Landmark's Point (or the midpoint of its Landmark_Line in view), clamped to 10 to 90.
 
 ### Requirement 22: The year switch
 
@@ -467,6 +575,7 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 4. THE Map_Record SHALL keep the Record_URL format, the Open Graph and Twitter metadata and the Share_Card of experience Requirement 17 unchanged.
 5. THE Boston Record_URLs SHALL keep the Record_Page layout of the experience spec, with the Record_Surface and the Then_And_Now_Map.
 6. THE Map_Record SHALL load the Map_Chunk after the Panel's Largest Contentful Paint has rendered, without waiting for a Map_Intent.
+7. **[Added 25 Nov 2026]** WHEN a Manhattan Record_URL carries a Camera_URL, THE Map_View SHALL start at the Camera_URL camera in place of the Landing_Camera, and THE Record_Panel SHALL be unchanged.
 
 ### Requirement 24: San Juan Hill on the map
 
@@ -482,6 +591,8 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 6. WHILE no cached Page_Scan exists for the Showcase_EDs, THE Map_Exhibition SHALL show the statement of experience Requirement 18.6 and no Exhibition_Marker.
 7. THE Map_Exhibition SHALL show no person, name or household on the map or in the Panel other than through the Record_URL links (experience Requirement 18.7).
 8. THE Map_Exhibition SHALL build its Street_Index and its marker positions with no model call and no network request.
+9. **[Added 25 Nov 2026]** THE Map_Exhibition SHALL be explorable under Requirement 7.8, with the Street_Labels, the Vanished_Streets of the San Juan Hill blocks, the Neighbourhood_Label "San Juan Hill" and the Landmark_Layer, and a tap SHALL open a Place_Card or a Landmark_Card in its Panel with a "Back to San Juan Hill" link that restores the Exhibition_Text.
+10. **[Added 25 Nov 2026]** THE Landmarks, Landmark_Cards and Neighbourhood_Labels shown on the Map_Exhibition SHALL keep the plain historical framing of experience Requirement 18.3 and the Exhibition_Text: no effect, no motion other than the visitor's own, and no wording that the Landmark_Table does not hold.
 
 ### Requirement 25: Boston and the West End stay, unfeatured
 
@@ -509,6 +620,8 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 7. WHEN the Sheet_State changes, THE Map_View SHALL update its padding so that the Pin stays inside the visible map area above the sheet.
 8. WHILE the viewport is narrower than 900 px, THE Compare_Slider, the Year_Switch and the zoom buttons SHALL work by touch, and the Divider SHALL span the visible map area above the sheet.
 9. WHILE the Bottom_Sheet is in its `full` Sheet_State, THE Attribution_Line SHALL appear at the foot of the sheet; in the other Sheet_States it SHALL appear on the map just above the sheet's top edge.
+10. **[Added 25 Nov 2026]** WHEN a Place_Card or a Landmark_Card opens below 900 px, THE Bottom_Sheet SHALL show the card and move to `half`, and THE Map_View SHALL keep the Place_Pin or the Landmark inside the visible map area above the sheet.
+11. **[Added 25 Nov 2026]** WHILE the viewport is narrower than 900 px, THE Layers_Control and the What_Is_Here_Control SHALL work by touch, each with a hit target of at least 44 × 44 px, and the open Layers_Control SHALL fit inside the visible map area above the Bottom_Sheet.
 
 ### Requirement 27: Accessibility of the map
 
@@ -516,14 +629,18 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 
 #### Acceptance Criteria
 
-1. THE Panel SHALL state in text everything the Map_View conveys: the address, each shown ED with its Sides, whether the Pin is a Position_Estimate ("The position is estimated from the 1950 district description."), the Vanished_Label when a Vanished_Segment is drawn, the Post_1950_Notice and the aerial years in view.
+1. THE Panel SHALL state in text everything the Map_View conveys: the address, each shown ED with its Sides, whether the Pin is a Position_Estimate ("The position is estimated from the 1950 district description."), the Vanished_Label when a Vanished_Segment is drawn, the Post_1950_Notice, the aerial years in view, the open Place_Card or Landmark_Card, and the Landmarks_In_View. **[Amended 25 Nov 2026]**
 2. THE Map_View SHALL be a region with the accessible name "Aerial map of {district or Manhattan}, {years in view}", and SHALL describe in a visually hidden paragraph what is drawn on it.
-3. THE Map_App SHALL keep this focus order: skip link, brand link, Map_Search_Field, search button, Panel content, Year_Switch, Compare_Slider, the Layer_Tags, the map canvas (arrow keys pan, `+` and `-` zoom), the zoom buttons, the Attribution_Line links.
+3. THE Map_App SHALL keep this focus order: skip link, brand link, Map_Search_Field, search button, Panel content, Year_Switch, Layers_Control, What_Is_Here_Control, Compare_Slider, the Layer_Tags, the map canvas (arrow keys pan, `+` and `-` zoom), the zoom buttons, the Attribution_Line links. **[Amended 25 Nov 2026]**
 4. THE Map_App SHALL provide a "Skip to the record" link (or "Skip to the panel" when no record is shown) that moves focus to the Panel's `h1`.
 5. THE Map_App SHALL meet WCAG 2.2 AA contrast for all Panel text against its ground, and for all map text against its chip or halo (Requirement 13.11).
-6. THE Map_App SHALL show a visible `--lamp` focus ring with at least 3:1 contrast on every focusable element, including the slider handle, the Layer_Tags, the Year_Switch inputs, the zoom buttons, the sheet handle and the Exhibition_Markers.
+6. THE Map_App SHALL show a visible `--lamp` focus ring with at least 3:1 contrast on every focusable element, including the slider handle, the Layer_Tags, the Year_Switch inputs, the zoom buttons, the sheet handle and the Exhibition_Markers. **[Amended 25 Nov 2026: also the Layers_Control and its checkboxes, the What_Is_Here_Control, the Card_Actions and the Landmarks_In_View links.]**
 7. WHEN the E2E_Suite runs axe on every Map_App screen and state of the Screenshot_Set at both Viewports, THE Map_App SHALL have zero axe violations.
 8. THE Exhibition_Markers SHALL be links with the accessible name "{house number} {street}, record", and SHALL be listed in the same order in the Panel's Street_Index.
+9. **[Added 25 Nov 2026]** WHILE the map canvas has keyboard focus, THE Map_App SHALL open the Place_Card of the visible map area's centre on Enter, as the What_Is_Here_Control does, and SHALL show the crosshair of the What_Is_Here_Control at that centre.
+10. **[Added 25 Nov 2026]** WHEN a Place_Card or a Landmark_Card opens, THE Map_App SHALL move focus to the card's heading and announce the heading in the polite live region once; WHEN the card is closed by its close button or by Escape, focus SHALL return to the control or the Landmarks_In_View link that opened it, or to the map canvas after a tap.
+11. **[Added 25 Nov 2026]** THE Landmarks_In_View list SHALL give every Landmark a link with the accessible name "{name}, 1950 landmark" that opens its Landmark_Card, so that every Landmark on the map can be reached without pointing at it.
+12. **[Added 25 Nov 2026]** THE Map_View's visually hidden description SHALL name the layers that are on and the number of Landmarks in view, and SHALL never be the only place where a Street_Label's 1950 name is given; the Place_Card SHALL state the Name_1950 of its street in text when it differs from the Display_Name.
 
 ### Requirement 28: Motion on the map
 
@@ -535,6 +652,7 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 2. THE Map_App SHALL use the Design_Tokens easing for the Flight, the cross-fade, the tile develop, the overlay entrances and the sheet.
 3. THE amendment of experience Requirement 26.1 SHALL allow the Flight to last 1.5 to 1.7 seconds, the one transition longer than 700 ms.
 4. THE Map_App SHALL make no information available only through motion, and SHALL draw no flicker on the Map_View.
+5. **[Added 25 Nov 2026]** WHEN a Place_Card, a Landmark_Card or a Camera_URL moves the camera, THE Map_View SHALL use the Flight rules of Requirement 17.2 and 17.3 when the target is outside the visible map area, and an eased move of at most 600 ms when it is inside, or an instant move under `prefers-reduced-motion: reduce`.
 
 ### Requirement 29: Performance
 
@@ -546,15 +664,17 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 2. FOR ALL runs on the same Fixture_Tile_Set, THE Hero_Builder SHALL write byte-identical files (determinism property).
 3. THE Map_Home SHALL show the Hero_Image through a `<picture>` element with a media condition at 900 px, explicit `width` and `height`, and `fetchpriority="high"`, covering the viewport with `object-fit: cover` centred on the Home_Camera centre.
 4. WHEN the Map_Engine replaces the Hero_Image, THE Map_View SHALL place the Home_Camera so that every ground point appears at the same screen position in the Hero_Image and in the live map to within 2 px at both Viewports, and the E2E_Suite SHALL check this for two committed reference points.
-5. THE Map_Home SHALL request no part of the Map_Chunk before the first Map_Intent, and THE Map_Record SHALL request it only after its Largest Contentful Paint.
+5. THE Map_Home SHALL request no part of the Map_Chunk before the first Map_Intent, and THE Map_Record SHALL request it only after its Largest Contentful Paint. **[Amended 25 Nov 2026: WHEN Map_Home is loaded with a Camera_URL, it SHALL request the Map_Chunk after its Largest Contentful Paint without waiting for a Map_Intent, as the Map_Record does, and the Hero_Image alignment of criterion 4 SHALL apply only at the Home_Camera.]**
 6. THE Budget_Check SHALL fail WHEN the gzip-compressed first-load JavaScript of Map_Home, of the Map_Record or of the Map_Exhibition exceeds 170 KB, or WHEN any first-load chunk of those routes contains the Map_Engine code.
-7. THE Budget_Check SHALL measure the Map_Chunk separately and SHALL fail WHEN its gzip-compressed JavaScript exceeds 300 KB or its CSS exceeds 12 KB.
+7. THE Budget_Check SHALL measure the Map_Chunk separately and SHALL fail WHEN its gzip-compressed JavaScript exceeds 300 KB or its CSS exceeds 12 KB. **[Amended 25 Nov 2026: the Map_Icons, the Street_Label, Landmark and Layers_Control code count inside these 300 KB; the Map_Data and Map_Glyphs are measured under Requirement 54.]**
 8. THE Lighthouse_Check SHALL fail for Map_Home WHEN its accessibility, best-practices or SEO score is below 100, its performance score is below 98, its Largest Contentful Paint is 1.8 s or more, or its Cumulative Layout Shift is not 0. Rationale: the Largest Contentful Paint element becomes the Hero_Image instead of the heading, a real photograph of at most 70 KB that adds about 0.3 s on Lighthouse's simulated mobile network; the target remains 100, and the floor of 98 records that honestly.
 9. THE Lighthouse_Check SHALL fail for the cached `found` Map_Record (a Server_Rendered_Record, loaded directly) WHEN its performance score is below 94, its accessibility, best-practices or SEO score is below 95, its simulated Largest Contentful Paint is 3.2 s or more, or its Cumulative Layout Shift is not 0. Rationale: the floors of experience Requirement 27.3 and 27.4 stay; the Map_Chunk now loads on this page after its Largest Contentful Paint, and its parse on Lighthouse's 4× throttled CPU adds blocking time that the headroom of Requirement 5.3 is there to absorb. The target remains 96.
 10. THE Lighthouse_Check SHALL fail for the Map_Exhibition WHEN its performance score is below 90, any other score is below 95, or its Cumulative Layout Shift is not 0, and SHALL save its report with the others.
 11. THE Lighthouse_Check SHALL print, for each Map_Lighthouse_Page, the Total Blocking Time and the main-thread time of the Map_Chunk next to the scores.
 12. THE Map_App SHALL keep the Cumulative Layout Shift of Map_Home, the Map_Record and the Map_Exhibition at exactly 0, with the Panel, the Map_Controls, the Map_Notices and the Bottom_Sheet positioned so that their appearance moves no other element; THE E2E_Suite SHALL measure the layout-shift sum on each of those pages with a `PerformanceObserver` and require exactly 0, and WHEN a page measures above 0 the run SHALL report the element that shifts. The CLS floor of 0 SHALL never be loosened.
-13. THE E2E_Suite SHALL measure, on the local production build at 1440 × 900, the time from the first Map_Intent on Map_Home to the first live map frame, and SHALL fail WHEN it exceeds 1.5 s.
+13. THE E2E_Suite SHALL measure, on the local production build at 1440 × 900, the time from the first Map_Intent on Map_Home to the first live map frame, and SHALL fail WHEN it exceeds 1.5 s. **[Amended 25 Nov 2026: the first live map frame needs the Then_Layer tiles only; no Map_Data file or Map_Glyphs file is on its critical path.]**
+14. **[Added 25 Nov 2026]** THE E2E_Suite SHALL measure, at 1440 × 900 on the local production build, the time from the first live map frame at the Home_Camera to the Avenue_Labels and Neighbourhood_Labels being drawn, and SHALL fail WHEN it exceeds 1.0 s.
+15. **[Added 25 Nov 2026]** WHILE the visitor pans or zooms over Street_Labels at zoom 15 or more, THE Map_App SHALL cause no main-thread task longer than 100 ms, measured by a Long Tasks `PerformanceObserver` in the E2E_Suite during a scripted two-second pan at 1440 × 900 on the local production build, so that exploring stays smooth.
 
 ### Requirement 30: Privacy and evidence on the map
 
@@ -566,9 +686,13 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 2. THE Map_App SHALL keep the Name_Side_Limit, the Share_Crop_Limit, the Suppression_Masks and the Withheld_Page rules of experience Requirements 7, 12, 17, 22 and 23 for every page-derived image it shows, and SHALL add no new page-derived image route.
 3. THE Map_App SHALL show no race information as text in any label, `alt` text, `aria-label`, accessible description, Map_Notice or log field.
 4. WHEN the Suppression_List names a line of a shown record, THE Record_Panel SHALL apply the same withholding as the Record_Page (experience Requirements 8.14, 10.9 and 33.12).
-5. THE Map_App SHALL store no address, result, person value, camera or Divider position in `localStorage`, `sessionStorage`, cookies or analytics (experience Requirement 5.11).
+5. THE Map_App SHALL store no address, result, person value, camera or Divider position in `localStorage`, `sessionStorage`, cookies or analytics (experience Requirement 5.11). **[Amended 25 Nov 2026: see criterion 8 for the one thing the URL may hold.]**
 6. THE Lot_Index, the Lot_Route and the Tile_Proxy SHALL hold and return no person value.
 7. THE Report_Link SHALL appear on every Record_Panel, Not_Found_Answer and Partial_Answer, and every Person_Row SHALL keep its person report action.
+8. **[Added 25 Nov 2026]** THE Map_App URL SHALL hold only what the visitor chose to share by moving the map or opening a card: the Record_URL path where there is one, and the Camera_URL. It SHALL hold no person value, no search text typed but not submitted, no Divider position, no Year_Switch selection and no Layers_Control state, and THE Map_App SHALL still write nothing to `localStorage`, `sessionStorage` or cookies.
+9. **[Added 25 Nov 2026]** THE Landmark_Table, the Landmark_Set, the Neighbourhood_Labels, the Place_Card and the Here_Route SHALL hold and show no Person_Record value, no private individual and no race information; a Landmark may name a public building, institution, business or public work, and its note may name no private person.
+10. **[Added 25 Nov 2026]** THE Here_Route SHALL log only a fixed log code, whether a Lot_Point was found and the elapsed milliseconds, and SHALL log no position, BBL, address or client address.
+11. **[Added 25 Nov 2026]** THE Place_Card SHALL read no census page and start no Lookup until the visitor activates the Place_Action.
 
 ### Requirement 31: Attribution and credits
 
@@ -582,6 +706,9 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 4. THE How_It_Works_Page SHALL credit the NYC aerial surveys of 1924, 1951 and 2024 (© City of New York, CC BY 4.0, through the NYC GeoServer Tile Services API), NYC PLUTO 26v3 (NYC Open Data), MapLibre GL JS (its licence named), and the existing sources of experience Requirement 19.3, and SHALL explain in plain words how the year built is used and that PLUTO years of old buildings are often estimates.
 5. THE Map_App SHALL link out to the NYC Municipal Archives 1940s tax photographs only as a text link "See this lot in 1940 at the Municipal Archives" built from the Lot_Match BBL, and SHALL embed, proxy, cache or thumbnail none of those photographs.
 6. THE footer credits of experience Requirement 1.7 SHALL appear on Map_App screens at the foot of the Panel or the Bottom_Sheet, with the Report_Link and the How_It_Works_Page link.
+7. **[Added 25 Nov 2026]** THE How_It_Works_Page SHALL also credit U.S. Census Bureau TIGER/Line 2024 for the street lines and street names, state in plain words how the 1950 street names were chosen (the 1950 district descriptions and the cited Street_Name_Table) and that streets whose 1950 existence the data cannot show are left unlabelled, credit the sources of the Landmark_Table, name the OFL licences of the Label_Fonts, and state that Reverse_Lookup finds the nearest lot centre and can miss on large buildings.
+8. **[Added 25 Nov 2026]** THE Landmark_Card SHALL list the Landmark's sources as links whose names are the source titles.
+9. **[Added 25 Nov 2026]** WHERE a Landmark_Line was drawn from a Route, THE Landmark_Card SHALL carry the line "Route drawn along today's streets from the 1950 description; approximate."
 
 ### Requirement 32: A read-only year-built tool for the MCP server
 
@@ -606,6 +733,8 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 2. THE experience Requirements 5, 9 to 12, 16, 17, 19 to 24, 29, 33 to 36 and 39 to 42 SHALL apply unchanged to the Map_App, except where this document names an amendment.
 3. WHEN Map_Home replaces the reading-room Home, THE Web_App SHALL remove the components and assets that only the old Home used (the Home_Print component and files, the Door_Card pair, the Lamp_Vignette Home styles), with their tests, in the same task group, and SHALL keep the Print_Builder only if another screen uses its output.
 4. THE property test of experience Property 16 ("no choice control") SHALL exclude the Map_Controls by their role and accessible name, and SHALL still fail on any other radio group, select, button list or selectable outline in a Search_Flow state.
+5. **[Added 25 Nov 2026]** THE property test of criterion 4 and Property 18 of this feature SHALL also exclude the Card_Actions, the Layers_Control checkboxes and the Landmarks_In_View links by their role and accessible name, and SHALL still fail on any control that selects, ranks or offers a district, a Candidate or a neighbourhood as the answer to a Search.
+6. **[Added 25 Nov 2026]** WHEN this amendment is implemented, THE coordinator SHALL update the `design-system.md` Maps bullet "there are no glyphs … Labels are DOM text in our fonts" to the rule of Requirement 7.3 and Assumption A11, and THE experience spec SHALL carry an "Amended by nyc-map" note at its Street_Label and Vanished_Street glossary entries naming the Map_App meanings of this document.
 
 ### Requirement 34: Component tests for this feature
 
@@ -618,6 +747,9 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 3. THE Component_Tests SHALL include example tests for each Tile_Proxy failure of Requirement 10.1 to 10.5, the Fixture_Mode tile rules of Requirement 11, the Lot_Route, the Post_1950_Notice texts, the Summary_Heading and Address_Phrase rules, the Person_Disclosure, the Year_Switch, the Compare_Slider keys, the Bottom_Sheet keys and the Ledger_Line lengths.
 4. THE Component_Tests SHALL make no network request and no model call, and SHALL run the Map_Engine nowhere (the map logic they test is pure or uses a stub of the Map_Engine).
 5. THE property tests of this feature SHALL start with `// Feature: nyc-map, Property N: <title>` and use `numRuns: QUICK ? 20 : 100` with the repository's `PROPERTY_QUICK` and `PROPERTY_SEED` pattern.
+6. **[Added 25 Nov 2026]** THE Component_Tests SHALL include these required property tests: Reverse_Lookup returns the Lot_Point nearest to the position when one lies within the Reverse_Radius and none otherwise, equal to a brute-force search over all Lot_Points (Requirement 43.2, 43.3); the Display_Address round trip (Requirement 19.14); the Camera_URL parse and format round trip and the rejection of malformed values (Requirement 52.3, 52.4); every Landmark in the Landmark_Set has at least one source and comes from a valid Landmark_Table entry (Requirement 47, 48); the Landmark_Validator accepts exactly the tables that meet Requirement 47 (generated valid and invalid tables); and every label text in the Avenue_Label_Set, the Street_Label_Set, the Vanished_Street_Set and the Landmark_Set is a name the input data holds (Requirement 38.7, 41.6, 46.4).
+7. **[Added 25 Nov 2026]** THE Component_Tests SHALL include these required property tests: the Street_Label_Builder, the Vanished_Street_Builder, the Landmark_Builder and the Glyph_Builder's character check are deterministic over any input order (Requirement 38.8, 41.7, 48.6); and Neighbourhood_1950 and Nearest_Landmark return the nearest entry within their radius and none outside it.
+8. **[Added 25 Nov 2026]** THE Component_Tests SHALL include example tests for the Here_Route (lot, no lot, bad parameters, cache headers), the Place_Card texts (each year case, no lot, outside the districts, several districts, a range lot), the Landmark_Card texts and Compare_Action, the Layers_Control keys and states, the What_Is_Here_Control, the Street_Name_Table cases of Requirement 38.10, and the committed Landmark_Fixture passing the Landmark_Validator.
 
 ### Requirement 35: End-to-end flows and screenshots
 
@@ -631,8 +763,12 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 4. THE E2E_Suite SHALL assert under `prefers-reduced-motion: reduce` that the camera reaches the Landing_Camera within one animation frame of the Resolve_Response and that no tile fade runs.
 5. THE E2E_Suite SHALL assert that Map_Home requests no Map_Chunk file before the first Map_Intent, and that no Tile_Proxy response in any flow has HTTP status 404.
 6. THE E2E_Suite SHALL fail WHEN any request leaves the local server (experience Requirement 28.6).
-7. THE Screenshot_Set SHALL include, at 390 and 1440 px: `map-home-hero` (before the Map_Chunk), `map-home-live`, `map-home-suggestions`, `map-reading-scanning`, `map-reading-flight` (mid-Flight, animations paused), `map-record-found`, `map-record-found-direct`, `map-record-disclosed`, `map-slider-30`, `map-year-1924`, `map-year-today`, `map-record-post1950`, `map-not-found-nearby`, `map-partial`, `map-erased-w63`, `map-tiles-down`, `map-exhibition-san-juan-hill`, and at 390 px only `map-sheet-peek`, `map-sheet-half` and `map-sheet-full`.
+7. THE Screenshot_Set SHALL include, at 390 and 1440 px: `map-home-hero` (before the Map_Chunk), `map-home-live`, `map-home-suggestions`, `map-reading-scanning`, `map-reading-flight` (mid-Flight, animations paused), `map-record-found`, `map-record-found-direct`, `map-record-disclosed`, `map-slider-30`, `map-year-1924`, `map-year-today`, `map-record-post1950`, `map-not-found-nearby`, `map-partial`, `map-erased-w63`, `map-tiles-down`, `map-exhibition-san-juan-hill`, and at 390 px only `map-sheet-peek`, `map-sheet-half` and `map-sheet-full`. **[Amended 25 Nov 2026: criterion 12 adds the explore screenshots.]**
 8. THE Fixture_Data SHALL include a Fixture_Scenario `post_1950` for 331 E 6th St, Manhattan (Assumption A8), resolving to the recorded ED 31-533, whose resolve and reader answers come from the committed resolver data and the recording with no invented Person_Record, and the Fixture_Tile_Set SHALL cover its Landing_Camera.
+9. **[Added 25 Nov 2026]** THE E2E_Suite SHALL run these explore flows in Fixture_Mode at both Viewports: Map_Home panned and zoomed by pointer and keyboard with the Avenue_Labels and Neighbourhood_Labels at zoom 13 and the Street_Labels at zoom 16 in the East Village; a tap on the lot of 74 E 7th St → Place_Card with "Built 1897 (NYC PLUTO)" and district 31-533 → Place_Action → the Search → the Record_Panel "Ten people lived at 74 East 7th Street."; the What_Is_Here_Control and Enter on the focused canvas reaching the same Place_Card; a tap where no lot lies within the Reverse_Radius showing the no-lot Place_Card with no Place_Action; a Landmark_Marker of the Landmark_Fixture → Landmark_Card → Compare_Action moving the Divider through it; a Camera_URL with `place=` and one with `landmark=` restoring the camera and the card on a fresh load; and each layer of the Layers_Control switched off and on.
+10. **[Added 25 Nov 2026]** THE E2E_Suite SHALL run at 390 px a tap → Place_Card in the Bottom_Sheet at `half` → Place_Action → the Record_Panel in the sheet.
+11. **[Added 25 Nov 2026]** THE E2E_Suite SHALL assert in every explore flow that no request leaves the local server, that every Map_Data and Map_Glyphs request is answered from the Web_App's origin with HTTP 200, and that opening a Place_Card sends no lookup, scan or read request until the Place_Action.
+12. **[Added 25 Nov 2026]** THE Screenshot_Set SHALL also include, at 390 and 1440 px: `map-explore-z13`, `map-explore-z16`, `map-place-card`, `map-place-card-post1950`, `map-place-no-lot`, `map-place-to-record`, `map-landmark-card`, `map-landmark-compare`, `map-shared-link-restored`, `map-layers-open`, `map-layers-off`, and at 390 px only `map-sheet-place-card`; every camera of these screenshots SHALL lie inside the Fixture_Tile_Set coverage of Requirement 11.4 or a Landmark_Fixture camera added under Requirement 11.9.
 
 ### Requirement 36: Checkpoints
 
@@ -640,10 +776,313 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 
 #### Acceptance Criteria
 
-1. WHEN a task group of this feature is complete, THE Regression_Check SHALL pass and finish in at most 50 seconds (at most 42 seconds after the first group, Requirement 6.3).
+1. WHEN a task group of this feature is complete, THE Regression_Check SHALL pass and finish in at most 50 seconds (at most 42 seconds after the first group, Requirement 6.3). **[Amended 25 Nov 2026, coordinator answer 3: at most 45 seconds from the second group on, with 50 seconds as the hard cap (Requirement 6.5).]**
 2. WHEN a task group of this feature is complete, `scripts/e2e.sh` SHALL pass, including the Budget_Check and the Lighthouse_Check with the floors of Requirement 29, and the screenshots of that group SHALL be written to `tests/results/tmp/ui/` and reviewed once at both Viewports.
 3. WHEN a task group changes the page reader (Requirement 2), `.venv/bin/pytest -q` and the Reader_Harness baseline SHALL pass unchanged.
 4. THE checks of this requirement SHALL make no call to the Anthropic API and no request to the Upstream_Tile_Service; the Tile_Recorder SHALL be run by the coordinator (approved), and any paid call SHALL wait for the owner's approval.
+5. **[Added 25 Nov 2026]** WHEN a task group that adds explore features is complete, its checkpoint SHALL also run the offline builders that group adds (Street_Label_Builder, Vanished_Street_Builder, Glyph_Builder, Landmark_Builder) and check that their committed outputs are byte-identical to a fresh run, and SHALL review the group's explore screenshots at 390 and 1440 px once.
+6. **[Added 25 Nov 2026]** THE explore features SHALL be built in the same task groups as the map island and Map_Home they extend (Requirements 37 to 54 alongside Requirements 12 to 17), not in a group after the record panel, and THE Lot_Index additions of Requirement 19.12 to 19.14 SHALL be built in the data foundations group.
+
+### Requirement 37: Explore the map
+
+**[Added 25 Nov 2026: map app]**
+
+**User Story:** As a visitor, I want to open the map and wander 1950 Manhattan freely, without having to search first, so that it feels like a real map app set in 1950.
+
+#### Acceptance Criteria
+
+1. WHEN the Map_Engine has started on Map_Home, THE Map_View SHALL be in Explore_Mode at the Home_Camera (or the Camera_URL camera), and pan and zoom SHALL work anywhere inside the Manhattan_Tile_Bounds with no Search.
+2. WHILE the Map_Chunk has not loaded, THE Map_Home SHALL keep the Hero_Image as its first paint, and the first pointer down, pointer move, wheel or touch start over the Hero_Image SHALL count as the Map_Intent that loads the Map_Chunk (Requirement 29.5).
+3. WHEN the visitor taps or clicks the Map_View (a pointer down and up within 6 px and 500 ms, not on a Map_Control), THE Map_App SHALL open the Landmark_Card of the Landmark_Marker under the pointer, or of the Landmark_Line within 12 px of it, and otherwise SHALL run a Reverse_Lookup at that position and open the Place_Card.
+4. THE Map_App SHALL treat a drag, a pinch, a double-tap, a double-click and a wheel as camera moves only, and SHALL open no card for them.
+5. WHILE no card is open, THE Panel SHALL show the Home_Card on Map_Home, the Record_Panel on a Map_Record and the Exhibition_Text on the Map_Exhibition, each with the Landmarks_In_View list under it.
+6. WHEN the camera reaches the edge of the Manhattan_Tile_Bounds, THE Map_View SHALL stop the camera there, and SHALL show the `--ink` ground with the film grain wherever no tile covers the view.
+7. THE Map_App SHALL keep the Map_Chunk loading rules of Requirement 29.5, so that exploring adds nothing to the first-load JavaScript of any route.
+
+### Requirement 38: 1950 street names
+
+**[Added 25 Nov 2026: map app]**
+
+**User Story:** As a visitor, I want the streets labelled with the names they carried in 1950, so that the map reads like a map of that year and not of today.
+
+#### Acceptance Criteria
+
+1. THE Street_Name_Table SHALL have the form `{ version, compiled, renames: [ { today, name_1950, extent, sources } ], display: [ { tiger, display } ], major: [ <street name> ], exclude: [ { tiger, reason } ] }`, where `today` and `tiger` are TIGER 2024 FULLNAMEs of Manhattan edges, `extent` is null or `{ from, to }` naming two TIGER cross streets that bound the renamed stretch, and `sources` is a list of `{ title, url, evidence }` with at least one entry whose `url` starts with `https://`.
+2. THE Street_Label_Builder SHALL check the Street_Name_Table before building and SHALL exit with a non-zero status, naming each failing entry, WHEN a `renames` entry's `name_1950` matches no Side of a Manhattan outline under the outline builder's Side matcher and no Alias_Table name, WHEN a `today`, `tiger`, `from` or `to` name is not a TIGER 2024 Manhattan edge name, WHEN an entry has no source, or WHEN two entries cover the same TIGER name and stretch.
+3. THE Street_Name_Table SHALL hold, each with its sources as verified by the coordinator, entries for at least: Lenox Ave (TIGER today Malcolm X Blvd); 7th Ave north of Central Park (today Adam Clayton Powell Jr Blvd); 8th Ave north of Central Park (today Frederick Douglass Blvd); 4th Ave from E 14th St to E 32nd St (today Park Ave S); Avenue of the Americas for the TIGER names "6th Ave" and "Ave of the Americas"; and the `display` entries "W End Ave" → "West End Ave", "E End Ave" → "East End Ave", "Central Park W" → "Central Park West" and "Ave of the Americas" → "Avenue of the Americas".
+4. THE Street_Label_Builder SHALL take each Street_Label's Name_1950 from the `renames` entry that covers the line's TIGER name and stretch, or otherwise the Display_Name, and SHALL never choose a name from the `old` or `new` direction of an Alias_Table entry.
+5. THE Street_Label_Builder SHALL label only Label_Eligible streets, from TIGER 2024 edges of feature class S1100, S1200 or S1400, and SHALL label no ramp, service drive, walkway, path or unnamed edge.
+6. THE Street_Label_Builder SHALL write a report to `tests/results/tmp/street-labels-report.json` with the count of labelled streets per eligibility reason (Side match, `renames` entry, inside the 1950 outlines), the list of street names that are eligible only because their line lies inside the 1950 outlines (for the coordinator to review), and every excluded name with its reason.
+7. FOR ALL labels the Street_Label_Builder writes, THE label text SHALL be the Name_1950 of a TIGER street of its input, optionally followed by "· today" and that street's Display_Name, and SHALL contain no other name (label-provenance property).
+8. FOR ALL runs on the same inputs, in any input order, THE Street_Label_Builder SHALL write byte-identical files with sorted keys and no timestamp (determinism property).
+9. THE Street_Label_Builder SHALL read only committed files and the TIGER files of `data/tiger/`, SHALL make no network request, and SHALL exit with a non-zero status WHEN a label text holds a character outside U+0020 to U+00FF.
+10. WHEN the Street_Label_Builder runs on the committed inputs, THE Component_Tests SHALL find on the committed label sets: the TIGER street Malcolm X Blvd labelled "Lenox Ave · today Malcolm X Blvd"; the TIGER street W End Ave labelled "West End Ave" with no today part; the TIGER streets 6th Ave and Ave of the Americas labelled "Avenue of the Americas" with no today part; Park Ave S at E 20th St labelled "4th Ave · today Park Ave S"; and no label for N End Ave or S End Ave (Battery Park City, built on landfill after 1950).
+
+### Requirement 39: The street line data
+
+**[Added 25 Nov 2026: map app]**
+
+**User Story:** As the owner, I want the street lines for the labels in small, cached files that load only when needed, so that street names cost the Home screen nothing.
+
+#### Acceptance Criteria
+
+1. THE Street_Label_Builder SHALL write the Avenue_Label_Set and the Street_Label_Set as GeoJSON FeatureCollections under `app/public/map-data/`, with a content hash in each file name, one Feature per label run (the TIGER edges of one Name_1950 and Display_Name merged where they meet), and only the properties `n` (Name_1950), `t` (the today Display_Name, present only when it differs) and `c` (`avenue` or `street`).
+2. THE Street_Label_Builder SHALL simplify the Avenue_Label_Set lines with a tolerance of 8 m and the Street_Label_Set lines with a tolerance of 2 m (Douglas-Peucker on the ground), and SHALL write coordinates with 5 decimal places.
+3. THE Avenue_Label_Set SHALL be at most 40 KB and the Street_Label_Set at most 200 KB gzip-compressed, and THE Street_Label_Builder SHALL exit with a non-zero status and write neither file when either limit would be exceeded. Rationale: the unmerged, unsimplified Manhattan road edges of TIGER 2024 measured 174 KB gzip at 5 decimal places on 25 Nov 2026.
+4. THE Map_App SHALL request the Avenue_Label_Set only after the first live map frame while "Street names" is on, and the Street_Label_Set only when the zoom first reaches 14.5 while "Street names" is on, and SHALL include neither in the Map_Chunk.
+5. THE Web_App SHALL serve every Map_Data file from its own origin with `Cache-Control: public, max-age=31536000, immutable`.
+6. THE Fixture_Mode and the E2E_Suite SHALL use the same committed Map_Data files as production, with no network request.
+
+### Requirement 40: Street labels on the map
+
+**[Added 25 Nov 2026: map app. Supersedes Requirement 13.7 and 13.8.]**
+
+**User Story:** As a visitor, I want every street named along its line, avenues first and side streets as I zoom in, so that I can find my way around 1950 Manhattan.
+
+#### Acceptance Criteria
+
+1. WHILE "Street names" is on and the zoom is 13 or more, THE Map_View SHALL draw a Street_Label along every Avenue_Class line in view.
+2. WHILE "Street names" is on and the zoom is 15 or more, THE Map_View SHALL draw a Street_Label along every Label_Eligible line in view.
+3. THE Street_Label SHALL be set in the Data_Font in capitals with letter spacing, rotated to its line and kept upright (rotation between −90 and 90 degrees), repeated along a long line no closer than 300 px, and SHALL not overlap another label.
+4. WHERE a Street_Label's Name_1950 differs from the Display_Name, THE Street_Label SHALL show the Name_1950 followed on the same line by "· today <Display_Name>" at a smaller size.
+5. THE Street_Labels SHALL have a contrast of at least 4.5:1 against their halo, and SHALL be drawn once at the same screen positions on both sides of the Divider and on the `TODAY` view, so that the 1950 names stay readable over today's aerial.
+6. WHILE a Search or a record shows District_Overlays, THE Map_View SHALL give the Street_Labels of their Sides priority over the other Street_Labels.
+7. THE Map_View SHALL draw no street line under a Street_Label (Assumption A12).
+
+### Requirement 41: Streets that are gone
+
+**[Added 25 Nov 2026: map app]**
+
+**User Story:** As a visitor, I want the 1950 streets that no longer exist drawn where they ran, with their names, so that I can see what was erased.
+
+#### Acceptance Criteria
+
+1. THE Vanished_Street_Builder SHALL make a Vanished_Street of a block of a numbered street of the Block_Rule (the stretch between two consecutive avenues of a rule) WHEN no TIGER 2024 edge of the same Street_Key lies within 20 m of the block's midpoint, AND a Side of a Manhattan 1950 outline within 30 m of the block names that street under the outline builder's Side matcher, so that a block is drawn only when the 1950 descriptions show it.
+2. THE Vanished_Street_Builder SHALL take each block corner from the Block_Rule `intersections`, or, WHEN a corner is missing, from the crossing of the straight line through the street's two nearest existing corners with the avenue's TIGER 2024 line, and SHALL list a block whose corner it cannot make in its report with the reason `corner_unresolved`.
+3. THE Vanished_Street_Builder SHALL merge consecutive vanished blocks of one street into one line, and SHALL write the Vanished_Street_Set with, for each line, its 1950 name and the EDs whose Sides name it.
+4. THE Vanished_Street_Builder SHALL list each Vanished_Street of a street that is not a numbered Block_Rule street in its report with the reason `no_geometry_source` and SHALL draw no line for it.
+5. WHILE "Street names" is on and the zoom is 14 or more, THE Map_View SHALL draw each Vanished_Street in the style of Requirement 13.9 with its 1950 name along it in `--oxblood` on a `--paper` halo, on both sides of the Divider.
+6. FOR ALL lines of the Vanished_Street_Set, THE name SHALL be a Side name of an ED the line lists (label-provenance property).
+7. FOR ALL runs on the same inputs, THE Vanished_Street_Builder SHALL write a byte-identical Vanished_Street_Set (determinism property), with no network request.
+8. WHEN the Vanished_Street_Builder runs on the committed data, THE Vanished_Street_Set SHALL hold no line inside ED 31-949 (Stuyvesant Town, already one superblock in 1950), and its report SHALL list every Vanished_Street that touches the San Juan Hill Showcase_EDs for the checkpoint review.
+
+### Requirement 42: Map glyphs and icons from our own origin
+
+**[Added 25 Nov 2026: map app. Amends Requirement 7.3.]**
+
+**User Story:** As the owner, I want the map's labels and icons drawn from our own fonts and files, so that the map needs no third-party host.
+
+#### Acceptance Criteria
+
+1. THE Glyph_Builder SHALL generate the Map_Glyphs offline from committed OFL font files of the Label_Fonts with their licence texts, for at most four font stacks and only the range U+0000 to U+00FF, and SHALL write them under `app/public/map-glyphs/<font stack>/0-255.pbf`.
+2. THE Map_Engine style SHALL set its `glyphs` URL to the Web_App's own `/map-glyphs/` path, and SHALL use no `sprite`.
+3. THE Glyph_Builder SHALL write each Map_Glyphs file at a size of at most 120 KB uncompressed, and SHALL exit with a non-zero status when one would be larger.
+4. THE Component_Tests SHALL check that every label text of the committed Avenue_Label_Set, Street_Label_Set, Vanished_Street_Set and Landmark_Set uses only characters in U+0020 to U+00FF, and that each committed font file has its licence file beside it.
+5. THE Map_App SHALL draw the Map_Icons from SVG held in the Map_Chunk, added to the Map_Engine with no network request, at most 16 icons of at most 1.5 KB of SVG source each.
+6. THE Glyph_Builder SHALL make no network request, and any package it uses SHALL be a development dependency pinned to an exact version; no test SHALL run the Glyph_Builder, and its output SHALL be committed.
+
+### Requirement 43: Reverse lookup
+
+**[Added 25 Nov 2026: map app]**
+
+**User Story:** As a visitor, I want to tap a building and have the map know which lot it is, so that I can ask who lived there without typing its address.
+
+#### Acceptance Criteria
+
+1. WHEN the Here_Route receives `?lat=<lat>&lon=<lon>` with a position inside the Manhattan_Tile_Bounds, THE Here_Route SHALL return HTTP 200 with `{ lot, districts, neighbourhood, landmark, vanished }`: the Lot_Point found by Reverse_Lookup as `{ bbl, address, search_address, year, approximate, conflict, lat, lon }` or null; the ED and Sides of every Manhattan outline that contains the Lot_Point centroid (or the position when `lot` is null), sorted by ED; the Neighbourhood_1950 with its `name_today`, or null; the Nearest_Landmark as `{ id, name, distance_m }`, or null; and the Vanished_Street within 20 m of the position as `{ name, from, to }`, or null.
+2. THE Reverse_Lookup SHALL return the Lot_Point whose centroid is nearest to the position by ground distance, among those within the Reverse_Radius, and the one with the lowest BBL when two are equally near.
+3. IF no Lot_Point centroid lies within the Reverse_Radius, THEN THE Here_Route SHALL return `lot: null` with the other fields still filled.
+4. WHEN the Here_Route receives `?bbl=<BBL>` with a 10-digit BBL, THE Here_Route SHALL return the same object for that Lot_Point, or HTTP 404 `{"error":"not_found"}` when no Lot_Point has that BBL.
+5. IF a parameter is missing, is not a decimal number with at most 6 decimal places, lies outside the Manhattan_Tile_Bounds, or the query mixes `bbl` with `lat` or `lon`, THEN THE Here_Route SHALL return HTTP 400 `{"error":"bad_request"}`.
+6. THE Here_Route SHALL round the position to 5 decimal places before the lookup, SHALL make no network request and no model call, SHALL read the Lot_Index, the outlines and the Landmark_Set only on the server, and SHALL send `Cache-Control: public, max-age=86400, s-maxage=86400` and `CDN-Cache-Control: public, max-age=86400`.
+7. THE Reverse_Grid SHALL be built in memory from the Lot_Index on the first request, within 300 ms on the owner's machine, and SHALL answer a Reverse_Lookup within 20 ms.
+8. FOR ALL positions inside the Manhattan_Tile_Bounds, THE Reverse_Lookup SHALL return the same Lot_Point as a brute-force search over every Lot_Point, or none when the brute-force search finds none within the Reverse_Radius (reverse-lookup property).
+9. WHEN a Lot_Point is found, THE Map_View SHALL place the Place_Pin at its centroid; WHEN none is found, THE Map_View SHALL place a hollow, dashed Place_Pin at the tap position.
+
+### Requirement 44: The Place_Card
+
+**[Added 25 Nov 2026: map app]**
+
+**User Story:** As a visitor, I want a card for the place I tapped, with what the map knows about it in 1950 and one way to see who lived there, so that I can explore and then ask.
+
+#### Acceptance Criteria
+
+1. WHEN a Reverse_Lookup finds a Lot_Point, THE Place_Card SHALL show, top to bottom: the heading with the Address_Phrase of its Display_Address; the year text of Requirement 20.10; "In 1950 this street was {Name_1950}." when the Name_1950 differs from the Display_Name; the 1950 districts with their Sides as text; the Neighbourhood_1950 as "Neighbourhood in 1950: {name} (nearest named area)", with "today: {name_today}" when it differs; the Nearest_Landmark as "Nearest 1950 landmark: {name}, {distance} m", which opens its Landmark_Card; the Place_Action; the text link "See this lot in 1940 at the Municipal Archives" built from the BBL; and a close button.
+2. THE Place_Card SHALL offer exactly one Place_Action, and WHEN the Lot_Point lies in several districts it SHALL state them as text ("In 1950: districts 31-549 and 31-551") with no control per district, because the Search reads every candidate itself.
+3. WHEN the Place_Action is activated, THE Map_App SHALL start the Search of the Search_Address under Requirement 17.14, and THE Place_Card SHALL read no census page and start no Lookup before that.
+4. WHERE the Lot_Point's Lot_Keys cover a range of house numbers, THE Place_Card SHALL show the range in its heading and SHALL state "The search reads number {lowest}." above the Place_Action.
+5. WHEN no Lot_Point is found and the position lies inside a 1950 outline, THE Place_Card SHALL show the heading "No building lot here", the sentence "No lot centre lies within 50 m of this spot.", the districts, the Neighbourhood_1950 and the Nearest_Landmark, and SHALL show no Place_Action and no Municipal Archives link.
+6. WHEN the Here_Route returns a Vanished_Street, THE Place_Card SHALL state "{name} between {from} and {to} ran here in 1950 and is no longer on the map." in `--paper` text with a short dashed `--oxblood` rule beside it as the key to the map line (`--oxblood` text on the `--ink` Panel would fall below 4.5:1).
+7. WHEN no Lot_Point is found and the position lies inside no 1950 outline, THE Place_Card SHALL show the heading "Outside the 1950 districts" with the Neighbourhood_1950 and the Nearest_Landmark when they exist, and no Place_Action.
+8. IF the Here_Route fails or does not answer within 8 seconds, THEN THE Place_Card SHALL state "This spot couldn't be looked up right now." with the close button, and THE Map_View SHALL keep working.
+9. WHEN a card opens on a Map_Record, THE Map_App SHALL push one history entry with the URL `/` and the Camera_URL of the card, and SHALL show a "Back to {address}" link in the card, so that the browser's back navigation and that link return to the record with its Record_Panel unchanged.
+10. WHEN the Place_Card is closed by its close button or by Escape, THE Panel SHALL show the content it showed before the card, and THE Map_View SHALL remove the Place_Pin.
+11. WHILE the Here_Route answer is pending, THE Place_Card SHALL show its heading area at its final height with the text "Looking up this spot", so that the card's arrival moves no other element of the Panel.
+
+### Requirement 45: What's here, by keyboard
+
+**[Added 25 Nov 2026: map app]**
+
+**User Story:** As a visitor who uses a keyboard or a screen reader, I want to ask what is at the centre of the map, so that I reach the same Place_Card as someone who taps.
+
+#### Acceptance Criteria
+
+1. THE Map_View SHALL show the What_Is_Here_Control as a visible button with the accessible name "What's here?", at least 44 × 44 px, in the focus order of Requirement 27.3.
+2. WHEN the What_Is_Here_Control is activated, THE Map_App SHALL run a Reverse_Lookup at the centre of the visible map area (the map area outside the Panel or above the Bottom_Sheet) and open the same Place_Card as a tap at that point.
+3. WHILE the What_Is_Here_Control or the map canvas has keyboard focus, THE Map_View SHALL show a crosshair at the centre of the visible map area, hidden from assistive technology.
+4. WHILE the map canvas has keyboard focus, THE arrow keys SHALL pan the map by 100 px and `+` and `-` SHALL zoom by one level, so that the crosshair can be moved to any place.
+
+### Requirement 46: Neighbourhoods of 1950
+
+**[Added 25 Nov 2026: map app]**
+
+**User Story:** As a visitor, I want the neighbourhoods named as New Yorkers named them around 1950, with today's name as a quiet second line, so that I learn what the city called itself then.
+
+#### Acceptance Criteria
+
+1. WHILE "Neighbourhoods" is on and the zoom is from 11 to below 15, THE Map_View SHALL draw a Neighbourhood_Label at the point of every placed Neighbourhood in view, in the Text_Font in widely spaced capitals with a halo of at least 4.5:1 contrast.
+2. WHERE a Neighbourhood's `name_today` is not null and differs from its `name_1950`, THE Neighbourhood_Label SHALL show a second, smaller line "today: {name_today}" (for example "today: East Village").
+3. THE Neighbourhood_Labels SHALL not overlap one another, the Pin, the Pin_Tag or the Place_Pin, and SHALL yield to the District_Labels of a Search.
+4. FOR ALL Neighbourhood_Labels, THE text SHALL be the `name_1950` and `name_today` of a Neighbourhood of the Landmark_Table and nothing else (label-provenance property).
+5. THE Landmark_Builder SHALL list each Neighbourhood with a null `point` in its report with the reason `no_point`, and THE Map_View SHALL draw no label for it.
+6. FOR ALL positions, THE Neighbourhood_1950 SHALL be the Neighbourhood whose point is nearest by ground distance among those within 1,500 m, or none (nearest-neighbourhood property).
+
+### Requirement 47: The landmark table and its validator
+
+**[Added 25 Nov 2026: map app]**
+
+**User Story:** As the coordinator, I want a strict schema and validator for the landmark data I compile, so that no landmark reaches the map without a source and a checked position.
+
+#### Acceptance Criteria
+
+1. THE Landmark_Table SHALL have the form `{ version, compiled, landmarks: [ … ], neighborhoods: [ … ] }`, with `version` the integer 1 and `compiled` an ISO date.
+2. THE Landmark_Table SHALL give each Landmark the fields `id`, `name`, `name_today` (string or null), `kind` (`station`, `arena`, `stadium`, `theatre`, `hotel`, `market`, `el`, `highway`, `pier`, `building`, `housing`, `institution`, `park`, `island` or `other`), `status_1950` (`standing`, `under_construction` or `operating`), `fate`, `fate_kind` (`demolished`, `standing`, `renamed`, `closed` or `moved`), `built` (an integer year or null), `geometry` (`{ "type": "Point", "coordinates": [lon, lat] }` or null), `coord_source`, `location_text`, `route_text` (string or null), `route` (a Route or null), `note`, `sources` (a list of `{ title, url, evidence }`), `confidence` (`high` or `medium`) and `min_zoom` (a number from 11 to 18), and no other field. The `route` field is added to the owner's schema because a free-text `route_text` cannot be turned into a line deterministically; `route_text` stays as the human description.
+3. THE Landmark_Table SHALL give each Neighbourhood the fields `id`, `name_1950`, `name_today` (string or null), `point` (`[lon, lat]` or null), `point_source`, `note`, `sources` and `confidence`, and no other field.
+4. THE Landmark_Validator SHALL reject the Landmark_Table, listing every violation with its JSON path, WHEN an `id` is not unique within its list or does not match `^[a-z0-9]+(-[a-z0-9]+)*$`; WHEN an entry has no source, or a source `url` does not start with `https://`, or a source has an empty `title` or `evidence`; WHEN a Point or `point` lies outside the Manhattan_Tile_Bounds; WHEN a `note` is longer than 160 characters; WHEN a `name` or `name_1950` is longer than 60 characters, or a `fate` longer than 60; WHEN a `kind` of `el` or `highway` has no `route` or a non-null `geometry`; WHEN any other `kind` has a `route`; WHEN `built` is later than 1950 and `status_1950` is not `under_construction`; WHEN a non-null `geometry` or `point` has an empty `coord_source` or `point_source`; WHEN a field is missing, has the wrong type, or is not in criteria 2 and 3; or WHEN a name shown on the map holds a character outside U+0020 to U+00FF.
+5. THE Landmark_Validator SHALL accept every Landmark_Table that meets criteria 1 to 4, and THE Component_Tests SHALL check this as a property over generated valid tables and tables with one generated violation each (validator property).
+6. THE Landmark_Validator SHALL run in the Landmark_Builder, in the Regression_Check on the committed Landmark_Table and Landmark_Fixture, and in no network context.
+7. THE Landmark_Table SHALL be compiled and committed by the coordinator from cited sources (Assumption A16), and THE executing sessions SHALL write no Landmark, Neighbourhood, date, fate or note into it.
+
+### Requirement 48: Placing landmarks and building their lines
+
+**[Added 25 Nov 2026: map app]**
+
+**User Story:** As the owner, I want landmarks without coordinates placed from the street data, and the elevated lines drawn along their routes, so that the map shows them where they stood.
+
+#### Acceptance Criteria
+
+1. WHEN a Landmark has a null `geometry`, no `route`, and a `location_text` that is a Corner_Text, THE Landmark_Builder SHALL place it at that corner, taken from the Block_Rule `intersections` or else from the TIGER 2024 node shared by edges of both streets within 15 m, and SHALL record the `coord_source` "corner of {a} and {b}, TIGER/Line 2024".
+2. IF a Landmark has a null `geometry`, no `route`, and a `location_text` that is not a Corner_Text or whose corner cannot be found, THEN THE Landmark_Builder SHALL leave it out of the Landmark_Set and list it in its report with the reason `unplaced`.
+3. WHEN a Landmark has a `route`, THE Landmark_Builder SHALL make its Landmark_Line by following, for each leg, the TIGER 2024 edges of the `along` street between the corners of `from` and `to` (found as in criterion 1), joining the legs in order, simplified with a tolerance of 5 m and written with 5 decimal places.
+4. IF any leg of a Route cannot be followed, THEN THE Landmark_Builder SHALL leave the Landmark out and list it in its report with the reason `route_unresolved` and the failing leg.
+5. THE Landmark_Builder SHALL write the Landmark_Set under `app/public/map-data/` with a content hash in its name, and a server copy under `app/data/` for the Here_Route, holding for each Landmark only `id`, `name`, `name_today`, `kind`, `status_1950`, `fate`, `fate_kind`, `built`, `note`, `sources`, `confidence`, `min_zoom`, its geometry and whether the geometry came from a Route, and for each Neighbourhood only `id`, `name_1950`, `name_today` and `point`.
+6. FOR ALL runs on the same Landmark_Table and street data, in any entry order, THE Landmark_Builder SHALL write a byte-identical Landmark_Set and report (determinism property), with no network request.
+7. FOR ALL Landmarks in the Landmark_Set, THE Landmark SHALL come from a Landmark_Table entry that passed the Landmark_Validator and SHALL carry at least one source (landmark-source property).
+8. WHILE no Landmark_Table is committed, THE Landmark_Builder SHALL write an empty Landmark_Set and report it, THE Landmark_Layer SHALL draw nothing, and THE E2E_Suite SHALL build its Landmark_Set from the Landmark_Fixture.
+
+### Requirement 49: Landmarks on the map
+
+**[Added 25 Nov 2026: map app]**
+
+**User Story:** As a visitor, I want the great places of 1950 marked on the map, many of them gone, so that I can find the old Penn Station or the Third Avenue El and see what is there now.
+
+#### Acceptance Criteria
+
+1. WHILE "Landmarks" is on and the zoom is at least a Landmark's `min_zoom`, THE Map_View SHALL draw its Landmark_Marker: the Map_Icon of its `kind` with its `name` beside it in the Text_Font.
+2. THE Landmark_Marker of a Landmark whose `fate_kind` is `demolished`, `closed` or `moved` SHALL use `--oxblood` for its icon ground, a `standing` or `renamed` one `--sepia`, and an `under_construction` one a dashed outline, each with at least 3:1 contrast against the aerial behind its halo.
+3. WHEN two Landmark_Markers collide, THE Map_View SHALL keep the one with the lower `min_zoom` (then the lower `id`), and SHALL hide a name before its icon.
+4. WHILE "Landmarks" is on and the zoom is 12 or more, THE Map_View SHALL draw each Landmark_Line in view, an `el` as a 3 px `--sepia` line with a 1 px `--paper` casing and cross ticks, a `highway` as a double `--sepia` line on a `--paper` casing, each with at least 3:1 contrast against the Duotone.
+5. THE Landmark_Marker hit target SHALL be at least 44 × 44 px on touch and 24 × 24 px with a mouse.
+6. THE Landmark_Layer SHALL show no person and no Person_Record value (Requirement 30.9).
+
+### Requirement 50: The Landmark_Card
+
+**[Added 25 Nov 2026: map app]**
+
+**User Story:** As a visitor, I want a card that tells me what a landmark was in 1950, what became of it and where that comes from, and lets me compare it with today, so that the map teaches me something true.
+
+#### Acceptance Criteria
+
+1. WHEN a Landmark_Card opens, THE Landmark_Card SHALL show, top to bottom: the `name` as its heading; "Today: {name_today}" when it is not null; the state line "Standing in April 1950", "Operating in April 1950" or "Under construction in April 1950" from `status_1950`; "Built {built}" when `built` is not null; the `fate` as written; the `note`; the route line of Requirement 31.9 when it applies; the sources of Requirement 31.8; the Compare_Action; and a close button.
+2. THE Landmark_Card SHALL show only text that the Landmark_Set holds, plus the fixed texts of this requirement, and SHALL generate no description of its own.
+3. WHERE a Landmark's `confidence` is `medium`, THE Landmark_Card SHALL add the line "Some details are less certain; see the sources."
+4. WHEN the Compare_Action is activated, THE Map_View SHALL apply Requirement 21.11.
+5. WHEN a Landmark_Card opens for a Landmark that is outside the visible map area (from the Landmarks_In_View list, a Nearest_Landmark link or a Camera_URL), THE Map_View SHALL move to it under Requirement 28.5.
+6. WHEN the Landmark_Card is closed by its close button or by Escape, THE Panel SHALL show the content it showed before the card.
+
+### Requirement 51: Landmarks in view, as text
+
+**[Added 25 Nov 2026: map app]**
+
+**User Story:** As a visitor who cannot see the map, I want the landmarks in view listed in the panel, so that the landmarks layer is never only a picture.
+
+#### Acceptance Criteria
+
+1. WHILE "Landmarks" is on, THE Panel SHALL show the Landmarks_In_View under the heading "Landmarks in view": at most 12 Landmarks, nearest to the centre of the visible map area first, each as a link "{name}" with its `fate` after it as text.
+2. WHEN more than 12 Landmarks are in view, THE Landmarks_In_View SHALL end with "and {k} more; zoom in to see them".
+3. WHEN no Landmark is in view, THE Landmarks_In_View SHALL state "No 1950 landmarks in view."
+4. WHILE "Landmarks" is off, THE Landmarks_In_View SHALL state "Landmarks are switched off." in place of the list.
+5. THE Landmarks_In_View SHALL update at most once per 300 ms after the camera stops, SHALL make no live-region announcement, and SHALL move no element above it in the Panel.
+
+### Requirement 52: A link that carries the view
+
+**[Added 25 Nov 2026: map app]**
+
+**User Story:** As a visitor, I want the address bar to hold the view and the open card, so that pasting the link opens the same place for someone else.
+
+#### Acceptance Criteria
+
+1. THE Camera_URL SHALL be written as `at=<lat>,<lon>,<zoom>z`, with latitude and longitude at exactly 5 decimal places and the zoom at up to 2 decimal places with no trailing zero (for example `at=40.72680,-73.98620,17z`), followed by `place=<10-digit BBL>` when a Place_Card with a lot is open or `landmark=<id>` when a Landmark_Card is open.
+2. WHEN the camera stops moving or a card opens or closes, THE Map_App SHALL update the Camera_URL with `history.replaceState` at most once per 500 ms, keeping the path (and the Record_URL path on a Map_Record), and SHALL add no history entry except under Requirement 44.9.
+3. FOR ALL cameras inside the Manhattan_Tile_Bounds with a zoom from 11 to 19.5, parsing the formatted Camera_URL SHALL give the camera rounded to the precision of criterion 1, and FOR ALL canonical Camera_URL strings, formatting the parsed value SHALL give the same string (round-trip property).
+4. IF a Camera_URL value is malformed, lies outside the Manhattan_Tile_Bounds, has a zoom outside 11 to 19.5, holds both `place` and `landmark`, or names an unknown BBL or Landmark, THEN THE Map_App SHALL ignore that value (using the Home_Camera, the Landing_Camera or no card), SHALL show no error, and SHALL write the canonical Camera_URL at its next update.
+5. WHEN a page loads with `place=`, THE Map_App SHALL ask the Here_Route by BBL and open that Place_Card with its Place_Pin, at the `at` camera when present or else centred on the Lot_Point at zoom 17.
+6. WHEN a page loads with `landmark=`, THE Map_App SHALL open that Landmark_Card, at the `at` camera when present or else centred on the Landmark at its `min_zoom` plus 1.
+7. THE Map_Home SHALL stay statically prerendered with the same HTML for every Camera_URL, and SHALL read the Camera_URL only on the client.
+8. THE Map_App SHALL ignore and drop every other query parameter of a Map_App URL at its next Camera_URL update, except the parameters of the Record_URL format of experience Requirement 17.
+
+### Requirement 53: The layers control
+
+**[Added 25 Nov 2026: map app]**
+
+**User Story:** As a visitor, I want to turn the districts, landmarks, street names and neighbourhoods on and off, like a real map's layer button, so that I can see the photograph clean or fully annotated.
+
+#### Acceptance Criteria
+
+1. THE Layers_Control SHALL be a button with the accessible name "Layers", `aria-expanded` and `aria-controls`, at least 44 × 44 px, that opens a fieldset with the accessible name "Map layers" holding four native checkboxes: "1950 districts", "Landmarks", "Street names" and "Neighbourhoods".
+2. THE four layers SHALL be on at every page load, and THE Layers_Control SHALL keep their state across Searches within one tab and store it in no `localStorage`, `sessionStorage`, cookie or URL.
+3. WHEN a checkbox changes, THE Map_View SHALL show or hide its layer at once, and THE Layers_Control SHALL change no Search, Lookup or Panel content other than the Landmarks_In_View statement of Requirement 51.4.
+4. WHEN Escape is pressed inside the open Layers_Control, or the visitor activates outside it, THE Layers_Control SHALL close and return focus to its button.
+5. THE open Layers_Control SHALL be at most 240 px wide, SHALL lie over the Map_View only, and SHALL move no element outside the Map_View.
+6. THE Layers_Control SHALL never hide the District_Overlays, the Pin or the Pin_Tag of a Search or record (Requirement 13.14), and SHALL never choose a district.
+
+### Requirement 54: Map data budgets and loading
+
+**[Added 25 Nov 2026: map app. Amends Requirement 29.]**
+
+**User Story:** As a visitor on a phone, I want the street names and landmarks to arrive quickly without slowing the first paint, so that the map stays fast while it gets richer.
+
+#### Acceptance Criteria
+
+1. THE Budget_Check SHALL fail WHEN, gzip-compressed, the District_Set exceeds 60 KB, the Avenue_Label_Set 40 KB, the Street_Label_Set 200 KB, the Vanished_Street_Set 20 KB or the Landmark_Set 40 KB, or WHEN a Map_Glyphs file exceeds 120 KB uncompressed or there are more than four, and SHALL print each size with its limit. Rationale: the outlines of the 2,072 Manhattan EDs that have a geometry measured 49 KB gzip with only their ED IDs on 25 Nov 2026.
+2. THE Map_App SHALL request each Map_Data file only after the first live map frame, only while its layer is on, and only once its layer's first zoom is reached (District_Set at 13.5, Avenue_Label_Set at 13, Street_Label_Set at 14.5, Vanished_Street_Set at 14, Landmark_Set at 11), and SHALL request each Map_Glyphs file only when a label that needs it is first drawn.
+3. THE Map_Data and Map_Glyphs transferred at the Home_Camera before any camera move by the visitor SHALL total at most 250 KB gzip-compressed, measured by the E2E_Suite.
+4. THE Map_Data and Map_Glyphs SHALL be part of no route's first-load JavaScript or CSS and of no Map_Chunk file.
+5. THE builders of the Map_Data and Map_Glyphs SHALL write committed outputs, and THE Component_Tests SHALL fail WHEN a committed Map_Data file name's hash does not match its content.
+
+### Requirement 55: The answer screens re-hosted on the map
+
+**[Added 25 Nov 2026: coordinator's visual issue list. Fixed in the Map_App Panel, not on the retiring pages.]**
+
+**User Story:** As a visitor whose search ends in something other than a clean find, I want the answer to look as finished as the found record, so that an honest miss feels as careful as a hit.
+
+#### Acceptance Criteria
+
+1. THE Offline demo screen and the Fixture_Mode miss screen in the Panel SHALL set their body text in the Text_Font, and only their heading in the Display_Font.
+2. THE Partial_Answer in the Panel SHALL state that the reading limit was reached once only, with the budget statement of experience Requirement 38.8 and the Search_Report `message` not both saying it.
+3. THE Partial_Retry button ("Search again") in the Panel SHALL be separated from the text above it by the Panel's block spacing, SHALL have a hit target of at least 44 × 44 px, and SHALL touch no other element.
+4. THE `found_unconfirmed` Record_Panel SHALL meet Requirement 18.13, and THE `erased_w63` and multi-district answers SHALL meet Requirement 13.16.
+5. WHEN the task group that re-hosts an answer screen in the Panel completes, its checkpoint SHALL review that screen's screenshots at 390 and 1440 px for the issues of this requirement.
 
 ## Open questions and decisions
 
@@ -672,3 +1111,23 @@ Items marked **Decided** were settled by the coordinator and are stated in the r
 21. **Q21. Exhibition_Marker positions.** Default: only from the Geocode_Cache or the resolver's offline Position_Estimate, and only once the showcase pages are pre-read. The pre-read is a paid run; the owner decides later, and until then the Map_Exhibition is built without markers (Requirement 24.6).
 22. **Q22. The Panel breakpoint. Decided:** panel layout at 900 px and up, Bottom_Sheet below.
 23. **Q23. Default Divider position. Decided:** 78 on Home and records, which matches the mock and keeps the Pin on the 1951 side; 50 on the Map_Exhibition.
+
+Questions added by the amendment of 25 Nov 2026 (map app). Each keeps the default stated until the owner or the coordinator decides otherwise.
+
+24. **Q24. Label rendering.** Default: MapLibre symbol layers with self-hosted Map_Glyphs for every line-placed label; DOM for the Pin_Tag, Layer_Tags and Map_Notices (Assumption A11, Requirement 7.3). The coordinator updates the `design-system.md` Maps bullet (Requirement 33.6). Small caps become capitals with letter spacing, because signed-distance-field glyphs carry no OpenType small-caps feature.
+25. **Q25. Avenue of the Americas.** The 1950 district descriptions write "Avenue of the Americas" and never "6th Ave", and it was the official name from 1945. Default: label Sixth Avenue "Avenue of the Americas" with no "today" part, because it is also today's official name. The Alias_Table entry that calls "6th Ave" the old name stays as it is for the resolver; the coordinator may want to reword its `source`.
+26. **Q26. Streets whose 1950 existence is uncertain.** Default: label a street only when it is Label_Eligible (a Side match, a `renames` entry, or a line inside the 1950 outlines), and send the "inside the outlines only" list to the coordinator for review, adding `exclude` entries for streets built after 1950 inside old blocks.
+27. **Q27. Reverse_Radius and large buildings.** Default: 50 m to the lot centroid, the nearest within it, none otherwise. A tap on a large building far from its centroid can find a neighbour or nothing. MapPLUTO lot polygons would allow point-in-lot matching; that is a later addition with its own size budget.
+28. **Q28. A tap on a post-1950 superblock** (Lincoln Center, Stuyvesant Town). Default: the Place_Card shows today's lot address, the after-1950 sentence and the Place_Action for that address, which usually ends in an honest not-found answer. A "1950 address at this spot" from the Block_Rule would be better but needs a rule for non-numbered streets; left for later.
+29. **Q29. Range lots** ("242–248 W 64th St"). Default: the heading shows the range and the Place_Action searches the lowest number, saying so. Alternative: search every number of the range in one Search, which changes the Lookup contract.
+30. **Q30. Neighbourhood on the Place_Card.** Default: the nearest Neighbourhood point within 1,500 m, shown as "(nearest named area)", because the Landmark_Table holds points and no boundaries, and 1950 neighbourhood edges were never official.
+31. **Q31. Non-numbered vanished streets** (for example the streets cleared for the World Trade Center site, around Radio Row and Washington Market, after 1950). Default: not drawn; the Vanished_Street_Builder reports them as `no_geometry_source`. A later Street_Name_Table field with hand-traced, sourced geometry could add them.
+32. **Q32. San Juan Hill blocks.** Amsterdam Houses (opened 1948) already covered W 61st to W 64th Street between Amsterdam and West End Avenues in 1950, and Lincoln Center (from 1959) cleared the blocks east of Amsterdam. Default: Requirement 41.1 draws a block only when an adjacent 1950 Side names its street, so the 1950 descriptions decide; the checkpoint reviews the list.
+33. **Q33. Landmark data before the coordinator commits it.** Default: the Landmark_Layer is built and tested against the Landmark_Fixture, the shipped Landmark_Set stays empty until `data/ref/landmarks_1950.json` is committed, and the Landmark_Fixture holds only entries copied from the committed table (so the explore E2E flows for landmarks wait for it).
+34. **Q34. Glyph tool.** Default: a pinned development dependency or a small script that writes MapLibre glyph PBFs from the committed TTF files; the committed TTF files and their OFL texts are fetched once by the coordinator. The design names the tool.
+35. **Q35. Where the Camera_URL appears.** Default: on Map_Home, Map_Records and the Map_Exhibition. On a Map_Record, opening a card pushes one entry to `/` so that Back returns to the record (Requirement 44.9).
+36. **Q36. A "Copy link" button.** Default: none; the address bar holds the link. A button on the cards could be added later.
+37. **Q37. Regression time budget.** Group 1 measured 42 s and the limit is now 45 s, which leaves about 3 s for every test this amendment adds, below the 5 s of Requirement 6.4. Default: keep the 45 s limit, keep sharp-backed and builder properties at 20 runs or fewer, and run the slow builders' determinism checks over small generated inputs, not the full TIGER files; the coordinator may raise the limit toward the 50 s cap if needed.
+38. **Q38. Landmark notes and history.** Default: the Landmark_Validator rejects unknown fields and the coordinator reviews notes for private individuals and race wording; neighbourhood history beyond one sentence belongs in the Exhibition_Text with its footnotes.
+39. **Q39. Default layers.** Default: all four on, districts drawn faintly from zoom 14. If the owner finds the districts busy while exploring, "1950 districts" could start off.
+40. **Q40. Landmarks_In_View on Map_Records.** Default: shown at the Panel foot under the record, below the Report_Link, so that the record stays first.

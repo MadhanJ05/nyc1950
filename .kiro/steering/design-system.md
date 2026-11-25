@@ -37,7 +37,12 @@ The UI must feel like a finished, premium product: a top-0.1% hackathon submissi
   - Manhattan map pages use MapLibre GL JS, pinned to an exact version.
     - Raster tiles come only through our own `/api/tiles` proxy: the NYC 1924, 1951 and 2024 aerials, keyed server-side.
     - The browser never calls a third-party map host, and there are no glyphs, sprites, Google or Mapbox.
-    - Labels are DOM text in our fonts.
+    - Map labels:
+      - Street, neighbourhood and landmark labels are MapLibre symbol layers.
+      - Their glyph files are generated offline from our own OFL fonts and served from our origin.
+      - The pin tag and notices are DOM text.
+      - Labels use spaced capitals (true small caps are not available in glyph files).
+    - The map is "Google Maps of 1950s New York" (owner, 25 Nov 2026): explorable anywhere, with 1950 street and neighbourhood names, tap-any-building place cards and a sourced landmarks layer.
   - Boston keeps the custom SVG map drawn from TIGER street lines (etched hairlines).
   - On both, the 1950 district outline is amber and a vanished street segment is dashed oxblood.
 - **Layout:** editorial 12-column grid, one focal point per screen, excellent on mobile.
