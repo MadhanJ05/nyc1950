@@ -1,0 +1,174 @@
+1950 New York: street names and landmark routes, compiled 2026-11-25
+=========================================================================
+
+Files in this folder:
+  street_names_1950.json   11 renames, 51 display, 84 major, 42 exclude
+  landmark_routes.json     fixes for all 44 landmarks: built_year on all of them, plus route,
+                           kind, location_text, coord_source, route_text or sources on 9
+  report.txt               this file
+
+How it was checked (offline, by scratchpad/streets_tools/build_outputs.py):
+  - every today / tiger / extent / leg / corner name is in tiger_manhattan_names.txt;
+  - every evidence quote is word for word in the saved text of the fetched page
+    (scratchpad/streets_pages/), and none is over 25 words;
+  - every renames.name_1950 passes the Req 38.2 check: it matches a 1950 Side in
+    data/outlines/manhattan.geojson (same rule as build_outlines._compatible) or an
+    Alias_Table name;
+  - every extent and every landmark leg is a connected walk on TIGER 2024 edges between its
+    two corners (S1100/S1200/S1400 only), and every corner location_text names a TIGER node
+    shared by both streets.
+
+
+1. ENTRIES I COULD NOT SOURCE (left out of the JSON, or excluded only by inference)
+---------------------------------------------------------------------------------
+Renames that are probably real but have no fetched, dated source:
+  - Nathan D Perlman Pl (E 15th to E 17th St), formerly Livingston Pl (a 1950 Side name).
+    A Mount Sinai Archives photo is titled "Mayor Vincent R. Impellitteri signing name change
+    from Livingston Place to Nathan D. Perlman Place". Impellitteri took office in late 1950,
+    so the rename came after April 1950. But the page needs JavaScript, so I saw that title
+    only in a search snippet, and it has no date. Not added. If you confirm it, add:
+    { today: "Nathan D Perlman Pl", name_1950: "Livingston Pl", today_label: null, extent: null }.
+  - Samuel Dickstein Plz is a one-block section of Pitt St (Wikipedia, Samuel Dickstein). No
+    naming date was found, so it is not added.
+  - Szold Pl was formerly Dry Dock St (Wikipedia, Henrietta Szold). No naming date was found, so it is not added.
+  - Hogan Pl (Frank Hogan was DA 1942–74), Robert F Wagner Sr Pl, Gustave L Levy Pl (Levy was at
+    Mount Sinai 1962–76), Edward M Morgan Pl, Cardinal Hayes Pl, Doris C Freedman Pl,
+    Colonel Robert Magaw Pl, Joseph P Ward St, Abraham Pl, Chisum Pl, Mc Kenna Sq,
+    Wanamaker Pl, Lillian Wald Dr, Baruch Dr, Exchange Plz and State Street Plz. I found no
+    naming date and no former name for any of these. They are not excluded, so wherever they
+    are label-eligible they will show today's TIGER name on the 1950 map. Most of the honorific
+    ones look post-1950; if you want "leave it out rather than guess", exclude them.
+  - Frawley Cir: Wikipedia (Duke Ellington Circle) says Frawley Circle was renamed Duke
+    Ellington Circle in 1995. No date was found for when it was first named Frawley Circle.
+    TIGER keeps "Frawley Cir", so no entry. ("Frawley Cir" is not a 1950 Side name, so a
+    Lenox-style today_label entry would fail Req 38.2.)
+  - Governors Island road names (Absecon, Chincoteague, Escanaba, Owasco, Tampa, Icarus,
+    Yeaton and others) look like Coast Guard cutter names, which would mean after 1966. I
+    found no source, so they are not excluded. Main St is excluded, but only because of
+    Roosevelt Island (see below).
+  - Randalls/Wards Island roads (Central Rd, Hell Gate Cir, Sunken Garden Loop, Sunken
+    Meadow Loop, Bronx Shore Rd, Rivers Edge Rd, Reilly Blvd, K Rd): no dates found.
+  - Lincoln Tunnel Expy (the Dyer Ave corridor, W 31st to W 38th St): no 1950 status was found.
+  - Checked and needing no entry: Duke Ellington Blvd (TIGER uses W 106th St), St Nicholas
+    Ave (no rename found), Union Sq E ("Union Square E" is already a 1950 Side), the Lincoln
+    Center campus (TIGER has no edges on the demapped W 63rd and W 64th St between Columbus and
+    Amsterdam, so there is nothing to exclude; those 1950 blocks belong to the vanished-street
+    builder), and the UN site (the demapped E 43rd to E 47th St east of 1st Ave are not in TIGER).
+
+Excludes that rest partly on inference (each reason says so):
+  Ave of the Finest (only the 1973 date of 1 Police Plaza is sourced), New York Plz (the New
+  York Plaza development dates from 1959 on; the claim that it was Water St in 1950 comes from
+  the geometry), Esplanade Gardens Plz (complex opened 1967) and Lenox Terrace Pl (first
+  building 1958). Both are assumed to be named for their complexes. Battery Park Viaduct is
+  identified as the Battery Park Underpass and tunnel ramps from its TIGER cross streets.
+  State Rte 9a, US Rte 9 and Hudson River Greenway are route numbers or paths, with no source.
+
+Renames that are sourced but could NOT go in, because their 1950 name fails Req 38.2 (it is
+not a 1950 Side or Alias_Table name). They are excluded, so they get no label rather than a
+wrong one:
+  Ed Koch Queensboro Brg (1950: Queensboro Bridge; the Side has only "Approach to Queensborough Bridge"),
+  Robert F Kennedy Brg (Triborough Bridge, renamed 2008),
+  Joe Dimaggio Hwy (Miller / West Side Elevated Highway, renamed 1999),
+  Taras Shevchenko Pl (Hall Pl, renamed 1978),
+  Lincoln Hwy (1950: West St, 11th Ave and 12th Ave; "West St" and "12th Ave" fail),
+  I- 278, I- 495, I- 78 (Triborough Bridge, Queens–Midtown Tunnel and Holland Tunnel approaches).
+  Adding Alias_Table entries (data/ref/aliases.json) for these 1950 names would let them become
+  renames instead.
+
+
+2. PARTIAL STRETCHES THE SCHEMA CANNOT EXPRESS (exclude has no extent)
+--------------------------------------------------------------------
+  - Harlem River Dr: excluded as a whole. Per Wikipedia, the 125th to 165th St part opened
+    1951–1962. North of 165th St it was the Harlem River Driveway in 1950 ("Harlem River
+    Driveway" is a 1950 Side). If the builder ever supports exclude extents, use:
+      exclude Harlem River Dr from "F D R Dr" to "I- 95", and
+      rename { today: "Harlem River Dr", name_1950: "Harlem River Driveway", today_label: null,
+               extent: { from: "I- 95", to: "Dyckman St" } }  (checked walkable on TIGER;
+      I- 95 meets the drive at about W 178th St, so the stretch from 165th to 178th St would
+      stay unlabeled).
+  - F D R Dr south of Montgomery St: the South Street Viaduct opened in May 1954 (Wikipedia,
+    FDR Drive), so in April 1950 the drive ran from Montgomery St north. It is not excluded
+    because most of FDR is right. Those edges will be labeled wherever they are eligible.
+  - Battery Park City streets that existed in 1950 east of West St but were extended west onto
+    the landfill: Albany St, Battery Pl, Chambers St, Liberty St, Murray St, Vesey St and
+    Warren St. The extensions west of West St postdate 1950.
+  - Riverside South extensions of W 61st, 62nd, 63rd, 64th, 66th, 67th, 68th, 69th, 70th, 71st
+    and 72nd St west of W End Ave (they meet Riverside Blvd): built over the rail yard after 1990.
+  - E River Dr and Harlem River Dr also match the 1950 Sides "East River" and "Harlem River"
+    (the rivers) under the Side matcher, which makes them label-eligible by side_match. This is
+    a matcher quirk worth knowing about.
+
+
+3. TIGER NAMES I WAS UNSURE OF
+-------------------------------
+  - "Saint James Pl" (Pearl St to Oliver St) and "St James Pl" (E Broadway to Chatham Sq) are
+    the two TIGER pieces of the 1950 New Bowery. Their ends do not share a node, so the joined
+    El line has a straight jump of about 40 m between them.
+  - "New York Plz": used as a Third Ave El leg for the block of 1950 Water St between
+    Whitehall St and Moore St.
+  - "Lincoln Hwy": TIGER's primary name for the NY 9A surface road from Spring St to W 54th St,
+    used for the West Side Elevated Highway leg.
+  - "State Rte 9a": the north corner of the Joe Dimaggio Hwy leg, because the northbound
+    carriageway ends there and the "Henry Hudson Pkwy" node lies on the other carriageway.
+  - "West Dr": the south corner of the Adam Clayton Powell Jr Blvd extent. TIGER's ACP Blvd has
+    a short stub north of Central Park N into the park drive, and "West Dr" covers all 52 edges.
+  - "Willis Avenue Brg": the east corner of the E 125th St extent. TIGER's MLK Blvd has one
+    edge east of the 1st Ave node, and it ends there.
+  - "E 128th St": the north end of the 3rd Ave leg. TIGER has no 3rd Ave & E 129th St corner,
+    so the last block and the El's turn east above 129th St to the Harlem River bridge are not drawn.
+  - "South St & Fulton St": in TIGER, Fulton St at South St is an S1710 walkway edge (the
+    Seaport). The corner exists only if the corner finder counts all S-class edges.
+    tiger2.Network does, but check that the landmark builder does the same.
+  - "Battery Pl & Greenwich St" for the tunnel portal: the HDC source gives the site as
+    "Battery Place, Greenwich Street to Washington Street", so "Battery Pl & Washington St" is
+    equally supported.
+  - "8th Ave & W 40th St" for the 1950 bus terminal: "8th Ave & W 41st St" is equally sourced.
+    I picked 40th to keep the marker off the 1979 north wing.
+
+
+4. CONFLICTS BETWEEN SOURCES
+----------------------------
+  - West Side Elevated Highway, south end in April 1950. The Wikipedia section is headed
+    "Barclay to Duane Streets (1947–1948)", but its text says construction "from Carlisle Street
+    to Barclay Street" began in 1947 and "was expanded to reach Duane Street in the north, and
+    was opened on November 29, 1948". The next section, "Battery Underpass to Barclay Street
+    (1950–1951)", dates the link south of Barclay to May 25, 1950. The legs start at Barclay St,
+    which holds under either reading.
+  - Third Ave El south end. The landmark's route_text said "north above Pearl Street" from
+    South Ferry. Forgotten NY says the El ran from the Whitehall and South Streets terminal up
+    Water St to Coenties Slip and turned onto Pearl St there (an NYPL photo dated June 8, 1950
+    shows "the famous S-curve near South Ferry"). The legs and the new route_text follow Forgotten NY.
+  - Frederick Douglass Circle: Wikipedia gives the naming ceremony as September 17, 1950;
+    WNYC gives the dedication as September 20, 1950; Wikipedia also cites a NYT story of
+    September 18, 1950. All three dates are after April 1950, hence the exclude.
+  - Harlem River Speedway: "The Speedway ran from West 155th Street to Dyckman Street" against
+    "The parkway north of 165th Street was originally part of the Harlem River Speedway". The
+    suggested Driveway extent above starts at I- 95 (about 178th St), safe under both.
+  - FDR name: the Wikipedia text gives the 1945 name as "Franklin Delano Roosevelt East River
+    Drive" and its lead as "Franklin D. Roosevelt East River Drive". The 1950 census ED
+    descriptions spell it "Franklin D. Roosevelt Dr", which I used for name_1950 and for the
+    display of "F D R Dr" and "E River Dr".
+  - MLK Blvd: 6sqft gives 1984 for the co-naming. Wikipedia's 125th Street article gives no
+    year. One source only.
+  - Bialystoker Pl: 1987, from one source (Forgotten NY). It is a co-name (Willett St keeps its
+    signs), but TIGER uses Bialystoker Pl as the primary name, so it is a rename here.
+  - Park Ave S: you suggested 14th or 17th St; the source says 17th to 32nd St, and TIGER's
+    Park Ave S runs exactly E 17th to E 32nd St. 14th to 17th St is Union Sq E, already a 1950 Side.
+  - hudson-liner-piers built "1930s (Piers 88–92 built 1935–1937)": the validator's regex
+    \b\d{4}\b does not match "1930" inside "1930s", so built_year is 1935, not 1930.
+
+
+5. NOTES FOR APPLYING landmark_routes.json
+----------------------------------------
+  - Merge field by field. A "sources" value is the full new list: the existing sources plus the
+    new ones, appended.
+  - Every other landmark still needs "route": null to pass the Req 47.2 field check. The four
+    with "built": null get "built_year": null.
+  - third-avenue-el legs 9 and 10 run out along Park Row to Centre St (the City Hall spur) and
+    back to Chatham Sq, so a single joined LineString has no false jump. If the builder can make
+    a multi-part line, drop the return leg and split the spur out.
+  - polo-grounds-shuttle becomes kind "station" at the 155th St terminal, and
+    west-side-line-viaduct and brooklyn-battery-tunnel become kind "other". Each has route
+    null, geometry null and a corner location_text. Their route_text stays as description.
+  - The route_text for third-avenue-el is rewritten (Water St and Coenties Slip, New Bowery,
+    Park Row spur). No other route_text changes.

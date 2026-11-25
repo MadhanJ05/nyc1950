@@ -96,3 +96,13 @@ The cards state the April 1950 status. The photograph is labelled 1951.
 - **Flower District:** began in the 1870s, or moved there in the 1890s.
 
 Where sources disagree, each card states the range or names the source, never a single invented date.
+
+## Routes and corners (added 25 Nov 2026)
+A second research agent added structured `route` legs and corner `location_text` values, plus a `built_year` for every entry. Every TIGER name was checked against the 2024 Manhattan edges, and every leg was checked as a connected walk on TIGER.
+- **Third Avenue El:** the route was corrected from the sources. It ran from the South Ferry terminal up Water St to Coenties Slip, then Pearl St, the New Bowery (today's St James Pl) to Chatham Sq, the Park Row spur to City Hall, the Bowery and 3rd Ave to E 128th St. The coordinator checked the El structure on the 1951 aerial at Pearl St & St James Pl, Chatham Sq, Bowery & Delancey St and 3rd Ave & E 42nd St; it is plainly visible at each. The stretch south of Fulton St is not clearly visible at zoom 17 and rests on the sources (Forgotten New York; Wikipedia, IRT Third Avenue Line).
+- **West Side Elevated Highway:** Barclay St to 72nd St. Its concrete deck is visible above West St at Chambers St on the 1951 aerial.
+- **Re-kinded, because no TIGER street follows them:**
+  - the Polo Grounds Shuttle, as a station at Frederick Douglass Blvd & W 155th St;
+  - the West Side Line viaduct, at the point where it crossed 10th Ave at W 17th St;
+  - the Brooklyn–Battery Tunnel, at its Manhattan site at Battery Pl & Greenwich St.
+- **Corners for the address-only entries:** Washington Market (West St & Vesey St), Fulton Fish Market (South St & Fulton St), Hotel Brevoort (5th Ave & E 8th St) and the Port Authority Bus Terminal (8th Ave & W 40th St).

@@ -1,0 +1,643 @@
+{
+  "version": 1,
+  "compiled": "2026-11-25",
+  "renames": [
+    {
+      "today": "Lenox Ave",
+      "name_1950": "Lenox Ave",
+      "today_label": "Malcolm X Blvd",
+      "extent": null,
+      "sources": [
+        {
+          "title": "Lenox Avenue — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Lenox_Avenue",
+          "evidence": "In 1987, it was co-named Malcolm X Boulevard, in honor of the slain civil rights leader."
+        }
+      ]
+    },
+    {
+      "today": "Adam Clayton Powell Jr Blvd",
+      "name_1950": "7th Ave",
+      "today_label": null,
+      "extent": {
+        "from": "West Dr",
+        "to": "Macombs Dam Brg"
+      },
+      "sources": [
+        {
+          "title": "Seventh Avenue (Manhattan) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Seventh_Avenue_(Manhattan)",
+          "evidence": "The stretch of Seventh Avenue in Harlem known as Adam Clayton Powell Jr. Boulevard was renamed in honor of the congressman in 1974."
+        }
+      ]
+    },
+    {
+      "today": "Frederick Douglass Blvd",
+      "name_1950": "8th Ave",
+      "today_label": null,
+      "extent": null,
+      "sources": [
+        {
+          "title": "Eighth Avenue (Manhattan) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Eighth_Avenue_(Manhattan)",
+          "evidence": "North of Frederick Douglass Circle at 110th Street in Harlem, it is Frederick Douglass Boulevard, though sometimes still unofficially referred to as Eighth Avenue."
+        },
+        {
+          "title": "Eighth Avenue (Manhattan) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Eighth_Avenue_(Manhattan)",
+          "evidence": "The stretch was renamed in 1977."
+        }
+      ]
+    },
+    {
+      "today": "Park Ave S",
+      "name_1950": "4th Ave",
+      "today_label": null,
+      "extent": {
+        "from": "E 17th St",
+        "to": "E 32nd St"
+      },
+      "sources": [
+        {
+          "title": "Park Avenue — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Park_Avenue",
+          "evidence": "On May 5, 1959, the New York City Council voted 20–1 to change the name of Fourth Avenue between 17th and 32nd Streets"
+        },
+        {
+          "title": "Park Avenue — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Park_Avenue",
+          "evidence": "The avenue is called Union Square East between 14th and 17th streets, and Park Avenue South between 17th and 32nd streets."
+        }
+      ]
+    },
+    {
+      "today": "6th Ave",
+      "name_1950": "Avenue of the Americas",
+      "today_label": null,
+      "extent": null,
+      "sources": [
+        {
+          "title": "Sixth Avenue — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Sixth_Avenue",
+          "evidence": "The avenue's official name was changed to Avenue of the Americas in 1945 by the City Council"
+        }
+      ]
+    },
+    {
+      "today": "Ave of the Americas",
+      "name_1950": "Avenue of the Americas",
+      "today_label": null,
+      "extent": null,
+      "sources": [
+        {
+          "title": "Sixth Avenue — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Sixth_Avenue",
+          "evidence": "The avenue's official name was changed to Avenue of the Americas in 1945 by the City Council"
+        }
+      ]
+    },
+    {
+      "today": "E River Dr",
+      "name_1950": "Franklin D. Roosevelt Dr",
+      "today_label": null,
+      "extent": null,
+      "sources": [
+        {
+          "title": "FDR Drive — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/FDR_Drive",
+          "evidence": "East River Drive was renamed as Franklin Delano Roosevelt East River Drive in June 1945, in honor of Franklin Delano Roosevelt"
+        }
+      ]
+    },
+    {
+      "today": "Dr Martin Luther King Jr Blvd",
+      "name_1950": "W 125th St",
+      "today_label": null,
+      "extent": {
+        "from": "Old Broadway",
+        "to": "5th Ave"
+      },
+      "sources": [
+        {
+          "title": "New York City's 8 tributes to Martin Luther King Jr. — 6sqft",
+          "url": "https://www.6sqft.com/new-york-citys-8-tributes-to-martin-luther-king-jr/",
+          "evidence": "While the street, first named for the equal rights icon in 1984, has undergone major development"
+        },
+        {
+          "title": "125th Street (Manhattan) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/125th_Street_(Manhattan)",
+          "evidence": "125th Street, co-named Martin Luther King Jr. Boulevard is a two-way street that runs east–west in the New York City borough of Manhattan"
+        }
+      ]
+    },
+    {
+      "today": "Dr Martin Luther King Jr Blvd",
+      "name_1950": "E 125th St",
+      "today_label": null,
+      "extent": {
+        "from": "5th Ave",
+        "to": "Willis Avenue Brg"
+      },
+      "sources": [
+        {
+          "title": "New York City's 8 tributes to Martin Luther King Jr. — 6sqft",
+          "url": "https://www.6sqft.com/new-york-citys-8-tributes-to-martin-luther-king-jr/",
+          "evidence": "While the street, first named for the equal rights icon in 1984, has undergone major development"
+        },
+        {
+          "title": "125th Street (Manhattan) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/125th_Street_(Manhattan)",
+          "evidence": "125th Street, co-named Martin Luther King Jr. Boulevard is a two-way street that runs east–west in the New York City borough of Manhattan"
+        }
+      ]
+    },
+    {
+      "today": "Laguardia Pl",
+      "name_1950": "West Broadway",
+      "today_label": null,
+      "extent": null,
+      "sources": [
+        {
+          "title": "West Broadway — Wikipedia (LaGuardia Place section)",
+          "url": "https://en.wikipedia.org/wiki/West_Broadway",
+          "evidence": "In 1967 the section of the street north of Houston Street was renamed \"LaGuardia Place\", after former mayor Fiorello La Guardia."
+        }
+      ]
+    },
+    {
+      "today": "Bialystoker Pl",
+      "name_1950": "Willett St",
+      "today_label": null,
+      "extent": null,
+      "sources": [
+        {
+          "title": "Forgotten New York — Lost streets of the East",
+          "url": "https://forgotten-ny.com/2022/06/lost-streets-of-the-east-2/",
+          "evidence": "Since 1987, Willett has had to share street sign space with Bialystoker Place, named for the major edifice on the remaining piece of the street"
+        }
+      ]
+    }
+  ],
+  "display": [
+    {
+      "tiger": "W End Ave",
+      "display": "West End Ave"
+    },
+    {
+      "tiger": "E End Ave",
+      "display": "East End Ave"
+    },
+    {
+      "tiger": "Central Park W",
+      "display": "Central Park West"
+    },
+    {
+      "tiger": "Central Park S",
+      "display": "Central Park South"
+    },
+    {
+      "tiger": "Central Park N",
+      "display": "Central Park North"
+    },
+    {
+      "tiger": "Ave of the Americas",
+      "display": "Avenue of the Americas"
+    },
+    {
+      "tiger": "6th Ave",
+      "display": "Avenue of the Americas"
+    },
+    {
+      "tiger": "Ave A",
+      "display": "Avenue A"
+    },
+    {
+      "tiger": "Ave B",
+      "display": "Avenue B"
+    },
+    {
+      "tiger": "Ave C",
+      "display": "Avenue C"
+    },
+    {
+      "tiger": "Ave D",
+      "display": "Avenue D"
+    },
+    {
+      "tiger": "E Broadway",
+      "display": "East Broadway"
+    },
+    {
+      "tiger": "W Broadway",
+      "display": "West Broadway"
+    },
+    {
+      "tiger": "S William St",
+      "display": "South William St"
+    },
+    {
+      "tiger": "N Moore St",
+      "display": "North Moore St"
+    },
+    {
+      "tiger": "W Washington Pl",
+      "display": "West Washington Pl"
+    },
+    {
+      "tiger": "Little W 12th St",
+      "display": "Little West 12th St"
+    },
+    {
+      "tiger": "Gramercy Park E",
+      "display": "Gramercy Park East"
+    },
+    {
+      "tiger": "Gramercy Park W",
+      "display": "Gramercy Park West"
+    },
+    {
+      "tiger": "Union Sq E",
+      "display": "Union Square East"
+    },
+    {
+      "tiger": "Union Sq W",
+      "display": "Union Square West"
+    },
+    {
+      "tiger": "Washington Sq E",
+      "display": "Washington Square East"
+    },
+    {
+      "tiger": "Washington Sq N",
+      "display": "Washington Square North"
+    },
+    {
+      "tiger": "Washington Sq S",
+      "display": "Washington Square South"
+    },
+    {
+      "tiger": "Washington Sq W",
+      "display": "Washington Square West"
+    },
+    {
+      "tiger": "Mount Morris Park W",
+      "display": "Mount Morris Park West"
+    },
+    {
+      "tiger": "Park Ter E",
+      "display": "Park Terrace East"
+    },
+    {
+      "tiger": "Park Ter W",
+      "display": "Park Terrace West"
+    },
+    {
+      "tiger": "Sutton Pl S",
+      "display": "Sutton Place South"
+    },
+    {
+      "tiger": "F D R Dr",
+      "display": "Franklin D. Roosevelt Dr"
+    },
+    {
+      "tiger": "E River Dr",
+      "display": "Franklin D. Roosevelt Dr"
+    },
+    {
+      "tiger": "Ft Tryon Pl",
+      "display": "Fort Tryon Pl"
+    },
+    {
+      "tiger": "Mac Dougal St",
+      "display": "MacDougal St"
+    },
+    {
+      "tiger": "Macdougal St",
+      "display": "MacDougal St"
+    },
+    {
+      "tiger": "Macdougal Aly",
+      "display": "MacDougal Alley"
+    },
+    {
+      "tiger": "Laguardia Pl",
+      "display": "LaGuardia Pl"
+    },
+    {
+      "tiger": "De Pew Pl",
+      "display": "Depew Pl"
+    },
+    {
+      "tiger": "Mc Kenna Sq",
+      "display": "McKenna Sq"
+    },
+    {
+      "tiger": "Delancy St N",
+      "display": "Delancey St N"
+    },
+    {
+      "tiger": "Saint James Pl",
+      "display": "St James Pl"
+    },
+    {
+      "tiger": "Saint Marks Pl",
+      "display": "St Marks Pl"
+    },
+    {
+      "tiger": "Saint Nicholas Ter",
+      "display": "St Nicholas Ter"
+    },
+    {
+      "tiger": "Brooklyn Brg",
+      "display": "Brooklyn Bridge"
+    },
+    {
+      "tiger": "Manhattan Brg",
+      "display": "Manhattan Bridge"
+    },
+    {
+      "tiger": "Williamsburg Brg",
+      "display": "Williamsburg Bridge"
+    },
+    {
+      "tiger": "Macombs Dam Brg",
+      "display": "Macombs Dam Bridge"
+    },
+    {
+      "tiger": "Washington Brg",
+      "display": "Washington Bridge"
+    },
+    {
+      "tiger": "Madison Avenue Brg",
+      "display": "Madison Avenue Bridge"
+    },
+    {
+      "tiger": "Willis Avenue Brg",
+      "display": "Willis Avenue Bridge"
+    },
+    {
+      "tiger": "145th St Brg",
+      "display": "145th Street Bridge"
+    },
+    {
+      "tiger": "Lincoln Tunnel (Toll Rd)",
+      "display": "Lincoln Tunnel"
+    }
+  ],
+  "major": [
+    "1st Ave",
+    "2nd Ave",
+    "3rd Ave",
+    "4th Ave",
+    "Park Ave S",
+    "Park Ave",
+    "Lexington Ave",
+    "Madison Ave",
+    "5th Ave",
+    "6th Ave",
+    "Ave of the Americas",
+    "7th Ave",
+    "7th Ave S",
+    "8th Ave",
+    "9th Ave",
+    "10th Ave",
+    "11th Ave",
+    "12th Ave",
+    "York Ave",
+    "E End Ave",
+    "Ave A",
+    "Ave B",
+    "Ave C",
+    "Ave D",
+    "Broadway",
+    "Bowery",
+    "Park Row",
+    "Amsterdam Ave",
+    "Columbus Ave",
+    "Central Park W",
+    "W End Ave",
+    "Riverside Dr",
+    "St Nicholas Ave",
+    "Lenox Ave",
+    "Adam Clayton Powell Jr Blvd",
+    "Frederick Douglass Blvd",
+    "Convent Ave",
+    "Edgecombe Ave",
+    "Fort Washington Ave",
+    "Henry Hudson Pkwy",
+    "F D R Dr",
+    "E River Dr",
+    "Hudson St",
+    "Varick St",
+    "Church St",
+    "W Broadway",
+    "Lafayette St",
+    "Centre St",
+    "E 14th St",
+    "W 14th St",
+    "E 23rd St",
+    "W 23rd St",
+    "E 34th St",
+    "W 34th St",
+    "E 42nd St",
+    "W 42nd St",
+    "E 57th St",
+    "W 57th St",
+    "Central Park S",
+    "E 72nd St",
+    "W 72nd St",
+    "E 79th St",
+    "W 79th St",
+    "E 86th St",
+    "W 86th St",
+    "E 96th St",
+    "W 96th St",
+    "E 110th St",
+    "W 110th St",
+    "Central Park N",
+    "E 116th St",
+    "W 116th St",
+    "E 125th St",
+    "W 125th St",
+    "Dr Martin Luther King Jr Blvd",
+    "E 135th St",
+    "W 135th St",
+    "W 145th St",
+    "W 155th St",
+    "W 181st St",
+    "E Houston St",
+    "W Houston St",
+    "Canal St",
+    "Delancey St"
+  ],
+  "exclude": [
+    {
+      "tiger": "N End Ave",
+      "reason": "Battery Park City street west of West St, on landfill created in the 1970s; not there in 1950. Sources: Battery Park City — Wikipedia <https://en.wikipedia.org/wiki/Battery_Park_City>: \"The land upon which Battery Park City is built was created in the 1970s by land reclamation on the Hudson River\""
+    },
+    {
+      "tiger": "S End Ave",
+      "reason": "Battery Park City street west of West St, on landfill created in the 1970s; not there in 1950. Sources: Battery Park City — Wikipedia <https://en.wikipedia.org/wiki/Battery_Park_City>: \"The land upon which Battery Park City is built was created in the 1970s by land reclamation on the Hudson River\""
+    },
+    {
+      "tiger": "River Ter",
+      "reason": "Battery Park City street west of West St, on landfill created in the 1970s; not there in 1950. Sources: Battery Park City — Wikipedia <https://en.wikipedia.org/wiki/Battery_Park_City>: \"The land upon which Battery Park City is built was created in the 1970s by land reclamation on the Hudson River\""
+    },
+    {
+      "tiger": "Rector Pl",
+      "reason": "Battery Park City street west of West St, on landfill created in the 1970s; not there in 1950. Sources: Battery Park City — Wikipedia <https://en.wikipedia.org/wiki/Battery_Park_City>: \"The land upon which Battery Park City is built was created in the 1970s by land reclamation on the Hudson River\""
+    },
+    {
+      "tiger": "1st Pl",
+      "reason": "Battery Park City street west of West St, on landfill created in the 1970s; not there in 1950. Sources: Battery Park City — Wikipedia <https://en.wikipedia.org/wiki/Battery_Park_City>: \"The land upon which Battery Park City is built was created in the 1970s by land reclamation on the Hudson River\""
+    },
+    {
+      "tiger": "2nd Pl",
+      "reason": "Battery Park City street west of West St, on landfill created in the 1970s; not there in 1950. Sources: Battery Park City — Wikipedia <https://en.wikipedia.org/wiki/Battery_Park_City>: \"The land upon which Battery Park City is built was created in the 1970s by land reclamation on the Hudson River\""
+    },
+    {
+      "tiger": "3rd Pl",
+      "reason": "Battery Park City street west of West St, on landfill created in the 1970s; not there in 1950. Sources: Battery Park City — Wikipedia <https://en.wikipedia.org/wiki/Battery_Park_City>: \"The land upon which Battery Park City is built was created in the 1970s by land reclamation on the Hudson River\""
+    },
+    {
+      "tiger": "Little West St",
+      "reason": "Battery Park City street west of West St, on landfill created in the 1970s; not there in 1950. Sources: Battery Park City — Wikipedia <https://en.wikipedia.org/wiki/Battery_Park_City>: \"The land upon which Battery Park City is built was created in the 1970s by land reclamation on the Hudson River\""
+    },
+    {
+      "tiger": "W Thames St",
+      "reason": "Battery Park City street west of West St, on landfill created in the 1970s; not there in 1950. Sources: Battery Park City — Wikipedia <https://en.wikipedia.org/wiki/Battery_Park_City>: \"The land upon which Battery Park City is built was created in the 1970s by land reclamation on the Hudson River\""
+    },
+    {
+      "tiger": "Riverside Blvd",
+      "reason": "Riverside South street built over the former 60th Street rail yard (planned 1989, first towers 1997); not there in 1950. Sources: Riverside South, Manhattan — Wikipedia <https://en.wikipedia.org/wiki/Riverside_South,_Manhattan>: \"A new Riverside Boulevard would run above the relocated highway\"; Riverside South, Manhattan — Wikipedia <https://en.wikipedia.org/wiki/Riverside_South,_Manhattan>: \"The site was hard to develop in part because it did not have roads or utilities\""
+    },
+    {
+      "tiger": "W 61st Dr",
+      "reason": "Riverside South drive west of West End Ave on the former 60th Street rail yard, which had no roads before the development; not there in 1950. Sources: Riverside South, Manhattan — Wikipedia <https://en.wikipedia.org/wiki/Riverside_South,_Manhattan>: \"The site was hard to develop in part because it did not have roads or utilities\""
+    },
+    {
+      "tiger": "Freedom Pl",
+      "reason": "Street carved out of the Lincoln Center urban renewal area and named in 1967; not there in 1950. Sources: Untapped New York — Behind Trump Place, three civil rights heroes are honored on Freedom Place <https://www.untappedcities.com/behind-trump-place-three-civil-rights-heroes-are-honored-on-freedom-place/>: \"Freedom Place (the street was carved out of the Lincoln Center Urban Renewal Area) was named in their honor in 1967\""
+    },
+    {
+      "tiger": "Main St",
+      "reason": "Roosevelt Island's Main Street comes from the 1969 Johnson/Burgee master plan (Welfare Island in 1950). TIGER also uses 'Main St' on Governors Island, where no 1950 source for the name was found, so it gets no 1950 label there either. Sources: Roosevelt Island — Wikipedia <https://en.wikipedia.org/wiki/Roosevelt_Island>: \"Roosevelt Island's street layout is based on a master plan designed in 1969 by the architects Philip Johnson and John Burgee.\"; Roosevelt Island — Wikipedia <https://en.wikipedia.org/wiki/Roosevelt_Island>: \"Main Street runs the length of the island, splitting into a loop around Southtown; it was the island's only road until 1989.\""
+    },
+    {
+      "tiger": "East Rd",
+      "reason": "Roosevelt Island road other than Main Street; Main Street was the island's only road until 1989, so this road postdates 1950. Sources: Roosevelt Island — Wikipedia <https://en.wikipedia.org/wiki/Roosevelt_Island>: \"Main Street runs the length of the island, splitting into a loop around Southtown; it was the island's only road until 1989.\""
+    },
+    {
+      "tiger": "West Rd",
+      "reason": "Roosevelt Island road other than Main Street; Main Street was the island's only road until 1989, so this road postdates 1950. Sources: Roosevelt Island — Wikipedia <https://en.wikipedia.org/wiki/Roosevelt_Island>: \"Main Street runs the length of the island, splitting into a loop around Southtown; it was the island's only road until 1989.\""
+    },
+    {
+      "tiger": "River Rd",
+      "reason": "Roosevelt Island road other than Main Street; Main Street was the island's only road until 1989, so this road postdates 1950. Sources: Roosevelt Island — Wikipedia <https://en.wikipedia.org/wiki/Roosevelt_Island>: \"Main Street runs the length of the island, splitting into a loop around Southtown; it was the island's only road until 1989.\""
+    },
+    {
+      "tiger": "Rd 3",
+      "reason": "Roosevelt Island road other than Main Street; Main Street was the island's only road until 1989, so this road postdates 1950. Sources: Roosevelt Island — Wikipedia <https://en.wikipedia.org/wiki/Roosevelt_Island>: \"Main Street runs the length of the island, splitting into a loop around Southtown; it was the island's only road until 1989.\""
+    },
+    {
+      "tiger": "Rd 5",
+      "reason": "Roosevelt Island road other than Main Street; Main Street was the island's only road until 1989, so this road postdates 1950. Sources: Roosevelt Island — Wikipedia <https://en.wikipedia.org/wiki/Roosevelt_Island>: \"Main Street runs the length of the island, splitting into a loop around Southtown; it was the island's only road until 1989.\""
+    },
+    {
+      "tiger": "Central Rd N",
+      "reason": "Roosevelt Island road other than Main Street; Main Street was the island's only road until 1989, so this road postdates 1950. Sources: Roosevelt Island — Wikipedia <https://en.wikipedia.org/wiki/Roosevelt_Island>: \"Main Street runs the length of the island, splitting into a loop around Southtown; it was the island's only road until 1989.\""
+    },
+    {
+      "tiger": "Unnamed Rd- South Pt",
+      "reason": "Roosevelt Island road other than Main Street; Main Street was the island's only road until 1989, so this road postdates 1950. Sources: Roosevelt Island — Wikipedia <https://en.wikipedia.org/wiki/Roosevelt_Island>: \"Main Street runs the length of the island, splitting into a loop around Southtown; it was the island's only road until 1989.\""
+    },
+    {
+      "tiger": "Roosevelt Island Brg",
+      "reason": "Bridge opened May 18, 1955 (as the Welfare Island Bridge); not there in April 1950. Sources: Roosevelt Island Bridge — Wikipedia <https://en.wikipedia.org/wiki/Roosevelt_Island_Bridge>: \"It opened on May 18, 1955, as the Welfare Island Bridge.\""
+    },
+    {
+      "tiger": "Ed Koch Queensboro Brg",
+      "reason": "The bridge stood in 1950 but carried this name only from 2011. Its 1950 name (Queensboro/Queensborough Bridge) is not a 1950 Side or Alias_Table name, so a renames entry would fail the Req 38.2 check; no 1950 label rather than the wrong one. Sources: Queensboro Bridge — Wikipedia <https://en.wikipedia.org/wiki/Queensboro_Bridge>: \"The Ed Koch Queensboro Bridge name was formalized on March 23, 2011.\""
+    },
+    {
+      "tiger": "Robert F Kennedy Brg",
+      "reason": "The bridge stood in 1950 as the Triborough Bridge; renamed in 2008. 'Triborough Bridge' is not a 1950 Side or Alias_Table name, so no renames entry is possible; no 1950 label rather than the wrong one. Sources: Robert F. Kennedy Bridge — Wikipedia <https://en.wikipedia.org/wiki/Robert_F._Kennedy_Bridge>: \"the Triborough Bridge was officially renamed after Kennedy on November 19, 2008\""
+    },
+    {
+      "tiger": "Joe Dimaggio Hwy",
+      "reason": "TIGER uses this name only for the surviving elevated stretch from W 57th St to 72nd St, which in 1950 was part of the West Side Elevated (Miller) Highway; the DiMaggio name dates from 1999 and 'Miller Highway' is not a 1950 Side name. The 1950 structure is drawn by the west-side-elevated-highway landmark instead. Sources: West Side Highway — Wikipedia <https://en.wikipedia.org/wiki/West_Side_Highway>: \"On March 30, 1999, at the urging of Mayor Giuliani, the highway was renamed for legendary New York Yankees player Joe DiMaggio\""
+    },
+    {
+      "tiger": "Lincoln Hwy",
+      "reason": "TIGER's primary name for today's surface NY 9A boulevard from Spring St to W 54th St. In 1950 those surface streets were West St, 11th Ave and 12th Ave, but 'West St' and '12th Ave' match no 1950 Side or Alias_Table name, so no renames entry can carry them; no 1950 label rather than 'Lincoln Hwy'. Sources: West Side Highway — Wikipedia <https://en.wikipedia.org/wiki/West_Side_Highway>: \"It uses the surface streets that existed before the elevated highway was built: West Street, Eleventh Avenue and Twelfth Avenue.\"; West Side Highway — Wikipedia <https://en.wikipedia.org/wiki/West_Side_Highway>: \"West Street from the Battery Park Underpass north to Tenth Avenue, then Eleventh Avenue to 22nd Street, and finally Twelfth Avenue to 72nd Street\""
+    },
+    {
+      "tiger": "Harlem River Dr",
+      "reason": "Whole name excluded because the exclude list has no extent: the drive from 125th to 165th St opened 1951–1962, after April 1950. The part north of 165th St was the Harlem River Driveway (old Speedway) in 1950; see report.txt for a renames entry to use if the builder gains exclude extents. Sources: Harlem River Drive — Wikipedia <https://en.wikipedia.org/wiki/Harlem_River_Drive>: \"The rest of the parkway from 125th to 165th Street opened to traffic in stages from 1951 to 1962.\"; Harlem River Drive — Wikipedia <https://en.wikipedia.org/wiki/Harlem_River_Drive>: \"The parkway north of 165th Street was originally part of the Harlem River Speedway, a horse carriage roadway opened in 1898.\"; Harlem River Drive — Wikipedia <https://en.wikipedia.org/wiki/Harlem_River_Drive>: \"The route was paved in 1922, and officially renamed the Harlem River Driveway.\""
+    },
+    {
+      "tiger": "Battery Park Viaduct",
+      "reason": "TIGER name for the roadway under/around Battery Park linking West St, the Brooklyn–Battery Tunnel (I- 478) and FDR Drive (identified from its TIGER cross streets). The Battery Park Underpass opened April 10, 1951 and the tunnel May 25, 1950, both after April 1950. Sources: West Side Elevated Highway — Wikipedia <https://en.wikipedia.org/wiki/West_Side_Elevated_Highway>: \"A four-lane tunnel under Battery Park, the Battery Park Underpass, taking traffic to the South Street Elevated Highway opened on April 10, 1951.\"; Brooklyn–Battery Tunnel — Wikipedia <https://en.wikipedia.org/wiki/Brooklyn%E2%80%93Battery_Tunnel>: \"The Brooklyn–Battery Tunnel opened to traffic on May 25, 1950\""
+    },
+    {
+      "tiger": "1st Avenue Tunl",
+      "reason": "First Avenue tunnel beside the UN Headquarters; under construction in 1950, opened April 3, 1953. Sources: First Avenue (Manhattan) — Wikipedia <https://en.wikipedia.org/wiki/First_Avenue_(Manhattan)>: \"The tunnel on First Avenue adjacent to the west side of the Headquarters of the United Nations opened to traffic on April 3, 1953.\""
+    },
+    {
+      "tiger": "I- 478",
+      "reason": "Brooklyn–Battery Tunnel approach; the tunnel opened May 25, 1950, after April 1950, and the Interstate number came later still. Sources: Brooklyn–Battery Tunnel — Wikipedia <https://en.wikipedia.org/wiki/Brooklyn%E2%80%93Battery_Tunnel>: \"I-478 is the official route designation for the Brooklyn–Battery Tunnel and its approaches\"; Brooklyn–Battery Tunnel — Wikipedia <https://en.wikipedia.org/wiki/Brooklyn%E2%80%93Battery_Tunnel>: \"The Brooklyn–Battery Tunnel opened to traffic on May 25, 1950\"; Interstate Highway System — Wikipedia <https://en.wikipedia.org/wiki/Interstate_Highway_System>: \"his administration developed a proposal for an interstate highway system, eventually resulting in the enactment of the Federal-Aid Highway Act of 1956.\""
+    },
+    {
+      "tiger": "I- 95",
+      "reason": "Trans-Manhattan Expressway (completed 1960) plus the George Washington Bridge approach; the I-95 number was assigned in 1957. The 1950 bridge approaches are not separable from the post-1950 expressway in TIGER, so no 1950 label. Sources: Interstate 95 in New York — Wikipedia <https://en.wikipedia.org/wiki/Interstate_95_in_New_York>: \"I-95 was assigned on August 14, 1957, as part of the establishment of the Interstate Highway System\"; Interstate 95 in New York — Wikipedia <https://en.wikipedia.org/wiki/Interstate_95_in_New_York>: \"Completed in 1960, the expressway sits below ground level in an open cut\""
+    },
+    {
+      "tiger": "I- 278",
+      "reason": "Interstate route number (system created by the 1956 Act) on the Triborough Bridge viaducts; the 1950 road existed but not under this name, and 'Triborough Bridge' is not a 1950 Side name. Sources: Interstate Highway System — Wikipedia <https://en.wikipedia.org/wiki/Interstate_Highway_System>: \"his administration developed a proposal for an interstate highway system, eventually resulting in the enactment of the Federal-Aid Highway Act of 1956.\""
+    },
+    {
+      "tiger": "I- 495",
+      "reason": "Interstate route number (system created by the 1956 Act) on the Queens–Midtown Tunnel approaches (opened 1940); the road existed in 1950 but not under this name. Sources: Interstate Highway System — Wikipedia <https://en.wikipedia.org/wiki/Interstate_Highway_System>: \"his administration developed a proposal for an interstate highway system, eventually resulting in the enactment of the Federal-Aid Highway Act of 1956.\""
+    },
+    {
+      "tiger": "I- 78",
+      "reason": "Interstate route number (system created by the 1956 Act) on the Holland Tunnel approaches (opened 1927); the road existed in 1950 but not under this name. Sources: Interstate Highway System — Wikipedia <https://en.wikipedia.org/wiki/Interstate_Highway_System>: \"his administration developed a proposal for an interstate highway system, eventually resulting in the enactment of the Federal-Aid Highway Act of 1956.\""
+    },
+    {
+      "tiger": "State Rte 9a",
+      "reason": "Route-number label on two long Henry Hudson Parkway edges, not a street name; the parkway is labelled by its 'Henry Hudson Pkwy' edges. No source found for the NY 9A designation in 1950."
+    },
+    {
+      "tiger": "US Rte 9",
+      "reason": "Route-number label on four George Washington Bridge approach edges beside the I- 95 edges, not a street name. No source found for how these edges were named in 1950."
+    },
+    {
+      "tiger": "Hudson River Greenway",
+      "reason": "Modern Hudson River Greenway path edge at St Clair Pl, not a 1950 street (no dated source found; the greenway is a 1990s–2000s path)."
+    },
+    {
+      "tiger": "Frederick Douglass Cir",
+      "reason": "The circle at Central Park West and 110th St was named for Frederick Douglass in September 1950, after April 1950; in April 1950 it had no such name. Sources: Frederick Douglass Circle — Wikipedia <https://en.wikipedia.org/wiki/Frederick_Douglass_Circle>: \"Although a ceremony was held to name the circle after Frederick Douglass on September 17, 1950\""
+    },
+    {
+      "tiger": "Taras Shevchenko Pl",
+      "reason": "Hall Place until it was renamed on May 4, 1978. 'Hall Pl' is not a 1950 Side or Alias_Table name, so a renames entry would fail the Req 38.2 check; no 1950 label rather than the wrong one. Sources: Taras Shevchenko Place — Wikipedia <https://en.wikipedia.org/wiki/Taras_Shevchenko_Place>: \"Legislation to rename \"Hall Place\" as \"Taras Shevchenko Place\" was signed by Mayor Ed Koch on May 4, 1978.\""
+    },
+    {
+      "tiger": "Lenox Terrace Pl",
+      "reason": "Drive of the Lenox Terrace complex, whose first building opened in 1958 (inferred: the place is named for the complex); not there under this name in 1950. Sources: Lenox Terrace's Last Stand — Secret Structures (Medium) <https://medium.com/secret-structures/lenox-terraces-last-stand-7315e267b55>: \"When the first building began receiving tenants in 1958, rentals began at $104 a month, including gas.\""
+    },
+    {
+      "tiger": "Esplanade Gardens Plz",
+      "reason": "Plaza of the Esplanade Gardens co-op, opened 1967 (inferred: the plaza is named for the complex); not there under this name in 1950. Sources: How the \"Jewel of Harlem\" Became Unlivable — History News Network <https://historynewsnetwork.org/article/182897>: \"Opened in 1967, Esplanade Gardens’ co-op apartments were birthed out of the Mitchell-Lama housing program\""
+    },
+    {
+      "tiger": "Ave of the Finest",
+      "reason": "Street beside NYPD headquarters at 1 Police Plaza, dedicated 1973 ('the Finest' is the NYPD's nickname; the naming date itself was not found, so this rests on inference). Sources: 1 Police Plaza — Wikipedia <https://en.wikipedia.org/wiki/1_Police_Plaza>: \"The building was dedicated on October 16, 1973.\""
+    },
+    {
+      "tiger": "New York Plz",
+      "reason": "Named for the New York Plaza development (land acquisition from 1959, 1 New York Plaza built 1967–69); in 1950 this block was part of Water St (inferred from the TIGER geometry). Sources: 1 New York Plaza — Wikipedia <https://en.wikipedia.org/wiki/1_New_York_Plaza>: \"In 1959, the City of New York attempted to acquire the land under this development through eminent domain\""
+    }
+  ]
+}
