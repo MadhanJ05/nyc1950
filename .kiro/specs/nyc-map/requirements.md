@@ -1,0 +1,674 @@
+# Requirements Document
+
+## Introduction
+
+This feature turns the Manhattan side of The Previous Occupants into **"1950 New York"**: a full-screen map in the style of a premium map app, where everything shown is 1950. A visitor types a Manhattan address in the search bar. The map flies to that ground as it looked in the 1951 aerial survey, the 1950 enumeration district is outlined, and a side panel shows who lived there in April 1950, read from the census pages with the handwritten line beside every name. A then-and-now slider compares the 1951 aerial with today's, and a year switch adds the 1924 survey.
+
+The owner decided this on 25 Nov 2026 and approved a first-pass mock, `docs/design-preview/map-mock-1440.jpg` (a static frame built from real tiles, 1440 × 900). The mock shows: a full-bleed 1951 aerial toned in the product duotone (`#2E241B` to `#F3EDE1`, slightly soft) with film grain, a vignette and a warm lamp glow centred on the pin; a dashed `--lamp` outline of district 31-533 with a mono small-caps label along one edge; a pin with a soft halo and a paper tag "74 E 7TH ST · APRIL 1950"; a 424 px left panel with the brand line "THE PREVIOUS OCCUPANTS · NEW YORK · 1950", the search field and a dark card (eyebrow "APRIL 1950 · DISTRICT 31-533 · SHEET 7", the heading "Ten people lived at *74 East 7th Street.*", a one-line sub, four person rows each with line number, name, meta line and name-side ink crop, "6 more on this sheet" with the callback note, and the enumerator and date line at the foot); a vertical then-and-now divider with "1951" and "TODAY" tags; a segmented "1924 · 1951 · TODAY" switch at top right; and the attribution "Aerial survey 1951 · © City of New York, CC BY 4.0 · Census: National Archives" at bottom right.
+
+The feature builds on the `experience` spec as it stands after group 12 (zero-choice lookup, commit d969262) and reuses its components (`SearchApp`, `ReadingScreen`, `Reel`, `LedgerLine`, `RecordView`, `MatchSection`, `PersonRow`, `EvidenceFigure`, `PageViewer`, `answer/*`, `Combobox`, `Exhibition`), its routes, its Fixture_Mode, its Record_URLs, its Server_Rendered_Records and its quality gates. It changes no resolver logic. It makes one small page-reader change (Requirement 2, the `also_on` rule). It adds four things that do not exist yet:
+
+1. **A map engine and a tile proxy.** MapLibre GL JS, pinned, loaded lazily, fed only by the Web_App's own `/api/tiles/{layer}/{z}/{x}/{y}` route, which adds the NYC key on the server, tones the tiles once with `sharp` and lets the CDN cache them for good.
+2. **A year-built index.** A committed, deterministic Lot_Index built from NYC PLUTO 26v3, so the panel can say honestly when today's building went up after the census.
+3. **New map surfaces.** Map_Home at `/`, the Manhattan Record_URLs as map records, and the San Juan Hill exhibition as a map, each with a desktop panel and a mobile bottom sheet.
+4. **A static first paint.** A committed, pre-rendered, toned 1951 Hero_Image, so that the first paint never waits for the map engine.
+
+Requirements 1 to 6 carry over the open items of group 12 and form the first task group.
+
+Product rules that shape this feature (steering `product.md`, `evidence-and-privacy.md`, `design-system.md`, `tech.md`):
+
+- No person is shown without their ED, page image and line number, and the handwritten line crop is one gesture away. The map itself shows no person.
+- Names, ages and occupations are shown as written. Uncertain readings are shown as uncertain. No "corrected" name.
+- No picker, ever (owner rule, 25 Nov 2026). The Year_Switch, the Compare_Slider and the map controls change the view only, never the answer.
+- Race is never extracted, stored, displayed or filtered as text.
+- Every record carries the Report_Link. Removals suppress the person on the map surfaces too.
+- Erased neighborhoods are presented plainly, with no effects.
+- Secrets stay in environment variables. `NYC_API_KEY` reaches no browser, log, test fixture or response.
+- No paid API call in tests, hooks, CI or Fixture_Mode. No test touches the network.
+
+### Assumptions (decided by the author in a headless run; listed again with the open questions at the end)
+
+- A1. The owner's decision of 25 Nov 2026 overrides two lines of `.kiro/steering/design-system.md` for the Manhattan map surfaces: "Maps: custom SVG drawn from TIGER street lines (etched hairlines, no tile provider)" and "Record (paper, daylight) for results". The mock puts the record on a dark panel over an aerial. This spec follows the mock. This run did not edit the steering, so the owner should update it (Open question Q1).
+- A2. Person names keep the `Surname, Given` order of experience Requirement 8.5 ("Prostak, John"), which matches the ink beside them, although the mock shows "John Prostak" (Q2).
+- A3. The panel lists every person. The mock's "6 more on this sheet" becomes a disclosure button that reveals the remaining Person_Rows in place (Q3).
+- A4. On Map_Home, MapLibre loads on the first Map_Intent, not by itself after load, so that an untouched Home keeps its Lighthouse score. On a Map_Record it loads after the panel's Largest Contentful Paint, because the visitor came to see the place (Q5).
+- A5. The Lot_Index matches by address only (house number and Street_Key). PLUTO has no lot polygons, so an erased address such as 200 W 63rd St gets no year-built statement (Q7).
+- A6. A PLUTO year divisible by 5 counts as an Approximate_Year (Q8).
+- A7. Boston is not featured but keeps working: its Record_URLs and the West End page keep their experience-spec layouts. A Boston address typed on Map_Home goes to its Boston Record_URL (Q19).
+- A8. The fixture address for a building put up after 1950 is 331 E 6th St (PLUTO `yearbuilt` 2012, lot 1004480040), which resolves to the recorded ED 31-533, where E 6th St is a Side. The first candidate was 92 E 7th St (PLUTO `yearbuilt` 2009, lot 1004340010), but the design's point-in-polygon check on the committed `manhattan.geojson` places it in ED 31-549/31-551, which has no recording, so it was replaced under the fallback of Q14.
+- A9. The Washington St multi-place fixture is Boston and deferred. This spec leaves it as it is.
+- A10. The map is north-up with rotation and pitch disabled. The 1951 aerial is a vertical survey, and a north-up map keeps the labels and the attribution simple.
+
+## Glossary
+
+Terms of the existing specs keep their meaning, in particular (experience) Web_App, Design_Tokens, Display_Font, Text_Font, Data_Font, Reading_Room, Record_Surface, Home, Suggestion_Index, Suggestion_Combobox, Suggestion, Try_Chip, Lookup_Orchestrator, Search, Search_Flow, Reading_Screen, Ledger_Line, Reel, Strip_Image, Record_Page, Record_URL, Household_Group, Person_Row, Evidence_Figure, Name_Side_Thumbnail, Page_Viewer, Suppression_Mask, Withheld_Page, Withheld_Note, Name_Side_Limit, Share_Crop_Limit, Share_Card, Callback_Note, No_Person_Lines, Then_And_Now_Map, Map_Tile, Frame_Box, Vanished_Street, Vanished_Segment, Vanished_Label, Vanished_Address_Label, Not_Found_Answer, Partial_Answer, Pages_Read_List, Partial_Retry, Searched_Districts_Map, Choice_Control, Lookup_Page_Count, Duration_Estimate, Service_State, Exhibition_Page, Exhibition_Text, Street_Index, Content_Flags, How_It_Works_Page, Report_Link, Fixture_Mode, Fixture_Data, Fixture_Scenario, Fixture_Page_Images, Household_Fixture, Header_Fixture, Component_Tests, E2E_Suite, Screenshot_Set, Viewport, Budget_Check, Lighthouse_Check, Regression_Check, Server_Rendered_Record, Cached_Record_Source, Direct_Load, Home_Print, Client_Key; (district-resolver) ED, Candidate, Side, Boundary_Text, Street_Key, Street_Normalizer, Alias_Table, Resolve_Response, `map_position`, `address_exists_today`, Position_Estimate, Erased_Address, Geocode_Cache; (page-reader) Lookup, Lookup_Outcome, Page, Page_Index, Line_Match, Person_Record, Legibility, Evidence, Geometry_Source, Reader_Cache, Suppression_List, Search_Report, Nearby_Household, Address_Line, Unread_Cause, Carry_Forward; (census-mcp) Census_MCP, Tool, Read_Only_Tool, Tool_Error.
+
+- **Map_App**: The Manhattan map surfaces of the Web_App: Map_Home, Map_Record and Map_Exhibition.
+- **Map_Home**: The screen at `/`: the Map_View with the Panel showing the Home_Card. It replaces the reading-room Home of experience Requirement 2.
+- **Map_Record**: The Record_Page of a Manhattan Record_URL (`/record/manhattan/<slug>`), shown as the Map_View with the Record_Panel.
+- **Map_Exhibition**: The San Juan Hill Exhibition_Page (`/erased/san-juan-hill`), shown as the Map_View with the Exhibition_Text and Street_Index in the Panel.
+- **Map_View**: The full-bleed map region of a Map_App screen: the aerial layers, the Map_Overlays, the Map_Texture, the Map_Controls and the Attribution_Line.
+- **Map_Engine**: MapLibre GL JS (npm package `maplibre-gl`), at one exact version.
+- **Map_Chunk**: The JavaScript and CSS that the browser loads to start the Map_Engine on a Map_App screen: the Map_Engine and the Web_App's map code. The Map_Chunk is never part of the first-load JavaScript of a route.
+- **Map_Intent**: The first of these events on Map_Home: a pointer down, pointer move, wheel or touch start over the Map_View; focus or input in the Map_Search_Field; a key press anywhere on the page; or the submit of a Search.
+- **Aerial_Layer**: One of the three layer IDs `1951`, `1924` and `today`. Each maps to one Upstream_Layer: `1951` to `photo:1951`, `1924` to `photo:1924`, `today` to `photo:2024`.
+- **Historic_Layer**: The Aerial_Layers `1951` and `1924`.
+- **Upstream_Tile_Service**: NYC's GeoServer Tile Services API (TMS), root `https://api.nyc.gov/geoserver/gwc/service/tms/1.0.0/`, with tile URL `<root><layer>@EPSG%3A900913@jpeg/{z}/{x}/{y_tms}.jpeg`, where `<layer>` is the URL-encoded Upstream_Layer (`photo%3A1951`) and `y_tms = 2^z − 1 − y`. Requests carry the header `Ocp-Apim-Subscription-Key`. Imagery © City of New York, licence CC BY 4.0.
+- **NYC_API_KEY**: The environment variable that holds the Upstream_Tile_Service subscription key, set in `app/.env.local` locally and in the hosting environment in production.
+- **Tile_Proxy**: The new route handler `GET /api/tiles/{layer}/{z}/{x}/{y}` (Node runtime). It returns one toned 256 × 256 tile of an Aerial_Layer in the XYZ scheme.
+- **Tile_Address**: The tuple (layer, z, x, y) of one Tile_Proxy request.
+- **Canonical_Integer**: A decimal integer written with the digits 0 to 9 only, with no sign, no leading zero (except the number 0 itself) and at most 6 digits.
+- **Proxied_Zoom_Range**: The zoom levels the Tile_Proxy serves: 11 to 18 inclusive. The Map_Engine upscales the zoom-18 tiles above zoom 18.
+- **Manhattan_Tile_Bounds**: The longitude and latitude box made from the bounding box of every Manhattan ED outline in the committed `manhattan.geojson`, grown by 1,000 m on each side. It is committed as four constants, and a Component_Test recomputes it from the outlines.
+- **Tone_Map**: The fixed per-pixel colour mapping the Tile_Proxy applies. For a Historic_Layer it is the Duotone: grayscale, then fixed levels per layer, then a map from `#2E241B` (shadows) to `#F3EDE1` (highlights) with the contrast kept slightly soft. For `today` it is the Muted_Tone: saturation reduced to at most half and a warm shift toward the Duotone, so that the today side sits in the palette.
+- **Tone_Version**: An 8-hex-digit hash of the Tone_Map constants and the Upstream_Layer names. Tile URLs carry it as the query parameter `v`.
+- **Fallback_Tile**: A fully transparent 256 × 256 PNG that the Tile_Proxy returns in place of an aerial tile it cannot produce, with the response header `X-Tile-Fallback: 1`.
+- **Tile_Log_Code**: One of the fixed log codes of the Tile_Proxy: `tile_upstream_error`, `tile_upstream_rate_limited`, `tile_upstream_timeout`, `tile_upstream_no_imagery`, `tile_decode_failed`, `tiles_unconfigured`, `tile_fixture_missing` and `fixture_refused`.
+- **Demo_Area**: One of the two areas the Fixture_Tile_Set covers: the East Village around 74 E 7th St (with the post-1950 fixture address), and San Juan Hill (the Frame_Box of its 20 Showcase_EDs, 31-323 to 31-345).
+- **Fixture_Tile_Set**: The committed raw upstream tiles under `app/tests/fixtures/map-tiles/<layer>/<z>/<x>/<y>.jpg`, with a `manifest.json` (Tile_Addresses, byte sizes, SHA-256) and a `README.md` that gives the CC BY 4.0 attribution. It covers the Home_Camera and, for each Demo_Area, the Landing_Camera zooms at both Viewports.
+- **Tile_Recorder**: The owner-run script that downloads the Fixture_Tile_Set once from the Upstream_Tile_Service with `NYC_API_KEY`. It is free and the only map code that uses the network outside the Tile_Proxy. No test runs it.
+- **Hero_Image**: The committed, pre-rendered, toned 1951 aerial of Manhattan that Map_Home paints before the Map_Engine loads: one desktop file and one mobile file, each in AVIF and WebP.
+- **Hero_Builder**: The deterministic, offline script that stitches the Fixture_Tile_Set tiles of the Home_Camera, tones them with the Tile_Proxy's own Tone_Map, and writes the Hero_Image files.
+- **Home_Camera**: The committed camera (centre and zoom per Viewport class) of Map_Home before any Search. It frames Manhattan south of 110th Street, so that both Demo_Areas are in view at both Viewports.
+- **Landing_Camera**: The camera at the end of a Flight: centred on the Pin, at the zoom that fits the shown district outlines (and the Pin) inside the visible map area, clamped to 16 to 18, north-up, with no pitch.
+- **Flight**: The eased camera move from the current camera to the Landing_Camera.
+- **Panel**: The left column of a Map_App screen at viewports 900 px wide or more: 424 px wide, with an opaque dark ground, holding the brand line, the Map_Search_Field and the screen's content.
+- **Bottom_Sheet**: The form the Panel takes below 900 px: a sheet over the bottom of the Map_View with three Sheet_States.
+- **Sheet_State**: One of `peek` (the sheet shows its handle and first heading, 132 px high), `half` (50% of the small viewport height) and `full` (the small viewport height minus the 72 px of the floating Map_Search_Field).
+- **Map_Search_Field**: The single address field of the Map_App, at the top of the Panel (top of the screen on mobile). It is a Suggestion_Combobox over the Manhattan Suggestions only.
+- **Home_Card**: The Panel content of Map_Home before a Search: the `h1` "Who lived here before you?", one lede sentence, the Try_Chip `74 E 7th St, Manhattan`, the San Juan Hill door and a link to the How_It_Works_Page.
+- **Record_Panel**: The Panel content of a found Search or a Map_Record: the Panel_Eyebrow, the Summary_Heading, the sub line, the Post_1950_Notice when it applies, the Household_Groups, the Line_Accounting notes, the Callback_Note, the Enumerator_Foot, the facts list and the Report_Link.
+- **Panel_Eyebrow**: The Data_Font small-caps line `APRIL 1950 · DISTRICT <ED> · SHEET <S>` (or `SHEETS <S1>, <S2>` when the Line_Matches span several sheets), with sheet numbers as written, or `IMAGE <I>` when a sheet number is null.
+- **Summary_Heading**: The Display_Font `h1` of the Record_Panel, built from the count of displayed persons and the Address_Phrase, for example "Ten people lived at *74 East 7th Street.*"
+- **Address_Phrase**: The address as submitted, with only its leading direction letter (`E`, `W`, `N`, `S`) and its trailing street type (`St`, `Ave`, `Pl`, `Rd`, `Blvd`, `Dr`, `Ter`, `Sq`) spelled out (`East`, `Street`), and otherwise unchanged. When either token is not in these lists, the Address_Phrase is the address as submitted.
+- **Person_Disclosure**: The button after the fourth Person_Row of a Record_Panel that has more than four persons: "Show the other N on this sheet" (or "…on these sheets"), with `aria-expanded`.
+- **Line_Accounting**: The rule that every line from the first to the last line of a shown Line_Match segment or Nearby_Household is shown in exactly one of five ways: as a Person_Row; as a withheld line ("N line(s) withheld on request"); as a No_Person_Line (with its Line_Crop when the Page's Geometry_Source is `detected`); as an Unread_Line; or as a person line that the record cannot show (experience Requirement 8.10), which is counted in the statement "N line(s) couldn't be shown".
+- **Unread_Line**: A line of a shown segment or Nearby_Household for which the reading holds no Person_Record because the line was not read (Line_Status `not_read` or `read_failed`, or the line lies outside the lines the Household_Reading covers). Unread_Lines are stated as "These lines weren't read: lines …", with their Line_Crops when the Geometry_Source is `detected`.
+- **Enumerator_Foot**: The last line of the Record_Panel, "Enumerator <name as written> · <date_started as written>, 1950", with the Header_Crop beside it under experience Requirement 8.2 and 8.3a.
+- **District_Overlay**: The drawing of one 1950 ED outline on the Map_View, with its District_Label.
+- **District_Label**: The Data_Font small-caps text `DISTRICT <ED> · 1950` of a District_Overlay.
+- **Pin**: The mark of the address position (`map_position` point, or the Position_Estimate of an Erased_Address) on the Map_View.
+- **Estimated_Pin**: The Pin of an address whose position is a Position_Estimate (Candidate Basis `street_position`): a hollow, dashed ring with no solid core.
+- **Pin_Tag**: The paper label beside the Pin: `<ADDRESS> · APRIL 1950` for a found Search, `<ADDRESS>` for any other outcome, with `· ABOUT HERE` added for an Estimated_Pin.
+- **Map_Street_Label**: A Data_Font small-caps street name drawn on the Map_View at zoom 16 or more, taken from the Sides of the shown districts as written in 1950.
+- **Map_Overlays**: The District_Overlays, the Pin, the Pin_Tag, the Map_Street_Labels, the Vanished_Segment and the Exhibition_Markers.
+- **Map_Texture**: The film grain, the vignette and the Lamp_Glow drawn over the aerial layers. None of them is baked into a tile.
+- **Lamp_Glow**: The soft warm radial light centred on the Pin, drawn with `--lamp-soft`.
+- **Compare_Slider**: The then-and-now control: a vertical Divider across the Map_View with a round handle. The Then_Layer shows to the left of the Divider and `today` to its right.
+- **Divider**: The vertical line of the Compare_Slider. Its position is a value from 0 to 100, the percentage of the visible map area's width that lies left of it.
+- **Then_Layer**: The Historic_Layer selected by the Year_Switch (`1951` by default, or `1924`).
+- **Year_Switch**: The segmented control `1924 · 1951 · TODAY` at the top right of the Map_View.
+- **Map_Controls**: The Year_Switch, the Compare_Slider with its two Layer_Tags, the zoom-in and zoom-out buttons, and the Bottom_Sheet handle. They change the view only. None of them is a Choice_Control.
+- **Layer_Tag**: The small tags "1951" (or "1924") and "TODAY" on either side of the Divider. Each is a button that moves the Divider to show only its side.
+- **Attribution_Line**: The text that credits the sources of the Map_View: "Aerial survey <year> · © City of New York, CC BY 4.0 · Building years: NYC PLUTO, NYC Open Data · Census: National Archives", where `<year>` names the aerial years in view (for example "1951 and 2024").
+- **Map_Notice**: A short status text in a corner of the Map_View about the map only, for example the tile error notice.
+- **PLUTO_Extract**: The file `data/pluto/pluto_manhattan.json` (gitignored), downloaded by `data/fetch_data.sh` from NYC Open Data dataset `64uk-42ks` (PLUTO 26v3), Manhattan lots only.
+- **Lot_Index_Builder**: The deterministic, offline TypeScript script that builds the Lot_Index from the PLUTO_Extract with the existing Street_Normalizer.
+- **Lot_Index**: The committed file `data/ref/lot_index.json` (copied to `app/data/` by `copy-data.mjs`). It maps each Lot_Key to one Lot_Entry.
+- **Lot_Key**: `<house number>|<Street_Key>`: the house number as written by PLUTO, trimmed and upper-cased (`97 1/2`, `15A`), and the Street_Key of the PLUTO street name.
+- **Lot_Entry**: `{ bbl, year, approximate, conflict, lat, lon }`. `year` is the PLUTO `yearbuilt`, `approximate` is true for an Approximate_Year, `conflict` is true when lots with different years share the Lot_Key, and `lat` and `lon` are the PLUTO lot centroid.
+- **Approximate_Year**: A PLUTO `yearbuilt` value that is divisible by 5. Such years are often estimates (in the extract, 5,880 lots carry 1910 and 4,163 carry 1900).
+- **Lot_Match**: The Lot_Entry whose Lot_Key equals the house number and Street_Key of the Lookup's parsed address, directly or through the Alias_Table. There is at most one.
+- **Post_1950_Building**: A Lot_Match whose `year` is greater than 1950 and whose `conflict` is false.
+- **Post_1950_Notice**: The first sentence of the Record_Panel, the Not_Found_Answer or the Partial_Answer for a Post_1950_Building, for example "This building went up in 2012, after the census."
+- **Lot_Route**: The new route handler `GET /api/lot?house=<h>&street=<s>` that returns the Lot_Match of a Manhattan address, or `null`.
+- **Exhibition_Marker**: A small house-number mark on the Map_Exhibition for a Street_Index entry that has a Record_URL and a position.
+- **Map_Lighthouse_Pages**: The pages the Lighthouse_Check measures for this feature: Map_Home (`/`), the cached `found` Map_Record (`/record/manhattan/74-E-7th-St`) and the Map_Exhibition (`/erased/san-juan-hill`).
+- **Map_Chunk_Budget**: The gzip-compressed size limit of the Map_Chunk, measured by the Budget_Check.
+- **Fixture_Geometry_Snapshot**: A committed copy of the Page_Geometry that `computeGeometry` returns for the Fixture_Page_Image of ED 31-533 sheet 7, used by the Fixture_Mode seeding in place of decoding the image at every start.
+
+## Requirements
+
+### Requirement 1: Every line of a shown household is accounted for
+
+**[Carry-over from experience group 12]**
+
+**User Story:** As a visitor, I want every handwritten line of my address and of the nearby numbers to be either a person, a stated gap or a withheld line, so that nothing on the page is silently dropped.
+
+#### Acceptance Criteria
+
+1. FOR ALL shown Line_Match segments of a Record_Panel or Record_Page, and FOR ALL Nearby_Households of a Not_Found_Answer or Partial_Answer, THE Web_App SHALL show every line from the first to the last line under exactly one Line_Accounting category (line-accounting property).
+2. WHEN a Nearby_Household has a Person_Record for some of its lines and not for others, THE Not_Found_Answer SHALL show the Person_Rows of the read lines and SHALL state the other lines as Unread_Lines with "These lines weren't read: lines …", and SHALL show no Line_Crop without either a Person_Row or that statement beside it.
+3. WHEN a Nearby_Household has no Person_Record and its Line_Status is `no_persons`, THE Not_Found_Answer SHALL state "No person recorded on line(s) …" with the Line_Crops, and SHALL show no Line_Crop without that statement.
+4. WHEN the Record_Panel of the `found` Fixture_Scenario (74 E 7th St, world `main`) is shown, THE Record_Panel SHALL show lines 1 to 10 as Person_Rows, line 12 as "1 line withheld on request", and lines 11, 13 and 14 under one Line_Accounting statement with their Line_Crops, and SHALL drop none of lines 11 to 14.
+5. THE Web_App SHALL state "No one at home", or any other reason why a line holds no person, only when that text comes from a field of the reader result. The reader result has no such field today, so the Web_App SHALL show the Line_Crops of those lines and let the handwriting speak.
+6. THE Component_Tests SHALL check criterion 1 as a property over generated segments and Nearby_Households (line ranges, Person_Records on some lines, suppressed lines, Line_Status values, Geometry_Source values), and SHALL check criterion 4 on the Fixture_Data.
+
+### Requirement 2: The "also written" count counts only written numbers
+
+**[Carry-over from experience group 12. Amends page-reader Requirement 25 and experience Requirement 37.7.]**
+
+**User Story:** As a visitor, I want to know where else my number was written, without the count being inflated by lines that only carry a number forward, so that the hint means what it says.
+
+#### Acceptance Criteria
+
+1. THE page reader SHALL add to a Nearby_Household's `also_on` list only runs whose first line has the house number written on that line, and SHALL leave out runs whose house number comes only from the Carry_Forward of an earlier line or page.
+2. THE Not_Found_Answer and the Partial_Answer SHALL show one text line per `also_on` entry, "Also written in district {ED}, image {n}, line {line}", for at most 5 entries in `also_on` order, followed by "and {k} more" when more remain, and SHALL show no count of lines.
+3. THE Web_App SHALL contain no text "also appears on" followed by a line count.
+4. THE Component_Tests SHALL include a property over generated Address_Line sequences that every `also_on` entry starts at a line with a written house number, and an example in which a run carried over a page break adds no `also_on` entry.
+5. WHEN the change of criterion 1 is made, THE existing page-reader tests, apart from the `also_on` expectations this requirement changes, and the Reader_Harness baseline SHALL pass unchanged.
+
+### Requirement 3: The partial answer says each number once
+
+**[Carry-over from experience group 12. Amends experience Requirement 38.2.]**
+
+**User Story:** As a visitor whose search stopped early, I want the counts stated once, plainly, so that the answer reads as one calm statement.
+
+#### Acceptance Criteria
+
+1. THE Partial_Answer SHALL show the Search_Report `message` verbatim as its lead sentence and SHALL not repeat the `pages_read` and `total_pages` figures, or a per-cause count already stated in that message, anywhere else in the answer.
+2. THE Partial_Answer SHALL keep the Pages_Read_List per ED, the budget statement of experience Requirement 38.8 and the Partial_Retry button of experience Requirement 38.6.
+3. THE Component_Tests SHALL verify for the `partial` Fixture_Scenario that the text of the answer outside the Pages_Read_List contains the figures of `pages_read` and of `total_pages` exactly once each.
+
+### Requirement 4: A short, calm progress line
+
+**[Carry-over from experience group 12. Amends experience Requirements 6.3 and 40.1.]**
+
+**User Story:** As a visitor waiting for the pages to be read, I want one short line of progress and a quieter line for the rest, so that the wait feels calm rather than busy.
+
+#### Acceptance Criteria
+
+1. WHILE a scan is in progress, THE Ledger_Line SHALL show one primary line: "District {ED} · sheet {k} of {n}" for a Lookup of one ED, or "District {ED} · {i} of {m} districts" for a Lookup of several EDs.
+2. WHILE a scan is in progress, THE Ledger_Line SHALL show at most one detail line, in the Data_Font at the size of the labels in `--smoke`, holding the Lookup_Page_Count with the Lookup page total ("38 of 150 pages") when the Lookup has several EDs, the Duration_Estimate when it exists, and "· {k} couldn't be read" when pages have failed.
+3. THE Ledger_Line SHALL keep the counter, the estimate and the cap rules of experience Requirement 40.2 to 40.9, and SHALL not show the Boundary_Text Sides while a scan is in progress (the Sides appear in the Record_Panel facts list and in the map's accessible text).
+4. FOR ALL Fixture_Scenarios, THE primary line SHALL be at most 40 characters and the detail line at most 48 characters.
+5. THE Ledger_Line SHALL change its text only when an API response arrives, and SHALL use no animation on the figures other than the 300 ms opacity fade of a changed line (none under `prefers-reduced-motion: reduce`).
+
+### Requirement 5: Headroom on the Record_Page
+
+**[Carry-over from experience group 12]**
+
+**User Story:** As the owner, I want the Record_Page to load only what its state needs, so that it has headroom above its Lighthouse floor before the map arrives.
+
+#### Acceptance Criteria
+
+1. THE Web_App SHALL load the code of the Not_Found_Answer, the Partial_Answer, the Not_Placed_Screen, the not covered screen, the Service_State screens, the Reading_Screen and the Page_Viewer only when the state that shows them is reached, and SHALL include none of them in the first-load JavaScript of the Record_Page.
+2. THE Budget_Check SHALL list the first-load chunks of the Record_Page and SHALL fail WHEN any of them contains the code of a component of criterion 1.
+3. WHEN the first task group of this feature is complete, THE Lighthouse_Check SHALL report a performance score of at least 96 for the cached `found` Record_Page, measured before the Map_Engine is added.
+4. THE Server_Rendered_Record SHALL keep its markup and its hydration rules (experience Requirement 33.2 and 33.5) when its code is split.
+
+### Requirement 6: A faster regression check
+
+**[Carry-over from experience group 12]**
+
+**User Story:** As the builder, I want the regression check to stay well inside its 50-second limit, so that new map tests do not push it over.
+
+#### Acceptance Criteria
+
+1. THE Fixture_Mode seeding SHALL read the Page_Geometry of ED 31-533 sheet 7 from the Fixture_Geometry_Snapshot and SHALL not decode the Fixture_Page_Image to compute it at start.
+2. THE Component_Tests SHALL include one test that computes the Page_Geometry from the Fixture_Page_Image and fails WHEN it differs from the Fixture_Geometry_Snapshot.
+3. WHEN the first task group of this feature is complete, THE Regression_Check SHALL finish in at most 42 seconds on the owner's machine, so that later groups keep at least 8 seconds of margin under the 50-second limit of experience Requirement 28.8.
+4. THE Component_Tests added by this feature after the first task group SHALL add at most 5 seconds in total to the Regression_Check with `PROPERTY_QUICK=1`.
+
+### Requirement 7: Map engine
+
+**User Story:** As the owner, I want an open-source map engine with no account and no paid service, so that the map costs nothing and depends on nothing I don't control.
+
+#### Acceptance Criteria
+
+1. THE Web_App SHALL use the Map_Engine `maplibre-gl` from the npm registry, pinned in `app/package.json` to an exact version with no range prefix, and SHALL use no Google, Mapbox or other map service, SDK or account.
+2. THE Map_Engine SHALL take its raster sources only from the Tile_Proxy and its overlay data only from the Web_App's own origin, and THE Map_App SHALL make no request to any other host.
+3. THE Map_App SHALL draw every text label on the Map_View (District_Label, Pin_Tag, Map_Street_Label, Layer_Tag, Map_Notice) with the self-hosted Data_Font, and SHALL request no glyph, sprite or style file from any host.
+4. THE Web_App SHALL load the Map_Chunk with a dynamic import, so that the Map_Chunk is not part of the first-load JavaScript or CSS of any route.
+5. THE Map_Engine SHALL run north-up with drag rotation, touch rotation and pitch disabled.
+6. THE Map_Engine SHALL keep the camera inside the Manhattan_Tile_Bounds and between zoom 11 and zoom 19.5, and SHALL set the bounds of each raster source to the Manhattan_Tile_Bounds and its maximum zoom to 18, so that it requests no tile outside the Proxied_Zoom_Range or the Manhattan_Tile_Bounds.
+7. THE amendment of experience Requirement 28.11 (packages) SHALL add `maplibre-gl` as the one package this feature adds to the runtime dependencies.
+
+### Requirement 8: Tile proxy requests
+
+**User Story:** As the owner, I want one narrow tile route that only serves known layers inside Manhattan, so that the key is used only for what the map needs.
+
+#### Acceptance Criteria
+
+1. WHEN the Tile_Proxy receives a request whose layer is an Aerial_Layer, whose z is a Canonical_Integer in the Proxied_Zoom_Range, whose x and y are Canonical_Integers from 0 to 2^z − 1, whose tile extent intersects the Manhattan_Tile_Bounds, and whose query holds no parameter other than `v`, THE Tile_Proxy SHALL answer with a toned tile or a Fallback_Tile under Requirements 9 and 10.
+2. IF the layer is not an Aerial_Layer, or z, x or y is not a Canonical_Integer in its range, or the query holds a parameter other than `v`, THEN THE Tile_Proxy SHALL return HTTP 404 with the JSON body `{"error":"not_found"}` and SHALL make no upstream request.
+3. IF the tile extent does not intersect the Manhattan_Tile_Bounds, THEN THE Tile_Proxy SHALL return HTTP 404 `not_found` and SHALL make no upstream request.
+4. THE Tile_Proxy SHALL build the upstream URL only from the Upstream_Tile_Service root, the Upstream_Layer of the allowlisted layer and the validated integers z, x and `y_tms = 2^z − 1 − y`, and SHALL accept no other part of the request into the upstream URL.
+5. THE Tile_Proxy SHALL answer only `GET` and `HEAD`, and SHALL return HTTP 405 for any other method.
+6. THE Tile_Proxy SHALL send the `NYC_API_KEY` value only in the `Ocp-Apim-Subscription-Key` request header to the Upstream_Tile_Service, and SHALL put it in no URL.
+
+### Requirement 9: Tile toning and caching
+
+**User Story:** As a visitor, I want the old aerials in the product's warm print tones with no seams, and served fast from the CDN, so that the map feels like one photograph.
+
+#### Acceptance Criteria
+
+1. WHEN the upstream tile of a Historic_Layer is received and decoded, THE Tile_Proxy SHALL apply the Duotone with `sharp` and return a 256 × 256 `image/jpeg` of at most 45 KB.
+2. WHEN the upstream tile of the `today` layer is received and decoded, THE Tile_Proxy SHALL apply the Muted_Tone and return a 256 × 256 `image/jpeg` of at most 45 KB.
+3. FOR ALL tiles of one Aerial_Layer, THE Tone_Map SHALL map each source pixel to its output colour by the same fixed function, using no statistic of the tile, so that two equal source pixels give equal output pixels in any two tiles and adjacent tiles show no seam (pure per-pixel property).
+4. FOR ALL Duotone output pixels, THE colour SHALL lie on the line from `#2E241B` to `#F3EDE1` within a tolerance of 3 per channel before JPEG encoding.
+5. FOR ALL Muted_Tone output pixels, THE HSL saturation SHALL be at most half the saturation of the source pixel.
+6. WHEN the request's `v` equals the current Tone_Version, THE Tile_Proxy SHALL return the toned tile with `Cache-Control: public, max-age=31536000, immutable` and `X-Content-Type-Options: nosniff`.
+7. WHEN the request's `v` is missing or differs from the current Tone_Version, THE Tile_Proxy SHALL return the toned tile with `Cache-Control: public, max-age=300`.
+8. THE Map_App SHALL request every tile with the current Tone_Version as `v`.
+9. THE Tile_Proxy SHALL copy no header of the upstream response into its own response, and SHALL write no metadata of the upstream image into the toned tile.
+10. THE Tile_Proxy SHALL bake no grain, vignette or Lamp_Glow into any tile.
+
+### Requirement 10: Tile proxy failures and the key
+
+**User Story:** As the owner, I want upstream trouble to show as a quiet gap in the map instead of an error, and the key never to leave the server, so that a bad minute upstream costs nothing and leaks nothing.
+
+#### Acceptance Criteria
+
+1. IF the upstream request fails, returns a status other than 200, 404 or 429, returns a body larger than 1 MB, or returns a body that does not decode as an image, THEN THE Tile_Proxy SHALL return HTTP 200 with a Fallback_Tile, `Cache-Control: public, max-age=60` and `X-Tile-Fallback: 1`, and SHALL log `tile_upstream_error` or `tile_decode_failed`.
+2. IF the upstream request returns HTTP 429, THEN THE Tile_Proxy SHALL return a Fallback_Tile with `Cache-Control: public, max-age=60`, SHALL log `tile_upstream_rate_limited`, and SHALL not retry.
+3. IF the upstream request returns HTTP 404, THEN THE Tile_Proxy SHALL return a Fallback_Tile with `Cache-Control: public, max-age=86400` and SHALL log `tile_upstream_no_imagery`.
+4. IF the upstream request takes more than 8 seconds, THEN THE Tile_Proxy SHALL abort it, return a Fallback_Tile with `Cache-Control: public, max-age=60` and log `tile_upstream_timeout`.
+5. IF `NYC_API_KEY` is not set and Fixture_Mode is off, THEN THE Tile_Proxy SHALL return a Fallback_Tile with `Cache-Control: no-store`, SHALL log `tiles_unconfigured` and SHALL make no upstream request.
+6. THE Tile_Proxy SHALL answer every request of Requirement 8.1 with an image and SHALL return no HTML error page, stack trace or upstream body.
+7. THE Tile_Proxy SHALL log only a Tile_Log_Code, the layer, z, the upstream HTTP status when there is one, and the elapsed milliseconds, and SHALL log no x, no y, no URL, no header, no client address and no key.
+8. FOR ALL Tile_Proxy responses, including those for failing, rate-limited, slow, oversized and erroring upstream responses whose bodies, headers or error messages contain the key, THE response headers, the response body and every log line SHALL contain no byte sequence of the `NYC_API_KEY` value (key-secrecy property).
+9. THE production build output (the HTML, the client chunks, the CSS and the source maps under `.next/static`) SHALL contain neither the `NYC_API_KEY` value nor the host `api.nyc.gov`, and the Component_Tests SHALL check this on a build made with an obvious fake key.
+10. THE `.env.example` file SHALL name `NYC_API_KEY` with an empty value and a comment, and no committed file SHALL contain a value for it.
+
+### Requirement 11: Map tiles in Fixture_Mode
+
+**User Story:** As the builder, I want the map to run on committed tiles with no network, so that the demo, the tests and the screenshots are free and repeatable.
+
+#### Acceptance Criteria
+
+1. WHILE Fixture_Mode is on, THE Tile_Proxy SHALL read raw tiles only from the Fixture_Tile_Set, SHALL apply the same Tone_Map as outside Fixture_Mode, and SHALL make no network request.
+2. IF Fixture_Mode is on and the Tile_Address is not in the Fixture_Tile_Set, THEN THE Tile_Proxy SHALL return a Fallback_Tile with `X-Tile-Fallback: 1`, SHALL log `tile_fixture_missing` and SHALL make no network request.
+3. IF `READER_FIXTURES=1` and `VERCEL_ENV=production` are both set, THEN THE Tile_Proxy SHALL refuse Fixture_Mode, return HTTP 503 and log `fixture_refused`, as experience Requirement 24.2 requires of the image routes.
+4. THE Fixture_Tile_Set SHALL hold, for the Aerial_Layers `1951` and `today`, every tile that the Map_View requests at the Home_Camera at both Viewports and, for each Demo_Area, every tile that it requests at the Landing_Camera of the Demo_Area's scenarios at both Viewports, with the zoom levels on either side of a fractional landing zoom; and for the Aerial_Layer `1924`, the Landing_Camera tiles of each Demo_Area only.
+5. THE Fixture_Tile_Set SHALL hold at most 900 tiles and at most 12 MB in total, and THE Tile_Recorder SHALL exit with a non-zero status and write nothing when either limit would be exceeded.
+6. THE Tile_Recorder SHALL read `NYC_API_KEY` from the environment only, SHALL write it to no file, SHALL write the tiles and `manifest.json` with sorted keys and no timestamp, and SHALL be run only by the owner.
+7. THE Component_Tests SHALL verify that every Fixture_Tile_Set file is listed in `manifest.json` with its SHA-256, and that no file of the Fixture_Tile_Set and no fixture under `app/tests/fixtures/` contains the string `Ocp-Apim` or a value read from `NYC_API_KEY` when one is set.
+8. THE Component_Tests and the E2E_Suite SHALL make no request to the Upstream_Tile_Service, and the Component_Test setup SHALL fail any test that calls `fetch` with a URL on `api.nyc.gov`.
+
+### Requirement 12: The map view
+
+**User Story:** As a visitor, I want a full-screen 1951 aerial in warm print tones, lit like a photograph on a table, so that I feel I'm looking at the city as it was.
+
+#### Acceptance Criteria
+
+1. THE Map_View SHALL fill the whole viewport behind the Panel or the Bottom_Sheet on every Map_App screen.
+2. THE Map_View SHALL show the Then_Layer left of the Divider and the `today` layer right of it, under Requirement 21.
+3. THE Map_View SHALL draw over the aerial layers a static film grain as an inline SVG `feTurbulence` texture at an opacity between 3% and 5%, and a vignette that darkens the edges of the Map_View toward `--ink`, neither of which receives pointer events.
+4. WHILE a Pin is shown on Map_Home or a Map_Record, THE Map_View SHALL draw the Lamp_Glow centred on the Pin, moving with the Pin, with no flicker.
+5. THE Map_View SHALL show the Attribution_Line under Requirement 31.
+6. THE Map_View SHALL show zoom-in and zoom-out buttons with the accessible names "Zoom in" and "Zoom out", each at least 44 × 44 px, so that zoom works with a single pointer and no drag.
+7. THE Panel SHALL have an opaque ground of `--ink` or a darkened mix of `--ink` and `--sepia`, with no backdrop blur, so that text contrast is measured against a known colour.
+8. THE Map_App SHALL keep the Design_Tokens as its only colours (experience Requirement 1.1), with the Duotone end points `#2E241B` and `#F3EDE1` being the `--sepia` and `--paper` tokens.
+
+### Requirement 13: Map overlays
+
+**User Story:** As a visitor, I want the 1950 district, my address and the old street names drawn clearly over the photograph, so that I can see where the household lived and what the street was called.
+
+#### Acceptance Criteria
+
+1. WHILE the zoom is below 14, THE District_Overlay SHALL be drawn as a solid 1 px `--lamp` line at 70% opacity, with no fill and no District_Label.
+2. WHILE the zoom is from 14 to below 16, THE District_Overlay SHALL be drawn as a 1.5 px `--lamp` line dashed 6 px on and 4 px off, with its District_Label at the outline's interior label point.
+3. WHILE the zoom is 16 or more, THE District_Overlay SHALL be drawn as a 1.5 px `--lamp` line dashed 6 px on and 4 px off with a `--lamp-soft` fill, and its District_Label SHALL run along the outline's longest edge in view, rotated to that edge, reading left to right (rotation between −90 and 90 degrees).
+4. WHEN the Candidate `geometry` of a shown district is null, THE Map_View SHALL draw no District_Overlay for that district, and THE Panel SHALL show its Sides with the statement of experience Requirement 13.10.
+5. THE Pin SHALL be a 12 px `--paper` dot with a 2 px `--lamp` ring and a soft `--lamp-soft` halo of 28 px radius, and an Estimated_Pin SHALL be a 14 px hollow ring dashed in `--lamp` with no dot.
+6. THE Pin_Tag SHALL be set in the Data_Font small caps in `--sepia` on a `--paper` chip beside the Pin, with the text defined in the Glossary, and SHALL not cover the Pin.
+7. WHILE the zoom is 16 or more, THE Map_View SHALL draw at most 6 Map_Street_Labels for the streets of the Sides of the shown districts, placed along today's street line of the same Street_Key from the Map_Tiles, with no label over another label, the Pin, the Pin_Tag or a District_Label.
+8. WHERE a Map_Street_Label's 1950 name differs from today's name of the same street (an Alias_Table pair), THE Map_Street_Label SHALL show the 1950 name with a second, smaller line "today: <today's name>".
+9. WHERE a Vanished_Segment exists, THE Map_View SHALL draw it as a dashed `--oxblood` line on a 1 px `--paper` casing with the Vanished_Label on a `--paper` chip in `--oxblood`, on both sides of the Divider.
+10. THE Map_Overlays SHALL be drawn once over both sides of the Divider, at the same screen positions on both sides.
+11. THE Map_View SHALL show every text label on a chip or with a halo so that its contrast against its own backing is at least 4.5:1, and SHALL give the District_Overlay line a contrast of at least 3:1 against the `--sepia` end of the Duotone.
+12. THE Map_Overlays SHALL show no person's name, age, occupation or other Person_Record value, and no race information.
+13. WHEN a Search shows several districts (a Not_Found_Answer, a Partial_Answer or a Lookup over several EDs), THE Map_View SHALL draw every candidate district's District_Overlay with its District_Label, with no selectable outline and no button (experience Requirement 41.7).
+
+### Requirement 14: Map loading and error states
+
+**User Story:** As a visitor on a slow connection or during an outage, I want the map to show what it has and say plainly when the photographs aren't coming, so that I'm never left staring at a broken map.
+
+#### Acceptance Criteria
+
+1. WHILE the Map_Chunk has not loaded, THE Map_Home SHALL show the Hero_Image, and THE Map_Record and THE Map_Exhibition SHALL show the `--ink` ground with the film grain.
+2. WHEN the Map_Engine has rendered its first frame with the visible Then_Layer tiles loaded, THE Map_View SHALL cross-fade from the Hero_Image or the `--ink` ground to the live map over 300 ms, or at once under `prefers-reduced-motion: reduce`.
+3. WHEN a tile arrives, THE Map_View SHALL fade it in over 300 to 600 ms (the "develop"), or at once under `prefers-reduced-motion: reduce` and on the Map_Exhibition.
+4. WHEN at least half of the tiles of the Then_Layer requested for the current view are Fallback_Tiles, THE Map_View SHALL show the Map_Notice "The 1951 aerial isn't loading right now. The census record is not affected." (with the year of the Then_Layer), and SHALL remove it WHEN that share drops below half.
+5. IF the Map_Chunk fails to load or the Map_Engine cannot create a WebGL context, THEN THE Map_View SHALL keep the Hero_Image or the `--ink` ground, SHALL show the Map_Notice "The map couldn't start in this browser. The census record is below." (or "…is in the panel" at 900 px or more), and THE Panel SHALL keep working.
+6. THE Map_View SHALL show no error page, stack trace or HTTP status for any map failure, and SHALL not change the Search, its Lookup_Outcome or the Panel content because of a map failure.
+
+### Requirement 15: Map_Home
+
+**User Story:** As a visitor, I want the first screen to be the map of 1950 New York with one search bar, so that I can start with my own address straight away.
+
+#### Acceptance Criteria
+
+1. THE Map_Home SHALL show the Map_View at the Home_Camera and the Panel with the brand line "THE PREVIOUS OCCUPANTS" and "NEW YORK · 1950", the Map_Search_Field and the Home_Card.
+2. THE Home_Card SHALL show the `h1` "Who lived here before you?" in the Display_Font, one lede sentence, the Try_Chip `74 E 7th St, Manhattan`, a door to the Map_Exhibition with one sourced sentence from its Exhibition_Text, and a link to the How_It_Works_Page.
+3. THE Map_Home SHALL show no Boston Try_Chip, no West End door and no Boston Suggestion.
+4. WHEN a visitor activates the Try_Chip, THE Map_Search_Field SHALL be filled with `74 E 7th St, Manhattan` and focus SHALL move to the search button.
+5. THE Map_Home SHALL stay statically prerendered, with the Fixture_Mode badge decided at build time (experience Requirement 24.7).
+6. THE Map_Home SHALL replace the reading-room Home of experience Requirements 2, 30, 31 and 32: the Lamp_Vignette, the Door_Cards pair and the Home_Print SHALL no longer be shown on `/`.
+7. WHEN the visitor uses the browser's back navigation from a Record_URL reached by a Search to `/`, THE Map_Home SHALL show the Home_Card in the Panel, keep the current camera, and remove the Pin and the District_Overlays.
+
+### Requirement 16: The map search field
+
+**User Story:** As a visitor, I want to type my Manhattan address in one field, with suggestions that never leave my browser, so that the search feels like a map app's.
+
+#### Acceptance Criteria
+
+1. THE Map_Search_Field SHALL be a Suggestion_Combobox under experience Requirement 4 that shows only Suggestions whose Covered_City is Manhattan.
+2. WHEN a Suggestion is selected, THE Map_Search_Field SHALL hold `<house number as typed> <street>, Manhattan`, with the city part shown in a lighter weight as in the mock.
+3. WHEN the visitor submits the Map_Search_Field, THE Map_App SHALL take the text before the last comma as the address and the text after it as the city or ZIP, and SHALL use `Manhattan` as the city when the text holds no comma.
+4. WHEN the city part is a Coverage_Alias or ZIP of Boston, THE Map_App SHALL navigate to the Boston Record_URL of that address, which runs the experience-spec Search on the Boston Record_Page.
+5. WHEN the submitted address part is empty, THE Map_Search_Field SHALL show an inline error linked with `aria-describedby` and SHALL start no Search.
+6. THE Map_Search_Field SHALL have a visible search button with the accessible name "Search 1950", reachable by keyboard.
+7. THE Map_Search_Field SHALL send no keystroke or query to any server while suggesting (experience Requirement 4.1).
+
+### Requirement 17: A search on the map
+
+**User Story:** As a visitor, I want the map to fly to my address while the census pages are read, and the household to appear beside the place, so that the search feels like arriving.
+
+#### Acceptance Criteria
+
+1. WHEN a Search starts on a Map_App screen, THE Lookup_Orchestrator SHALL run the Search of experience Requirement 5 unchanged, and THE Panel SHALL show the Reading_Screen (the Ledger_Line, the Reel and the cancel control) in place of the Home_Card or the previous record.
+2. WHEN the Resolve_Response holds a position (a `map_position` point or segment, or a Position_Estimate), THE Map_View SHALL start a Flight to the Landing_Camera of that position and the candidate districts, lasting 1.5 to 1.7 seconds with the Design_Tokens easing, while the pages are being read.
+3. WHILE `prefers-reduced-motion: reduce` is set, THE Map_View SHALL move to the Landing_Camera at once with no Flight.
+4. WHEN the camera reaches the Landing_Camera, THE Map_View SHALL show the District_Overlays of the candidate districts (fading in over 500 ms) and then the Pin and the Pin_Tag (scaling from 0.6 to 1 over 300 ms), or both at once under `prefers-reduced-motion: reduce`.
+5. WHEN the Resolve_Response holds no position, THE Map_View SHALL keep its camera, SHALL draw the District_Overlays of the candidate districts that have a geometry, and SHALL fit them in view with the same Flight rules.
+6. THE Landing_Camera SHALL keep the Pin inside the visible map area: right of the Panel at 900 px or more, and above the Bottom_Sheet in its `half` Sheet_State below 900 px.
+7. WHEN the Search ends with Lookup_Outcome `found` or `found_unconfirmed`, THE Panel SHALL show the Record_Panel under Requirement 18, and THE Lookup_Orchestrator SHALL set the browser URL to the Record_URL (experience Requirement 5.9).
+8. WHEN the Search ends with Lookup_Outcome `not_found` or `partial`, THE Panel SHALL show the Not_Found_Answer or the Partial_Answer of experience Requirements 37 and 38 as amended by Requirements 1 to 3, with the Searched_Districts_Map replaced by the District_Overlays on the Map_View, and with the Pin_Tag showing the address only.
+9. WHEN the Search ends in the Not_Placed_Screen, the not covered screen, a Service_State or the Offline demo screen, THE Panel SHALL show that screen, and THE Map_View SHALL keep its camera and show no Pin and no District_Overlay.
+10. WHEN the visitor cancels the Search, THE Panel SHALL show the Home_Card again (or the previous record on a Map_Record) with the Map_Search_Field text kept, and THE Map_View SHALL keep its camera and remove the Pin and the District_Overlays of the cancelled Search.
+11. WHEN a Search starts from a Map_Record, THE Map_View SHALL fly from the current camera to the new Landing_Camera.
+12. THE Search on the map SHALL render no Choice_Control in any Search_Flow state, and THE Map_Controls SHALL not count as Choice_Controls.
+13. WHEN the Map_View reaches the Landing_Camera, THE Map_App SHALL announce in a polite live region "Map moved to {address}, district {ED}" once, with the ED list joined by "and" for several districts.
+
+### Requirement 18: The record panel
+
+**User Story:** As a visitor, I want the household set out like a museum label beside the place, with the ink of every line, so that I can trust and feel what I found.
+
+#### Acceptance Criteria
+
+1. THE Record_Panel SHALL show, top to bottom: the Panel_Eyebrow, the Summary_Heading, the sub line "Read from the census taker's handwriting. Every name sits beside its line of ink.", the Post_1950_Notice when Requirement 20 applies, the Household_Groups with their Person_Rows, the Line_Accounting statements, the Callback_Note when experience Requirement 8.16 applies, the facts list, the Enumerator_Foot and the Report_Link.
+2. THE Summary_Heading SHALL read "{Count} people lived at {Address_Phrase}." (or "One person lived at {Address_Phrase}." for one person), with Count written as a word from two to twenty and as digits above twenty, counting only the Person_Rows the Record_Panel displays.
+3. WHILE the Lookup_Outcome is `found_unconfirmed`, THE Summary_Heading SHALL read "{Count} people were recorded at number {N}." and THE Record_Panel SHALL show the statement of experience Requirement 8.13 under it.
+4. THE Person_Row in the Record_Panel SHALL show the line number as `L{n}` in the Data_Font, the name as `Surname, Given` in the Display_Font under experience Requirement 8.5 to 8.8, a meta line of the relationship, the age as written, "born" followed by the birthplace, and the occupation and industry joined by ", ", each exactly as in the Person_Record and with empty fields omitted, and the Evidence_Figure under experience Requirement 10.
+5. WHERE the Record_Panel has more than four Person_Rows, THE Record_Panel SHALL show the first four and the Person_Disclosure, and WHEN the visitor activates the Person_Disclosure, THE Record_Panel SHALL show the remaining Person_Rows in place, move focus to the first of them, and set `aria-expanded` to true.
+6. THE Record_Panel SHALL render every Person_Row in the server-rendered markup, including those behind the Person_Disclosure.
+7. THE facts list SHALL hold the ED ID, the Sides of the district as text, the sheet number and line range of each Line_Match segment, the Header_Reading `date_started` as written, and, under Requirement 20.6, the year the building there today was built.
+8. THE Record_Panel SHALL keep every rule of experience Requirements 8, 10 and 11 that concerns content: no field that is not a Person_Record field, no race as text, no person without Evidence, the withheld-lines statement, the Withheld_Page rules, the low-confidence note, the street note, the Page_Viewer opening from every Evidence_Figure, and the person report action of experience Requirement 20.2.
+9. THE Record_Panel SHALL scroll inside the Panel or the Bottom_Sheet, and SHALL keep the Map_Search_Field visible above it.
+10. THE Record_Panel SHALL use `--paper` for primary text and `--smoke` for secondary text on its dark ground, and the Line_Crops SHALL keep their page colours.
+11. THE Record_Panel SHALL not show the Then_And_Now_Map SVG, because the Map_View shows the district; the Then_And_Now_Map SHALL stay on the Boston Record_Page.
+
+### Requirement 19: Build the year-built index
+
+**User Story:** As the owner, I want a small committed index from PLUTO that says when each Manhattan building went up, built the same way every time, so that the panel can be honest about buildings newer than the census.
+
+#### Acceptance Criteria
+
+1. THE `data/fetch_data.sh` script SHALL download the PLUTO_Extract from `https://data.cityofnewyork.us/resource/64uk-42ks.json` with the Socrata query `$select=bbl,address,zipcode,yearbuilt,yearalter1,yearalter2,numfloors,unitsres,bldgclass,landuse,latitude,longitude&$where=borough='MN'&$limit=50000` to `data/pluto/pluto_manhattan.json`, skipping the download when the file is already there, as its other downloads do.
+2. THE Lot_Index_Builder SHALL read only the PLUTO_Extract and committed files, SHALL make no network request, and SHALL compute every Street_Key with the existing Street_Normalizer and no normalizer of its own.
+3. THE Lot_Index_Builder SHALL write to the Lot_Index only the Lot_Key and the Lot_Entry fields `bbl`, `year`, `approximate`, `conflict`, `lat` and `lon`, and SHALL write no owner name or other field of the PLUTO_Extract.
+4. WHEN a PLUTO address starts with a house-number range (`242-248 WEST 64 STREET`) whose ends have the same parity and differ by at most 40, THE Lot_Index_Builder SHALL write one Lot_Key per house number of that parity in the range.
+5. WHEN several PLUTO lots give the same Lot_Key, THE Lot_Index_Builder SHALL keep the lot with the lowest BBL among those with a non-zero year, and SHALL set `conflict` to true when their non-zero years differ.
+6. FOR ALL PLUTO records of the input, THE Lot_Index_Builder SHALL either write at least one Lot_Key for the record or list the record in its build report with exactly one reason (`no_house_number`, `no_street_key`, `no_year`, `no_position`, `range_too_wide` or `duplicate_lower_priority`), and THE report's counts SHALL add up to the number of input records (totality property).
+7. FOR ALL runs on the same PLUTO_Extract, in any record order, THE Lot_Index_Builder SHALL write a byte-identical Lot_Index with sorted keys and no timestamp (determinism property).
+8. FOR ALL Lot_Keys in the Lot_Index, looking up the house number and street of the PLUTO record it came from SHALL return its Lot_Entry (round-trip property).
+9. THE Lot_Index_Builder SHALL write its report to `tests/results/tmp/lot-index-report.json` with the input count, the counts per reason, the count of Post_1950_Buildings and of Approximate_Years, and SHALL exit with a non-zero status and write no Lot_Index when the Lot_Index is larger than 4 MB uncompressed.
+10. WHEN the Lot_Index_Builder runs on the committed PLUTO_Extract, THE Lot_Index SHALL give the Lot_Key of `74 EAST 7 STREET` the year 1897, the Lot_Key of `92 EAST 7 STREET` the year 2009 and the Lot_Key of `331 EAST 6 STREET` the year 2012, and a Component_Test SHALL check all three on the committed Lot_Index.
+11. THE Lot_Index SHALL be read only on the server and SHALL not be sent to the browser as a file.
+
+### Requirement 20: Year built in the panel
+
+**User Story:** As a visitor whose building went up after 1950, I want to be told so first, plainly, so that I understand why the people on the page lived in a building that is no longer there.
+
+#### Acceptance Criteria
+
+1. THE Lot_Route SHALL return HTTP 200 with the Lot_Match `{ year, approximate, conflict }` of a Manhattan house number and street, or `{ "lot": null }` when there is none, SHALL return HTTP 400 for a missing or overlong parameter (house over 12 characters, street over 80), SHALL make no network request and no model call, and SHALL send `Cache-Control: public, max-age=86400`.
+2. WHEN a Search on the map ends and its address has a Post_1950_Building, THE Panel SHALL show the Post_1950_Notice as the first sentence of the Record_Panel, the Not_Found_Answer or the Partial_Answer, before any household.
+3. THE Post_1950_Notice SHALL read "This building went up in {year}, after the census." or, for an Approximate_Year, "This building went up around {year}, after the census.", followed by "In April 1950 the census found {Count} people at number {N}:" on a Record_Panel, or "The census pages of April 1950 don't show number {N}; here is what they show nearby." on a Not_Found_Answer with Nearby_Households.
+4. FOR ALL Lot_Matches, THE Panel SHALL show the Post_1950_Notice if and only if the Lot_Match `year` is greater than 1950 and its `conflict` is false (after-1950 property).
+5. WHEN the Lot_Match `conflict` is true or there is no Lot_Match, THE Panel SHALL show no year-built text.
+6. WHEN a Record_Panel has a Lot_Match with `year` from 1 to 1950 and `conflict` false, THE facts list SHALL show "Building there today: built {year} (NYC PLUTO)", with "about {year}" for an Approximate_Year, and SHALL show no other sentence about the year.
+7. WHEN the Map_App shows a Post_1950_Building, THE Then_Layer SHALL stay the default `1951` so that the old buildings are in view, and THE Post_1950_Notice SHALL add no claim about what stood on the lot.
+8. WHEN a Lot_Match exists with `year` from 1 to 1950 and its centroid lies within 150 m of the resolver's `map_position` point, THE Pin SHALL be placed at the Lot_Match centroid; otherwise THE Pin SHALL be placed at the resolver's position.
+9. THE Server_Rendered_Record SHALL read the Lot_Index directly on the server, so that a Direct_Load shows the Post_1950_Notice with no client request.
+
+### Requirement 21: Then and now
+
+**User Story:** As a visitor, I want to drag a line across the map to compare 1951 with today, by mouse, touch or keyboard, so that I can see what changed on my block.
+
+#### Acceptance Criteria
+
+1. THE Compare_Slider SHALL show the Then_Layer left of the Divider and the `today` layer right of it, over the whole height of the Map_View.
+2. FOR ALL cameras during pan, zoom and Flight, THE two sides of the Divider SHALL show the same ground: a point on the Divider SHALL appear at the same screen position in the Then_Layer and in the `today` layer to within 1 px (camera-sync property).
+3. THE Compare_Slider handle SHALL have role `slider`, the accessible name "Compare {Then_Layer year} with today", `aria-valuemin` 0, `aria-valuemax` 100, `aria-valuenow` equal to the Divider position rounded to a whole number, `aria-orientation` `horizontal`, and an `aria-valuetext` of the form "{year} on the left, {p}% of the map".
+4. WHILE the Compare_Slider handle has focus, THE Compare_Slider SHALL move the Divider by 2 on Arrow Left or Arrow Right, by 10 on Page Up or Page Down, to 0 on Home and to 100 on End, clamped to 0 to 100.
+5. THE Compare_Slider SHALL move the Divider by pointer drag and touch drag on the handle or the Divider line, and THE handle SHALL have a hit target of at least 44 × 44 px.
+6. WHEN the visitor activates the Then_Layer's Layer_Tag, THE Divider SHALL move to 100, and WHEN the visitor activates the "TODAY" Layer_Tag, THE Divider SHALL move to 0, so that both comparisons work with a single pointer and no drag.
+7. THE Divider SHALL start at 78 on Map_Home and Map_Records, and at 50 on the Map_Exhibition.
+8. FOR ALL Divider positions, THE width of the Then_Layer area SHALL equal the Divider position times the visible map area's width divided by 100, to within 1 px, and SHALL not decrease when the position increases (monotonic property).
+9. WHILE the Divider moves, THE Map_App SHALL make no layout shift outside the Map_View and SHALL use no transition on the Divider other than direct manipulation.
+10. THE Compare_Slider SHALL appear only after the Map_Engine has loaded, and SHALL reserve no space in the page layout.
+
+### Requirement 22: The year switch
+
+**User Story:** As a visitor, I want to switch between 1924, 1951 and today, so that I can see my street at three moments.
+
+#### Acceptance Criteria
+
+1. THE Year_Switch SHALL be a group of three native radio inputs labelled "1924", "1951" and "TODAY", in a fieldset with the accessible name "Aerial year", operable with the arrow keys.
+2. WHEN `1924` or `1951` is selected, THE Map_View SHALL use that Aerial_Layer as the Then_Layer of the Compare_Slider.
+3. WHEN `TODAY` is selected, THE Map_View SHALL show the `today` layer over the whole Map_View and SHALL hide the Compare_Slider and remove it from the focus order.
+4. THE Year_Switch SHALL mark the selected year with a `--lamp` underline and SHALL default to `1951` on every page load.
+5. THE Year_Switch SHALL keep the selected year across Searches within one tab and SHALL store it in no `localStorage`, `sessionStorage`, cookie or URL.
+6. WHEN the selected year changes, THE Attribution_Line SHALL name the aerial years in view.
+7. THE Year_Switch SHALL change no Search, Lookup or Panel content.
+
+### Requirement 23: Record_URLs on the map
+
+**User Story:** As a visitor who opens a shared link, I want the map to open at the address with the answer already in the panel, so that I don't wait through a search or a flight.
+
+#### Acceptance Criteria
+
+1. WHEN a visitor makes a Direct_Load of a Manhattan Record_URL that can be a Server_Rendered_Record (experience Requirement 33.1), THE Web_App SHALL render the Record_Panel on the server with the content of Requirement 18, and THE client SHALL hydrate it with no mismatch and send no resolve, lookup, scan or read request.
+2. WHEN the Map_Engine starts on such a Direct_Load, THE Map_View SHALL start at the Landing_Camera of the record's district and Pin with no Flight, and SHALL show the District_Overlay and the Pin once the first frame is drawn.
+3. WHEN a visitor makes a Direct_Load of a Manhattan Record_URL that cannot be a Server_Rendered_Record, THE Web_App SHALL render the address heading in the Panel on the server and run the Search of experience Requirement 5.10 in the Panel, and THE Map_View SHALL fly to the Landing_Camera when the Resolve_Response arrives.
+4. THE Map_Record SHALL keep the Record_URL format, the Open Graph and Twitter metadata and the Share_Card of experience Requirement 17 unchanged.
+5. THE Boston Record_URLs SHALL keep the Record_Page layout of the experience spec, with the Record_Surface and the Then_And_Now_Map.
+6. THE Map_Record SHALL load the Map_Chunk after the Panel's Largest Contentful Paint has rendered, without waiting for a Map_Intent.
+
+### Requirement 24: San Juan Hill on the map
+
+**User Story:** As a visitor, I want to see San Juan Hill in 1951 against today's Lincoln Center, with its history and its streets beside it, so that I understand what was erased.
+
+#### Acceptance Criteria
+
+1. THE Map_Exhibition SHALL show the Map_View framed on the Frame_Box of the 20 San Juan Hill Showcase_EDs with their District_Overlays, at a static camera with no Flight, and the Compare_Slider at 50.
+2. THE Map_Exhibition Panel SHALL show the San Juan Hill Exhibition_Text with its footnotes and sources, the "Further reading" list and the Street_Index, under experience Requirement 18.1, 18.2 and 18.4 to 18.11.
+3. THE Map_Exhibition SHALL use no Lamp_Glow, no vignette, no tile fade, no Flight and no motion other than the visitor's own pan, zoom, slider and sheet actions (experience Requirement 18.3).
+4. WHEN a Street_Index entry has a Record_URL, THE Map_Exhibition SHALL link it to that Map_Record.
+5. WHERE a Street_Index entry has a Record_URL and a position from the Geocode_Cache or from the resolver's offline Position_Estimate, THE Map_Exhibition SHALL draw an Exhibition_Marker with its house number only, which opens the same Record_URL and is reachable by keyboard in Street_Index order.
+6. WHILE no cached Page_Scan exists for the Showcase_EDs, THE Map_Exhibition SHALL show the statement of experience Requirement 18.6 and no Exhibition_Marker.
+7. THE Map_Exhibition SHALL show no person, name or household on the map or in the Panel other than through the Record_URL links (experience Requirement 18.7).
+8. THE Map_Exhibition SHALL build its Street_Index and its marker positions with no model call and no network request.
+
+### Requirement 25: Boston and the West End stay, unfeatured
+
+**User Story:** As the owner, I want Boston to keep working where it already works without being promoted, so that nothing breaks while New York takes the stage.
+
+#### Acceptance Criteria
+
+1. THE `/erased/west-end` Exhibition_Page SHALL keep its experience-spec layout and content at its URL, and THE Map_App SHALL link to it from no screen.
+2. THE Boston Record_URLs, the `/api/resolve` and reader routes for Boston, and the Boston Fixture_Scenarios SHALL keep their behaviour and their tests unchanged.
+3. THE How_It_Works_Page SHALL state that the map covers Manhattan and that Boston records remain at their own pages.
+4. THE not covered screen SHALL keep its text of experience Requirement 15.3 and SHALL show only the Manhattan Try_Chip on the Map_App.
+
+### Requirement 26: Mobile bottom sheet
+
+**User Story:** As a visitor on a phone, I want a full-screen map with the record in a sheet I can pull up or down, so that the map and the household both fit on a small screen.
+
+#### Acceptance Criteria
+
+1. WHILE the viewport is narrower than 900 px, THE Map_App SHALL show the Map_View full screen, the Map_Search_Field floating at the top, the Year_Switch below it on the right, and the Panel content in the Bottom_Sheet.
+2. THE Bottom_Sheet SHALL have a handle button with the accessible name "Show more" (or "Show less" in the `full` Sheet_State) and `aria-expanded` true only in the `full` Sheet_State.
+3. WHEN the visitor drags the handle or the sheet's top edge by pointer or touch, THE Bottom_Sheet SHALL follow the pointer and, on release, settle on the nearest Sheet_State, or on the next one in the direction of a flick faster than 0.5 px per ms.
+4. WHILE the handle has focus, THE Bottom_Sheet SHALL move one Sheet_State up on Arrow Up and down on Arrow Down, and SHALL step through `peek`, `half` and `full` on Enter or Space.
+5. THE Bottom_Sheet SHALL start in `peek` on Map_Home, in `half` on a Map_Record and on the Map_Exhibition, and SHALL move to `half` when a Search starts.
+6. THE Bottom_Sheet SHALL move by CSS transform only, settling over 300 ms with the Design_Tokens easing, or at once under `prefers-reduced-motion: reduce`, so that its movement causes no layout shift.
+7. WHEN the Sheet_State changes, THE Map_View SHALL update its padding so that the Pin stays inside the visible map area above the sheet.
+8. WHILE the viewport is narrower than 900 px, THE Compare_Slider, the Year_Switch and the zoom buttons SHALL work by touch, and the Divider SHALL span the visible map area above the sheet.
+9. WHILE the Bottom_Sheet is in its `full` Sheet_State, THE Attribution_Line SHALL appear at the foot of the sheet; in the other Sheet_States it SHALL appear on the map just above the sheet's top edge.
+
+### Requirement 27: Accessibility of the map
+
+**User Story:** As a visitor who uses a keyboard or a screen reader, I want the panel to tell me everything the map shows, so that the map is a picture and never the only source.
+
+#### Acceptance Criteria
+
+1. THE Panel SHALL state in text everything the Map_View conveys: the address, each shown ED with its Sides, whether the Pin is a Position_Estimate ("The position is estimated from the 1950 district description."), the Vanished_Label when a Vanished_Segment is drawn, the Post_1950_Notice and the aerial years in view.
+2. THE Map_View SHALL be a region with the accessible name "Aerial map of {district or Manhattan}, {years in view}", and SHALL describe in a visually hidden paragraph what is drawn on it.
+3. THE Map_App SHALL keep this focus order: skip link, brand link, Map_Search_Field, search button, Panel content, Year_Switch, Compare_Slider, the Layer_Tags, the map canvas (arrow keys pan, `+` and `-` zoom), the zoom buttons, the Attribution_Line links.
+4. THE Map_App SHALL provide a "Skip to the record" link (or "Skip to the panel" when no record is shown) that moves focus to the Panel's `h1`.
+5. THE Map_App SHALL meet WCAG 2.2 AA contrast for all Panel text against its ground, and for all map text against its chip or halo (Requirement 13.11).
+6. THE Map_App SHALL show a visible `--lamp` focus ring with at least 3:1 contrast on every focusable element, including the slider handle, the Layer_Tags, the Year_Switch inputs, the zoom buttons, the sheet handle and the Exhibition_Markers.
+7. WHEN the E2E_Suite runs axe on every Map_App screen and state of the Screenshot_Set at both Viewports, THE Map_App SHALL have zero axe violations.
+8. THE Exhibition_Markers SHALL be links with the accessible name "{house number} {street}, record", and SHALL be listed in the same order in the Panel's Street_Index.
+
+### Requirement 28: Motion on the map
+
+**User Story:** As a visitor sensitive to motion, I want the map to stay still when I ask for it, so that flying across the city never makes me uncomfortable.
+
+#### Acceptance Criteria
+
+1. WHILE `prefers-reduced-motion: reduce` is set, THE Map_App SHALL replace the Flight with an instant camera move, show tiles, District_Overlays, the Pin and the live map at once, settle the Bottom_Sheet at once and disable the Map_Engine's inertia after pan.
+2. THE Map_App SHALL use the Design_Tokens easing for the Flight, the cross-fade, the tile develop, the overlay entrances and the sheet.
+3. THE amendment of experience Requirement 26.1 SHALL allow the Flight to last 1.5 to 1.7 seconds, the one transition longer than 700 ms.
+4. THE Map_App SHALL make no information available only through motion, and SHALL draw no flicker on the Map_View.
+
+### Requirement 29: Performance
+
+**User Story:** As a visitor on a phone, I want the map screen to paint at once and stay still, so that it feels finished before the map engine has even loaded.
+
+#### Acceptance Criteria
+
+1. THE Hero_Builder SHALL stitch the `1951` tiles of the Home_Camera from the Fixture_Tile_Set, tone them with the Tile_Proxy's Tone_Map, and write a desktop Hero_Image (1600 × 1000 px) and a mobile Hero_Image (780 × 1688 px), each as AVIF of at most 70 KB (desktop) or 45 KB (mobile) and as WebP of at most 110 KB or 70 KB, with no network request.
+2. FOR ALL runs on the same Fixture_Tile_Set, THE Hero_Builder SHALL write byte-identical files (determinism property).
+3. THE Map_Home SHALL show the Hero_Image through a `<picture>` element with a media condition at 900 px, explicit `width` and `height`, and `fetchpriority="high"`, covering the viewport with `object-fit: cover` centred on the Home_Camera centre.
+4. WHEN the Map_Engine replaces the Hero_Image, THE Map_View SHALL place the Home_Camera so that every ground point appears at the same screen position in the Hero_Image and in the live map to within 2 px at both Viewports, and the E2E_Suite SHALL check this for two committed reference points.
+5. THE Map_Home SHALL request no part of the Map_Chunk before the first Map_Intent, and THE Map_Record SHALL request it only after its Largest Contentful Paint.
+6. THE Budget_Check SHALL fail WHEN the gzip-compressed first-load JavaScript of Map_Home, of the Map_Record or of the Map_Exhibition exceeds 170 KB, or WHEN any first-load chunk of those routes contains the Map_Engine code.
+7. THE Budget_Check SHALL measure the Map_Chunk separately and SHALL fail WHEN its gzip-compressed JavaScript exceeds 300 KB or its CSS exceeds 12 KB.
+8. THE Lighthouse_Check SHALL fail for Map_Home WHEN its accessibility, best-practices or SEO score is below 100, its performance score is below 98, its Largest Contentful Paint is 1.8 s or more, or its Cumulative Layout Shift is not 0. Rationale: the Largest Contentful Paint element becomes the Hero_Image instead of the heading, a real photograph of at most 70 KB that adds about 0.3 s on Lighthouse's simulated mobile network; the target remains 100, and the floor of 98 records that honestly.
+9. THE Lighthouse_Check SHALL fail for the cached `found` Map_Record (a Server_Rendered_Record, loaded directly) WHEN its performance score is below 94, its accessibility, best-practices or SEO score is below 95, its simulated Largest Contentful Paint is 3.2 s or more, or its Cumulative Layout Shift is 0.05 or more. Rationale: the floors of experience Requirement 27.3 and 27.4 stay; the Map_Chunk now loads on this page after its Largest Contentful Paint, and its parse on Lighthouse's 4× throttled CPU adds blocking time that the headroom of Requirement 5.3 is there to absorb. The target remains 96.
+10. THE Lighthouse_Check SHALL fail for the Map_Exhibition WHEN its performance score is below 90, any other score is below 95, or its Cumulative Layout Shift is 0.05 or more, and SHALL save its report with the others.
+11. THE Lighthouse_Check SHALL print, for each Map_Lighthouse_Page, the Total Blocking Time and the main-thread time of the Map_Chunk next to the scores.
+12. THE Map_App SHALL keep the Cumulative Layout Shift of Map_Home at exactly 0, with the Panel, the Map_Controls, the Map_Notices and the Bottom_Sheet positioned so that their appearance moves no other element.
+13. THE E2E_Suite SHALL measure, on the local production build at 1440 × 900, the time from the first Map_Intent on Map_Home to the first live map frame, and SHALL fail WHEN it exceeds 1.5 s.
+
+### Requirement 30: Privacy and evidence on the map
+
+**User Story:** As the owner, I want the map surfaces to keep every evidence and privacy rule exactly as the record pages do, so that the new look changes nothing that matters.
+
+#### Acceptance Criteria
+
+1. THE Map_App SHALL show every person only in the Panel, with the ED, page image and line number and the Evidence_Figure of experience Requirement 10, and SHALL show no person value on the Map_View.
+2. THE Map_App SHALL keep the Name_Side_Limit, the Share_Crop_Limit, the Suppression_Masks and the Withheld_Page rules of experience Requirements 7, 12, 17, 22 and 23 for every page-derived image it shows, and SHALL add no new page-derived image route.
+3. THE Map_App SHALL show no race information as text in any label, `alt` text, `aria-label`, accessible description, Map_Notice or log field.
+4. WHEN the Suppression_List names a line of a shown record, THE Record_Panel SHALL apply the same withholding as the Record_Page (experience Requirements 8.14, 10.9 and 33.12).
+5. THE Map_App SHALL store no address, result, person value, camera or Divider position in `localStorage`, `sessionStorage`, cookies or analytics (experience Requirement 5.11).
+6. THE Lot_Index, the Lot_Route and the Tile_Proxy SHALL hold and return no person value.
+7. THE Report_Link SHALL appear on every Record_Panel, Not_Found_Answer and Partial_Answer, and every Person_Row SHALL keep its person report action.
+
+### Requirement 31: Attribution and credits
+
+**User Story:** As the owner, I want every source credited where it is used, as its licence requires, so that the project is honest about whose work it shows.
+
+#### Acceptance Criteria
+
+1. THE Map_View SHALL show the Attribution_Line at its bottom right (or above the Bottom_Sheet on mobile) on every Map_App screen and state, in the Data_Font at the size of the labels, with a contrast of at least 4.5:1 against its backing.
+2. THE Attribution_Line SHALL link "CC BY 4.0" to the licence text and "NYC PLUTO" to the NYC Open Data dataset page, with link names that state their targets.
+3. WHILE the Map_Engine has not loaded, THE Map_Home SHALL still show the Attribution_Line for the Hero_Image ("Aerial survey 1951 · © City of New York, CC BY 4.0 · Census: National Archives").
+4. THE How_It_Works_Page SHALL credit the NYC aerial surveys of 1924, 1951 and 2024 (© City of New York, CC BY 4.0, through the NYC GeoServer Tile Services API), NYC PLUTO 26v3 (NYC Open Data), MapLibre GL JS (its licence named), and the existing sources of experience Requirement 19.3, and SHALL explain in plain words how the year built is used and that PLUTO years of old buildings are often estimates.
+5. THE Map_App SHALL link out to the NYC Municipal Archives 1940s tax photographs only as a text link "See this lot in 1940 at the Municipal Archives" built from the Lot_Match BBL, and SHALL embed, proxy, cache or thumbnail none of those photographs.
+6. THE footer credits of experience Requirement 1.7 SHALL appear on Map_App screens at the foot of the Panel or the Bottom_Sheet, with the Report_Link and the How_It_Works_Page link.
+
+### Requirement 32: A read-only year-built tool for the MCP server
+
+**[Amends census-mcp Requirements 1.3 and 9.2]**
+
+**User Story:** As a developer, I want to ask the MCP server when a Manhattan building was built, so that I can check the Lot_Index against an address from the editor.
+
+#### Acceptance Criteria
+
+1. THE Census_MCP SHALL register a fifth Read_Only_Tool, `get_year_built`, with the inputs `house_number` and `street`, which returns the Lot_Match `{ bbl, year, approximate, conflict }` from the committed Lot_Index or a text result stating that no lot matches.
+2. THE `get_year_built` Tool SHALL make no network request, write no file and make no model call, and SHALL return a Tool_Error naming the field for a missing or overlong input.
+3. THE `.kiro/settings/mcp.json` registrations SHALL add `get_year_built` to their `autoApprove` lists, and the Evidence_Auditor agent SHALL keep its four tools unchanged.
+4. THE Census_MCP tests SHALL cover `get_year_built` for `74 E 7th St` (1897), `92 E 7th St` (2009), `331 E 6th St` (2012) and an address with no lot, and the protocol smoke test SHALL list five Tools.
+
+### Requirement 33: Changes to the experience spec
+
+**User Story:** As the coordinator, I want every experience requirement this feature changes to be named, so that the two specs never contradict each other silently.
+
+#### Acceptance Criteria
+
+1. WHEN this feature is implemented, THE experience requirements SHALL carry an amendment note "Amended by nyc-map" at each of these points: 1.3 (the Map_App Panel is a dark surface for search and record), 1.5 and 1.6 (`--oxblood` on the map for the Vanished_Segment and Vanished_Label; `--lamp` for the Pin, its halo, the Lamp_Glow, the District_Overlays and the Year_Switch underline), 1.7 (footer credits in the Panel foot), 2 (Home replaced by Map_Home for `/`), 4 (Manhattan-only Suggestions on the Map_Search_Field), 6.3 and 40.1 (Requirement 4), 6.11 (the Reel fits in the Panel or the `half` Bottom_Sheet), 8 (the Record_Panel layout of Requirement 18 for Manhattan records), 13 (the Then_And_Now_Map kept for Boston records and the West End page only), 18 and 18.9 (the San Juan Hill page as the Map_Exhibition, the West End unlinked), 25.2 (secondary text on the dark Panel uses `--smoke`), 26.1 (the Flight), 27 (Requirement 29), 28.11 (`maplibre-gl`), 30 to 32 (retired from `/`), 37.7 (Requirement 2), 38.2 (Requirement 3) and the Choice_Control definition (Map_Controls excluded).
+2. THE experience Requirements 5, 9 to 12, 16, 17, 19 to 24, 29, 33 to 36 and 39 to 42 SHALL apply unchanged to the Map_App, except where this document names an amendment.
+3. WHEN Map_Home replaces the reading-room Home, THE Web_App SHALL remove the components and assets that only the old Home used (the Home_Print component and files, the Door_Card pair, the Lamp_Vignette Home styles), with their tests, in the same task group, and SHALL keep the Print_Builder only if another screen uses its output.
+4. THE property test of experience Property 16 ("no choice control") SHALL exclude the Map_Controls by their role and accessible name, and SHALL still fail on any other radio group, select, button list or selectable outline in a Search_Flow state.
+
+### Requirement 34: Component tests for this feature
+
+**User Story:** As the builder, I want the risky logic of the map covered by fast offline tests and properties, so that the proxy and the index stay correct as the map grows.
+
+#### Acceptance Criteria
+
+1. THE Component_Tests SHALL include these required property tests: Tile_Proxy validation and allowlist (Requirement 8.1 to 8.3: generated layers, zooms, coordinates, query strings, with a fetch spy that records no upstream request for any rejected or out-of-bounds Tile_Address); the TMS y conversion (Requirement 8.4); key secrecy (Requirement 10.8); per-pixel toning (Requirement 9.3); Lot_Index determinism (Requirement 19.7), totality (Requirement 19.6) and round trip (Requirement 19.8); and the after-1950 rule (Requirement 20.4) over generated years, including 1950, 1951, Approximate_Years and conflicts.
+2. THE Component_Tests SHALL include these required property tests: Line_Accounting (Requirement 1.1), the `also_on` rule (Requirement 2.4), the Divider monotonic width (Requirement 21.8), and the Hero_Image alignment arithmetic (Requirement 29.4) over generated viewport sizes.
+3. THE Component_Tests SHALL include example tests for each Tile_Proxy failure of Requirement 10.1 to 10.5, the Fixture_Mode tile rules of Requirement 11, the Lot_Route, the Post_1950_Notice texts, the Summary_Heading and Address_Phrase rules, the Person_Disclosure, the Year_Switch, the Compare_Slider keys, the Bottom_Sheet keys and the Ledger_Line lengths.
+4. THE Component_Tests SHALL make no network request and no model call, and SHALL run the Map_Engine nowhere (the map logic they test is pure or uses a stub of the Map_Engine).
+5. THE property tests of this feature SHALL start with `// Feature: nyc-map, Property N: <title>` and use `numRuns: QUICK ? 20 : 100` with the repository's `PROPERTY_QUICK` and `PROPERTY_SEED` pattern.
+
+### Requirement 35: End-to-end flows and screenshots
+
+**User Story:** As the coordinator, I want the main map journeys run in a real browser with screenshots at both sizes, so that I can review the look and catch regressions before the deadline.
+
+#### Acceptance Criteria
+
+1. THE E2E_Suite SHALL run, in Fixture_Mode with the Fixture_Tile_Set, these flows at both Viewports: search for 74 E 7th St → Flight → Landing_Camera with the District_Overlay of 31-533 and the Pin → Record_Panel with the Summary_Heading "Ten people lived at 74 East 7th Street."; the Compare_Slider by keyboard, by pointer drag and by the Layer_Tags; the Year_Switch to `1924` and to `TODAY`; a Direct_Load of `/record/manhattan/74-E-7th-St` with no resolve, lookup, scan or read request and no Flight; the Map_Exhibition with its Street_Index; the Bottom_Sheet at 390 px by touch drag and by keyboard; and the post-1950 Fixture_Scenario showing "This building went up in 2012, after the census." first.
+2. THE E2E_Suite SHALL run the `not_found_nearby`, `partial`, `erased_w63`, `not_placed`, `not_covered`, each Service_State and the Offline demo Fixture_Scenarios on Map_Home at both Viewports, and SHALL assert for each that no Choice_Control is rendered.
+3. THE E2E_Suite SHALL replace the Tile_Proxy responses with Fallback_Tiles through a local `page.route` in one flow and SHALL assert the Map_Notice of Requirement 14.4 and an unchanged Record_Panel.
+4. THE E2E_Suite SHALL assert under `prefers-reduced-motion: reduce` that the camera reaches the Landing_Camera within one animation frame of the Resolve_Response and that no tile fade runs.
+5. THE E2E_Suite SHALL assert that Map_Home requests no Map_Chunk file before the first Map_Intent, and that no Tile_Proxy response in any flow has HTTP status 404.
+6. THE E2E_Suite SHALL fail WHEN any request leaves the local server (experience Requirement 28.6).
+7. THE Screenshot_Set SHALL include, at 390 and 1440 px: `map-home-hero` (before the Map_Chunk), `map-home-live`, `map-home-suggestions`, `map-reading-scanning`, `map-reading-flight` (mid-Flight, animations paused), `map-record-found`, `map-record-found-direct`, `map-record-disclosed`, `map-slider-30`, `map-year-1924`, `map-year-today`, `map-record-post1950`, `map-not-found-nearby`, `map-partial`, `map-erased-w63`, `map-tiles-down`, `map-exhibition-san-juan-hill`, and at 390 px only `map-sheet-peek`, `map-sheet-half` and `map-sheet-full`.
+8. THE Fixture_Data SHALL include a Fixture_Scenario `post_1950` for 331 E 6th St, Manhattan (Assumption A8), resolving to the recorded ED 31-533, whose resolve and reader answers come from the committed resolver data and the recording with no invented Person_Record, and the Fixture_Tile_Set SHALL cover its Landing_Camera.
+
+### Requirement 36: Checkpoints
+
+**User Story:** As the owner, I want every task group to end with the same checks, so that each step can be reviewed and nothing costs money.
+
+#### Acceptance Criteria
+
+1. WHEN a task group of this feature is complete, THE Regression_Check SHALL pass and finish in at most 50 seconds (at most 42 seconds after the first group, Requirement 6.3).
+2. WHEN a task group of this feature is complete, `scripts/e2e.sh` SHALL pass, including the Budget_Check and the Lighthouse_Check with the floors of Requirement 29, and the screenshots of that group SHALL be written to `tests/results/tmp/ui/` and reviewed once at both Viewports.
+3. WHEN a task group changes the page reader (Requirement 2), `.venv/bin/pytest -q` and the Reader_Harness baseline SHALL pass unchanged.
+4. THE checks of this requirement SHALL make no call to the Anthropic API and no request to the Upstream_Tile_Service; the Tile_Recorder run and any paid call SHALL wait for the owner's approval.
+
+## Open questions
+
+Each question has the default this document applies until the owner decides otherwise.
+
+1. **Q1. The steering conflicts with the owner's decision.** `design-system.md` says maps are "custom SVG… no tile provider" and the Record is "paper, daylight". Default: the 25 Nov decision and the mock win on the Map_App (A1). The owner should update the steering, which this run did not touch.
+2. **Q2. Name order.** The mock shows "John Prostak"; experience Requirement 8.5 says `Surname, Given`. Default: `Surname, Given`, which matches the ink.
+3. **Q3. "6 more on this sheet".** Default: four Person_Rows, then a Person_Disclosure that reveals the rest in place (Requirement 18.5). All rows are in the server markup.
+4. **Q4. Home Lighthouse score.** Default: performance floor 98 with a target of 100, LCP under 1.8 s, CLS exactly 0. Holding the floor at 100 with a photographic LCP element is not reliable.
+5. **Q5. When the map loads on Home.** Default: on the first Map_Intent only. An idle load would put the Map_Engine's parse inside Lighthouse's blocking-time window.
+6. **Q6. Record Lighthouse floor.** Default: keep 94, aim for 96 (Requirements 5.3 and 29.9).
+7. **Q7. Year built for erased addresses (200 W 63rd St, Lincoln Center).** Default: no statement, because the match is by address only. MapPLUTO lot polygons would allow "this spot is now part of a lot built in 1962"; that is a later addition.
+8. **Q8. Approximate years.** Default: a year divisible by 5 is shown as "about {year}".
+9. **Q9. Years of 1950 or earlier.** Default: one quiet fact, "Building there today: built 1897 (NYC PLUTO)", and no sentence.
+10. **Q10. The 1924 layer.** Its native maximum zoom and coverage are unverified. Default: proxy z11–18 like the others, and treat upstream 404 as no imagery (a Fallback_Tile cached for a day). The Tile_Recorder records which zooms exist.
+11. **Q11. NYC API quotas.** Unknown. Default: CDN immutable caching, no retries, short-cached Fallback_Tiles, and `tile_upstream_rate_limited` logs to watch.
+12. **Q12. MapLibre version.** Default: the latest 5.x release at implementation, pinned exactly; its gzip size is checked against the 300 KB Map_Chunk_Budget before it is accepted.
+13. **Q13. Committed tile fixtures.** Default: at most 900 tiles and 12 MB of raw CC BY 4.0 tiles in git, with an attribution README.
+14. **Q14. The post-1950 fixture address.** Resolved by the design: 331 E 6th St (PLUTO lot 1004480040, built 2012), which resolves to the recorded ED 31-533. The first default, 92 E 7th St (PLUTO 2009), falls in ED 31-549/31-551 by point-in-polygon on the committed `manhattan.geojson`, and that district has no recording, so the fallback (the nearest PLUTO lot built after 1950 on a recorded district's streets) applied. The richer "built in 2009, here are the neighbours" demo at 92 E 7th St would need a paid recording of ED 31-549/31-551, which is out of scope for this feature. 92 E 7th St stays a Lot_Index lookup check (Requirements 19.10 and 32.4).
+15. **Q15. "No one at home" lines.** The page writes "No one at home, see sheet 72" on lines 11–14 of 74 E 7th St, but the reader has no field for it. Default: show those lines' crops under a neutral Line_Accounting statement (Requirement 1.5). A reader field for such notes, and following them to the callback sheets, would be a page-reader change for later.
+16. **Q16. Following callback sheets 72, 74 and 75.** Default: out of scope. The Callback_Note stays as in experience Requirement 8.16.
+17. **Q17. Retiring the Home_Print.** Default: remove the component, its files and its tests with the old Home (Requirement 33.3).
+18. **Q18. `get_year_built` in the MCP server.** Default: add it (Requirement 32). It is small, read-only and useful for checking PLUTO matches.
+19. **Q19. A Boston address typed on Map_Home.** Default: go to its Boston Record_URL, which keeps the old layout and Search (Requirement 16.4).
+20. **Q20. Other boroughs.** Default: the existing not covered text. No borough-specific wording until other boroughs are planned.
+21. **Q21. Exhibition_Marker positions.** Default: only from the Geocode_Cache or the resolver's offline Position_Estimate, and only once the showcase pages are pre-read. The pre-read is a paid run that needs the owner's approval.
+22. **Q22. The Panel breakpoint.** Default: panel layout at 900 px and up, Bottom_Sheet below.
+23. **Q23. Default Divider position.** Default: 78 on Home and records, which matches the mock and keeps the Pin on the 1951 side; 50 on the Map_Exhibition.
