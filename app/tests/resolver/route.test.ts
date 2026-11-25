@@ -7,6 +7,7 @@ import path from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 // @ts-expect-error plain .mjs script without type declarations
 import { copyData } from "../../scripts/copy-data.mjs";
+import { makeTmpDir } from "../ui/tmpDir";
 
 const repoRoot = path.resolve(import.meta.dirname, "..", "..", "..");
 const tmpBase = path.join(repoRoot, "tests", "results", "tmp");
@@ -28,7 +29,8 @@ type CwdKind = "full" | "no_dataset" | "no_coverage";
 
 function makeCwd(kind: CwdKind): string {
   mkdirSync(tmpBase, { recursive: true });
-  const dir = mkdtempSync(path.join(tmpBase, `route-${kind}-`));
+  // `full` is made once in beforeAll and shared; the others belong to one test and are removed after it (Req 34.1).
+  const dir = kind === "full" ? mkdtempSync(path.join(tmpBase, `route-${kind}-`)) : makeTmpDir(`route-${kind}-`);
   const dataDir = path.join(dir, "data");
   if (kind === "full") copyData({ repoRoot, destDir: dataDir });
   if (kind === "no_dataset") {
@@ -207,6 +209,7 @@ describe("route module", () => {
         path.join("lib", "fixtures", "serverMode.ts"),
         path.join("app", "record", "[city]", "[slug]", "opengraph-image.tsx"),
         path.join("app", "erased", "[hood]", "page.tsx"), // Exhibition_Page (task 7.6): passes the environment to `loadStreetIndex`, which binds the Reader_Cache read-only
+        path.join("app", "record", "[city]", "[slug]", "page.tsx"), // Record_Page (experience task 11.10): passes the environment to `bindCachedRecordDeps`, which binds the Reader_Cache with no model client and no fetch
         path.join("app", "layout.tsx"), // metadataBase: passes the environment to `siteBase` (experience task 8.x review)
       ].sort(),
     );

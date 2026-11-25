@@ -3,14 +3,12 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs script without type declarations
 import { copyData, DATA_FILES } from "../../scripts/copy-data.mjs";
+import { makeTmpDir } from "../ui/tmpDir";
 
 const repoRoot = path.resolve(import.meta.dirname, "..", "..", "..");
 const tmpBase = path.join(repoRoot, "tests", "results", "tmp");
 
-function tempDir(prefix: string): string {
-  mkdirSync(tmpBase, { recursive: true });
-  return mkdtempSync(path.join(tmpBase, prefix));
-}
+const tempDir = makeTmpDir;
 
 describe("scaffold", () => {
   it("runs vitest", () => {

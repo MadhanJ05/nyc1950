@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "./fixtures";
 import { VIEWPORTS, runActions, settle, throw_if_bad, type Entry } from "../scripts/screens";
+import { columnLuma, freeRanges, maxStep, pickColumn } from "./columnLuma";
 
 const APP_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_DIR = path.resolve(APP_DIR, "..");
@@ -19,6 +20,16 @@ const entries = JSON.parse(await readFile(path.join(APP_DIR, "e2e", "screens.jso
 const scenarioIds = (
   JSON.parse(await readFile(path.join(APP_DIR, "tests", "fixtures", "ui", "scenarios.json"), "utf8")) as { scenarios: { id: string }[] }
 ).scenarios.map((s) => s.id);
+
+/** Screens whose full-page screenshot must show no vignette seam (Req 30.3). */
+const SEAM_CHECKED = new Set(["home-default", "home-suggestions", "reading-scanning"]);
+/**
+ * The content boxes the sampled column must avoid: the form controls, the doors, the Home_Print, the Reel and the footer as element
+ * boxes, and every other piece of text (heading, lede, labels, header links) as the box of its text lines.
+ */
+const BOX_ELEMENTS = "input, button, select, a, img, picture, [role=listbox], [data-reel], [data-home-print]";
+/** Elements whose full-width hairline (a border in `--surface-rule`) is drawn on purpose; the rows of those hairlines are not seams. */
+const HAIRLINE_ELEMENTS = "footer, header, [data-fixture-badge], nav[aria-label=Explore]";
 
 const worldOf = (e: Entry): string => e.world ?? "main";
 
@@ -48,6 +59,10 @@ for (const vp of VIEWPORTS) {
     for (const e of entries.filter((x) => !x.image && (x.viewports ?? VIEWPORTS.map((v) => v.width)).includes(vp.width))) {
       test(`${e.screen}-${e.state}-${vp.width}`, { tag: `@world-${worldOf(e)}` }, async ({ page }) => {
         await mkdir(OUT_DIR, { recursive: true });
+        const printRequests: string[] = [];
+        page.on("request", (r) => {
+          if (/\/home\/print\./.test(r.url())) printRequests.push(new URL(r.url()).pathname);
+        });
         await page.goto(e.path, { waitUntil: "load" });
         await runActions(page, e.actions ?? []);
         if (!e.freeze) await settle(page);
@@ -58,6 +73,67 @@ for (const vp of VIEWPORTS) {
         else if (e.target) await page.locator(e.target).first().screenshot({ path: file, animations: "disabled", caret: "hide" });
         else await page.screenshot({ path: file, fullPage: true, animations: "disabled", caret: "hide" });
 
+        if (e.screen === "home" && e.state === "default") {
+          // Home_Print (Req 32.9): requested from 1100 px up only, one file, and no horizontal scroll (Req 32.6).
+          expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no horizontal scroll").toBe(true);
+          if (vp.width < 1100) expect(printRequests, "no Home_Print request below 1100 px").toEqual([]);
+          else expect(printRequests, "one Home_Print file").toHaveLength(1);
+        }
+        if (e.screen === "home" && e.state === "default" && vp.width === 1440) {
+          // Equal Door_Cards (Req 31.3): one row, heights within 1 px.
+          const rects = await page.locator('nav[aria-label="Explore"] ul a').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
+          expect(rects).toHaveLength(2);
+          expect(Math.abs(rects[0]!.height - rects[1]!.height), "Door_Card height difference").toBeLessThan(1);
+          expect(Math.abs(rects[0]!.top - rects[1]!.top), "Door_Cards share one row").toBeLessThan(1);
+        }
+        if (e.screen === "reading" && e.state === "scanning" && vp.width >= 1100) {
+          // The Home_Print fades out with the hero collapse while a Search runs (Req 32.11).
+          const opacity = await page.evaluate(() => getComputedStyle(document.querySelector("[data-home-print]")!.parentElement!).opacity);
+          expect(opacity, "Home_Print opacity while a Search runs").toBe("0");
+        }
+        if (SEAM_CHECKED.has(`${e.screen}-${e.state}`) && !e.target && !e.freeze) {
+          // Lamp_Vignette seam (Req 30.3): one column that crosses no content box, sampled over the full page height.
+          const { out: boxes, rules } = await page.evaluate(({ sel, hairlines }) => {
+            const out: { tag: string; left: number; right: number; top: number; bottom: number }[] = [];
+            const add = (tag: string, r: DOMRect) => r.width > 0 && r.height > 0 && out.push({ tag, left: r.left, right: r.right, top: r.top + scrollY, bottom: r.bottom + scrollY });
+            for (const el of document.querySelectorAll(sel)) add(el.tagName, el.getBoundingClientRect());
+            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+              const parent = n.parentElement;
+              if (!parent || !n.textContent?.trim() || parent.closest("[data-fixture-badge], script, style, svg[aria-hidden]")) continue;
+              const range = document.createRange();
+              range.selectNodeContents(n);
+              for (const r of range.getClientRects()) add("#text", r);
+            }
+            const rules = [...document.querySelectorAll(hairlines)].flatMap((el) => {
+              const r = el.getBoundingClientRect();
+              return [Math.round(r.top + scrollY), Math.round(r.bottom + scrollY)];
+            });
+            return { out, rules };
+          }, { sel: BOX_ELEMENTS, hairlines: HAIRLINE_ELEMENTS });
+          const wide = boxes.filter((b) => b.left < 10 || b.right > vp.width - 12).slice(0, 6).map((b) => b.tag);
+          const lampX = vp.width >= 1100 ? 0.38 : 0.5;
+          const x = pickColumn(boxes, vp.width, lampX, Math.min(vp.height, 1000));
+          expect(x, `a pixel column that crosses no content box; boxes near an edge: ${JSON.stringify(wide)}`).not.toBeNull();
+          // The Grain texture is separate noise (4% opacity, up to 4 levels between neighbouring rows), not part of the vignette:
+          // it is hidden for this one capture, so that the column shows the vignette and the ground only.
+          const grainHidden = await page.evaluate(() => {
+            const grain = document.getElementById("po-grain")?.closest("svg");
+            if (grain) grain.style.display = "none";
+            return grain != null;
+          });
+          expect(grainHidden, "the Grain svg is on the page").toBe(true);
+          const bare = await page.screenshot({ fullPage: true, animations: "disabled", caret: "hide" });
+          await page.evaluate(() => {
+            const grain = document.getElementById("po-grain")?.closest("svg");
+            if (grain) grain.style.display = "";
+          });
+          const column = await columnLuma(bare, x!);
+          const { step, row } = maxStep(column, rules);
+          test.info().annotations.push({ type: "seam-column", description: `x=${x} free ${freeRanges(boxes, vp.width).join(",")} luma ${Math.min(...column).toFixed(1)}..${Math.max(...column).toFixed(1)} maxStep ${step.toFixed(2)}` });
+          expect(step, `Luminance_Step in column ${x} of ${e.screen}-${e.state}-${vp.width}, from row ${row} (of ${column.length})`).toBeLessThanOrEqual(3);
+        }
+
         // Axe after the screenshot, so that the page is in the end state of its animations. Every default rule runs.
         const { violations } = await new AxeBuilder({ page }).analyze();
         expect(
@@ -66,5 +142,33 @@ for (const vp of VIEWPORTS) {
         ).toEqual([]);
       });
     }
+  });
+}
+
+/** The Home_Print overlaps no part of the heading, the form or the doors at the narrowest and a wide viewport (Req 32.6). */
+for (const width of [1100, 1440]) {
+  test(`the Home_Print clears the heading, the form and the doors at ${width} px`, { tag: "@world-main" }, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/", { waitUntil: "load" });
+    await settle(page);
+    const boxes = await page.evaluate(() => {
+      const r = (el: Element | null) => (el ? el.getBoundingClientRect().toJSON() : null);
+      return {
+        print: r(document.querySelector("[data-home-print] picture")),
+        caption: r(document.querySelector("[data-home-print] p")),
+        heading: r(document.querySelector("h1")),
+        controls: [...document.querySelectorAll("form input, form button")].map(r),
+        doors: [...document.querySelectorAll('nav[aria-label="Explore"] ul a')].map(r),
+      };
+    });
+    type Rect = { left: number; right: number; top: number; bottom: number };
+    const overlap = (a: Rect, b: Rect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    expect(boxes.print, "the print is on the page").not.toBeNull();
+    for (const mine of [boxes.print!, boxes.caption!] as Rect[]) {
+      expect(overlap(mine, boxes.heading as Rect), "heading").toBe(false);
+      for (const c of boxes.controls as Rect[]) expect(overlap(mine, c), "form control").toBe(false);
+      for (const d of boxes.doors as Rect[]) expect(overlap(mine, d), "door card").toBe(false);
+    }
+    expect(boxes.print!.right, "the print bleeds past the right edge").toBeGreaterThan(width);
   });
 }

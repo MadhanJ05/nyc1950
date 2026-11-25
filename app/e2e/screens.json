@@ -99,6 +99,34 @@
   },
   {
     "screen": "record",
+    "state": "found-direct",
+    "path": "/record/manhattan/74-E-7th-St",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-person][data-line=\"1\"]"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map] [data-loaded=\"true\"] path >> nth=0"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "absent": [
+      "[data-reel]"
+    ],
+    "note": "A Direct_Load of the cached found Record_URL: the Server_Rendered_Record (Req 33). The page is opened with no prior navigation; no Reel is in the document."
+  },
+  {
+    "screen": "record",
     "state": "suppressed",
     "path": "/record/manhattan/74-E-7th-St",
     "world": "main",

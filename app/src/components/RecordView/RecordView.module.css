@@ -21,6 +21,10 @@
   display: grid;
   gap: 18px;
   align-content: start;
+}
+
+/* Only the client flow reserves: a Server_Rendered_Record sizes .meta to its content (Req 33.2, 8.20). */
+.record:not([data-rendering="server"]) .meta {
   min-height: 21.75rem;
 }
 
@@ -30,6 +34,9 @@
   gap: 28px;
   align-content: start;
   padding-top: 32px;
+}
+
+.record:not([data-rendering="server"]) .body {
   min-height: min(70vh, 640px);
 }
 

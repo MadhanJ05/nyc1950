@@ -22,6 +22,7 @@
     "preread": "tsx scripts/preread-showcase.ts",
     "screens": "tsx scripts/screens.ts",
     "suggest:build": "tsx scripts/suggest-build.ts",
+    "home-print:build": "tsx scripts/build-home-print.ts",
     "mcp": "tsx mcp/server.ts"
   },
   "dependencies": {

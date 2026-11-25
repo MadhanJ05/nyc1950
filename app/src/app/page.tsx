@@ -4,6 +4,7 @@ import { HomeSearch } from "@/components/HomeSearch/HomeSearch";
 import { SearchApp } from "@/components/SearchApp/SearchApp";
 import { Shell } from "@/components/Shell/Shell";
 import { Door } from "@/components/Door/Door";
+import { HomePrint } from "@/components/HomePrint/HomePrint";
 import { assetVersions } from "@/lib/content/assetVersions";
 import { HOODS, loadExhibition } from "@/lib/content/exhibition";
 import { buildTimeFixtureMode } from "@/lib/fixtures/serverMode";
@@ -19,6 +20,9 @@ export default async function Home() {
     <Shell surface="room" modeAt="build">
       <SearchApp mode="home" versions={versions} standIns={buildTimeFixtureMode() === "on" ? FIXTURE_STRIP_PAGES : null}>
       <section className={`wrap ${styles.hero}`} aria-labelledby="question">
+        <div className={styles.printWrap}>
+          <HomePrint />
+        </div>
         <HeroIntro>
           <p className={`label ${styles.eyebrow}`}>1950 census · Manhattan and Boston</p>
           <h1 id="question" className={styles.question}>

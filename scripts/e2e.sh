@@ -42,6 +42,9 @@ trap 'exit 143' TERM
 
 START=$SECONDS
 FAILED=0
+# Leftover-directory check (Req 34.2, 34.3): a marker, so that only directories made during this run are counted.
+MARKER="$LOGDIR/.run-start"
+touch "$MARKER"
 SUMMARY=()
 
 # step <name> <log> <command...>: run, log, record PASS/FAIL, never abort the script.
@@ -86,6 +89,14 @@ lighthouse_run() {
   return "$rc"
 }
 step "Lighthouse_Check (main)" lighthouse lighthouse_run
+
+leftover_check() {
+  local found
+  found="$(find "$REPO/tests/results/tmp" -maxdepth 1 -type d -newer "$MARKER" \
+    \( -name 'ds-bad-*' -o -name 'refresh-*' -o -name 'ds-index-*' -o -name 'route-no_coverage-*' -o -name 'copy-data-*' -o -name 'ds-*' \))"
+  if [ -n "$found" ]; then echo "leftover temporary directories:"; echo "$found"; return 1; fi
+}
+step "Temporary directories (no leftovers)" leftovers leftover_check
 
 printf '%s\n' "${SUMMARY[@]}"
 if [ "$FAILED" -eq 0 ]; then

@@ -46,7 +46,7 @@ type AdmitDeps = Pick<ReaderDeps, "cache" | "store" | "now" | "randomId" | "secr
  * True when the reader would complete this Lookup with no model call: the pure `progress()` over the cached scans has
  * nothing left to scan and every Page of `readPlan()` has a cached reading and a cached header.
  */
-async function cacheServed(record: LookupRecord, deps: AdmitDeps, ctx: AdmitContext): Promise<boolean> {
+export async function cacheServed(record: LookupRecord, deps: Pick<AdmitDeps, "cache">, ctx: AdmitContext): Promise<boolean> {
   const refs: PageRef[] = record.eds.flatMap((e) => e.pages.map((p) => ({ ed: e.ed, file: p.file })));
   const scans = await deps.cache.getScans(refs);
   const inputs = emptyInputs();

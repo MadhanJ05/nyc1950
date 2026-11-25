@@ -1,3 +1,5 @@
+"use client";
+
 import dynamic from "next/dynamic";
 import { useMemo, type ReactNode } from "react";
 import { AddressHeading } from "@/components/AddressHeading/AddressHeading";
@@ -82,6 +84,7 @@ export function RecordView({
   pending,
   fallbackMessage,
   onRetry,
+  rendering = "client",
 }: {
   address: string;
   city: CoveredCity;
@@ -95,6 +98,8 @@ export function RecordView({
   /** API text for an end of the Search that has no result to lay out (Req 16.9). */
   fallbackMessage?: string;
   onRetry?: () => void;
+  /** `"server"`: the final state, rendered on the server from the caches (Req 33). No reservation, no Reel. */
+  rendering?: "client" | "server";
 }) {
   const recordPath = recordPathOf(city, address);
   const viewer = usePageViewer(versions);
@@ -119,7 +124,7 @@ export function RecordView({
 
   let index = 0;
   return (
-    <div className={`wrap ${styles.record}`} data-record="">
+    <div className={`wrap ${styles.record}`} data-record="" data-rendering={rendering}>
       <div className={styles.head}>
         <AddressHeading
           address={address}

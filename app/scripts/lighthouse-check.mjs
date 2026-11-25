@@ -3,7 +3,7 @@
 // Runs Lighthouse (default mobile emulation, simulated throttling) on Home and on the `found` Record_Page against a
 // running production server in Fixture_Mode (world `main`, port 3101 by default). Chrome is Playwright's Chromium.
 // Usage: node scripts/lighthouse-check.mjs [baseUrl]      (or LIGHTHOUSE_BASE_URL=...)
-// Fails (exit 1) per the THRESHOLDS table (Home: all >= 95, LCP < 2.0 s; Record: perf >= 90, others >= 95, LCP < 4.0 s; CLS < 0.05). Exit 2: the run itself failed.
+// Fails (exit 1) per the THRESHOLDS table (Home: all 100, LCP < 1.2 s, CLS exactly 0; Record, a Server_Rendered_Record: all >= 95, LCP < 2.5 s; CLS < 0.05). Exit 2: the run itself failed.
 // Local only: nothing here calls an external service. Reports (JSON and HTML) go to tests/results/tmp/lighthouse/.
 // Prints only the four scores, LCP, CLS and pass/fail per page, never a report.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -15,11 +15,11 @@ import lighthouse from "lighthouse";
 
 export const CATEGORIES = ["performance", "accessibility", "best-practices", "seo"];
 /** Thresholds per page (Req 27.3, 27.4). A score must be >= its minimum; LCP must be < maxLcpMs; CLS < maxCls.
- *  Record: the LCP element is the enumerator-signature image, the evidence itself; it starts only after the JS has
- *  downloaded, hydrated and run the resolve/lookup/scan/read chain (measured 3.62 s, perf 90, CLS 0). */
+ *  Record: the cached `found` Record_Page is a Server_Rendered_Record (Req 33), so the enumerator-signature image, its
+ *  LCP element, no longer waits for the resolve/lookup/scan/read chain and the original bar returns. */
 export const THRESHOLDS = {
-  home: { minScores: { performance: 95, accessibility: 95, "best-practices": 95, seo: 95 }, maxLcpMs: 2000, maxCls: 0.05 },
-  record: { minScores: { performance: 90, accessibility: 95, "best-practices": 95, seo: 95 }, maxLcpMs: 4000, maxCls: 0.05 },
+  home: { minScores: { performance: 100, accessibility: 100, "best-practices": 100, seo: 100 }, maxLcpMs: 1200, maxCls: 0.05, exactCls: 0 },
+  record: { minScores: { performance: 95, accessibility: 95, "best-practices": 95, seo: 95 }, maxLcpMs: 2500, maxCls: 0.05 },
 };
 export const PAGES = [
   { name: "home", route: "/" },
@@ -39,6 +39,7 @@ export function verdict({ page = "home", scores, lcpMs, cls }) {
     if (pct == null || pct < min) failures.push(`${id} ${pct ?? "n/a"} < ${min}`);
   }
   const maxLcpS = (t.maxLcpMs / 1000).toFixed(1);
+  if (t.exactCls !== undefined && cls != null && cls !== t.exactCls) failures.push(`CLS ${cls} != ${t.exactCls}`);
   if (lcpMs == null || lcpMs >= t.maxLcpMs) failures.push(`LCP ${lcpMs == null ? "n/a" : (lcpMs / 1000).toFixed(2) + " s"} >= ${maxLcpS} s`);
   if (cls == null || cls >= t.maxCls) failures.push(`CLS ${cls == null ? "n/a" : cls.toFixed(3)} >= ${t.maxCls}`);
   return failures;
@@ -48,7 +49,7 @@ export function describeThresholds(page) {
   const t = THRESHOLDS[page];
   const { performance: perf, ...rest } = t.minScores;
   const others = [...new Set(Object.values(rest))].join("/");
-  return `perf>=${perf} other>=${others} LCP<${(t.maxLcpMs / 1000).toFixed(1)}s CLS<${t.maxCls}`;
+  return `perf>=${perf} other>=${others} LCP<${(t.maxLcpMs / 1000).toFixed(1)}s CLS${t.exactCls !== undefined ? `==${t.exactCls}` : `<${t.maxCls}`}`;
 }
 
 async function main() {

@@ -123,8 +123,8 @@ test("suggestion latency p95 is under 50 ms at 4x CPU throttling", { tag: "@worl
 // ---------------------------------------------------------------------------------------------------------------------
 
 /** Installs the observers before the result arrives. `window.__cls()` resolves with the shift between arrival and the last develop. */
-async function installShiftProbe(page: Page): Promise<void> {
-  await page.evaluate(() => {
+async function installShiftProbe(page: Page, fromStart = false): Promise<void> {
+  await page.evaluate((fromNavigationStart) => {
     const w = window as unknown as Record<string, unknown>;
     const shifts: { t: number; v: number; src: string }[] = [];
     new PerformanceObserver((list) => {
@@ -144,7 +144,8 @@ async function installShiftProbe(page: Page): Promise<void> {
       if (arrival < 0 && document.querySelector("[data-person]")) arrival = performance.now();
       if (arrival >= 0) collect();
     });
-    if (document.querySelector("[data-person]")) arrival = performance.now();
+    if (fromNavigationStart) arrival = 0;
+    else if (document.querySelector("[data-person]")) arrival = performance.now();
     mo.observe(document.documentElement, { childList: true, subtree: true });
 
     w.__cls = async (): Promise<{ shift: number; developed: number; windowMs: number; entries: number; sources: string[] }> => {
@@ -164,7 +165,7 @@ async function installShiftProbe(page: Page): Promise<void> {
       const inside = shifts.filter((s) => s.t >= arrival && s.t <= end);
       return { shift: inside.reduce((n, s) => n + s.v, 0), developed: animations.length, windowMs: end - arrival, entries: inside.length, sources: inside.map((x) => x.src) };
     };
-  });
+  }, fromStart);
 }
 
 const shiftOf = (page: Page) =>
@@ -186,16 +187,26 @@ test("layout shift from the arrival of the found result to the last develop anim
   expect(m.shift, "layout shift").toBeLessThan(0.01);
 });
 
-test("layout shift on a direct load of the found Record_Page is under 0.01", { tag: "@world-main" }, async ({ page }) => {
-  test.setTimeout(120_000);
-  await page.goto("/record/manhattan/74-E-7th-St", { waitUntil: "commit" });
-  await page.waitForLoadState("domcontentloaded");
-  await installShiftProbe(page);
-  await expect(page.locator("[data-person]").first()).toBeVisible({ timeout: 30_000 });
-  const m = await shiftOf(page);
-  await record("layout_shift_record", { ...m, shift: +m.shift.toFixed(5), windowMs: Math.round(m.windowMs) });
-  expect(m.shift, "layout shift").toBeLessThan(0.01);
-});
+for (const width of [390, 1440]) {
+  test(`a direct load of the found Record_URL at ${width} px is the server-rendered record, with under 0.01 layout shift`, { tag: "@world-main" }, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    const requests: string[] = [];
+    page.on("request", (r) => requests.push(new URL(r.url()).pathname));
+    await page.goto("/record/manhattan/74-E-7th-St", { waitUntil: "commit" });
+    await page.waitForLoadState("domcontentloaded");
+    await installShiftProbe(page, true); // buffered observer: every shift since navigation start counts
+    await expect(page.locator("[data-person]").first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('img[src*="/api/reader/line/"]').first()).toBeVisible();
+    expect(await page.locator("[data-reel]").count(), "no Reel in a Server_Rendered_Record").toBe(0);
+    expect(await page.locator('[data-record][data-rendering="server"]').count(), "rendered on the server").toBe(1);
+    const m = await shiftOf(page);
+    // The reader chain (resolve, lookup, scan, read) is never called; the evidence images are plain GETs of the same API.
+    expect(requests.filter((p) => p === "/api/resolve" || /^\/api\/reader\/(lookup|scan|read)$/.test(p)), "chain requests").toEqual([]);
+    await record(`layout_shift_record_direct_${width}`, { ...m, shift: +m.shift.toFixed(5), windowMs: Math.round(m.windowMs) });
+    expect(m.shift, "layout shift from navigation start to the last develop animation").toBeLessThan(0.01);
+  });
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Name_Side_Limit and Share_Crop_Limit in `found` (Req 23.4)

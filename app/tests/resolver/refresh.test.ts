@@ -14,6 +14,7 @@ import {
 import { FileGeocodeCache } from "../../src/lib/resolver/cache/file";
 import { cacheKey, isGeographiesEntry } from "../../src/lib/resolver/geocodeCache";
 import { buildGeocodeUrl, type FetchLike } from "../../src/lib/resolver/geocoder";
+import { makeTmpDir } from "../ui/tmpDir";
 
 const repoRoot = path.resolve(import.meta.dirname, "..", "..", "..");
 const tmpBase = path.join(repoRoot, "tests", "results", "tmp");
@@ -22,8 +23,7 @@ const sample = JSON.parse(
 ) as unknown;
 
 function tempCachePath(): string {
-  mkdirSync(tmpBase, { recursive: true });
-  return path.join(mkdtempSync(path.join(tmpBase, "refresh-")), "geocode_cache.json");
+  return path.join(makeTmpDir("refresh-"), "geocode_cache.json");
 }
 
 const fx = (id: string, address: string, cityState = "New York, NY"): Fixture => ({

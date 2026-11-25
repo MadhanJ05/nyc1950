@@ -20,14 +20,12 @@ import {
   streetKeyString,
   type ReadText,
 } from "../../src/lib/resolver/dataset";
+import { makeTmpDir } from "../ui/tmpDir";
 
 const repoRoot = path.resolve(import.meta.dirname, "..", "..", "..");
 const tmpBase = path.join(repoRoot, "tests", "results", "tmp");
 
-function tempDir(prefix: string): string {
-  mkdirSync(tmpBase, { recursive: true });
-  return mkdtempSync(path.join(tmpBase, prefix));
-}
+const tempDir = makeTmpDir;
 
 // A ~100 m square at (lon, lat); 0.001 deg lat is about 111 m.
 function square(lon: number, lat: number, size = 0.001): number[][][] {

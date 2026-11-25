@@ -46,6 +46,8 @@
 }
 
 [data-surface="room"] {
+  /* Where the lamp hangs. Home moves it left from 1100 px, so the heading and the Home_Print share one light. */
+  --lamp-x: 50%;
   color-scheme: dark;
   --surface-bg: var(--ink);
   --surface-fg-strong: var(--paper);
@@ -76,7 +78,16 @@ html:has([data-surface="paper"]) {
   background: var(--paper);
 }
 
-/* Lamp vignette: a radial glow from a lamp above the page, not a flat black. It sits behind the content. */
+@media (min-width: 1100px) {
+  [data-surface="room"] {
+    --lamp-x: 38%;
+  }
+}
+
+/*
+ * Lamp vignette: a radial glow from a lamp above the page, not a flat black. It sits behind the content.
+ * The last stop is 55%, so the glow is plain ink well before the box edge (lib/ui/vignetteLuma.ts mirrors these numbers).
+ */
 [data-surface="room"]::before {
   content: "";
   position: absolute;
@@ -84,7 +95,7 @@ html:has([data-surface="paper"]) {
   z-index: -1;
   height: min(100svh, 1000px);
   pointer-events: none;
-  background: radial-gradient(ellipse 62% 78% at 50% -6%, var(--lamp-soft), transparent 72%);
+  background: radial-gradient(ellipse 62% 78% at var(--lamp-x, 50%) -6%, var(--lamp-soft), transparent 55%);
   animation: lamp-flicker 16s step-end infinite;
 }
 

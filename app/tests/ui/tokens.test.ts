@@ -158,6 +158,8 @@ const EXTERNAL_SRC = /\b(?:src|srcSet|poster)\s*=\s*\{?\s*["'`]\s*(?:https?:)?\/
 const CSS_URL = /url\(\s*(?!["']?#)[^)\s]/gi;
 const RASTER = /\.(?:png|jpe?g|gif|webp|avif|bmp|tiff?|ico)$/i;
 const ALLOWED_ICONS = /^(?:favicon|icon|apple-icon)\./i;
+// The one page-derived image the product ships: the Home_Print (Req 32), exactly these two files and nothing else in public/.
+const ALLOWED_PRINT = /^home\/print\.(?:avif|webp)$/;
 const FONT_VAR = /^var\(--f-(?:display|text|data)\)$/;
 const FONT_SOURCE = /^var\(--font-(?:display|text|data)\)/;
 
@@ -223,7 +225,7 @@ function scanTree(root: string, extraImageRoots: string[] = []): Findings {
 
   for (const dir of extraImageRoots) {
     for (const file of walk(dir)) {
-      if (RASTER.test(file) && !ALLOWED_ICONS.test(file.split("/").pop() ?? "")) {
+      if (RASTER.test(file) && !ALLOWED_ICONS.test(file.split("/").pop() ?? "") && !ALLOWED_PRINT.test(relative(dir, file))) {
         f.imagery.push(`${relative(dir, file)}: raster image file in ${relative(APP, dir)}`);
       }
     }
