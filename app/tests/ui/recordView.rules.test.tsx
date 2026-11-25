@@ -309,15 +309,20 @@ describe("Evidence choice per person (Req 10.1, 10.2, 10.9)", () => {
     expect(document.querySelector("figure")!.textContent).not.toContain("low confidence");
   });
 
-  it("shows the Withheld_Note on every person of a Withheld_Page, requests no image of it, and keeps the reference", () => {
+  it("shows the Withheld_Note once per withheld sheet, and on its rows only the text reference, with no image and no button", () => {
     for (const geometry_source of ["calibrated", null] as const) {
       const seg = segment({ geometry_source, suppressed_lines: [5], first_line: 1, last_line: 6, persons: [personOut(1), personOut(2)] });
       view(resultOf([seg]));
+      const notes = [...document.querySelectorAll("[data-withheld-sheet]")];
+      expect(notes).toHaveLength(1);
+      expect(notes[0]!.textContent).toContain("Sheet 7 \u00b7 lines 1\u20136");
+      expect((body().match(/This page is withheld at the request of a person on it\./g) ?? []).length).toBe(1);
       for (const [i, row] of rows().entries()) {
-        expect(row.textContent).toContain("This page is withheld at the request of a person on it.");
+        expect(row.textContent).not.toContain("This page is withheld");
         expect(row.querySelector("img")).toBeNull();
         expect(row.querySelector("[data-evidence]")!.getAttribute("data-evidence")).toBe("withheld");
         expect(row.textContent).toContain(`SHEET 7 \u00b7 LINE ${i + 1} \u00b7 DISTRICT 31-533`);
+        expect(within(row as HTMLElement).queryByRole("button", { name: /See it on the page|Open sheet/ })).toBeNull();
       }
       // no Line_Crop, thumbnail or No_Person_Lines crop of the page is requested (the Header_Crop is a separate
       // block of Req 8.2, not part of the Evidence_Figure)

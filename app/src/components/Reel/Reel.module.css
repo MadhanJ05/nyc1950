@@ -75,7 +75,7 @@
   width: var(--strip-w);
   margin-right: var(--gap);
   background: var(--frame-bg);
-  transition: box-shadow var(--dur-2) var(--ease);
+  transition: box-shadow var(--dur-1) var(--ease);
 }
 
 .img,
@@ -88,26 +88,39 @@
 
 .img {
   object-fit: cover;
-  opacity: .44;
-  transition: opacity var(--dur-2) var(--ease);
+  opacity: .45;
+  transition: opacity var(--dur-1) var(--ease);
   user-select: none;
 }
 
-/* The lamp is on the pages being read: full brightness, an amber outline and a warm wash. */
-.reelFrame[data-lit] {
-  box-shadow: 0 0 0 2px var(--lamp), 0 0 26px 4px var(--lamp-soft);
+/* The current strip, the one under the lamp at the centre of the reel: full brightness, the lamp glow and a warm wash.
+   Every other strip stays at about 45%. */
+.reelFrame[data-current] {
+  box-shadow: 0 0 26px 4px var(--lamp-soft);
 }
 
-.reelFrame[data-lit] .img {
+.reelFrame[data-current] .img {
   opacity: 1;
 }
 
-.reelFrame[data-lit]::after {
+.reelFrame[data-current]::after {
   content: "";
   position: absolute;
   inset: 0;
   background: var(--lamp-soft);
   pointer-events: none;
+}
+
+/* A page in the scan request in flight: a small amber tick above its frame, in the film's edge, and no lit border. */
+.reelFrame[data-lit]::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 18px;
+  height: 3px;
+  margin-left: -9px;
+  background: var(--lamp);
 }
 
 /* The lamp itself: a soft pool of light over the middle of the reader. */
@@ -125,29 +138,21 @@
   will-change: auto;
 }
 
-/* The match is found: the film stops and everything but the lit frames sinks back. */
+/* The match is found: the film stops where it is. */
 .stage[data-halted] .track {
   animation-play-state: paused;
 }
 
-.stage[data-halted] .img {
-  opacity: .28;
-}
-
-.stage[data-halted] .reelFrame[data-lit] .img {
-  opacity: 1;
-}
-
 @media (max-width: 640px) {
   .stage {
-    --strip-w: 54px;
+    --strip-w: 40px;
     --gap: 6px;
     --edge: 16px;
     --inset: 6px;
   }
 }
 
-/* Reduced motion: no movement. One copy of the film as a wrapped, static stack; lit frames are outlined only. */
+/* Reduced motion: no movement. One copy of the film as a wrapped, static stack; in-flight pages carry the tick only. */
 @media (prefers-reduced-motion: reduce) {
   .stage {
     --strip-w: 30px;
@@ -189,13 +194,7 @@
     transition: none;
   }
 
-  .reelFrame[data-lit] {
-    box-shadow: none;
-    outline: 2px solid var(--lamp);
-    outline-offset: 2px;
-  }
-
-  .reelFrame[data-lit]::after {
-    display: none;
+  .reelFrame[data-lit]::before {
+    top: -5px;
   }
 }

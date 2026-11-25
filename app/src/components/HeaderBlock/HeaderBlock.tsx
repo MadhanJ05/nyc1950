@@ -16,7 +16,8 @@ const CROP = { width: 720, height: 300 } as const;
  *   exactly as written;
  * - a null header (not read, suppressed or `header_failed`): no date, no name, no crop, but the ED and image index
  *   in their place;
- * - a Withheld_Page: nothing, because no image derived from that page is requested, the Header_Crop included;
+ * - a Withheld_Page: no Header_Crop and no request for one, but the header text stays (the date, in the facts, and
+ *   "The enumerator signed the sheet:" with the name as written): an official's signature, not a person on the page;
  * - a header with no enumerator name: nothing here (its date is in the facts).
  */
 export function HeaderBlock({ pages }: { pages: readonly HeaderPage[] }) {
@@ -24,8 +25,15 @@ export function HeaderBlock({ pages }: { pages: readonly HeaderPage[] }) {
   return (
     <div className={styles.block}>
       {pages.map((p) => {
-        if (isWithheldPage(p)) return null;
         const name = p.header?.enumerator_name;
+        if (isWithheldPage(p)) {
+          if (typeof name !== "string" || name.trim() === "") return null;
+          return (
+            <p key={`${p.ed}/${p.file}`} className={styles.caption} data-header-text="">
+              {RECORD_TEXT.enumeratorCaption} <strong>{name}</strong>
+            </p>
+          );
+        }
         if (p.header === null) {
           return (
             <p key={`${p.ed}/${p.file}`} className={`ref ${styles.fallback}`} data-header-fallback="">

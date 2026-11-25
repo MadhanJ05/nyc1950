@@ -8,10 +8,11 @@
 import sharp, { type OverlayOptions, type Sharp } from "sharp";
 import { headerSuppressionKey, suppressionKey, type SuppressionSet } from "../reader/evidence";
 import { BOX_HEADER, BOX_STRIP, ImageDecodeError, cropBox, decodeSemaphore, type Box } from "../reader/images";
-import { bandPixelBox, type PixelBox } from "../reader/lineGeometry";
+import { NAME_SIDE_LIMIT, bandPixelBox, type PixelBox } from "../reader/lineGeometry";
 import type { PageGeometry } from "../reader/types";
 
-export const NAME_SIDE_LIMIT = 0.525;
+export { NAME_SIDE_LIMIT };
+
 export const LINES_PER_PAGE = 30;
 
 /** `--paper-2` (#E9E1D2): the opaque colour of every Suppression_Mask. */

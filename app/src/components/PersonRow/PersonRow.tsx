@@ -40,7 +40,7 @@ export function PersonRow({
   /** Opens the Page_Viewer. */
   onOpen?: (req: ViewerOpen) => void;
   /** Hover or focus of an opener: preloads the viewer. */
-  onPreload?: (evidence: Evidence) => void;
+  onPreload?: (evidence: Evidence | null) => void;
 }) {
   if (!validPerson(person)) return null;
   const { person: p, evidence } = person;

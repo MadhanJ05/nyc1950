@@ -1,0 +1,22 @@
+.sides {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.district {
+  display: grid;
+  gap: 4px;
+  max-width: 46ch;
+}
+
+.ed {
+  color: var(--surface-fg-2);
+}
+
+.streets {
+  font-family: var(--f-display);
+  font-size: 1.25rem;
+  line-height: 1.35;
+  color: var(--surface-fg-strong);
+}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HeroIntro } from "@/components/HeroIntro/HeroIntro";
 import { HomeSearch } from "@/components/HomeSearch/HomeSearch";
 import { SearchApp } from "@/components/SearchApp/SearchApp";
 import { Shell } from "@/components/Shell/Shell";
@@ -16,14 +17,16 @@ export default async function Home() {
     <Shell surface="room" modeAt="build">
       <SearchApp mode="home" versions={versions} standIns={buildTimeFixtureMode() === "on" ? FIXTURE_STRIP_PAGES : null}>
       <section className={`wrap ${styles.hero}`} aria-labelledby="question">
-        <p className={`label ${styles.eyebrow}`}>1950 census · Manhattan and Boston</p>
-        <h1 id="question" className={styles.question}>
-          Who lived here <em>before you?</em>
-        </h1>
-        <p className={`lede ${styles.lede}`}>
-          Type an address. We read the original 1950 census page, in the enumerator&rsquo;s own handwriting, and
-          bring back the people who lived there.
-        </p>
+        <HeroIntro>
+          <p className={`label ${styles.eyebrow}`}>1950 census · Manhattan and Boston</p>
+          <h1 id="question" className={styles.question}>
+            Who lived here <em>before you?</em>
+          </h1>
+          <p className={`lede ${styles.lede}`}>
+            Type an address. We read the original 1950 census page, in the enumerator&rsquo;s own handwriting, and
+            bring back the people who lived there.
+          </p>
+        </HeroIntro>
         <div className={styles.search}>
           <HomeSearch />
         </div>

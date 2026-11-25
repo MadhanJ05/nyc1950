@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
     return [
       { source: "/suggest/:file(index\\..+\\.json)", headers: [{ key: "Cache-Control", value: IMMUTABLE }] },
       { source: "/suggest/current.json", headers: [{ key: "Cache-Control", value: POINTER }] },
+      // Map_Tiles (<ed>.<sha8>.json) are immutable; the manifest that names them is re-read every 5 minutes.
+      { source: "/map/:file([0-9A-Za-z-]+\\.[0-9a-f]+\\.json)", headers: [{ key: "Cache-Control", value: IMMUTABLE }] },
+      { source: "/map/manifest.json", headers: [{ key: "Cache-Control", value: POINTER }] },
     ];
   },
   outputFileTracingIncludes: {
@@ -29,6 +32,8 @@ const nextConfig: NextConfig = {
     "/api/reader/read": READER_STREET_DATA,
     "/api/reader/line/[ed]/[file]/[line]": READER_DATA,
     "/api/reader/header/[ed]/[file]": READER_DATA,
+    // The Share_Card route: the resolver's data (geocode cache, outlines), the reader's data and the Display_Font.
+    "/record/[city]/[slug]/opengraph-image": [...RESOLVER_DATA, "./src/assets/fonts/InstrumentSerif-Regular.ttf"],
   },
 };
 

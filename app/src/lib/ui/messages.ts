@@ -261,3 +261,37 @@ export const FETCH_FAILED_TEXT = "The National Archives image store did not retu
 
 export const uncheckedPagesText = (ed: string, n: number): string =>
   `District ${ed}: ${plural(n, "page", "pages")} not checked`;
+
+// ---------- the Then_And_Now_Map (design section 10, Requirement 13) ----------
+
+export const MAP_TEXT = {
+  /** Req 13.10: replaces the map when the Candidate geometry is null. */
+  nullGeometry: "This district's outline couldn't be rebuilt from its 1950 description",
+  /** Req 13.12: the legend items. */
+  legendOutline: "1950 district outline",
+  legendAddress: "Address",
+  legendVanished: "Street segment where the address stood, no longer on the map",
+  /** The tile could not be loaded (no manifest entry, a network error or a bad file). The outline is still drawn. */
+  fetchFailure: "Today's streets couldn't be loaded. The 1950 outline is shown without them.",
+  sidesHeading: "Bounded by",
+  heading: "Then and now",
+} as const;
+
+/** Req 13.11: the accessible name of the map, naming the ED and the streets of its Sides. */
+export function mapLabel(
+  districts: readonly { ed: string; sides: readonly string[] }[],
+  address: string,
+  mapped: boolean,
+  vanished: boolean,
+): string {
+  const parts = districts.map((d) =>
+    d.sides.length > 0 ? `${d.ed}, bounded by ${d.sides.join(", ")}` : `${d.ed}`,
+  );
+  const base = `Map of 1950 district${districts.length === 1 ? "" : "s"} ${parts.join("; ")}`;
+  const mark = mapped
+    ? `. ${address} is marked${vanished ? ", " + VANISHED_ADDRESS_LABEL : ""}`
+    : vanished
+      ? `. ${address}, ${VANISHED_ADDRESS_LABEL}`
+      : "";
+  return `${base}${mark}`;
+}

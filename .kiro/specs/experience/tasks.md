@@ -173,24 +173,24 @@ Property tests are optional (`*`) except the four privacy properties (Properties
   - [x] 5.6 Checkpoint: viewer screenshots and regression check
     - Add `viewer-detected` (world `main`, mask visible), `viewer-calibrated` (world `calibrated`) and `record-withheld` (world `withheld`) to `screens.json`. Run `bash scripts/screens.sh` and `bash scripts/regression-check.sh`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 6. Map
-  - [ ] 6.1 Implement the Map_Builder and commit the tiles
+- [x] 6. Map
+  - [x] 6.1 Implement the Map_Builder and commit the tiles
     - `pipeline/build_map_tiles.py`: reuse `tiger2.load(county)`; for each ED with a non-null outline, clip road, rail and water edges to the bbox plus 150 m, Douglas–Peucker at 2 m, quantize to 4096 with delta encoding, write `app/public/map/<ed>.<sha8>.json` and `manifest.json` deterministically; exit 1 with the 10 largest files above 30 KB gzip per tile or 20 MB total
     - Add the `/map/*` cache headers to `next.config.ts`. TIGER inputs come from `data/fetch_data.sh` (free)
     - _Requirements: 13.1, 13.2, 13.3_
   - [ ]* 6.2 Write pytest tests for the Map_Builder
     - `tests/test_map_tiles.py` on a synthetic network: two runs are byte-identical; the size limit exits non-zero
     - _Requirements: 13.2, 13.3_
-  - [ ] 6.3 Re-run the Suggestion_Builder with the tiles
+  - [x] 6.3 Re-run the Suggestion_Builder with the tiles
     - Regenerate and commit the Suggestion_Index; extend `suggest-build.test.ts` so that every West End `street` name meeting the Vanished_Street definition is flagged
     - _Requirements: 3.5, 3.6, 3.13, 28.2_
-  - [ ] 6.4 Build the Then_And_Now_Map
+  - [x] 6.4 Build the Then_And_Now_Map
     - `ThenAndNowMap` (dynamic, fetches the manifest and only the shown EDs' tiles, SVG with cos(lat) scaling and fixed size, sepia hairlines by class, outline with `--lamp-soft` fill, sepia 1.5 px edge and lamp under-stroke, address dot and label, dashed oxblood Vanished_Segment, Vanished_Address_Label without a segment, Sides text and the fixed sentence for null geometry, `role="img"` with ED and Sides in the name, legend, fetch-failure text). `SidesText` next to it in `RecordView`
     - _Requirements: 1.6, 8.19, 13.4, 13.5, 13.6, 13.7, 13.8, 13.9, 13.10, 13.11, 13.12, 27.6_
   - [ ]* 6.5 Write component tests for the map
     - Null geometry text, vanished address with and without a segment, legend items, accessible name
     - _Requirements: 13.8, 13.9, 13.10, 13.11, 13.12_
-  - [ ] 6.6 Checkpoint: map screenshots and regression check
+  - [x] 6.6 Checkpoint: map screenshots and regression check
     - Add `home-suggestions-vanished` and `record-found` (now with the map) to `screens.json`. Run `bash scripts/screens.sh` and `bash scripts/regression-check.sh`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 7. Remaining screens and states
@@ -222,16 +222,16 @@ Property tests are optional (`*`) except the four privacy properties (Properties
   - [ ] 7.9 Checkpoint: all-state screenshots and regression check
     - Add one `screens.json` entry per Fixture_Scenario plus `exhibition-west-end`, `exhibition-san-juan-hill` and `howitworks`. Run `bash scripts/screens.sh` and `bash scripts/regression-check.sh`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 8. Share card
-  - [ ] 8.1 Implement the Share_Card
+- [x] 8. Share card
+  - [x] 8.1 Implement the Share_Card
     - `assets/fonts/InstrumentSerif-Regular.ttf` (OFL). `lib/images/shareCard.ts` `shareCrop()`: cache-only `handleResolve`, cached scans, `interpretPages` and `findLineMatches`, first exact segment on a `detected` page, band crop x 6%–52.5% of at most 6 lines, `null` when any line in range or an overlapping header is suppressed, one `fetchPage` (8 s, one attempt)
     - `record/[city]/[slug]/opengraph-image.tsx` (1200 × 630, title, product name, crop or the text-only `--ink` card, `max-age=86400`); `generateMetadata` sets the title and `summary_large_image`
     - _Requirements: 17.2, 17.3, 17.4, 17.5, 17.6, 17.7_
-  - [ ] 8.2 Extend Properties 1 and 2 to the share crop
+  - [x] 8.2 Extend Properties 1 and 2 to the share crop
     - **Property 1: No page-derived image outside the viewer crosses the Name_Side_Limit** (share crop box and synthetic render) and **Property 2: Suppressed lines are masked or the page is withheld** (any suppressed line in range gives `null`)
     - Required privacy properties. Assert with a model spy that no model call is made
     - **Validates: Requirements 17.4, 17.5, 17.6, 23.1**
-  - [ ] 8.3 Checkpoint: share card screenshots and regression check
+  - [x] 8.3 Checkpoint: share card screenshots and regression check
     - Add `sharecard-found` and `sharecard-textonly` (the `opengraph-image` URLs) to `screens.json`. Run `bash scripts/screens.sh` and `bash scripts/regression-check.sh`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 9. Removal flow and lookup rate limit

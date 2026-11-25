@@ -2,10 +2,11 @@ import { HouseholdGroup } from "@/components/HouseholdGroup/HouseholdGroup";
 import { SheetThumbnail } from "@/components/SheetThumbnail/SheetThumbnail";
 import { PersonRow } from "@/components/PersonRow/PersonRow";
 import type { Evidence, MatchOut, PersonOut, SegmentOut } from "@/lib/reader/types";
-import { calibratedSheets, lineCropUrl as lineCropSrc, noPersonAlt, sheetLabel, detectedCaption, type AssetVersions } from "@/lib/ui/evidence";
+import { calibratedSheets, withheldSheets, lineCropUrl as lineCropSrc, noPersonAlt, sheetLabel, detectedCaption, type AssetVersions } from "@/lib/ui/evidence";
 import type { ViewerOpen } from "@/lib/ui/pageViewer";
 import { groupHouseholds, noPersonLines, showNoPersonCrops } from "@/lib/ui/households";
 import {
+  EVIDENCE_TEXT,
   RECORD_TEXT,
   noPersonLinesText,
   SEGMENT_NOT_READ_TEXT,
@@ -41,13 +42,14 @@ export function MatchSection({
   /** Opens the Page_Viewer. */
   onOpen?: (req: ViewerOpen) => void;
   /** Hover or focus of an opener: preloads the viewer. */
-  onPreload?: (evidence: Evidence) => void;
+  onPreload?: (evidence: Evidence | null) => void;
 }) {
   const groups = groupHouseholds(match.segments);
   const segmentOf = new Map<PersonOut, SegmentOut>();
   for (const s of match.segments) for (const p of s.persons) segmentOf.set(p, s);
   let index = startIndex;
   const sheets = calibratedSheets(match.segments, versions);
+  const withheldPages = withheldSheets(match.segments);
   // The low-confidence note is a property of the match: said once, next to the sheet reference(s) (Req 10.8).
   const matchSheets = [...new Set(match.segments.map((s) => sheetLabel(s.header?.sheet_number, s.image_index)))];
 
@@ -75,6 +77,17 @@ export function MatchSection({
         <div className={styles.sheets} data-calibrated-sheets="">
           {sheets.map((c) => (
             <SheetThumbnail key={`${c.ed}/${c.file}`} sheet={c} onOpen={onOpen} onPreload={onPreload} />
+          ))}
+        </div>
+      )}
+
+      {withheldPages.length > 0 && (
+        <div className={styles.withheldSheets} data-withheld-sheets="">
+          {withheldPages.map((w) => (
+            <div key={`${w.ed}/${w.file}`} className={styles.withheldSheet} data-withheld-sheet="">
+              <p className="ref">{w.caption}</p>
+              <p>{EVIDENCE_TEXT.withheldNote}</p>
+            </div>
           ))}
         </div>
       )}

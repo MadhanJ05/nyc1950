@@ -1,9 +1,23 @@
 /* One focal point: the question, set large in the display serif under the lamp. */
 .hero {
+  --hero-gap: clamp(20px, 3vw, 32px);
+
   display: grid;
   align-content: center;
-  gap: clamp(20px, 3vw, 32px);
+  gap: var(--hero-gap);
   padding-block: clamp(40px, 11vh, 130px) clamp(56px, 10vh, 120px);
+  transition: padding-block-start 400ms var(--ease);
+}
+
+/* A Search is running (the intro is collapsed): the form moves up, so the Reel fits in the first viewport. */
+.hero:has([data-collapsed]) {
+  padding-block-start: clamp(16px, 3vh, 32px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero {
+    transition: none;
+  }
 }
 
 .eyebrow {

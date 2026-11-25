@@ -12,3 +12,34 @@
 .reserve {
   min-height: 33rem;
 }
+
+/* While a Search runs the Try_Chips fold away (height, opacity, 400 ms, the design easing) and leave the tab order, so
+   the Reel fits in the first viewport on a phone. They come back when the Search ends. The form values stay. */
+.search [data-try-chips] {
+  max-height: 14rem;
+  transition:
+    max-height 400ms var(--ease),
+    margin-top 400ms var(--ease),
+    opacity 400ms var(--ease),
+    visibility 0s;
+}
+
+.search[data-running] [data-try-chips] {
+  max-height: 0;
+  margin-top: -22px;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    max-height 400ms var(--ease),
+    margin-top 400ms var(--ease),
+    opacity 400ms var(--ease),
+    visibility 0s 400ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search [data-try-chips],
+  .search[data-running] [data-try-chips] {
+    transition: none;
+  }
+}

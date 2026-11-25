@@ -3,7 +3,7 @@
 // (This is the property that satisfies the superseded task 3.8.)
 //
 // Subject: renderLineCrop (evidence.ts) and handleLineCrop (handlers.ts) on generated page images:
-//   - the box that was cut is `bandPixelBox` of the band that `computeGeometry` gives for the same decoded raster,
+//   - the box that was cut is `lineCropPixelBox` (`bandPixelBox` with `right` clamped to floor(W x 0.525)) of the band that `computeGeometry` gives for the same decoded raster,
 //     it contains the band and differs from it by less than one pixel on every edge;
 //   - the boxes follow the order of the lines (strictly increasing tops and centres);
 //   - the output is 1,600 px wide and a pure function of the bytes (two renders are byte-identical);
@@ -29,6 +29,7 @@ import {
   GEOMETRY_VERSION,
   LINE_COUNT,
   bandPixelBox,
+  lineCropPixelBox,
   computeGeometry,
   type LineBand,
 } from "../../src/lib/reader/lineGeometry";
@@ -204,11 +205,12 @@ async function checkPage(bytes: Uint8Array, lines: number[]): Promise<{ source: 
   const rendered: { line: number; top: number; centre: number }[] = [];
   for (const line of sorted) {
     const r = await renderLineCrop(bytes, line);
-    expect(r.box).toEqual(boxes[line - 1]);
+    expect(r.box).toEqual({ ...boxes[line - 1], right: Math.min(boxes[line - 1].right, Math.floor(W * 0.525)) });
     expect(r.geometry).toEqual(ref.geometry);
     expect(r.rules).toBe(ref.rules);
     const band = r.geometry.bands[line - 1];
-    expect(r.box).toEqual(bandPixelBox(band, W, H));
+    expect(r.box).toEqual(lineCropPixelBox(band, W, H));
+    expect(r.box.right).toBeLessThanOrEqual(Math.floor(W * 0.525)); // strict Name_Side_Limit (Req 23.1)
     const meta = await sharp(Buffer.from(r.jpeg)).metadata();
     expect(meta.format).toBe("jpeg");
     expect(meta.width).toBe(OUT_WIDTH);

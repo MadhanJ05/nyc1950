@@ -24,7 +24,7 @@ export function SheetThumbnail({
 }: {
   sheet: CalibratedSheet;
   onOpen?: (req: ViewerOpen) => void;
-  onPreload?: (evidence: Evidence) => void;
+  onPreload?: (evidence: Evidence | null) => void;
 }) {
   const [health, setHealth] = useState<Health>("ok");
   const [attempt, setAttempt] = useState(0);
@@ -55,7 +55,9 @@ export function SheetThumbnail({
           onPointerEnter={(e) => {
             if (e.pointerType === "mouse") onPreload?.(sheet.evidence);
           }}
+          onPointerLeave={() => onPreload?.(null)}
           onFocus={() => onPreload?.(sheet.evidence)}
+          onBlur={() => onPreload?.(null)}
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- the route answers the final JPEG; next/image would re-encode it */}
           <img

@@ -78,7 +78,7 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 - **Withheld_Page**: A Page that has at least one line on the Suppression_List and whose Page_Geometry has Geometry_Source `calibrated` or does not exist. The position of a mask is not reliable on such a Page, so the Web_App's routes serve no image derived from it, the Header_Crop included.
 - **Withheld_Note**: The text "This page is withheld at the request of a person on it."
 - **Line_Outline**: The rectangle drawn in the Page_Viewer at an Evidence's `line_box_pct`.
-- **Name_Side_Limit**: The horizontal limit x ≤ 52.5% of the page width (the right edge of the Line_Crop). Every page-derived image except the Page_Viewer's `preview` and `full` images stays within it, so the race column is never shown outside the full page.
+- **Name_Side_Limit**: The horizontal limit x ≤ 52.5% of the page width (the right edge of the Line_Crop). Every page-derived image except the Page_Viewer's `preview` and `full` images stays within it, so the race column is never shown outside the full page. The limit is strict in pixels: the right edge of every such image's source box is at most `floor(W × 0.525)` for a page W pixels wide, at every width, the Line_Crop included (a Line_Band that ends at 52.5% is not rounded outward past it).
 - **Callback_Note**: The note on a Record_Page that the enumerator recorded part of this address on a Callback_Sheet. It is shown only when a Line_Match segment lies on a Page whose Header_Reading `sheet_number` is a whole number of 71 or more.
 - **No_Person_Lines**: The lines of a Line_Match segment that have no Person_Record and are not suppressed.
 - **Then_And_Now_Map**: The SVG map on the Record_Page and on Choose a district: today's TIGER streets in an etched style, the 1950 district outline and the address position.
@@ -132,7 +132,7 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 3. THE Web_App SHALL render Home and the Reading_Screen on the Reading_Room surface and every other screen on the Record_Surface.
 4. THE Web_App SHALL render the paper grain as an inline SVG `feTurbulence` texture at an opacity between 3% and 5%, with no image download.
 5. THE Web_App SHALL use `--oxblood` only for the Vanished_Label, the Vanished_Segment, the Vanished_Address_Label and the Exhibition_Page doors and headings.
-6. THE Web_App SHALL use `--lamp` only for focus indicators, the current item of the Reel, the Line_Outline, the 1950 district outline and the primary submit button.
+6. THE Web_App SHALL use `--lamp` only for focus indicators, the current strip and the in-flight ticks of the Reel, the Line_Outline, the 1950 district outline and the primary submit button.
 7. THE Web_App SHALL show a footer on every screen with the data credits (U.S. National Archives 1950 census population schedules via AWS Open Data; U.S. Census Bureau TIGER/Line 2024), a "Built with Kiro" credit and a link to the Report_Link.
 8. THE Web_App SHALL contain no ghost, skull, cobweb or other Halloween imagery and no decorative font other than the Display_Font.
 
@@ -149,6 +149,7 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 5. WHEN the visitor submits the Address_Form with an empty city-or-neighborhood field and the Suggestion selected in the street-address field names a Covered_City, THE Address_Form SHALL use that Covered_City.
 6. WHEN the visitor submits a valid Address_Form, THE Lookup_Orchestrator SHALL start a Search with a Resolve_Request whose `address` is the street-address text, whose `city` is the city text when the city text is not a ZIP code, and whose `zip` is the city text when it is a ZIP code.
 7. THE Home SHALL cycle the street-address field placeholder through the two Try_Chip examples at most once every 4 seconds, and SHALL show a fixed placeholder when `prefers-reduced-motion: reduce` is set.
+8. WHILE a Search is running, THE Home SHALL collapse its eyebrow, heading and intro paragraph (height and opacity, 400 ms, the Design_Tokens easing; instantly when `prefers-reduced-motion: reduce` is set) and SHALL make the collapsed block inert; WHEN the Search ends without a record or is cancelled, THE Home SHALL show them again. THE Home SHALL keep the Address_Form's field values and focus unchanged throughout: the form state is not moved out of the Address_Form.
 
 ### Requirement 3: Build the suggestion index
 
@@ -215,15 +216,16 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 #### Acceptance Criteria
 
 1. WHILE the scan of an ED is in progress, THE Reading_Screen SHALL show a Reel of the Strip_Images of the Pages of that ED in image order.
-2. WHILE a scan request is in flight, THE Reel SHALL highlight with the lamp light only the Strip_Images of the Pages in that request.
+2. THE Reel SHALL have one lamp at a fixed position at the Reel's horizontal centre. THE Strip_Image that is passing under the lamp (the current strip) SHALL be lit with the lamp glow, and every other Strip_Image SHALL be dimmed to about 45% brightness. WHILE a scan request is in flight, THE Reel SHALL mark each Strip_Image of a Page in that request with a small `--lamp` tick above its frame, and SHALL draw no lit border or glow on it for that reason.
 3. THE Ledger_Line SHALL show the current ED ID, the number of Pages scanned and the Page total of the current ED from the latest `progress`, and the Sides of the current ED's Candidate joined by ` · `, and SHALL show no other figure.
 4. WHEN the Lookup moves to the next candidate ED, THE Reading_Screen SHALL replace the Reel and the Ledger_Line with those of the new ED.
 5. WHEN the scan finishes with at least one Line_Match, THE Reel SHALL stop and THE Ledger_Line SHALL state "Found · " followed by the house number and the number of matched lines.
 6. WHEN a read response returns a person whose Evidence has Geometry_Source `detected`, THE Reading_Screen SHALL show that person's Line_Crop outlined in `--lamp` before the transition to the Record_Page.
 7. THE Reading_Screen SHALL show a cancel control that is reachable by keyboard and has the accessible name "Cancel the search".
 8. THE Reading_Screen SHALL provide a polite live region that announces each change of ED and the end of the scan, at most once every 5 seconds.
-9. WHILE `prefers-reduced-motion: reduce` is set, THE Reel SHALL show the Strip_Images as a static stack, with the highlighted Strip_Images marked by an outline only.
+9. WHILE `prefers-reduced-motion: reduce` is set, THE Reel SHALL show the Strip_Images as a static stack with no lamp and no current strip, and with the Strip_Images of the Pages in flight marked by the tick only.
 10. IF a Strip_Image cannot be loaded, THEN THE Reel SHALL show a blank strip of the same size in its place and continue.
+11. WHILE a Search is running, at viewports of 1440 × 900 and 390 × 844 pixels, once the Home hero has collapsed (Requirement 2.8), THE Address_Form, the Ledger_Line and the whole Reel SHALL fit in the first viewport: the bottom edge of the Reel SHALL be at or above the viewport height. THE screenshot script SHALL fail when it is not, for the `reading` `scanning` and `found` states.
 
 ### Requirement 7: Strip route
 
@@ -248,7 +250,7 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 1. THE Record_Page SHALL show the address as submitted as its heading, the Covered_City, and a facts list with the ED ID, the sheet number and line range of each Line_Match segment, and the Header_Reading `date_started` exactly as written.
 2. WHERE a Header_Reading of a matched Page has a non-null `enumerator_name`, THE Record_Page SHALL show the Header_Crop from its `header_crop_url` with the caption "The enumerator signed the sheet:" followed by the name exactly as written.
 3. WHEN a Header_Reading is null or a header was suppressed, THE Record_Page SHALL omit that header's date, name and Header_Crop and SHALL show the ED and image index in their place.
-3a. WHERE a matched Page is a Withheld_Page, THE Record_Page SHALL show no Header_Crop for that Page and SHALL request none, and THE Header_Crop route SHALL return HTTP 410 `withheld` with `Cache-Control: no-store`, serve no image and make no S3 request for it.
+3a. WHERE a matched Page is a Withheld_Page, THE Record_Page SHALL show no Header_Crop for that Page and SHALL request none, but SHALL keep the header text: the Header_Reading `date_started` in the facts list and, when `enumerator_name` is non-null, "The enumerator signed the sheet:" followed by the name exactly as written, as text without the image (the enumerator's signature is an official's, not a person on the page). THE Header_Crop route SHALL return HTTP 410 `withheld` with `Cache-Control: no-store`, serve no image and make no S3 request for it.
 4. THE Record_Page SHALL group the persons of each Line_Match into Household_Groups and SHALL label each group with its Written_Unit exactly as written.
 5. THE Record_Page SHALL show for each Person_Row the surname and given name as `Surname, Given` in the Display_Font, and the relationship, age as written, birthplace, occupation and industry, each exactly as in the Person_Record, omitting empty fields.
 6. WHERE a Person_Record has `surname_from_ditto` true, THE Record_Page SHALL show the note "surname from the ditto mark above" with that Person_Row.
@@ -296,7 +298,7 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 7. IF a Line_Crop or Name_Side_Thumbnail request returns HTTP 502, THEN THE Evidence_Figure SHALL show the text "The page image couldn't be loaded right now" with a retry button, and SHALL keep the ED, sheet and line reference visible.
 8. WHERE the Line_Match has Low_Confidence, THE Record_Page SHALL show the note "address read with low confidence" once per Match_Section, next to the sheet reference of that section, and SHALL show it on no Evidence_Figure.
 10. WHILE the viewport is narrower than 600 px, THE Evidence_Figure SHALL show a Line_Crop about 52 px high in a horizontally scrollable frame that snaps to its left edge, fades softly at its right edge, scrolls with the keyboard and shows a visible focus ring; from 600 px up it SHALL show the Line_Crop at the width of its column.
-9. WHERE the person's Page is a Withheld_Page, THE Evidence_Figure SHALL show the Withheld_Note in place of any image, SHALL keep the ED, sheet and line reference visible, and SHALL request no image of that Page.
+9. WHERE a matched Page is a Withheld_Page, THE Record_Page SHALL show the Withheld_Note once per Match_Section and sheet, at the top of that sheet's part of the section in the same place as the Name_Side_Thumbnail of a calibrated sheet, with a caption naming the sheet and its line range ("Sheet 7 · lines 1–14"). THE Person_Row of each person on that Page SHALL show only its text reference ("Sheet 7 · line 3" and the ED), with no Withheld_Note, no "See it on the page" button and no image, and the Record_Page SHALL request no image of that Page. IF a Line_Crop or Name_Side_Thumbnail request of a Page that was not a Withheld_Page when the Record_Page was rendered returns HTTP 410 `withheld`, THEN THE Evidence_Figure SHALL show the Withheld_Note in place of that image.
 
 ### Requirement 11: Full-page viewer
 
@@ -314,6 +316,7 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 8. THE Page_Viewer SHALL show the text "Original page: U.S. National Archives, 1950 census" and a link to the Evidence `image_url`.
 9. IF the Page_Image route returns HTTP 502, THEN THE Page_Viewer SHALL show "The page image couldn't be loaded right now" and a retry button.
 10. IF the Page_Image route returns HTTP 410 `withheld`, THEN THE Page_Viewer SHALL show the Withheld_Note and no image, and SHALL offer no retry.
+11. THE Web_App SHALL preload the Page_Viewer code and the Page's `preview` image only after the pointer (mouse only) or keyboard focus has stayed on an opener for 150 ms; leaving the opener before then SHALL start no preload, and at most one preload SHALL be in flight at a time. A click SHALL load what it needs without waiting for a preload.
 
 ### Requirement 12: Page_Image route
 
@@ -485,7 +488,7 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 
 #### Acceptance Criteria
 
-1. FOR ALL images produced by the Strip route, the Page_Image route with size `thumb`, the Share_Card route and the Line_Crop route, THE Web_App SHALL include no pixel from beyond the Name_Side_Limit.
+1. FOR ALL images produced by the Strip route, the Page_Image route with size `thumb`, the Share_Card route and the Line_Crop route, THE Web_App SHALL include no pixel from beyond the Name_Side_Limit, and THE right edge of the source box of each of them SHALL be at most `floor(W × 0.525)` at every page width W, with no overshoot of one pixel for the Line_Crop.
 2. THE Web_App SHALL show page content beyond the Name_Side_Limit only in the Page_Viewer's `preview` and `full` images.
 3. THE Web_App SHALL contain no text, `alt` text, `aria-label`, metadata or log field that states a person's race.
 4. THE E2E_Suite SHALL verify for the `found` Fixture_Scenario that the width-to-page ratio of every Strip_Image, Name_Side_Thumbnail and Share_Card crop stays within the Name_Side_Limit.
@@ -564,6 +567,7 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 9. THE Component_Tests added by this feature SHALL add at most 10 seconds to the Regression_Check run time, and its property tests SHALL use the reduced iteration count WHILE `PROPERTY_QUICK=1` is set.
 10. THE Component_Tests, the E2E_Suite, the Budget_Check and the Lighthouse_Check SHALL make no call to the Anthropic API and SHALL need no API key.
 11. THE Web_App SHALL add packages only from the npm registry, and only Playwright, `@axe-core/playwright`, `@testing-library/react`, its peer packages, a DOM environment for vitest and Lighthouse beyond the current dependencies, unless a design document states why another is needed.
+12. THE Screenshot_Set SHALL include, at 1440 px only, three frames of the Page_Viewer opening, `viewer-opening-0-1440.png`, `viewer-opening-150-1440.png` and `viewer-opening-300-1440.png`, taken with the animations paused 0, 150 and 300 ms after the click on an opener, so that the shared-element zoom can be reviewed.
 
 ### Requirement 29: Per-client limit on new lookups
 

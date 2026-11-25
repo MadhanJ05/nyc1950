@@ -10,7 +10,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { decodeGray } from "./geometryOps";
 import { ImageDecodeError, pageUrl } from "./images";
-import { GEOMETRY_VERSION, bandPixelBox, computeGeometry, lineBoxPct, type PixelBox } from "./lineGeometry";
+import { GEOMETRY_VERSION, computeGeometry, lineBoxPct, lineCropPixelBox, type PixelBox } from "./lineGeometry";
 import { ReaderUnavailableError, type Page } from "./pageIndex";
 import type { Evidence, PageGeometry } from "./types";
 
@@ -201,7 +201,7 @@ export interface LineCropRender {
 /**
  * The Line_Crop of line `line` of the page image `bytes` (design 22.4): decodes the image once to a grayscale
  * raster, computes the Page_Geometry from that raster, takes the Line_Band of the line, converts it with
- * `bandPixelBox`, cuts that box from the same raster, resizes it to width 1600 (lanczos3) and encodes a
+ * `lineCropPixelBox` (`bandPixelBox` with `right` clamped to `floor(W x 0.525)`), cuts that box from the same raster, resizes it to width 1600 (lanczos3) and encodes a
  * single-channel JPEG at quality 80 without metadata. A pure function of the bytes, the line and the
  * Geometry_Version, so repeated renders are byte-identical. Never reads the Page_Geometry cache.
  * Throws RangeError for a bad line and ImageDecodeError for an undecodable image or an empty band box.
@@ -214,7 +214,7 @@ export async function renderLineCrop(bytes: Uint8Array, line: number): Promise<L
   const { geometry, rules } = computeGeometry(gray);
   const band = geometry.bands[line - 1];
   if (!band) throw new ImageDecodeError("no band for the line");
-  const box = bandPixelBox(band, gray.width, gray.height);
+  const box = lineCropPixelBox(band, gray.width, gray.height);
   const cutW = box.right - box.left;
   const cutH = box.bottom - box.top;
   if (cutW < 1 || cutH < 1) throw new ImageDecodeError("empty line band");

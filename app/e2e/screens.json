@@ -31,6 +31,32 @@
     ]
   },
   {
+    "screen": "home",
+    "state": "suggestions-vanished",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "corlear"
+      },
+      {
+        "do": "wait",
+        "selector": "[role=\"listbox\"] [role=\"option\"]:first-child"
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "Corlear Pl is a 1950 street that no longer exists: its option carries the Vanished_Label."
+  },
+  {
     "screen": "howitworks",
     "state": "stub",
     "path": "/how-it-works",
@@ -48,9 +74,18 @@
       },
       {
         "do": "wait",
+        "selector": "[data-map] [data-loaded=\"true\"] path >> nth=0"
+      },
+      {
+        "do": "wait",
         "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
       }
-    ]
+    ],
+    "note": "Includes the Then_And_Now_Map; the shot waits until its street paths are drawn."
   },
   {
     "screen": "record",
@@ -137,7 +172,8 @@
         "ms": 1200
       }
     ],
-    "note": "Scan responses are held 15 s by a local page.route, so the reel is mid-scan with the first pages lit."
+    "note": "Scan responses are held 15 s by a local page.route, so the reel is mid-scan with the first pages lit.",
+    "reelInViewport": true
   },
   {
     "screen": "reading",
@@ -172,7 +208,8 @@
         "selector": "[data-found-line] img"
       }
     ],
-    "note": "The found moment (line crop in the lamp frame) is held only 900 ms by the app; the shot is taken as soon as it shows."
+    "note": "The found moment (line crop in the lamp frame) is held only 900 ms by the app; the shot is taken as soon as it shows.",
+    "reelInViewport": true
   },
   {
     "screen": "viewer",
@@ -287,5 +324,123 @@
         "images": true
       }
     ]
+  },
+  {
+    "screen": "viewer",
+    "state": "opening-0",
+    "path": "/record/manhattan/74-E-7th-St",
+    "world": "main",
+    "viewports": [
+      1440
+    ],
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-person][data-line=\"1\"]"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "hover",
+        "selector": "[data-evidence=\"line_crop\"] button >> nth=0"
+      },
+      {
+        "do": "wait",
+        "ms": 900
+      },
+      {
+        "do": "clickFreeze",
+        "selector": "[data-evidence=\"line_crop\"] button >> nth=0",
+        "atMs": 0
+      }
+    ],
+    "note": "The viewer's shared-element zoom, animations paused 0 ms after the click (after a 900 ms hover, so the preview is preloaded, as for a real visitor)."
+  },
+  {
+    "screen": "viewer",
+    "state": "opening-150",
+    "path": "/record/manhattan/74-E-7th-St",
+    "world": "main",
+    "viewports": [
+      1440
+    ],
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-person][data-line=\"1\"]"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "hover",
+        "selector": "[data-evidence=\"line_crop\"] button >> nth=0"
+      },
+      {
+        "do": "wait",
+        "ms": 900
+      },
+      {
+        "do": "clickFreeze",
+        "selector": "[data-evidence=\"line_crop\"] button >> nth=0",
+        "atMs": 150
+      }
+    ],
+    "note": "The viewer's shared-element zoom, animations paused 150 ms after the click (after a 900 ms hover, so the preview is preloaded, as for a real visitor)."
+  },
+  {
+    "screen": "viewer",
+    "state": "opening-300",
+    "path": "/record/manhattan/74-E-7th-St",
+    "world": "main",
+    "viewports": [
+      1440
+    ],
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-person][data-line=\"1\"]"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "hover",
+        "selector": "[data-evidence=\"line_crop\"] button >> nth=0"
+      },
+      {
+        "do": "wait",
+        "ms": 900
+      },
+      {
+        "do": "clickFreeze",
+        "selector": "[data-evidence=\"line_crop\"] button >> nth=0",
+        "atMs": 300
+      }
+    ],
+    "note": "The viewer's shared-element zoom, animations paused 300 ms after the click (after a 900 ms hover, so the preview is preloaded, as for a real visitor)."
+  },
+  {
+    "screen": "sharecard",
+    "state": "found",
+    "path": "/record/manhattan/74-E-7th-St/opengraph-image",
+    "world": "main",
+    "image": true,
+    "note": "The Share_Card PNG itself, 1200x630."
+  },
+  {
+    "screen": "sharecard",
+    "state": "textonly",
+    "path": "/record/manhattan/74-E-7th-St/opengraph-image",
+    "world": "withheld",
+    "image": true,
+    "note": "Same URL in the withheld world: the text-only card."
   }
 ]

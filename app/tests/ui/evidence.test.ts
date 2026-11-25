@@ -11,6 +11,7 @@ import {
   sheetLabel,
   thumbUrl,
   validPerson,
+  withheldSheets,
 } from "../../src/lib/ui/evidence";
 import { displayName, personLabel } from "../../src/lib/ui/personLabel";
 import { header, personOut, personRecord, segment } from "./recordHelpers";
@@ -130,7 +131,18 @@ describe("chooseEvidence", () => {
     const ev = personOut(3, { evidence: { geometry_source: "calibrated" } }).evidence;
     const c = chooseEvidence(ev, segment({ geometry_source, suppressed_lines: [5] }), false);
     expect(c.kind).toBe("withheld");
+    expect(c).toMatchObject({ note: null }); // the note is said once per sheet, not on the row
     expect("src" in c).toBe(false);
+  });
+
+  it("says the Withheld_Note once per withheld sheet, with the merged line range, and never for a detected or calibrated page", () => {
+    const withheld = (first_line: number, last_line: number, file = "a.jpg") =>
+      segment({ file, first_line, last_line, geometry_source: "calibrated", suppressed_lines: [first_line], persons: [personOut(first_line)] });
+    const sheets = withheldSheets([withheld(1, 4), withheld(9, 12), withheld(2, 3, "b.jpg"), segment({ suppressed_lines: [5] }), segment({ geometry_source: "calibrated" })]);
+    expect(sheets.map((w) => [w.file, w.caption])).toEqual([
+      ["a.jpg", "Sheet 7 \u00b7 lines 1\u201312"],
+      ["b.jpg", "Sheet 7 \u00b7 lines 2\u20133"],
+    ]);
   });
 
   it("is not withheld for suppressed lines on a detected Page", () => {

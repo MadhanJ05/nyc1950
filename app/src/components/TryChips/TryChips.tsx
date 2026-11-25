@@ -4,7 +4,7 @@ import styles from "./TryChips.module.css";
 /** The two Try_Chips. Activating one fills both fields with its example; the form then focuses submit. */
 export function TryChips({ onPick }: { onPick: (example: TryExample) => void }) {
   return (
-    <div className={styles.row}>
+    <div className={styles.row} data-try-chips="">
       <span className={`label ${styles.lead}`} id="try-label">
         Try
       </span>

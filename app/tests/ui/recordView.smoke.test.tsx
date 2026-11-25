@@ -148,10 +148,11 @@ describe("Record_Page smoke: evidence states", () => {
     expect(document.querySelector("[data-no-person-lines] img")).toBeNull();
   });
 
-  it("shows the Withheld_Note and no <img> on a Withheld_Page", () => {
+  it("shows the Withheld_Note once for the sheet and no <img> on its rows", () => {
     view(foundResult(foundSegment({ geometry_source: "calibrated", suppressed_lines: [6] })));
     const first = document.querySelector("[data-person]") as HTMLElement;
-    expect(first.textContent).toContain("This page is withheld at the request of a person on it.");
+    expect(document.querySelectorAll("[data-withheld-sheet]")).toHaveLength(1);
+    expect(first.textContent).not.toContain("This page is withheld");
     expect(first.querySelector("img")).toBeNull();
     expect(first.textContent).toContain("SHEET 7 \u00b7 LINE 1 \u00b7 DISTRICT 31-533");
   });
@@ -160,6 +161,8 @@ describe("Record_Page smoke: evidence states", () => {
     view(foundResult(foundSegment({ geometry_source: "calibrated", suppressed_lines: [6] })));
     expect(document.querySelector("[data-header]")).toBeNull();
     expect(document.body.innerHTML).not.toContain("/api/reader/header/");
+    // the header text stays: the enumerator's signature is an official's, not a person on the page (Req 8.3b)
+    expect(document.querySelector("[data-header-text]")!.textContent).toContain(headerFx.header.enumerator_name as string);
     cleanup();
     view(foundResult(foundSegment({ geometry_source: "detected", suppressed_lines: [6] })));
     expect(document.querySelector("[data-header] img")).not.toBeNull();

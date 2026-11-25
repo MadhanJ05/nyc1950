@@ -1,0 +1,34 @@
+/*
+ * Collapses by animating the grid row from 1fr to 0fr (height) with opacity, 400 ms, the design easing. The hero is a
+ * grid with a row gap (--hero-gap); the collapsed block also takes the gap back with a negative margin, so no empty
+ * space is left above the form. The hero's top padding is reduced at the same time (page.module.css, :has).
+ */
+.intro {
+  display: grid;
+  grid-template-rows: 1fr;
+  margin-bottom: 0;
+  opacity: 1;
+  transition:
+    grid-template-rows 400ms var(--ease),
+    margin-bottom 400ms var(--ease),
+    opacity 400ms var(--ease);
+}
+
+.inner {
+  display: grid;
+  gap: var(--hero-gap);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.intro[data-collapsed] {
+  grid-template-rows: 0fr;
+  margin-bottom: calc(-1 * var(--hero-gap));
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro {
+    transition: none;
+  }
+}

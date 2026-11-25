@@ -340,10 +340,12 @@ interface SearchState {
   - a polite live region updated through a 5 s throttle (Req 6.8).
 - **`<Reel>`:**
   - renders `started.eds[current].pages` as `<img width=90 height=480 loading="lazy" decoding="async">` in a CSS-animated track (`transform: translateX`, `animation: reel 40s linear infinite`);
-  - pages in `inFlight` get a `data-lit` attribute (lamp glow through `box-shadow 0 0 0 2px var(--lamp)`, plus a `--lamp-soft` overlay);
-  - when the scan ends with matches, the animation pauses;
-  - under reduced motion it is a static wrapped stack with an outline only (Req 6.9);
+  - **One current strip (Req 6.2).** The lamp is fixed at the horizontal centre of the stage (a `.lamp` radial gradient). A `useCurrentStrip` effect runs one `requestAnimationFrame` loop that reads the rectangles of the first two frames (their distance is the pitch) and the stage, finds the frame nearest the stage centre and moves `data-current` to it with `setAttribute`, so React does not render on each step. The current frame has the lamp glow (`box-shadow 0 0 26px 4px var(--lamp-soft)`), a `--lamp-soft` wash and full opacity; every other strip is at `opacity: .45`, with a 300 ms transition. The loop does not run under reduced motion;
+  - pages in `inFlight` get a `data-lit` attribute, drawn as a small `--lamp` tick (18 × 3 px) above the frame, in the film edge, with no border and no glow;
+  - when the scan ends with matches, the animation pauses where it is, and the current strip stays the one under the lamp;
+  - under reduced motion it is a static wrapped stack with no lamp and no current strip, and only the ticks (Req 6.9);
   - `onError` swaps in an empty `<span>` of the same size (Req 6.10).
+- **Hero collapse (Req 2.8, 6.11).** `<HeroIntro>` (client) wraps the eyebrow, heading and lede of Home and reads `running` from `useSearch()`. While it is true the wrapper has `data-collapsed`, `inert`, and a CSS transition of `grid-template-rows` 1fr → 0fr, `margin-bottom` (takes back the hero's row gap) and `opacity`, all 400 ms with `--ease`; the hero's top padding shrinks with it (`.hero:has([data-collapsed])`). It returns when `running` becomes false (cancel, or an error that ends the Search). Under reduced motion the transitions are `none`. The form state stays in `AddressForm`; nothing is lifted. `scripts/screens.ts` checks, for the `reading` states (`reelInViewport`), that the bottom edge of `[data-reel]` is at most the viewport height at 390 × 844 and 1440 × 900, and fails the entry otherwise.
 - **Found moment:** when the first read response has a `detected` person, that person's Line_Crop is shown in a `--lamp` outlined frame for 900 ms before the record transition (Req 6.6). The pause is skipped under reduced motion.
 - **Strip route** `GET /api/reader/strip/<ed>/<file>?g=<GEOMETRY_VERSION>&s=<supVersion>`:
   1. Bind with `bindReader(process.env)` (fixtures included).
@@ -366,7 +368,7 @@ interface SearchState {
   <AddressHeading>  h1 address as submitted + Vanished_Address_Label + resolver message (8.19)
   <StatusBanner>    found_unconfirmed statement (8.13), notices, service states with partial results (16.1–16.8)
   <FactsList>       dl: CITY, DISTRICT, SHEET S · LINES a–b per segment, DATE as written (8.1)
-  <HeaderBlock>     (none for a Withheld_Page) Header_Crop img + "The enumerator signed the sheet: NAME" (8.2, 8.3, 16.8)
+  <HeaderBlock>     (Withheld_Page: the caption and name as text, no image) Header_Crop img + "The enumerator signed the sheet: NAME" (8.2, 8.3, 16.8)
   <CallbackNote>    (8.16)
   for match: <MatchSection>  street_note + written_streets (8.12)
      for group of households(match): <HouseholdGroup label=unit>   (8.4)
@@ -395,14 +397,15 @@ interface SearchState {
 
 | Condition | Shows | Image size |
 |---|---|---|
-| Page withheld (segment `geometry_source` not `detected` and any suppressed line on the page, known from a 410 or a `withheld` flag, see below) | Withheld_Note, no `<img>` | — |
+| Page withheld (segment `geometry_source` not `detected` and any suppressed line on the page, known at render time) | the text reference `SHEET S · LINE N · DISTRICT ED` only, no `<img>`, no button, no note: `chooseEvidence` returns `note: null`. The Withheld_Note is shown once per sheet by `<MatchSection>` (`withheldSheets()`, a `[data-withheld-sheet]` block with the caption `Sheet S · lines A–B` at the top of the sheet's part, where a calibrated sheet's thumbnail would be) (Req 10.9) | — |
+| A page that answers 410 after the record was rendered (the `withheld` flag) | Withheld_Note on that row, no `<img>` | — |
 | `evidence.geometry_source === "detected"` | `line_crop_url`, caption `SHEET S · LINE N` | `width=800 height=60` (the crop is 1600 px wide, aspect from the band; CSS `aspect-ratio` fixed at 40:3 with `object-fit: contain`) |
 | `calibrated` | the row shows its text reference `Sheet S · line N` and a "See it on the page" button, no image. The Name_Side_Thumbnail `/api/reader/page/<ed>/<file>?size=thumb&g&s` (`width=144 height=360`) is shown once per sheet by `<SheetThumbnail>` at the top of the Match_Section, with the caption `Sheet S · lines A–B (line numbers are printed in the left margin)` | no image in the row |
 
 - A `detected` figure is a `<button aria-label="Open sheet S, line N on the page">` (Req 10.3). The `calibrated` button reads "See it on the page" and is named "See it on the page: sheet S, line N" so its name contains its text. The thumbnail button is named "Open sheet S on the page, lines A–B". All three call `onOpen(evidence)`; a calibrated opening has no Line_Outline.
 - **Phones (< 600 px):** the Line_Crop is 52 px high (`width = 52 × 40/3`) inside a `.scroller` with `overflow-x: auto`, `scroll-snap-type: x mandatory` (the button snaps to `start`) and a `mask-image` fade over the last 28 px. The focus ring of the button sits inside the frame (`outline-offset: -4px`), so the frame does not clip it. From 600 px the frame is the column.
 - **Alt text** from `evidenceAlt(person)`: `Line N: SURNAME, GIVEN, RELATIONSHIP, age AGE, born BIRTHPLACE`, built from those Person_Record fields only (Req 10.5).
-- **Errors:** an image `onError` triggers one `fetch(src, {method:"HEAD"})` to read the status. 502 shows the retry text; 410 shows the Withheld_Note (Req 10.7, 10.9).
+- **Errors:** an image `onError` triggers one `fetch(src, {method:"HEAD"})` to read the status. 502 shows the retry text; 410 shows the Withheld_Note on that row, since no sheet note was rendered for the page (Req 10.7, 10.9).
 - **Low confidence:** `match.low_confidence` adds one line per Match_Section, `SHEET S[, SHEET T] · address read with low confidence`, above the households. It is a property of the match, so no figure carries it (Req 10.8).
 
 **Withheld flag:** the client cannot see the Suppression_List. The Record server component passes `suppressionVersion` only. The record therefore uses two signals: a segment whose `suppressed_lines` is non-empty and whose `geometry_source !== "detected"` is withheld at render time; any other page that answers 410 becomes withheld on error. Both paths request no further image of that page.
@@ -438,7 +441,7 @@ export async function renderPage(bytes, size, rects): Promise<Uint8Array>
 
 **Headers:** `public, max-age=31536000, immutable` when `g` and `s` are current, else `no-store` (Req 12.6). A new suppression changes `s`, so old URLs fall out of use. The immutable copies already in caches are not served by any current page, because every rendered URL carries the new `s`.
 
-**Line_Crop route (existing):** it already returns 404 for a suppressed line and crops 6%–52.5% (`xRightPct`). The Withheld_Page rule changes nothing there, because `renderLineCrop` uses the geometry it detects. Requirement 23.1 is guarded by a property test on `bandPixelBox` (Property 1).
+**Line_Crop route (existing):** it already returns 404 for a suppressed line and crops 6%–52.5% (`xRightPct`). The Withheld_Page rule changes nothing there, because `renderLineCrop` uses the geometry it detects. The Line_Crop box is `lineCropPixelBox` = `bandPixelBox` with `right` clamped to `floor(W × 0.525)`, so a band that ends at 52.5% is not rounded outward one pixel past the limit at any width (Req 23.1). Property 1 checks `lineCropPixelBox` strictly. `bandPixelBox` itself still rounds outward (it is also the mask band, which is full width).
 
 **`<PageViewer>`:**
 
@@ -447,9 +450,10 @@ export async function renderPage(bytes, size, rects): Promise<Uint8Array>
 - The accessible name comes from `aria-labelledby` pointing at "District ED · sheet S · line N".
 - It renders an `<img>` inside a transform container. Pan and zoom are custom (pointer events, wheel, pinch through two pointers, keys `+ - 0` and the arrows), with the scale clamped from 1 to 6. The `full` image is swapped in when `scale × fitWidth > 1600` (Req 11.1, 11.4, 11.5).
 - **Outline:** for `detected` evidence, an absolutely positioned `<div>` at `line_box_pct` with a 2 px `--lamp` border, and the view centred on it. For `calibrated`, no outline and the Calibrated_Caption instead (Req 11.2, 11.3).
-- **Transition:** `document.startViewTransition` with `view-transition-name` on the opener's image, 450 ms, where supported. Otherwise a 300 ms CSS scale and fade. Under reduced motion it is instant (Req 11.7).
+- **Transition:** `document.startViewTransition` with `view-transition-name` on the opener's image, 450 ms, where supported. Otherwise a 300 ms CSS scale and fade. Under reduced motion it is instant (Req 11.7). The screenshot script's `viewer-opening-{0,150,300}-1440` entries click an opener after a 900 ms hover and pause every document animation (the View Transition included) 0, 150 and 300 ms after the click event (Req 28.12).
 - **Errors:** 502 shows the retry text and a button. 410 shows the Withheld_Note and no retry (Req 11.9, 11.10).
 - **Credit and link** to the Evidence `image_url` (Req 11.8).
+- **Preload (Req 11.11).** `usePageViewer` gives openers `onPreload(evidence | null)`: a mouse `pointerenter` or a `focus` passes the evidence, `pointerleave` or `blur` passes `null`. `lib/ui/dwellPreload.ts` (`createDwellPreloader`) starts the work only after 150 ms of dwell, cancels it when `null` arrives first, and runs at most one preload at a time (a dwell that ends while one is in flight is dropped; a preload that does not settle in 10 s is given up). The work is the viewer chunk and the `preview` image. A click loads what it needs by itself.
 
 ### 10. Map_Builder and Then_And_Now_Map (Req 13)
 
@@ -691,7 +695,7 @@ The privacy properties (1–4) are required. The others guard the pure logic whe
 
 ### Property 1: No page-derived image outside the viewer crosses the Name_Side_Limit
 
-*For any* page size W × H (W, H from 200 to 6000 px), any PageGeometry (detected or calibrated, bands with fractions in [0, 1]) and any line 1–30, the source pixel boxes used by the Strip render (`BOX_STRIP`), the `thumb` render, the Share_Card crop and the Line_Crop (`bandPixelBox`) all have `right ≤ floor(W × 0.525)`. Rendering any of the first three from a synthetic image whose pixels right of `0.525 × W` are pure white and left of it pure black yields no pixel of value 255 in the output, apart from mask pixels.
+*For any* page size W × H (W, H from 200 to 6000 px), any PageGeometry (detected or calibrated, bands with fractions in [0, 1]) and any line 1–30, the source pixel boxes used by the Strip render (`BOX_STRIP`), the `thumb` render, the Share_Card crop and the Line_Crop (`lineCropPixelBox`, strictly: no one-pixel overshoot at any width) all have `right ≤ floor(W × 0.525)`. Rendering any of the first three from a synthetic image whose pixels right of `0.525 × W` are pure white and left of it pure black yields no pixel of value 255 in the output, apart from mask pixels.
 
 **Validates: Requirements 7.6, 12.3, 17.4, 23.1, 23.2**
 
@@ -712,7 +716,7 @@ The privacy properties (1–4) are required. The others guard the pure logic whe
 
 ### Property 4: No person is rendered without ED, page and line
 
-*For any* LookupResult (generated persons with valid or broken Evidence, any Legibility, any field strings including race-like words placed in fields other than the five shown), every rendered Person_Row in `RecordView` has a visible `SHEET … · LINE n` reference, a district reference and an Evidence_Figure or Withheld_Note. The number of rendered rows equals the number of persons with valid Evidence. No rendered text, `alt` or `aria-label` contains a value from a field outside `surname`, `given_name`, `relationship`, `age_as_written`, `birthplace`, `occupation`, `industry`, the line, the ED or the sheet.
+*For any* LookupResult (generated persons with valid or broken Evidence, any Legibility, any field strings including race-like words placed in fields other than the five shown), every rendered Person_Row in `RecordView` has a visible `SHEET … · LINE n` reference, a district reference and an Evidence_Figure or, on a Withheld_Page, its text reference only (the Withheld_Note is said once per sheet, above the rows). The number of rendered rows equals the number of persons with valid Evidence. No rendered text, `alt` or `aria-label` contains a value from a field outside `surname`, `given_name`, `relationship`, `age_as_written`, `birthplace`, `occupation`, `industry`, the line, the ED or the sheet.
 
 **Validates: Requirements 8.5, 8.9, 8.10, 10.5, 23.3, 25.5**
 

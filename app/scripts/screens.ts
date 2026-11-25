@@ -22,6 +22,22 @@
 //                    (a failed one is warned about, not fatal), scrolls back to the top, then waits until every CSS animation
 //                    (the ink-fade "develop") has finished, so the shot shows the settled page
 //
+//   { "do": "hover", "selector": "..." }   moves the mouse onto the element (a dwell of 150 ms starts the viewer preload)
+//   { "do": "clickFreeze", "selector": "...", "atMs": 150 }  clicks, and `atMs` after the click event pauses every
+//                    animation on the page (the View Transition of the viewer's shared-element zoom included), so the
+//                    next screenshot shows that instant, not a moving frame. Used by the viewer-opening entries.
+//
+// `viewports` (optional) is a list of widths (390, 1440) to shoot; the default is both.
+// `freeze` (optional, true): the shot is of the viewport only, taken as it is (no settle, animations not cancelled).
+// `reelInViewport` (optional, true): after the actions, the bottom edge of `[data-reel]` must be <= the viewport
+// height, otherwise the entry fails; the value is printed either way (experience Req 6.11).
+//
+// `image` (optional, true): `path` is an image URL (the Share_Card). It is fetched directly, not opened in a page, and the
+// PNG is written as tests/results/tmp/ui/<screen>-<state>.png (one size, no width suffix). The run fails unless it is a
+// 1200x630 PNG. `actions` and `viewports` are ignored.
+//
+// Environment: SCREENS_ONLY="reading-scanning,record-withheld" shoots only those `<screen>-<state>` entries.
+//
 // `target` (optional) is a selector: the screenshot is of that element only, not of the full page.
 // `absent` (optional) is a list of selectors that must match nothing when the shot is taken, otherwise the entry fails
 // (used to show that a withheld person leaks into no element and no image URL).
@@ -29,7 +45,7 @@
 // Every request whose host is not 127.0.0.1 or localhost is aborted and counted. Any such request fails the run.
 
 import { mkdir } from "node:fs/promises";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Page } from "@playwright/test";
@@ -38,6 +54,8 @@ type Action =
   | { do: "focus"; selector: string }
   | { do: "type"; selector: string; text: string }
   | { do: "click"; selector: string }
+  | { do: "hover"; selector: string }
+  | { do: "clickFreeze"; selector: string; atMs: number }
   | { do: "press"; key: string }
   | { do: "hold"; url: string; ms: number }
   | { do: "wait"; ms?: number; selector?: string; images?: boolean };
@@ -50,6 +68,10 @@ interface Entry {
   actions?: Action[];
   target?: string;
   absent?: string[];
+  viewports?: number[];
+  freeze?: boolean;
+  reelInViewport?: boolean;
+  image?: boolean;
 }
 
 const VIEWPORTS = [
@@ -72,6 +94,10 @@ export function isLocalUrl(raw: string): boolean {
   }
 }
 
+function throw_if_bad(status: number, type: string): void {
+  if (status !== 200 || !type.startsWith("image/png")) throw new Error(`HTTP ${status}, content-type "${type}"`);
+}
+
 async function runActions(page: Page, actions: Action[]): Promise<void> {
   for (const a of actions) {
     switch (a.do) {
@@ -87,6 +113,44 @@ async function runActions(page: Page, actions: Action[]): Promise<void> {
       case "click":
         await page.locator(a.selector).click({ timeout: ACTION_TIMEOUT_MS });
         break;
+      case "hover":
+        await page.locator(a.selector).hover({ timeout: ACTION_TIMEOUT_MS });
+        break;
+      case "clickFreeze": {
+        const target = page.locator(a.selector);
+        // Armed in the page before the click: the loop starts on the click event and pauses every animation `atMs` later.
+        const frozen = target.evaluate(
+          (el, atMs) =>
+            new Promise<number>((resolve) => {
+              el.addEventListener(
+                "click",
+                () => {
+                  const t0 = performance.now();
+                  // Timer, not requestAnimationFrame: rendering is held while a View Transition captures. Pauses at
+                  // `atMs`, or as soon as the transition's animations exist if it has not started by then.
+                  const timer = setInterval(() => {
+                    const elapsed = performance.now() - t0;
+                    if (elapsed < atMs) return;
+                    const running = document.getAnimations();
+                    if (running.length === 0 && elapsed < 1500) return;
+                    clearInterval(timer);
+                    running.forEach((an) => an.pause());
+                    resolve(elapsed);
+                  }, 4);
+                },
+                { once: true, capture: true },
+              );
+            }),
+          a.atMs,
+        );
+        await target.click({ timeout: ACTION_TIMEOUT_MS });
+        const elapsed = await Promise.race([
+          frozen,
+          new Promise<never>((_, rej) => setTimeout(() => rej(new Error(`no animation freeze ${a.atMs} ms after the click within 5 s`)), 5000)),
+        ]);
+        console.log(`  froze animations ${elapsed.toFixed(0)} ms after the click (asked for ${a.atMs})`);
+        break;
+      }
       case "press":
         await page.keyboard.press(a.key);
         break;
@@ -151,7 +215,13 @@ async function main(): Promise<number> {
   }
   const world = process.env.SCREENS_WORLD ?? "main";
   const all = JSON.parse(await readFile(path.join(APP_DIR, "e2e", "screens.json"), "utf8")) as Entry[];
-  const entries = all.filter((e) => (e.world ?? "main") === world);
+  // SCREENS_ONLY="reading-scanning,record-withheld" limits the run to those `<screen>-<state>` names.
+  const only = process.env.SCREENS_ONLY ? new Set(process.env.SCREENS_ONLY.split(",").map((x) => x.trim())) : null;
+  const entries = all.filter((e) => (e.world ?? "main") === world && (only === null || only.has(`${e.screen}-${e.state}`)));
+  if (entries.length === 0 && only !== null) {
+    console.log(`world ${world}: nothing selected by SCREENS_ONLY`);
+    return 0;
+  }
   if (entries.length === 0) {
     console.error(`no entries for world "${world}" in e2e/screens.json`);
     return 2;
@@ -163,7 +233,31 @@ async function main(): Promise<number> {
   const failures: string[] = [];
   let written = 0;
   try {
+    for (const e of entries.filter((x) => x.image)) {
+      const file = path.join(OUT_DIR, `${e.screen}-${e.state}.png`);
+      try {
+        const ctx = await browser.newContext();
+        let body: Buffer;
+        try {
+          const res = await ctx.request.get(new URL(e.path, base).toString());
+          throw_if_bad(res.status(), res.headers()["content-type"] ?? "");
+          body = await res.body();
+        } finally {
+          await ctx.close();
+        }
+        const w = body.readUInt32BE(16);
+        const h = body.readUInt32BE(20);
+        if (body.subarray(1, 4).toString() !== "PNG" || w !== 1200 || h !== 630) throw new Error(`not a 1200x630 PNG (${w}x${h})`);
+        await writeFile(file, body);
+        written += 1;
+        console.log(`wrote ${path.relative(path.resolve(APP_DIR, ".."), file)} (${w}x${h}, ${body.length} bytes)`);
+      } catch (err) {
+        failures.push(`${e.screen}-${e.state}: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
     for (const vp of VIEWPORTS) {
+      const here = entries.filter((e) => !e.image && (e.viewports ?? VIEWPORTS.map((v) => v.width)).includes(vp.width));
+      if (here.length === 0) continue;
       const context = await browser.newContext({ viewport: vp, deviceScaleFactor: 1 });
       await context.route("**/*", (route) => {
         const url = route.request().url();
@@ -171,18 +265,34 @@ async function main(): Promise<number> {
         blocked.push(url);
         return route.abort();
       });
-      for (const e of entries) {
+      for (const e of here) {
         const file = path.join(OUT_DIR, `${e.screen}-${e.state}-${vp.width}.png`);
         const page = await context.newPage();
         try {
           await page.goto(new URL(e.path, base).toString(), { waitUntil: "load" });
           await runActions(page, e.actions ?? []);
-          await settle(page);
+          if (!e.freeze) await settle(page);
+          if (e.reelInViewport) {
+            const m = await page.evaluate(() => {
+              const r = document.querySelector("[data-reel]")?.getBoundingClientRect();
+              const above = ["header", "form", "[data-reading] > :first-child"]
+                .map((sel) => {
+                  const x = document.querySelector(sel)?.getBoundingClientRect();
+                  return `${sel.startsWith("[") ? "ledger" : sel} ${x ? `${Math.round(x.top)}-${Math.round(x.bottom)}` : "none"}`;
+                })
+                .join(", ");
+              return r ? { top: r.top, bottom: r.bottom, vh: window.innerHeight, above } : null;
+            });
+            if (m === null) throw new Error("no [data-reel] on the page");
+            console.log(`  ${e.screen}-${e.state}-${vp.width}: reel top ${m.top.toFixed(0)}, bottom ${m.bottom.toFixed(0)}, viewport height ${m.vh} (${m.above})`);
+            if (m.bottom > m.vh) throw new Error(`the reel's bottom edge (${m.bottom.toFixed(0)}) is below the viewport height (${m.vh})`);
+          }
           for (const sel of e.absent ?? []) {
             const n = await page.locator(sel).count();
             if (n > 0) throw new Error(`"${sel}" matches ${n} element(s) but must match none`);
           }
-          if (e.target) await page.locator(e.target).first().screenshot({ path: file, animations: "disabled", caret: "hide" });
+          if (e.freeze) await page.screenshot({ path: file, caret: "hide", timeout: 15_000 });
+          else if (e.target) await page.locator(e.target).first().screenshot({ path: file, animations: "disabled", caret: "hide" });
           else await page.screenshot({ path: file, fullPage: true, animations: "disabled", caret: "hide" });
           written += 1;
           console.log(`wrote ${path.relative(path.resolve(APP_DIR, ".."), file)}`);

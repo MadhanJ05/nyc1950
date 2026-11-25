@@ -1,7 +1,7 @@
 // Feature: experience, Property 1: No page-derived image outside the viewer crosses the Name_Side_Limit
 // **Validates: Requirements 7.6, 23.1, 23.2**
 //
-// Subject: the source pixel boxes of the Strip render (`BOX_STRIP`), the Line_Crop (`bandPixelBox`) and the thumbnail
+// Subject: the source pixel boxes of the Strip render (`BOX_STRIP`), the Line_Crop (`lineCropPixelBox`) and the thumbnail
 // box, on generated page sizes and geometries; and `renderStrip` on synthetic pages that are black left of
 // 52.5% of the width and pure white right of it (no pixel of value 255 may reach the output).
 //
@@ -14,7 +14,7 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { NAME_SIDE_LIMIT, maskRects, pixelBox, renderPage, renderStrip, thumbBox } from "../../src/lib/images/pageImage";
 import { BOX_STRIP } from "../../src/lib/reader/images";
-import { bandPixelBox } from "../../src/lib/reader/lineGeometry";
+import { bandPixelBox, lineCropPixelBox } from "../../src/lib/reader/lineGeometry";
 import type { PageGeometry } from "../../src/lib/reader/types";
 import { PAGE, headerKey, lineKey, splitPage } from "./helpers";
 
@@ -54,14 +54,16 @@ describe("Property 1: Name_Side_Limit (strip and line crop)", () => {
     );
   });
 
-  it("the Line_Crop box (bandPixelBox) of a band inside the limit is rounded outward by less than one pixel", () => {
-    // A Line_Band is a fraction of the width, rounded outward to whole pixels (Req 19.9), so a band whose right edge
-    // is exactly 52.5% ends at ceil(W x 0.525): at most one pixel column beyond floor(W x 0.525), never more.
+  it("the Line_Crop box (lineCropPixelBox) never crosses floor(W x 0.525), at any width", () => {
+    // Strict (Req 23.1): bandPixelBox rounds a band that ends exactly at 52.5% outward to ceil(W x 0.525), one pixel
+    // column past the limit on most widths. lineCropPixelBox clamps that column off; the rest of the box is unchanged.
     fc.assert(
       fc.property(size, size, bandArb, (W, H, band) => {
-        const b = bandPixelBox(band, W, H);
-        expect(b.right).toBeLessThanOrEqual(Math.ceil(W * NAME_SIDE_LIMIT));
-        expect(b.right).toBeLessThanOrEqual(edge(W) + 1);
+        const b = lineCropPixelBox(band, W, H);
+        expect(b.right).toBeLessThanOrEqual(edge(W));
+        const plain = bandPixelBox(band, W, H);
+        expect({ left: b.left, top: b.top, bottom: b.bottom }).toEqual({ left: plain.left, top: plain.top, bottom: plain.bottom });
+        expect(plain.right - b.right).toBeLessThanOrEqual(1);
       }),
       { seed: SEED, numRuns: BOX_RUNS },
     );

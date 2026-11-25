@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { useMemo, type ReactNode } from "react";
 import { AddressHeading } from "@/components/AddressHeading/AddressHeading";
 import { CallbackNote } from "@/components/CallbackNote/CallbackNote";
 import { FactsList } from "@/components/FactsList/FactsList";
@@ -6,16 +7,38 @@ import { HeaderBlock, type HeaderPage } from "@/components/HeaderBlock/HeaderBlo
 import { usePageViewer } from "@/components/PageViewer/usePageViewer";
 import { MatchSection } from "@/components/MatchSection/MatchSection";
 import { ReportLink } from "@/components/ReportLink/ReportLink";
+import { SidesText } from "@/components/SidesText/SidesText";
+import type { MapDistrict } from "@/components/ThenAndNowMap/ThenAndNowMap";
 import { StatusBanner } from "@/components/StatusBanner/StatusBanner";
 import type { CoveredCity, LookupResult, Notice, SegmentOut, MatchOut } from "@/lib/reader/types";
 import type { ResolveResponse } from "@/lib/resolver/types";
 import { validPerson, type AssetVersions } from "@/lib/ui/evidence";
 import { factRows } from "@/lib/ui/facts";
 import { callbackSheets, groupHouseholds, unshownLine } from "@/lib/ui/households";
-import { NO_SHOWN_PERSONS, RECORD_TEXT, summaryText } from "@/lib/ui/messages";
+import { MAP_TEXT, NO_SHOWN_PERSONS, RECORD_TEXT, summaryText } from "@/lib/ui/messages";
 import type { ServiceKind } from "@/lib/ui/orchestrator";
 import { recordUrl as recordPathOf } from "@/lib/ui/recordUrl";
 import styles from "./RecordView.module.css";
+
+// The map is a separate chunk, loaded after the record has rendered (Req 27.6). Its Map_Tile is fetched by the map itself.
+const ThenAndNowMap = dynamic(() => import("@/components/ThenAndNowMap/ThenAndNowMap").then((m) => m.ThenAndNowMap), {
+  ssr: false,
+  loading: () => <div className={styles.mapReserve} aria-hidden="true" />,
+});
+
+/**
+ * The districts the map shows: the EDs of the matches, in order, each with the Sides and the geometry of its Candidate.
+ * An ED without a Candidate in the Resolve_Response is left out, since there is nothing to draw or to say about it.
+ */
+export function mapDistricts(matches: readonly { ed: string }[], resolve: ResolveResponse | null): MapDistrict[] {
+  const out: MapDistrict[] = [];
+  for (const m of matches) {
+    if (out.some((d) => d.ed === m.ed)) continue;
+    const c = resolve?.candidates.find((x) => x.ed === m.ed);
+    if (c) out.push({ ed: c.ed, sides: c.sides, geometry: c.geometry });
+  }
+  return out;
+}
 
 /** A segment as shown: only valid persons, plus the lines of the persons that were left out (Req 8.10, 8.15). */
 export type ShownSegment = SegmentOut & { unshown_lines: (number | null)[] };
@@ -77,6 +100,7 @@ export function RecordView({
   const viewer = usePageViewer(versions);
   const matches = hasRecord(result) ? shownMatches(result) : [];
   const segments = matches.flatMap((m) => m.segments);
+  const districts = useMemo(() => mapDistricts(result?.matches ?? [], resolve), [result, resolve]);
 
   const withPersons = segments.filter((s) => s.persons.length > 0);
   const personCount = withPersons.reduce((n, s) => n + s.persons.length, 0);
@@ -160,6 +184,20 @@ export function RecordView({
                 );
               })}
             </div>
+            {districts.length > 0 && resolve !== null && (
+              <section className={styles.thenNow} aria-labelledby="then-now-heading">
+                <h2 id="then-now-heading" className={`ref ${styles.thenNowHeading}`}>
+                  {MAP_TEXT.heading}
+                </h2>
+                <ThenAndNowMap
+                  districts={districts}
+                  address={address}
+                  mapPosition={resolve.map_position}
+                  addressExistsToday={resolve.address_exists_today}
+                />
+                <SidesText districts={districts} />
+              </section>
+            )}
             <p className={styles.report}>
               <ReportLink target={reportTarget}>{RECORD_TEXT.reportLink}</ReportLink>
             </p>

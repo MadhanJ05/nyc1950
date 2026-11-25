@@ -37,6 +37,24 @@
   padding-block: 10px 4px;
 }
 
+/* The Withheld_Note, once per withheld sheet, where a calibrated sheet would show its thumbnail. */
+.withheldSheets {
+  display: grid;
+  gap: 12px;
+  padding-block: 10px 4px;
+}
+
+.withheldSheet {
+  display: grid;
+  gap: 4px;
+  max-width: 62ch;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  background: var(--paper-2);
+  color: var(--surface-fg);
+  font-size: var(--text-small);
+}
+
 .segment {
   display: grid;
   gap: 10px;

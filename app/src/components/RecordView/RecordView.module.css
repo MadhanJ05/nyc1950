@@ -53,3 +53,31 @@
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   }
 }
+
+/* The map beside the Sides as text; stacked on a phone. */
+.thenNow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px 40px;
+  align-items: start;
+  padding-top: 8px;
+  border-top: 1px solid var(--surface-rule);
+}
+
+.thenNowHeading {
+  grid-column: 1 / -1;
+  color: var(--surface-fg-2);
+}
+
+/* Holds the place of the map chunk while it loads. */
+.mapReserve {
+  width: 100%;
+  max-width: 720px;
+  aspect-ratio: 4 / 3;
+}
+
+@media (min-width: 860px) {
+  .thenNow {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+}

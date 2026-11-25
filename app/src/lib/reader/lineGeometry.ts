@@ -717,6 +717,19 @@ export function bandPixelBox(band: LineBand, W: number, H: number): PixelBox {
   };
 }
 
+/** The Name_Side_Limit as a fraction of the page width (Req 23.1): no page-derived image outside the viewer goes right of it. */
+export const NAME_SIDE_LIMIT = 0.525;
+
+/**
+ * The pixel box of a Line_Crop: `bandPixelBox`, with `right` clamped to `floor(W x 0.525)` so the crop never overshoots
+ * the Name_Side_Limit by the rounding-outward pixel (Req 23.1, design 22.4). Only the right edge differs from
+ * `bandPixelBox`, and only by less than one pixel.
+ */
+export function lineCropPixelBox(band: LineBand, W: number, H: number): PixelBox {
+  const box = bandPixelBox(band, W, H);
+  return { ...box, right: Math.min(box.right, Math.floor(W * NAME_SIDE_LIMIT)) };
+}
+
 const round4 = (v: number): number => Math.round(v * 10000) / 10000;
 
 /** The band as percentages of the page: x = left * 100, y = top * 100, w = (right - left) * 100, h = (bottom - top) * 100, 4 decimals. */

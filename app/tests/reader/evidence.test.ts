@@ -10,7 +10,7 @@ import { decodeGray } from "../../src/lib/reader/geometryOps";
 import { ImageDecodeError, S3_PREFIX, decodeSemaphore } from "../../src/lib/reader/images";
 import {
   GEOMETRY_VERSION,
-  bandPixelBox,
+  lineCropPixelBox,
   calibratedGeometry,
   computeGeometry,
   lineBoxPct,
@@ -166,7 +166,7 @@ describe("renderLineCrop", () => {
     for (const line of [1, 15, 30]) {
       const r = await renderLineCrop(page, line);
       expect(r.geometry).toEqual(geometry);
-      expect(r.box).toEqual(bandPixelBox(geometry.bands[line - 1], gray.width, gray.height));
+      expect(r.box).toEqual(lineCropPixelBox(geometry.bands[line - 1], gray.width, gray.height));
       // The same cut, made independently from the same raster, gives the same bytes.
       const { left, top, right, bottom } = r.box;
       const expected = await sharp(gray.data, { raw: { width: gray.width, height: gray.height, channels: 1 } })
@@ -184,7 +184,7 @@ describe("renderLineCrop", () => {
     const r = await renderLineCrop(page, 3);
     expect(r.geometry.source).toBe("calibrated");
     expect(r.geometry.bands).toEqual(CALIBRATED.bands);
-    expect(r.box).toEqual(bandPixelBox(CALIBRATED.bands[2], 430, 490));
+    expect(r.box).toEqual(lineCropPixelBox(CALIBRATED.bands[2], 430, 490));
     // The Evidence band (percent, 4 decimals) lies inside the pixel box, within one pixel.
     const e = buildEvidence(PAGE, 3, r.geometry).line_box_pct;
     expect(Math.abs(r.box.top - (e.y / 100) * 490)).toBeLessThan(1.01);

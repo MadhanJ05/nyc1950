@@ -12,7 +12,8 @@ const loadReading = () => import("@/components/ReadingScreen/ReadingScreen").the
 const ReadingScreen = dynamic(loadReading, { ssr: false, loading: () => <div className={styles.reserve} aria-hidden="true" /> });
 
 /**
- * Home's client island: the Address_Form, which starts a Search, and under it the Reading_Screen or what a
+ * Home's client island: the Address_Form, which starts a Search (while one runs, the Try_Chips fold away, so that the
+ * Reel fits in the first viewport on a phone, Req 6.11), and under it the Reading_Screen or what a
  * Search that ended without a record has to say. A Search that ends with a record is shown by SearchApp in place
  * of the whole hero.
  */
@@ -20,7 +21,7 @@ export function HomeSearch() {
   const { state, running, start, cancel, retry, versions, standIns, moment } = useSearch();
   const ended = !running && state !== null && (state.phase === "done" || state.phase === "failed");
   return (
-    <div className={styles.search} onFocusCapture={() => void loadReading()}>
+    <div className={styles.search} data-running={running ? "" : undefined} onFocusCapture={() => void loadReading()}>
       <AddressForm onSubmit={start} />
       {running && state && (
         <ReadingScreen state={state} moment={moment} onCancel={cancel} versions={versions} standIns={standIns} />

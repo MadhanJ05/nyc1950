@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { Evidence } from "@/lib/reader/types";
 import type { AssetVersions } from "@/lib/ui/evidence";
+import { createDwellPreloader } from "@/lib/ui/dwellPreload";
 import { pageImageSrc, type ViewerOpen } from "@/lib/ui/pageViewer";
 import type { ViewerHandle } from "./PageViewer";
 
@@ -19,29 +20,38 @@ const loadViewer = (): Promise<ViewerComponent> => (loading ??= import("./PageVi
     }));
 
 /**
- * The host of the Page_Viewer for one Record_Page. `onPreload` (hover or focus of an opener) fetches the viewer chunk
- * and the page's `preview` image, so that the zoom starts with the page ready. `onOpen` opens the viewer. The viewer
+ * The host of the Page_Viewer for one Record_Page. `onPreload` (hover or focus of an opener, held for 150 ms; `null`
+ * when it leaves) fetches the viewer chunk and the page's `preview` image, one preload at a time, so that the zoom
+ * starts with the page ready. `onOpen` opens the viewer. The viewer
  * is mounted on the first open and stays mounted, closed, afterwards.
  */
 export function usePageViewer(versions: AssetVersions): {
   onOpen: (req: ViewerOpen) => void;
-  onPreload: (evidence: Evidence) => void;
+  onPreload: (evidence: Evidence | null) => void;
   viewer: ReactNode;
 } {
   const [Viewer, setViewer] = useState<ViewerComponent | null>(null);
   const handle = useRef<ViewerHandle>(null);
   const preloaded = useRef(new Set<string>());
 
-  const onPreload = useCallback(
-    (evidence: Evidence) => {
-      void loadViewer().catch(() => undefined);
-      const src = pageImageSrc(evidence.ed, evidence.file, "preview", versions);
-      if (preloaded.current.has(src)) return;
-      preloaded.current.add(src);
-      new Image().src = src;
-    },
+  // A hover or focus preloads only after a 150 ms dwell, one preload at a time (Req 11.11). `null` is "left".
+  const preloader = useMemo(
+    () =>
+      createDwellPreloader<Evidence>((evidence) => {
+        void loadViewer().catch(() => undefined);
+        const src = pageImageSrc(evidence.ed, evidence.file, "preview", versions);
+        if (preloaded.current.has(src)) return;
+        preloaded.current.add(src);
+        return new Promise<void>((resolve) => {
+          const img = new Image();
+          img.onload = img.onerror = () => resolve();
+          img.src = src;
+        });
+      }),
     [versions],
   );
+  useEffect(() => () => preloader.request(null), [preloader]);
+  const onPreload = useCallback((evidence: Evidence | null) => preloader.request(evidence), [preloader]);
 
   const onOpen = useCallback((req: ViewerOpen) => {
     void (async () => {

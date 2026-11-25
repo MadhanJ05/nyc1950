@@ -88,7 +88,7 @@ interface ChoiceBase {
   buttonName: string;
 }
 export type EvidenceChoice =
-  | (ChoiceBase & { kind: "withheld"; note: string })
+  | (ChoiceBase & { kind: "withheld"; note: string | null })
   | (ChoiceBase & { kind: "line_crop"; src: string; width: number; height: number; caption: string })
   | (ChoiceBase & { kind: "calibrated"; caption: string; buttonName: string });
 
@@ -97,6 +97,8 @@ export type EvidenceChoice =
  *
  * - withheld: the `withheld` flag (a 410 seen by the client), or a segment with suppressed lines whose Geometry_Source
  *   is not `detected` (a Withheld_Page). The result has no `src`, so no image of the page is requested (Req 10.9).
+ *   A Withheld_Page known at render time has `note: null`: the Withheld_Note is said once per sheet by `withheldSheets`,
+ *   and the row shows its text reference only. Only a 410 seen late (the flag) carries the note on the row itself.
  * - detected evidence: the Line_Crop with `SHEET S · LINE N`.
  * - calibrated evidence: the Name_Side_Thumbnail with the Calibrated_Caption, and no Line_Crop (Req 10.2).
  */
@@ -111,7 +113,8 @@ export function chooseEvidence(
     reference: evidenceReference(ev.ed, sheet, ev.line),
     buttonName: openPageName(sheet, ev.line),
   };
-  if (withheld || isWithheldPage(segment)) return { ...base, kind: "withheld", note: EVIDENCE_TEXT.withheldNote };
+  if (withheld) return { ...base, kind: "withheld", note: EVIDENCE_TEXT.withheldNote };
+  if (isWithheldPage(segment)) return { ...base, kind: "withheld", note: null };
   if (ev.geometry_source === "detected") {
     return { ...base, kind: "line_crop", src: ev.line_crop_url, ...LINE_CROP_SIZE, caption: detectedCaption(sheet, ev.line) };
   }
@@ -175,6 +178,42 @@ export function calibratedSheets(
     caption: calibratedSheetCaption(c.sheet, c.firstLine, c.lastLine),
     buttonName: `Open sheet ${c.sheet} on the page, ${lineRangeText(c.firstLine, c.lastLine)}`,
   }));
+}
+
+/** One Withheld_Page of a Match_Section: the Withheld_Note is said once for it, above the people of that sheet. */
+export interface WithheldSheet {
+  ed: string;
+  file: string;
+  /** Sheet number as written, or `image I`. */
+  sheet: string;
+  firstLine: number;
+  lastLine: number;
+  /** `Sheet 7 \u00b7 lines 1\u201314`. */
+  caption: string;
+}
+
+/**
+ * The Withheld_Pages of a Match_Section, in segment order, one per file, that have at least one valid person (Req 10.9).
+ * The line range is the segment's, merged over segments of one file. Nothing here comes from the withheld person.
+ */
+export function withheldSheets(
+  segments: readonly Pick<SegmentOut, "ed" | "file" | "image_index" | "header" | "first_line" | "last_line" | "suppressed_lines" | "geometry_source" | "persons">[],
+): WithheldSheet[] {
+  const byFile = new Map<string, WithheldSheet>();
+  for (const seg of segments) {
+    if (!isWithheldPage(seg)) continue;
+    const first = seg.persons.find((p) => validPerson(p));
+    if (first === undefined) continue;
+    const key = `${seg.ed}/${seg.file}`;
+    const have = byFile.get(key);
+    if (have !== undefined) {
+      have.firstLine = Math.min(have.firstLine, seg.first_line);
+      have.lastLine = Math.max(have.lastLine, seg.last_line);
+    } else {
+      byFile.set(key, { ed: seg.ed, file: seg.file, sheet: sheetLabel(seg.header?.sheet_number, first.evidence.image_index), firstLine: seg.first_line, lastLine: seg.last_line, caption: "" });
+    }
+  }
+  return [...byFile.values()].map((w) => ({ ...w, caption: `Sheet ${w.sheet} \u00b7 ${lineRangeText(w.firstLine, w.lastLine)}` }));
 }
 
 /**

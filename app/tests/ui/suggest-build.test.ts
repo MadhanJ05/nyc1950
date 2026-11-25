@@ -102,6 +102,49 @@ describe("Suggestion_Builder on the committed inputs", () => {
     }
   });
 
+  it("runs with the Map_Tiles, so the West End outcomes are decided (Req 3.5, 3.6, 3.13, 28.2)", () => {
+    const manifest = JSON.parse(readFileSync(path.join(DEFAULT_PATHS.mapDir, "manifest.json"), "utf8")) as Record<string, string>;
+    expect(first.report.tiles_used).toBe(Object.keys(manifest).length);
+    expect(first.report.tiles_used).toBeGreaterThan(0);
+    const outcome = (n: string) => first.report.west_end.find((w) => w.name === n)?.outcome;
+    // Streets whose 1950 name has no street edge near any of its outlined districts (Chardon St is gone; only New Chardon St remains).
+    expect(outcome("Chardon")).toBe("vanished");
+    expect(outcome("N. Russell")).toBe("vanished");
+    // Every district that names these streets has a null Outline, so the test cannot run: Undecided, not flagged.
+    for (const n of ["Barton", "McLean", "S. Margin"]) expect(outcome(n), n).toBe("undecided");
+    // A misspelling of a current street is a Typo_Name and is left out of the index.
+    expect(outcome("Farewell Ave")).toBe("typo");
+    expect(first.index.cities.boston.streets.some((e) => e[0] === "Farewell Ave")).toBe(false);
+    // The report lists the vanished and undecided names of Boston.
+    expect(first.report.cities.boston.vanished).toEqual(expect.arrayContaining(["Chardon", "N. Russell"]));
+    expect(first.report.cities.boston.undecided).toEqual(expect.arrayContaining(["Barton", "McLean", "S. Margin"]));
+  });
+
+  it("flags exactly the West End streets that meet the Vanished_Street definition", () => {
+    const { inputs } = loadInputs();
+    const streets = first.index.cities.boston.streets;
+    const flaggedOf = (names: string[]) => streets.some((e) => e[2] === 1 && names.some((n) => n.toLowerCase() === e[0].toLowerCase()));
+    for (const w of first.report.west_end) {
+      const flagged = w.names.length > 0 && flaggedOf(w.names);
+      if (w.outcome === "vanished") {
+        expect(flagged, `${w.name} must be flagged`).toBe(true);
+        // Independent check on the raw tiles: no road of that exact name in any outlined district that mentions it.
+        const mentioning = inputs.outlines.boston.filter((ed) => ed.sides.some((s) => w.names.includes(s.trim())));
+        expect(mentioning.length, `${w.name} has Mentioning_Districts`).toBeGreaterThan(0);
+        expect(mentioning.some((ed) => ed.rings !== null), `${w.name} has an outlined district`).toBe(true);
+        for (const ed of mentioning) {
+          for (const road of inputs.tiles.get(ed.ed) ?? []) {
+            expect(w.names.map((n) => n.toLowerCase()), `${ed.ed} has a road named ${road.name}`).not.toContain(road.name.toLowerCase());
+          }
+        }
+      } else {
+        // Current, typo, undecided, exists today and not-in-outlines are never flagged.
+        expect(flagged, `${w.name} (${w.outcome}) must not be flagged`).toBe(false);
+      }
+    }
+    expect(first.report.west_end.filter((w) => w.outcome === "vanished").length).toBeGreaterThan(0);
+  });
+
   it("is deterministic: two builds from freshly read inputs are byte-identical (Req 3.12)", () => {
     const again = loadInputs();
     const second = buildSuggestIndex(again.inputs, again.westEnd);

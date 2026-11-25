@@ -15,7 +15,8 @@ type Health = "ok" | "unavailable" | "withheld";
  * - `detected` evidence: the Line_Crop, captioned `SHEET S · LINE N`.
  * - `calibrated` evidence: its text reference (`Sheet 7 \u00b7 line 3`) and a "See it on the page" button. The page
  *   thumbnail is shown once per sheet by `SheetThumbnail`, so no image is requested here (Req 10.2).
- * - a Withheld_Page: the Withheld_Note and no `<img>`, so no image of that Page is requested.
+ * - a Withheld_Page: its text reference only and no `<img>`, so no image of that Page is requested. The Withheld_Note
+ *   is shown once per sheet by `MatchSection`; a 410 learned late puts it on the row.
  *
  * Every image has fixed `width` and `height` and a fixed box, so loading moves nothing (Req 10.6). When an image
  * fails, one HEAD request tells 410 (withheld on request: the note) from anything else (a 502 or a network
@@ -33,8 +34,8 @@ export function EvidenceFigure({
   versions: AssetVersions;
   /** Opens the Page_Viewer on this evidence (Req 10.4). */
   onOpen?: (req: ViewerOpen) => void;
-  /** Hover or focus of the opener: fetches the viewer code and the page's preview image. */
-  onPreload?: (evidence: Evidence) => void;
+  /** Hover or focus of the opener: after a 150 ms dwell, fetches the viewer code and the page's preview image. `null`: it left. */
+  onPreload?: (evidence: Evidence | null) => void;
 }) {
   const { evidence } = person;
   const [health, setHealth] = useState<Health>("ok");
@@ -53,7 +54,9 @@ export function EvidenceFigure({
     onPointerEnter: (e: PointerEvent<HTMLButtonElement>) => {
       if (e.pointerType === "mouse") onPreload?.(evidence);
     },
+    onPointerLeave: () => onPreload?.(null),
     onFocus: () => onPreload?.(evidence),
+    onBlur: () => onPreload?.(null),
   };
   const choice = chooseEvidence(evidence, segment, health === "withheld", versions);
 
@@ -69,11 +72,15 @@ export function EvidenceFigure({
   }
 
   if (choice.kind === "withheld") {
+    // A Withheld_Page: the note is said once per sheet by MatchSection, so the row shows its reference only. A 410 seen
+    // late (`choice.note` set) says it on the row, because no sheet note was rendered for that page.
     return (
-      <figure className={styles.figure} data-evidence="withheld">
-        <div className={`${styles.box} ${styles.text}`}>
-          <p>{choice.note}</p>
-        </div>
+      <figure className={`${styles.figure} ${choice.note === null ? styles.textOnly : ""}`} data-evidence="withheld">
+        {choice.note !== null && (
+          <div className={`${styles.box} ${styles.text}`}>
+            <p>{choice.note}</p>
+          </div>
+        )}
         <figcaption className={`ref ${styles.caption}`}>
           <span>{choice.reference}</span>
         </figcaption>

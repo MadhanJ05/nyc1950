@@ -1,0 +1,283 @@
+/*
+ * The etched map (docs/design-direction.md, signature 5): fine sepia hairlines on a paper plate, the 1950 outline in
+ * amber with a sepia edge, a vanished street dashed in oxblood. Colours are the Design_Tokens only. Every stroke uses
+ * non-scaling-stroke, so the widths below are screen pixels at any size of the plate.
+ */
+.root {
+  display: grid;
+  gap: 20px;
+  align-content: start;
+}
+
+.map {
+  margin: 0;
+  display: grid;
+  gap: 12px;
+  max-width: 720px;
+}
+
+.plate {
+  position: relative;
+  width: 100%;
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 5px var(--rule);
+  overflow: hidden;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.svg path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- today's streets: one hairline width per class (Req 13.5) ---------- */
+
+.streets {
+  opacity: 0;
+}
+
+.streets[data-loaded="true"] {
+  opacity: 1;
+  transition: opacity var(--dur-2) var(--ease);
+}
+
+.streets path {
+  stroke: var(--sepia);
+}
+
+.c0 { stroke-width: 1.2px; }
+.c1 { stroke-width: .7px; }
+.c2 { stroke-width: .5px; }
+.c3 { stroke-width: .5px; stroke-dasharray: 5 3; }
+.c4 { stroke-width: .6px; }
+
+/* ---------- the 1950 outline (Req 13.6, 1.6) ---------- */
+
+/* Amber carries the meaning; the sepia edge carries the contrast (amber alone on paper is about 1.7:1). */
+.outline .districtOutlineUnder {
+  stroke: var(--lamp);
+  stroke-width: 3px;
+}
+
+.outline .fill {
+  fill: var(--lamp-soft);
+  fill-rule: evenodd;
+  stroke: none;
+}
+
+.outline .edge {
+  stroke: var(--sepia);
+  stroke-width: 1.5px;
+}
+
+.outline[data-selected] .districtOutlineUnder {
+  stroke-width: 5px;
+}
+
+.outline[data-selected] .edge {
+  stroke-width: 2.5px;
+}
+
+/* ---------- the vanished street (Req 13.8) ---------- */
+
+.svg .vanishedSegment {
+  stroke: var(--oxblood);
+  stroke-width: 3px;
+  stroke-dasharray: 7 5;
+  stroke-linecap: butt;
+}
+
+/* ---------- marks and labels: HTML over the plate, so their text keeps its size ---------- */
+
+.marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: var(--f-text);
+  font-size: var(--text-small);
+  color: var(--sepia);
+}
+
+.mark {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.dot {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--sepia);
+  border: 2px solid var(--paper);
+}
+
+.label,
+.corner {
+  display: grid;
+  gap: 1px;
+  width: max-content;
+  max-width: min(15rem, 56vw);
+  padding: 3px 7px;
+  line-height: 1.25;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  border: 1px solid var(--rule);
+}
+
+.label {
+  position: absolute;
+}
+
+/* A point: the label sits beside the dot, on the side that has room. */
+.mark[data-kind="point"][data-align="start"] .label,
+.mark[data-kind="point"][data-align="center"] .label {
+  left: 14px;
+  top: -14px;
+}
+
+.mark[data-kind="point"][data-align="end"] .label {
+  right: 14px;
+  top: -14px;
+}
+
+/* A segment: the label sits above its middle. */
+.mark[data-kind="segment"] .label {
+  bottom: 10px;
+}
+
+.mark[data-kind="segment"][data-align="center"] .label {
+  left: 0;
+  transform: translateX(-50%);
+}
+
+.mark[data-kind="segment"][data-align="start"] .label {
+  left: -12px;
+}
+
+.mark[data-kind="segment"][data-align="end"] .label {
+  right: -12px;
+}
+
+/* Vanished address without a position: the label alone, in the corner. */
+.corner {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+}
+
+.addr {
+  overflow-wrap: anywhere;
+}
+
+.vanishedLabel {
+  color: var(--oxblood);
+  font-family: var(--f-data);
+  font-size: var(--text-label);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.edLabel {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 1px 4px;
+  color: var(--sepia);
+  background: color-mix(in srgb, var(--paper) 80%, transparent);
+}
+
+/* ---------- legend and notes ---------- */
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-small);
+  color: var(--surface-fg);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.swatchDistrictOutline,
+.swatchDot,
+.swatchVanished {
+  flex: none;
+  display: inline-block;
+}
+
+.swatchDistrictOutline {
+  width: 22px;
+  height: 14px;
+  background: var(--lamp-soft);
+  border: 1.5px solid var(--sepia);
+  box-shadow: 0 0 0 1.5px var(--lamp);
+}
+
+.swatchDot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--sepia);
+  border: 2px solid var(--paper);
+  box-shadow: 0 0 0 1px var(--sepia);
+}
+
+.swatchVanished {
+  width: 26px;
+  border-top: 3px dashed var(--oxblood);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--surface-fg);
+  max-width: 60ch;
+}
+
+/* ---------- a district whose outline could not be rebuilt (Req 13.10) ---------- */
+
+.nullBlock {
+  display: grid;
+  gap: 14px;
+  max-width: 46ch;
+  padding: 18px 20px;
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+}
+
+.nullSentence {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 1.25rem;
+  line-height: 1.35;
+  color: var(--surface-fg-strong);
+}
+
+.vanishedText {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .streets[data-loaded="true"] {
+    transition: none;
+  }
+}

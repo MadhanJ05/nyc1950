@@ -364,7 +364,9 @@ describe("Property 4: No person is rendered without ED, page and line", () => {
             expect(label.textContent!.endsWith(`. Sheet ${exp.sheet}, line ${exp.line}, district ${exp.ed}.`)).toBe(true);
             // the evidence control
             if (exp.state === "withheld") {
-              expect(row!.textContent).toContain(EVIDENCE_TEXT.withheldNote);
+              // the note is said once per sheet above the rows, not on the row
+              expect(row!.textContent).not.toContain(EVIDENCE_TEXT.withheldNote);
+              expect(row!.querySelector('button[aria-label^="See it on the page"]')).toBeNull();
               expect(row!.querySelector("img")).toBeNull();
               expect(row!.querySelector('button[aria-label^="Open sheet"]')).toBeNull();
             } else if (exp.state === "calibrated") {

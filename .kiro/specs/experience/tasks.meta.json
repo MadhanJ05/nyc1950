@@ -272,6 +272,104 @@
         "chatSessionId": "sess_5483e0ac-7158-40b5-9326-cd1ee2c8a9bc",
         "timestamp": 1795589519358
       }
+    ],
+    "6.1 Implement the Map_Builder and commit the tiles": [
+      {
+        "executionId": "4b397ca1-23af-401b-9dde-4d43f03d3f66",
+        "chatSessionId": "sess_5813f454-ff82-4e9d-8328-73f095899fdd",
+        "timestamp": 1795590273899
+      },
+      {
+        "executionId": "4b397ca1-23af-401b-9dde-4d43f03d3f66",
+        "chatSessionId": "sess_5813f454-ff82-4e9d-8328-73f095899fdd",
+        "timestamp": 1795592550594
+      }
+    ],
+    "6.3 Re-run the Suggestion_Builder with the tiles": [
+      {
+        "executionId": "4b397ca1-23af-401b-9dde-4d43f03d3f66",
+        "chatSessionId": "sess_5813f454-ff82-4e9d-8328-73f095899fdd",
+        "timestamp": 1795592552933
+      },
+      {
+        "executionId": "4b397ca1-23af-401b-9dde-4d43f03d3f66",
+        "chatSessionId": "sess_5813f454-ff82-4e9d-8328-73f095899fdd",
+        "timestamp": 1795593043834
+      }
+    ],
+    "6.4 Build the Then_And_Now_Map": [
+      {
+        "executionId": "4b397ca1-23af-401b-9dde-4d43f03d3f66",
+        "chatSessionId": "sess_5813f454-ff82-4e9d-8328-73f095899fdd",
+        "timestamp": 1795592552942
+      },
+      {
+        "executionId": "4b397ca1-23af-401b-9dde-4d43f03d3f66",
+        "chatSessionId": "sess_5813f454-ff82-4e9d-8328-73f095899fdd",
+        "timestamp": 1795593043841
+      }
+    ],
+    "8.1 Implement the Share_Card": [
+      {
+        "executionId": "4b397ca1-23af-401b-9dde-4d43f03d3f66",
+        "chatSessionId": "sess_5813f454-ff82-4e9d-8328-73f095899fdd",
+        "timestamp": 1795593049245
+      },
+      {
+        "executionId": "4b397ca1-23af-401b-9dde-4d43f03d3f66",
+        "chatSessionId": "sess_5813f454-ff82-4e9d-8328-73f095899fdd",
+        "timestamp": 1795593864943
+      }
+    ],
+    "8.2 Extend Properties 1 and 2 to the share crop": [
+      {
+        "executionId": "4b397ca1-23af-401b-9dde-4d43f03d3f66",
+        "chatSessionId": "sess_5813f454-ff82-4e9d-8328-73f095899fdd",
+        "timestamp": 1795593866552
+      },
+      {
+        "executionId": "4b397ca1-23af-401b-9dde-4d43f03d3f66",
+        "chatSessionId": "sess_5813f454-ff82-4e9d-8328-73f095899fdd",
+        "timestamp": 1795594016776
+      }
+    ],
+    "6.6 Checkpoint: map screenshots and regression check": [
+      {
+        "executionId": "4b397ca1-23af-401b-9dde-4d43f03d3f66",
+        "chatSessionId": "sess_5813f454-ff82-4e9d-8328-73f095899fdd",
+        "timestamp": 1795594017089
+      },
+      {
+        "executionId": "4b397ca1-23af-401b-9dde-4d43f03d3f66",
+        "chatSessionId": "sess_5813f454-ff82-4e9d-8328-73f095899fdd",
+        "timestamp": 1795594194205
+      }
+    ],
+    "8.3 Checkpoint: share card screenshots and regression check": [
+      {
+        "executionId": "4b397ca1-23af-401b-9dde-4d43f03d3f66",
+        "chatSessionId": "sess_5813f454-ff82-4e9d-8328-73f095899fdd",
+        "timestamp": 1795594022293
+      },
+      {
+        "executionId": "4b397ca1-23af-401b-9dde-4d43f03d3f66",
+        "chatSessionId": "sess_5813f454-ff82-4e9d-8328-73f095899fdd",
+        "timestamp": 1795594194212
+      }
+    ],
+    "6. Map": [
+      {
+        "executionId": "4b397ca1-23af-401b-9dde-4d43f03d3f66",
+        "chatSessionId": "sess_5813f454-ff82-4e9d-8328-73f095899fdd",
+        "timestamp": 1795594194206
+      }
+    ],
+    "8. Share card": [
+      {
+        "executionId": "4b397ca1-23af-401b-9dde-4d43f03d3f66",
+        "chatSessionId": "sess_5813f454-ff82-4e9d-8328-73f095899fdd",
+        "timestamp": 1795594194214
+      }
     ]
   }
 }
