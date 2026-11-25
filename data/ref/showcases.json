@@ -1,0 +1,292 @@
+{
+ "eds": [
+  {
+   "city": "boston",
+   "description": "Boston city - That part of Ward 3 (Tract H-4 - part) Bounded by Green; Chardon; Cambridge; Lynde. This Enumeration District consists of the following blocks: 7, 20",
+   "district_name": "",
+   "ed": "15-168",
+   "showcase": "West End"
+  },
+  {
+   "city": "boston",
+   "description": "Boston city - That part of Ward 3 (Tract H-4 - part) Bounded by Merrimac; Chardon; Green; Hale, S. Margin, Norman. This Enumeration District consists of the following blocks: 21, 22, 23",
+   "district_name": "",
+   "ed": "15-169",
+   "showcase": "West End"
+  },
+  {
+   "city": "boston",
+   "description": "Boston city - That part of Ward 3 (Tract H-4 - part) Bounded by Merrimac; Norman; Green; Leverett, Causeway. This Enumeration District consists of the following blocks: 8, 9. 10, 11, 17, 18",
+   "district_name": "",
+   "ed": "15-171",
+   "showcase": "West End"
+  },
+  {
+   "city": "boston",
+   "description": "Boston city - That part of Ward 3 (Tract H-2 - part) Bounded by Chambers; Brighton; Poplar; Charles. This Enumeration District consists of the following blocks: 5, 6, 7",
+   "district_name": "",
+   "ed": "15-175",
+   "showcase": "West End"
+  },
+  {
+   "city": "boston",
+   "description": "Boston city - That part of Ward 3 (Tract H-2 - part) Bounded by Barton; Lowell; Minot; Leverett. This Enumeration District consists of the following blocks: 11, 12",
+   "district_name": "",
+   "ed": "15-176",
+   "showcase": "West End"
+  },
+  {
+   "city": "boston",
+   "description": "Boston city - That part of Ward 3 (Tract H-2 - part) Bounded by Minot; Lowell; Causeway; Wall. This Enumeration District consists of the following blocks: 13, 14",
+   "district_name": "",
+   "ed": "15-177",
+   "showcase": "West End"
+  },
+  {
+   "city": "boston",
+   "description": "Boston city - That part of Ward 3 (Tract H-1 - part) Bounded by Minot; Wall; Causeway; Leverett. This Enumeration District consists of the following blocks: 20, 21",
+   "district_name": "",
+   "ed": "15-178",
+   "showcase": "West End"
+  },
+  {
+   "city": "boston",
+   "description": "Boston city - That part of Ward 3 (Tract H-1 - part) Bounded by Ashland; Leverett; Green; Chambers. This Enumeration District consists of the following block: 19",
+   "district_name": "",
+   "ed": "15-179",
+   "showcase": "West End"
+  },
+  {
+   "city": "boston",
+   "description": "Boston city - That part of Ward 3 (Tract H-1 - part) Bounded by Green; Lynde; Cambridge; Chambers. This Enumeration District consists of the following block: 18",
+   "district_name": "",
+   "ed": "15-180",
+   "showcase": "West End"
+  },
+  {
+   "city": "boston",
+   "description": "Boston city - That part of Ward 3 (Tract H-1 - part) Bounded by Eaton; Chambers; Cambridge; N. Russell; This Enumeration District consists of the following block: 17",
+   "district_name": "",
+   "ed": "15-181",
+   "showcase": "West End"
+  },
+  {
+   "city": "boston",
+   "description": "Boston city - That part of Ward 3 (Tract H-1 - part) Bounded by Parkman; N. Russell; Cambridge; N. Anderson. This Enumeration District consists of the following blocks: 14, 15, 16",
+   "district_name": "",
+   "ed": "15-182",
+   "showcase": "West End"
+  },
+  {
+   "city": "boston",
+   "description": "Boston city - That part of Ward 3 (Tract H-1 - part) Bounded by McLean; Chambers; Eaton, N. Russell, Parkman; Blossom. This Enumeration District consists of the following block: 13",
+   "district_name": "",
+   "ed": "15-183",
+   "showcase": "West End"
+  },
+  {
+   "city": "boston",
+   "description": "Boston city - That part of Ward 3 (Tract H-1 - part) Bounded by Allen; Chambers; McLean; Blossom. This Enumeration District consists of the following block: 12",
+   "district_name": "",
+   "ed": "15-184",
+   "showcase": "West End"
+  },
+  {
+   "city": "boston",
+   "description": "Boston city - That part of Ward 3 (Tract H-1 - part) Bounded by Poplar, Farewell Ave., Poplar; Chambers; Allen; Spring. This Enumeration District consists of the following block: 11",
+   "district_name": "",
+   "ed": "15-185",
+   "showcase": "West End"
+  },
+  {
+   "city": "boston",
+   "description": "Boston city - That part of Ward 3 (Tract H-1 - part) Bounded by Poplar; Farewell Ave.; Farewell Ave.; Farewell Ave. This Enumeration District consists of the following blocks: 9, 10",
+   "district_name": "",
+   "ed": "15-186",
+   "showcase": "West End"
+  },
+  {
+   "city": "boston",
+   "description": "Boston city - That part of Ward 3 (Tract H-1 - part) Bounded by Leverett; Ashland, Chambers; Poplar; Spring. This Enumeration District consists of the following blocks: 7, 8",
+   "district_name": "",
+   "ed": "15-187",
+   "showcase": "West End"
+  },
+  {
+   "city": "boston",
+   "description": "Boston city - That part of Ward 3 (Tract H-1 - part) Bounded by Leverett; Spring; Poplar; Brighton. This Enumeration District consists of the following blocks: 1, 2, 3, 4, 5, 6",
+   "district_name": "",
+   "ed": "15-188",
+   "showcase": "West End"
+  },
+  {
+   "city": "boston",
+   "description": "Boston city - That part of Ward 3 (Tract H-3 - part) Bounded by Poplar; Spring; Allen; Brighton. This Enumeration District consists of the following blocks: 10, 11, 12",
+   "district_name": "",
+   "ed": "15-189",
+   "showcase": "West End"
+  },
+  {
+   "city": "boston",
+   "description": "Boston city - That part of Ward 3 (Tract H-3 - part) Bounded by Charles River Dam; Charles, Poplar, Brighton, Allen, Charles; Cambridge; Charles River. This Enumeration District consists of the following blocks: 1, 2, 3, 9",
+   "district_name": "",
+   "ed": "15-190",
+   "showcase": "West End"
+  },
+  {
+   "city": "boston",
+   "description": "Boston city - That part of Ward 3 (Tract H-3 - part) Bounded by Allen; Blossom; Fruit; Charles. This Enumeration District consists of the following block: 8",
+   "district_name": "",
+   "ed": "15-191",
+   "showcase": "West End"
+  },
+  {
+   "city": "boston",
+   "description": "Boston city - That part of Ward 3 (Tract H-3 - part), excluding Suffolk County Jail in Block 4 Bounded by Fruit; Blossom, Parkman, N. Anderson; Cambridge; Charles. This Enumeration District consists of the following blocks: 4-part, 5, 6, 7",
+   "district_name": "",
+   "ed": "15-192",
+   "showcase": "West End"
+  },
+  {
+   "city": "manhattan",
+   "description": "Manhattan borough - That part of Assembly District 3 (Tract 149 - part) Bounded by W. 63rd from and excluding dwelling at house number 134; Columbus Ave.; W. 62nd to and including dwelling at house number 141.; This Enumeration District consists of the following block: 9 - part",
+   "district_name": "",
+   "ed": "31-323",
+   "showcase": "San Juan Hill"
+  },
+  {
+   "city": "manhattan",
+   "description": "Manhattan borough - That part of Assembly District 3 (Tract 149 - part) Bounded by W. 63rd to and including dwelling at house number 134; W. 62nd from and excluding dwelling at house number 141; Amsterdam Ave.; This Enumeration District consists of the following block: 9 - part",
+   "district_name": "",
+   "ed": "31-324",
+   "showcase": "San Juan Hill"
+  },
+  {
+   "city": "manhattan",
+   "description": "Manhattan borough - That part of Assembly District 3 (Tract 149 - part) Bounded by W. 64th to and including dwelling at house number 146; W. 63rd from and excluding dwelling at house number 149; Amsterdam Ave.; This Enumeration District consists of the following block:  8 - part",
+   "district_name": "",
+   "ed": "31-325",
+   "showcase": "San Juan Hill"
+  },
+  {
+   "city": "manhattan",
+   "description": "Manhattan borough - That part of Assembly District 3 (Tract 149 - part) by W. 64th from and excluding dwelling at house number 146; Columbus Ave.; W. 63rd to and including dwelling at house number 149.; This Enumeration District consists of the following block: 8 - part",
+   "district_name": "",
+   "ed": "31-326",
+   "showcase": "San Juan Hill"
+  },
+  {
+   "city": "manhattan",
+   "description": "Manhattan borough - That part of Assembly District 3 (Tract 149 - part) Bounded by W. 65th from and including dwelling at house number 148; Broadway, Columbus Ave.; W. 64th to and excluding dwelling at house number 151.; This Enumeration District consists of the following block: 4 - part",
+   "district_name": "",
+   "ed": "31-327",
+   "showcase": "San Juan Hill"
+  },
+  {
+   "city": "manhattan",
+   "description": "Manhattan borough - That part of Assembly District 3 (Tract 149 - part) Bounded by W. 65th to and excluding dwelling at house number 148; W. 64th from and including dwelling at house number 151; Amsterdam Ave.; This Enumeration District consists of the following block: 4 - part",
+   "district_name": "",
+   "ed": "31-328",
+   "showcase": "San Juan Hill"
+  },
+  {
+   "city": "manhattan",
+   "description": "Manhattan borough - That part of Assembly District 3 (Tract 149 - part) Bounded by W. 66th; Broadway; W. 65th; Amsterdam Ave.; This Enumeration District consists of the following block: 3",
+   "district_name": "",
+   "ed": "31-329",
+   "showcase": "San Juan Hill"
+  },
+  {
+   "city": "manhattan",
+   "description": "Manhattan borough - That part of Assembly District 3 (Tract 151 - part) Bounded by W. 66th extended, W. 66th; Amsterdam Ave.. W. 64th. West End Ave.; W. 59th, W. 59th extended; Hudson River.; This Enumeration District consists of the following blocks: 1, 2, 4",
+   "district_name": "",
+   "ed": "31-330",
+   "showcase": "San Juan Hill"
+  },
+  {
+   "city": "manhattan",
+   "description": "Manhattan borough - That part of Assembly District 3 (Tract 151 - part), comprising part of Amsterdam Housing Project. See boundaries shown on Map #23 (Sanborn Volume 067, page 10).; This Enumeration District consists of the following block: 3 - part",
+   "district_name": "",
+   "ed": "31-331",
+   "showcase": "San Juan Hill"
+  },
+  {
+   "city": "manhattan",
+   "description": "Manhattan borough - That part of Assembly District 3 (Tract 151 - part), comprising part of Amsterdam Housing Project. See to boundaries shown on Map #23 (Sanborn Volume 067, page 10).; This Enumeration District consists of the following block: 3 - part",
+   "district_name": "",
+   "ed": "31-332",
+   "showcase": "San Juan Hill"
+  },
+  {
+   "city": "manhattan",
+   "description": "Manhattan borough - That part of Assembly District 3 (Tract 151 - part), comprising part of Amsterdam Housing Project. See boundaries shown on Map #23 (Sanborn Volume 06, page 10).; This Enumeration District consists of the following block: 3 - part",
+   "district_name": "",
+   "ed": "31-333",
+   "showcase": "San Juan Hill"
+  },
+  {
+   "city": "manhattan",
+   "description": "Manhattan borough - That part of Assembly District 3 (Tract 151 - part), comprising part of Amsterdam Housing Project. See boundaries show on Map #23 (Sanbora Tolume 067, page 10).; This Enumeration District consists of the following block: 3 - part",
+   "district_name": "",
+   "ed": "31-334",
+   "showcase": "San Juan Hill"
+  },
+  {
+   "city": "manhattan",
+   "description": "Manhattan borough - That part of Assembly District 3 (Tract 151 - part), comprising part of Amsterdam Housing Project. See boundaries show on Map #23 (Sanborn Volume 067, page 10).; This Enumeration District consists of the following block: 3 - part",
+   "district_name": "",
+   "ed": "31-335",
+   "showcase": "San Juan Hill"
+  },
+  {
+   "city": "manhattan",
+   "description": "Manhattan borough - That part of Assembly District 3 (Tract 151 - part), comprising part of Amsterdam Housing Project. See boundaries shown on Map #23 (Senbora Volume 067, page 10).; This Enumeration District consists of the following block: 3 - part",
+   "district_name": "",
+   "ed": "31-336",
+   "showcase": "San Juan Hill"
+  },
+  {
+   "city": "manhattan",
+   "description": "Manhattan borough - That part of Assembly District 3 (Tract 151 - part) Bounded by W. 64th; West boundary of play ground; W. 63rd; West End Ave.; This Enumeration District consists of the following block: 3 - part",
+   "district_name": "",
+   "ed": "31-337",
+   "showcase": "San Juan Hill"
+  },
+  {
+   "city": "manhattan",
+   "description": "Manhattan borough - That part of Assembly District 3 (Tract 147 - part) Bounded by W. 61st; Amsterdam Ave.; W. 60th; West End Ave.; This Enumeration District consists of the following block: 1",
+   "district_name": "",
+   "ed": "31-338",
+   "showcase": "San Juan Hill"
+  },
+  {
+   "city": "manhattan",
+   "description": "Manhattan borough - That part of Assembly District 3 (Tract 147 - part) Bounded by W. 60th; Amsterdam Ave.; W. 58th, W. 58th extended; Hudson River, W. 59th extended, W. 59th, West End Ave.; This Enumeration District consists of the following blocks: 2, 3, 4",
+   "district_name": "",
+   "ed": "31-339",
+   "showcase": "San Juan Hill"
+  },
+  {
+   "city": "manhattan",
+   "description": "Manhattan borough - That part of Assembly District 3 (Tract 145 - part), excluding Convent of Sisters of The Holy Cross in block 3 Bounded by W. 62nd; Columbus Ave.; W. 61st; Amsterdam Ave.; This Enumeration District consists of the following block: 3 - part",
+   "district_name": "",
+   "ed": "31-340",
+   "showcase": "San Juan Hill"
+  },
+  {
+   "city": "manhattan",
+   "description": "Manhattan borough - That part of Assembly District 3 (Tract 145 - part) Bounded by W. 61st from and excluding dwelling at house number 120; Columbus Ave.; W. 60th to and including dwelling at house number 127.; This Enumeration District consists of the following block: 4 - part",
+   "district_name": "",
+   "ed": "31-344",
+   "showcase": "San Juan Hill"
+  },
+  {
+   "city": "manhattan",
+   "description": "Manhattan borough - That part of Assembly District 3 (Tract 145 - part) Bounded by W. 61st to and including dwelling at house number 120; W. 60th from and excluding dwelling at house number 127; Amsterdam Ave.;; This Enumeration District consists of the following block: 4 - part",
+   "district_name": "",
+   "ed": "31-345",
+   "showcase": "San Juan Hill"
+  }
+ ],
+ "schema_version": 1
+}

@@ -1,0 +1,102 @@
+{
+ "schema_version": 1,
+ "decided": "2026-11-24, coordinator; the owner reviews the list before any paid pre-read",
+ "sources": [
+  "docs/content/erased-neighborhoods.md",
+  "https://en.wikipedia.org/wiki/San_Juan_Hill,_Manhattan",
+  "https://en.wikipedia.org/wiki/Lincoln_Center"
+ ],
+ "note": "San Juan Hill showcase = San Juan Hill (W. 59th-65th, Amsterdam-West End Ave) plus the adjoining blocks cleared for Lincoln Center and Fordham (Columbus-Amsterdam, W. 60th-66th). Not included: 31-341 (convent only), 31-342 and 31-346 (east of Columbus / south of W. 60th, not cleared).",
+ "include": [
+  {
+   "city": "manhattan",
+   "ed": "31-323",
+   "showcase": "San Juan Hill",
+   "reason": "east half of the block W. 62nd-63rd, Columbus-Amsterdam; cleared for Lincoln Center (Columbus Ave to Amsterdam Ave, W. 62nd to W. 66th)"
+  },
+  {
+   "city": "manhattan",
+   "ed": "31-326",
+   "showcase": "San Juan Hill",
+   "reason": "east half of the block W. 63rd-64th, Columbus-Amsterdam; cleared for Lincoln Center (Columbus Ave to Amsterdam Ave, W. 62nd to W. 66th)"
+  },
+  {
+   "city": "manhattan",
+   "ed": "31-327",
+   "showcase": "San Juan Hill",
+   "reason": "east half of the block W. 64th-65th, Broadway/Columbus-Amsterdam; cleared for Lincoln Center (Columbus Ave to Amsterdam Ave, W. 62nd to W. 66th)"
+  },
+  {
+   "city": "manhattan",
+   "ed": "31-329",
+   "showcase": "San Juan Hill",
+   "reason": "block W. 65th-66th, Broadway-Amsterdam; cleared for Lincoln Center (Columbus Ave to Amsterdam Ave, W. 62nd to W. 66th)"
+  },
+  {
+   "city": "manhattan",
+   "ed": "31-330",
+   "showcase": "San Juan Hill",
+   "reason": "river side W. 59th-66th west of West End Ave, plus W. 64th-66th Amsterdam-West End Ave; inside San Juan Hill's extent"
+  },
+  {
+   "city": "manhattan",
+   "ed": "31-331",
+   "showcase": "San Juan Hill",
+   "reason": "comprising part of Amsterdam Housing Project (W. 61st to W. 64th, Amsterdam Ave to West End Ave, opened Dec 1948); no Bounded-by clause, see Sanborn map #23"
+  },
+  {
+   "city": "manhattan",
+   "ed": "31-332",
+   "showcase": "San Juan Hill",
+   "reason": "comprising part of Amsterdam Housing Project (W. 61st to W. 64th, Amsterdam Ave to West End Ave, opened Dec 1948); no Bounded-by clause, see Sanborn map #23"
+  },
+  {
+   "city": "manhattan",
+   "ed": "31-333",
+   "showcase": "San Juan Hill",
+   "reason": "comprising part of Amsterdam Housing Project (W. 61st to W. 64th, Amsterdam Ave to West End Ave, opened Dec 1948); no Bounded-by clause, see Sanborn map #23"
+  },
+  {
+   "city": "manhattan",
+   "ed": "31-334",
+   "showcase": "San Juan Hill",
+   "reason": "comprising part of Amsterdam Housing Project (W. 61st to W. 64th, Amsterdam Ave to West End Ave, opened Dec 1948); no Bounded-by clause, see Sanborn map #23"
+  },
+  {
+   "city": "manhattan",
+   "ed": "31-335",
+   "showcase": "San Juan Hill",
+   "reason": "comprising part of Amsterdam Housing Project (W. 61st to W. 64th, Amsterdam Ave to West End Ave, opened Dec 1948); no Bounded-by clause, see Sanborn map #23"
+  },
+  {
+   "city": "manhattan",
+   "ed": "31-336",
+   "showcase": "San Juan Hill",
+   "reason": "comprising part of Amsterdam Housing Project (W. 61st to W. 64th, Amsterdam Ave to West End Ave, opened Dec 1948); no Bounded-by clause, see Sanborn map #23"
+  },
+  {
+   "city": "manhattan",
+   "ed": "31-337",
+   "showcase": "San Juan Hill",
+   "reason": "W. 63rd-64th, West End Ave to the playground's west boundary; inside San Juan Hill (Amsterdam Houses block)"
+  },
+  {
+   "city": "manhattan",
+   "ed": "31-339",
+   "showcase": "San Juan Hill",
+   "reason": "W. 58th-60th, Amsterdam Ave to the Hudson; its W. 59th-60th part is inside San Juan Hill"
+  },
+  {
+   "city": "manhattan",
+   "ed": "31-340",
+   "showcase": "San Juan Hill",
+   "reason": "block W. 61st-62nd, Columbus-Amsterdam (convent excluded); cleared for Fordham University's Lincoln Center campus (Columbus Ave to Amsterdam Ave, W. 60th to W. 62nd)"
+  },
+  {
+   "city": "manhattan",
+   "ed": "31-344",
+   "showcase": "San Juan Hill",
+   "reason": "east half of the block W. 60th-61st, Columbus-Amsterdam; cleared for Fordham University's Lincoln Center campus (Columbus Ave to Amsterdam Ave, W. 60th to W. 62nd)"
+  }
+ ]
+}

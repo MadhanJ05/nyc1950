@@ -426,8 +426,8 @@ None of tasks 24 to 29 calls the Claude API, uses the network in tests, writes o
   - Stop and ask the owner. Do not run anything in this step without explicit approval of this specific run. A live smoke lookup needs task 13's Page_Index, `READER_DAILY_BUDGET_USD` set to a small value, and the owner's own terminal and environment
   - Expected spend is about $0.10 for one cold lookup. The coding agent must not start it; it records only the owner's go or no-go.
 
-- [ ] 15. Showcase_Selector
-  - [~] 15.1 Implement `pipeline/select_showcases.py`, its criteria and the street list
+- [x] 15. Showcase_Selector
+  - [x] 15.1 Implement `pipeline/select_showcases.py`, its criteria and the street list
     - Add `data/ref/west_end_streets.json` and `pipeline/showcases_criteria.md`, which hold the criteria and the San Juan Hill allowed set with spelled-out variants
     - The selector:
       - finds the ward from a metadata field, otherwise from the name, then the description;
@@ -446,31 +446,31 @@ None of tasks 24 to 29 calls the Claude API, uses the network in tests, writes o
       - the criteria are printed and the socket is never touched
     - _Requirements: 17.1, 17.2, 17.3, 17.4, 17.5, 17.6, 17.7, 17.8, 17.9, 17.10, 17.11_
 
-  - [ ] 15.2 Write property test for ward matching
+  - [ ]* 15.2 Write property test for ward matching
     - **Property 32: Ward 3 is matched exactly**
     - **Validates: Requirements 17.3**
 
-  - [ ] 15.3 Write property test for boundary-based selection
+  - [ ]* 15.3 Write property test for boundary-based selection
     - **Property 33: Showcase selection requires every boundary to be allowed**
     - **Validates: Requirements 17.4, 17.5, 17.6**
 
-  - [ ] 15.4 Write property test for showcase output
+  - [ ]* 15.4 Write property test for showcase output
     - **Property 34: Showcase output is ordered, unique and deterministic**
     - **Validates: Requirements 17.7, 17.8**
 
-- [~] 16. Checkpoint: offline tools, then coordinator review of `data/ref/showcases.json`
+- [-] 16. Checkpoint: offline tools, then coordinator review of `data/ref/showcases.json`
   - Run `npm --prefix app test -- --run` and `.venv/bin/pytest -q`. Ensure all tests pass, ask the user if questions arise.
-  - Run the free, offline selector to write `data/ref/showcases.json`, report the counts against 21 and 19, and stop so the coordinator can review the file before any paid pre-read (Requirement 17.12).
+  - Run the free, offline selector to write `data/ref/showcases.json`, report the counts against 21 and 20 (San Juan Hill amended to 20 by the coordinator, Req 17.13), and stop so the coordinator can review the file before any paid pre-read (Requirement 17.12).
 
-- [ ] 17. Two-stage Showcase_Preread (code and mocked tests only)
-  - [~] 17.1 Implement the batch client
+- [x] 17. Two-stage Showcase_Preread (code and mocked tests only)
+  - [x] 17.1 Implement the batch client
     - `app/scripts/preread/batch.ts`: a `BatchClient` interface (submit, poll, stream results) and an Anthropic Message Batches binding built only from an injected SDK. `custom_id` is `p<index>`, and bodies are chunked at ≤200 MB
     - Tests in `app/tests/reader/batchClient.test.ts` use a fake SDK: the request shape uses the runtime `prompts.ts` and crops, chunking works, and a rejected submission surfaces its cause without the key
     - _Requirements: 13.11, 13.12, 13.18_
 
-  - [~] 17.2 Implement `app/scripts/preread-showcase.ts` with `scan` and `read` stages
+  - [x] 17.2 Implement `app/scripts/preread-showcase.ts` with `scan` and `read` stages
     - Validate `showcases.json` and, for the read stage, `showcase_pages.json` (1–60 Pages, unique, Showcase_EDs only)
-    - Print the counts against 21 and 19 and warn on a mismatch. Exit 1 without values printed when the Upstash pair is missing
+    - Print the counts against 21 and 20 and warn on a mismatch. Exit 1 without values printed when the Upstash pair is missing
     - Selection: the scan stage takes every Page of every Showcase_ED with no cached scan. The read stage takes listed Pages with no cached reading, and reports Pages with no cached scan as "scan missing"
     - Print the count and Batch_Price estimate before anything else. Without `--confirm-spend`, exit 0. With 0 Pages selected, exit 0. A missing key exits 1
     - With `--confirm-spend`, submit, poll, parse plus `postProcess`, and write to `UpstashKv` under the runtime `rd:v1:` keys. Record batch IDs in the gitignored `data/cache/preread_batches.json` so a re-run resumes. Report the actual cost and exit 1 if any Page failed
@@ -481,20 +481,20 @@ None of tasks 24 to 29 calls the Claude API, uses the network in tests, writes o
       - after a mocked run, a runtime lookup on a pre-read page sharing the same `MemoryKv` makes 0 model calls
     - _Requirements: 10.5, 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 13.7, 13.8, 13.9, 13.10, 13.11, 13.12, 13.13, 13.14, 13.15, 13.16, 13.17, 13.18, 13.19_
 
-  - [ ] 17.3 Write property test for pre-read selection
+  - [ ]* 17.3 Write property test for pre-read selection
     - **Property 35: Pre-read selects exactly the missing pages**
     - **Validates: Requirements 13.4, 13.7, 13.8**
 
-  - [ ] 17.4 Write property test for the pre-read estimate
+  - [ ]* 17.4 Write property test for the pre-read estimate
     - **Property 36: Pre-read estimate formula**
     - **Validates: Requirements 13.9**
 
-  - [ ] 17.5 Write property test for failed batch results
+  - [x] 17.5 Write property test for failed batch results
     - **Property 37: Failed batch results are never written**
     - **Validates: Requirements 13.11, 13.12, 13.13**
 
-- [ ] 18. Paid_Eval mode (opt-in, not part of the plan of record)
-  - [~] 18.1 Add the Paid_Eval entry point as a separate script (not a flag of `eval-reader.ts`)
+- [x] 18. Paid_Eval mode (opt-in, not part of the plan of record)
+  - [x] 18.1 Add the Paid_Eval entry point as a separate script (not a flag of `eval-reader.ts`)
     - Create a separate paid script file (for example `app/scripts/paid-eval-reader.ts`, with its own npm script and an entry-point-only `main()`), as in design sections 14 and 20.5. `eval-reader.ts` never gets a `--paid` flag, never imports an Anthropic client and keeps its "never calls the Anthropic API" header (isolation test in task 23.5)
     - Print the planned calls, the Prompt_Versions and the estimate. Without `--confirm-spend`, exit 0. `--update-recordings` without `--confirm-spend` exits 1. A missing key exits 1 without printing a value
     - With confirmation, call the runtime `scanPage` (two images, as at runtime) and `readPage` with a FileKv under `tests/results/tmp/`, write the raw outputs to `tests/results/paid_eval/`, print the actual cost and score the outputs
@@ -502,12 +502,12 @@ None of tasks 24 to 29 calls the Claude API, uses the network in tests, writes o
     - Tests in `app/tests/reader/paidEval.test.ts` use a mock client for every flag combination
     - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8_
 
-  - [~] 18.2 Write the guard test that keeps paid entry points out of tests, hooks and CI (required)
+  - [x] 18.2 Write the guard test that keeps paid entry points out of tests, hooks and CI (required)
     - `tests/test_reader_paid_entrypoints.py` fails when any `.kiro/hooks/*` file, any `app/package.json` test script or any CI config references `paid-eval-reader` (the separate Paid_Eval script of 18.1; there is no `--paid` flag anywhere), `preread`, `--confirm-spend`, `record:nyc-boston` or `record-nyc-boston`, or when a test file imports `preread-showcase.ts` or `paid-eval-reader.ts` at module level
     - Guardrails: no live Claude call; no network in tests; scratch in `tests/results/tmp/`; answer keys, recordings and baselines untouched; no commit
     - _Requirements: 15.9, 16.1, 16.4_
 
-- [~] 19. Final checkpoint: all offline suites
+- [x] 19. Final checkpoint: all offline suites
   - Run `npm --prefix app test -- --run`, `npm --prefix app run typecheck` and `.venv/bin/pytest -q`. Ensure all tests pass, ask the user if questions arise.
 
 - [~] 20. OWNER-APPROVAL CHECKPOINT (paid, never automatic): pre-read Stage 1, scan every showcase page

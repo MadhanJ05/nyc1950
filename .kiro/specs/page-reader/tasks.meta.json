@@ -542,6 +542,16 @@
         "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
         "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
         "timestamp": 1795536336931
+      },
+      {
+        "executionId": "84673fe7-8ec2-41c9-97f2-cd6a6acd210f",
+        "chatSessionId": "sess_77bd2083-70d0-4b96-8a4f-1260a4f5f151",
+        "timestamp": 1795574864727
+      },
+      {
+        "executionId": "84673fe7-8ec2-41c9-97f2-cd6a6acd210f",
+        "chatSessionId": "sess_77bd2083-70d0-4b96-8a4f-1260a4f5f151",
+        "timestamp": 1795575314793
       }
     ],
     "16. Checkpoint: offline tools, then coordinator review of `data/ref/showcases.json`": [
@@ -549,6 +559,11 @@
         "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
         "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
         "timestamp": 1795536336933
+      },
+      {
+        "executionId": "84673fe7-8ec2-41c9-97f2-cd6a6acd210f",
+        "chatSessionId": "sess_77bd2083-70d0-4b96-8a4f-1260a4f5f151",
+        "timestamp": 1795575319933
       }
     ],
     "17.1 Implement the batch client": [
@@ -556,6 +571,16 @@
         "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
         "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
         "timestamp": 1795536336934
+      },
+      {
+        "executionId": "84673fe7-8ec2-41c9-97f2-cd6a6acd210f",
+        "chatSessionId": "sess_77bd2083-70d0-4b96-8a4f-1260a4f5f151",
+        "timestamp": 1795574865035
+      },
+      {
+        "executionId": "84673fe7-8ec2-41c9-97f2-cd6a6acd210f",
+        "chatSessionId": "sess_77bd2083-70d0-4b96-8a4f-1260a4f5f151",
+        "timestamp": 1795575314784
       }
     ],
     "17.2 Implement `app/scripts/preread-showcase.ts` with `scan` and `read` stages": [
@@ -563,6 +588,16 @@
         "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
         "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
         "timestamp": 1795536336935
+      },
+      {
+        "executionId": "84673fe7-8ec2-41c9-97f2-cd6a6acd210f",
+        "chatSessionId": "sess_77bd2083-70d0-4b96-8a4f-1260a4f5f151",
+        "timestamp": 1795575558587
+      },
+      {
+        "executionId": "84673fe7-8ec2-41c9-97f2-cd6a6acd210f",
+        "chatSessionId": "sess_77bd2083-70d0-4b96-8a4f-1260a4f5f151",
+        "timestamp": 1795576250815
       }
     ],
     "18.1 Add `--paid` to `eval-reader.ts`": [
@@ -577,6 +612,16 @@
         "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
         "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
         "timestamp": 1795536336941
+      },
+      {
+        "executionId": "84673fe7-8ec2-41c9-97f2-cd6a6acd210f",
+        "chatSessionId": "sess_77bd2083-70d0-4b96-8a4f-1260a4f5f151",
+        "timestamp": 1795576807265
+      },
+      {
+        "executionId": "84673fe7-8ec2-41c9-97f2-cd6a6acd210f",
+        "chatSessionId": "sess_77bd2083-70d0-4b96-8a4f-1260a4f5f151",
+        "timestamp": 1795577261532
       }
     ],
     "19. Final checkpoint: all offline suites": [
@@ -584,6 +629,16 @@
         "executionId": "0d77f12b-f33c-4ba1-a31c-09d5e553b5c0",
         "chatSessionId": "sess_1d9f0091-377e-47b3-8ae0-1b1a158dd70e",
         "timestamp": 1795536336942
+      },
+      {
+        "executionId": "84673fe7-8ec2-41c9-97f2-cd6a6acd210f",
+        "chatSessionId": "sess_77bd2083-70d0-4b96-8a4f-1260a4f5f151",
+        "timestamp": 1795577263160
+      },
+      {
+        "executionId": "84673fe7-8ec2-41c9-97f2-cd6a6acd210f",
+        "chatSessionId": "sess_77bd2083-70d0-4b96-8a4f-1260a4f5f151",
+        "timestamp": 1795577403570
       }
     ],
     "20. OWNER-APPROVAL CHECKPOINT (paid, never automatic): pre-read Stage 1, scan every showcase page": [
@@ -1081,6 +1136,16 @@
         "executionId": "037372c1-4f46-4837-b791-41e085a829b3",
         "chatSessionId": "sess_9f181a1a-f142-42bb-80fd-d685d6e567e5",
         "timestamp": 1795561532138
+      },
+      {
+        "executionId": "84673fe7-8ec2-41c9-97f2-cd6a6acd210f",
+        "chatSessionId": "sess_77bd2083-70d0-4b96-8a4f-1260a4f5f151",
+        "timestamp": 1795576250830
+      },
+      {
+        "executionId": "84673fe7-8ec2-41c9-97f2-cd6a6acd210f",
+        "chatSessionId": "sess_77bd2083-70d0-4b96-8a4f-1260a4f5f151",
+        "timestamp": 1795576805546
       }
     ],
     "23.1 Add the Street_Crop (`BOX_STREET`) and extend the crop geometry golden fixture": [
@@ -1695,6 +1760,39 @@
         "executionId": "96385d27-be5c-4162-84e2-53edeadea556",
         "chatSessionId": "sess_9f181a1a-f142-42bb-80fd-d685d6e567e5",
         "timestamp": 1795571061667
+      }
+    ],
+    "15. Showcase_Selector": [
+      {
+        "executionId": "84673fe7-8ec2-41c9-97f2-cd6a6acd210f",
+        "chatSessionId": "sess_77bd2083-70d0-4b96-8a4f-1260a4f5f151",
+        "timestamp": 1795575314795
+      }
+    ],
+    "18.1 Add the Paid_Eval entry point as a separate script (not a flag of `eval-reader.ts`)": [
+      {
+        "executionId": "84673fe7-8ec2-41c9-97f2-cd6a6acd210f",
+        "chatSessionId": "sess_77bd2083-70d0-4b96-8a4f-1260a4f5f151",
+        "timestamp": 1795576250825
+      },
+      {
+        "executionId": "84673fe7-8ec2-41c9-97f2-cd6a6acd210f",
+        "chatSessionId": "sess_77bd2083-70d0-4b96-8a4f-1260a4f5f151",
+        "timestamp": 1795576805558
+      }
+    ],
+    "17. Two-stage Showcase_Preread (code and mocked tests only)": [
+      {
+        "executionId": "84673fe7-8ec2-41c9-97f2-cd6a6acd210f",
+        "chatSessionId": "sess_77bd2083-70d0-4b96-8a4f-1260a4f5f151",
+        "timestamp": 1795576805549
+      }
+    ],
+    "18. Paid_Eval mode (opt-in, not part of the plan of record)": [
+      {
+        "executionId": "84673fe7-8ec2-41c9-97f2-cd6a6acd210f",
+        "chatSessionId": "sess_77bd2083-70d0-4b96-8a4f-1260a4f5f151",
+        "timestamp": 1795577261536
       }
     ]
   }

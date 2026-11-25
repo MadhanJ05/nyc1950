@@ -148,6 +148,45 @@ function mapText(content: unknown): string | null {
   return parts.length > 0 ? parts.join("") : null;
 }
 
+/**
+ * The `messages.create` parameters for one request: one image block per crop, then the prompt text, with the
+ * schema as structured output. The live client and the Message Batches binding (app/scripts/preread/batch.ts)
+ * both build their requests here, so a batch request cannot drift from a runtime request.
+ */
+export function sdkMessageParams(req: ModelRequest): SdkMessageParams {
+  return {
+    model: req.model,
+    max_tokens: req.maxTokens,
+    output_config: { effort: EFFORT, format: { type: "json_schema", schema: req.schema } },
+    messages: [
+      {
+        role: "user",
+        content: [
+          ...req.imagesJpeg.map((jpeg) => ({
+            type: "image" as const,
+            source: {
+              type: "base64" as const,
+              media_type: "image/jpeg" as const,
+              data: Buffer.from(jpeg).toString("base64"),
+            },
+          })),
+          { type: "text" as const, text: req.prompt },
+        ],
+      },
+    ],
+  };
+}
+
+/** Maps an SDK message (a live reply or a succeeded batch result) to the reader's `ModelResult` fields. */
+export function mapSdkMessage(message: SdkMessage | null | undefined): ModelResult {
+  const m = message ?? {};
+  return {
+    text: mapText(m.content),
+    stopReason: typeof m.stop_reason === "string" ? m.stop_reason : null,
+    usage: mapUsage(m.usage),
+  };
+}
+
 /** Maps a thrown SDK error to a ModelResult error kind. Reads only the error's name and status, never its message. */
 function mapError(err: unknown, abortedByUs: boolean): NonNullable<ModelResult["error"]> {
   if (abortedByUs) return "timeout";
@@ -209,27 +248,7 @@ export function anthropicClient(apiKey: string, options: AnthropicClientOptions 
         } catch {
           return { text: null, stopReason: null, usage: null, error: "api" };
         }
-        const params: SdkMessageParams = {
-          model: req.model,
-          max_tokens: req.maxTokens,
-          output_config: { effort: EFFORT, format: { type: "json_schema", schema: req.schema } },
-          messages: [
-            {
-              role: "user",
-              content: [
-                ...req.imagesJpeg.map((jpeg) => ({
-                  type: "image" as const,
-                  source: {
-                    type: "base64" as const,
-                    media_type: "image/jpeg" as const,
-                    data: Buffer.from(jpeg).toString("base64"),
-                  },
-                })),
-                { type: "text" as const, text: req.prompt },
-              ],
-            },
-          ],
-        };
+        const params = sdkMessageParams(req);
         // The call is raced against our own abort, so an SDK that ignores the signal cannot outlive the deadline.
         const aborted = new Promise<never>((_resolve, reject) => {
           controller.signal.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
@@ -240,12 +259,7 @@ export function anthropicClient(apiKey: string, options: AnthropicClientOptions 
         pending.catch(() => undefined); // a late failure after the abort must not become an unhandled rejection
         const message = await Promise.race([pending, aborted]);
         if (abortedByUs) return { text: null, stopReason: null, usage: null, error: "timeout" };
-        const m = message ?? {};
-        return {
-          text: mapText(m.content),
-          stopReason: typeof m.stop_reason === "string" ? m.stop_reason : null,
-          usage: mapUsage(m.usage),
-        };
+        return mapSdkMessage(message);
       } catch (err) {
         return { text: null, stopReason: null, usage: null, error: mapError(err, abortedByUs) };
       } finally {

@@ -16,7 +16,9 @@
     "verify:geometry": "tsx scripts/verify-geometry.ts",
     "contact-sheet": "tsx scripts/line-contact-sheet.ts",
     "geocode:refresh": "tsx scripts/refresh-geocode-cache.ts",
-    "record:nyc-boston": "tsx scripts/record-nyc-boston.ts"
+    "record:nyc-boston": "tsx scripts/record-nyc-boston.ts",
+    "paid:eval-reader": "tsx scripts/paid-eval-reader.ts",
+    "preread": "tsx scripts/preread-showcase.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.13.0",
