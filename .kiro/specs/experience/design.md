@@ -29,6 +29,8 @@ Sources for the visual system: `.kiro/steering/design-system.md` and `docs/desig
 | Cached-record resolve | The Record server component runs `resolve()` (`lib/resolver/resolve.ts`) with a `fetchGeocode` that rejects, so a geocode cache hit answers with no network and a miss falls through to the client flow | Same cache-only pattern `shareCrop` already uses (design section 12, step 1); no new resolver code |
 | Home_Print pipeline | `scripts/build-home-print.ts` (sharp, offline) crops and re-encodes the Home_Print once at build/commit time into `app/public/home/` | Zero runtime cost, deterministic, reuses the `Print_Builder` naming of the requirements glossary |
 
+| Zero-choice lookup (Amended 25 Nov 2026 (zero-choice lookup)) | One Search always ends on one answer screen; `multi_place` and `street_position` Candidates are scanned automatically in Scan_Order; `not_found` and `partial` render the page-reader Search_Report; the District_Picker and Disambiguate leave the search flow | Owner's rule of 25 Nov 2026. See section 21 |
+
 ### Open points for the coordinator (conflicts found, not resolved silently)
 
 1. **Share_Card reads beyond the Reader_Cache and the Suppression_List (Req 17.6).**
@@ -38,6 +40,8 @@ Sources for the visual system: `.kiro/steering/design-system.md` and `docs/desig
 2. **Boston fixture page file.** Requirement glossary Fixture_Page_Images names `43290879-Massachusetts-061177-0023.jpg` for ED 15-1029 image 10. The NYC_Boston_Recording key `bos_15-1029_i10` records file `43290879-Massachusetts-170358-0011.jpg`. The fixture image must be the file the recording and the Page_Index give for that page. The implementation task checks this against `data/ref/page_index.json` and uses the recorded file.
 3. **Fixture worlds.** The two Fixture_Page_Images and the single Household_Fixture can't show `detected`, `calibrated` and withheld states for persons from one fixed cache, because Geometry_Source and suppressions are per Page. Fixture_Mode therefore has three "worlds", chosen by `READER_FIXTURE_WORLD` (`main`, the default; `calibrated`; `withheld`). The E2E_Suite starts `next start` once per world on one build. All three run in Fixture_Mode, with the same refusal rules.
 4. **Lookup window.** The "last 60 minutes" limit of Req 29.1 is counted in six 10-minute buckets, so the effective window is 50 to 60 minutes. This is simpler and atomic on Upstash. An exact sliding window would need sorted sets, which `KvStore` does not have.
+5. **(Amended 25 Nov 2026 (zero-choice lookup)) Steering still names the map picker.** `product.md` lists "Last-resort fallback: pick your district on the 1950 map from 2–4 candidates", and `evidence-and-privacy.md` rule 3 says "Show candidates or the map picker instead". The owner's rule of 25 Nov 2026 overrides both for the search flow; this design keeps only the non-interactive Searched_Districts_Map. The steering files are not edited here.
+6. **(Amended 25 Nov 2026 (zero-choice lookup)) Place tag wire format.** page-reader Req 1.2 allows a Place_ID tag per ED, but the page-reader data model still shows `LookupRequest.eds: string[]`. This design sends whatever form page-reader section 24 settles on and needs it fixed before task 12.2.
 
 ## Architecture
 
@@ -79,10 +83,9 @@ stateDiagram-v2
   [*] --> resolving: submit
   resolving --> notCovered: status not_covered
   resolving --> invalid: invalid_request (back to Home form)
-  resolving --> disambiguate: needs_disambiguation
-  resolving --> notPlaced: not_placed
+  resolving --> notPlaced: not_placed | unexpected status
   resolving --> service: geocoder_unavailable / 429 / net error x2
-  resolving --> starting: confident | candidates
+  resolving --> starting: confident | candidates | multi_place
   starting --> scanning: lookup 200 with next
   starting --> service: 429 rate_limited / 503
   scanning --> scanning: scan 200 with next (one request in flight)
@@ -91,8 +94,9 @@ stateDiagram-v2
   reading --> reading: read 200, remaining non-empty (next <=4)
   reading --> done: remaining empty
   done --> record: outcome found | found_unconfirmed
-  done --> picker: not_found | incomplete, 2-4 candidates
-  done --> notPlaced: not_found, 1 candidate
+  done --> notFound: not_found (any candidate count)
+  done --> partial: partial
+  partial --> resolving: Partial_Retry (same input + place)
   done --> service: budget_exhausted (result kept)
   resolving --> cancelled: cancel
   starting --> cancelled: cancel
@@ -108,6 +112,7 @@ Rules applied to every transition:
 - **Cancel:** cancelling aborts the controller and bumps a `searchId`. A response that carries an older `searchId` is dropped.
 - **Notices** (`cap_pages`, `cap_calls`, `reader_unavailable`, `header_failed`, `budget_exhausted`) are added to `state.notices` and shown with whatever result exists.
 - **429:** no automatic retry.
+- **Zero choice (Amended 25 Nov 2026 (zero-choice lookup)):** the states `disambiguate` and `picker` are removed. No transition waits for a visitor action except `cancel` and the Partial_Retry button on the final `partial` screen, which starts a new Search. `scanning` covers every candidate ED of every Place in Scan_Order; the page-reader moves between EDs and Places itself (page-reader Req 23.1). A `result` with a non-empty `read_plan` and no Line_Match is the Nearby_Household read and goes through `reading` like a found read.
 
 ### Implementation groups (each independently testable and visible)
 
@@ -124,6 +129,7 @@ Rules applied to every transition:
 | 9 | Removal + lookup limit | `/report`, `/api/removal`, `scripts/removals.ts`, `lookupLimit.ts` | Submit the form; 11th new lookup gives 429 |
 | 10 | Perf, a11y, e2e | `scripts/e2e.sh`, Playwright, axe, budgets, Lighthouse | Screenshot_Set in `tests/results/tmp/ui/` |
 | 11 | Polish: vignette, doors, Home_Print, cached records | `vignetteLuma.ts`, `.doors` breakpoint, `build-home-print.ts`, `<HomePrint>`, `lib/record/cachedRecord.ts`, `RecordView` `rendering` prop, tmp-dir cleanup | `home-default` at 1440 px shows equal Door_Cards and the Home_Print under one light with no scrollbar; a Direct_Load of `/record/manhattan/74-E-7th-St` shows the household with no `/api/*` request |
+| 12 | Zero-choice lookup (Amended 25 Nov 2026 (zero-choice lookup)) | Place Suggestions, Non_Street_Rules additions, orchestrator over 1–6 EDs with Place tags, `NotFoundAnswer`, `PartialAnswer`, `NearbyHousehold`, `AlsoChecked`, `SearchedDistrictsMap`, ledger totals and Duration_Estimate, retirements, new Fixture_Scenarios (section 21) | `15 Kenwood St, Boston` ends on one not-found answer listing 71 pages; typing `Washington St, Boston` with no pick ends on one answer with the Also_Checked_Line |
 
 Group 2 runs before the Map_Builder exists. Without Map_Tiles the Suggestion_Builder classifies every non-current, non-typo 1950 name as Undecided_Street and lists it in its report. Group 6 re-runs the builder with the tiles, and the Vanished_Street flags appear then.
 
@@ -246,7 +252,25 @@ scripts/e2e.sh                       build once, start per world, Playwright, bu
     "boston": { "label": "Boston", "streets": [ ["Chambers St", "|chambers|st", 1, ""] ] } } }
 ```
 
-Each entry is `[display, matchKey, vanished(0|1), alsoText]`. `matchKey` is `dir|core|type` of the existing `normalize()`, with the ordinal suffix stripped from every digit token of the core (`7th` becomes `7`). An alias pair produces one entry for the Current_Street, with the other name in `alsoText`, plus a second matchKey row pointing at the same display (Req 3.4).
+**Places and non-street names (Amended 25 Nov 2026 (zero-choice lookup)).**
+
+- **Input:** the builder also reads `data/ref/street_places.json`, the Street_Place_Index of district-resolver Requirement 22.5 (no geometry). For every street display name with 2 or more Places it writes one entry per Place, in Place_ID order, with the 5th and 6th fields `placeId` and `placeLabel`. A street with one Place keeps its single entry with no place fields, so the list shows the city name as before (Req 3.14, 4.14).
+- **Filter:** every name from every source (Current_Streets, alias names, 1950 Sides, Street_Place_Index names) goes through `nonStreetReason` before classification. A rejected name is dropped and listed under `excluded` with its reason in `suggest-report.json` (Req 3.15).
+- **Rules added to `lib/ui/nonStreet.ts`** (Req 3.16), after the existing ones, in this order. The existing `numbered_road` rule `^Rd\s+\d+$` is widened in place:
+
+  | reason | pattern | flags | catches |
+  |---|---|---|---|
+  | `numbered_road` | `^Rd\s+([0-9]{1,3}\|[A-Z])(\s+[NSEW])?$` | none (case-sensitive, so `Rd Oak` is kept) | `Rd 3`, `Rd 7 N`, `Rd O` |
+  | `feature_code` | `^[A-Z][0-9]{2,4}$` | none (case-sensitive) | `N071` … `N447` (20 Boston names in `data/ref/street_names.json`) |
+  | `route_number` | `^(State\|US)\s+(Rte\|Hwy)\s+[0-9]+[A-Za-z]?(\s+Alt)?$` | `i` | `State Rte 1a`, `State Rte 1 Alt`, `US Rte 9` |
+  | `code_pair` | `^[0-9]+[A-Za-z]{1,3}\s+[0-9]+$` | none | `23Ne 2` |
+  | `unnamed` | `^Unnamed\b` | `i` | `Unnamed Rd- South Pt` |
+  | `hov_lane` | `\bHov\s+Lane$` | `i` | `I- 93 Nb Hov Lane` (already caught by `interstate`; kept for other carriers) |
+
+  The names are trimmed before testing. None of the patterns matches a single capital letter followed by a space and a street type (`A St`, `K Rd`, `N St`), `F D R Dr`, or `W 59 St`; a Component_Test pins these (Req 3.17). The Exhibition_Page Street_Index uses the same list, so its output can only lose such codes.
+- *Alternatives considered:* a positive rule ("must end in a street type") would drop real 1950 names written without a type (`Broadway`, `Bowery`). Filtering in the Outline_Builder would change the resolver's committed data, which this spec does not own.
+
+Each entry is `[display, matchKey, vanished(0|1), alsoText, placeId?, placeLabel?]` (Amended 25 Nov 2026 (zero-choice lookup): the two place fields are new and optional). `matchKey` is `dir|core|type` of the existing `normalize()`, with the ordinal suffix stripped from every digit token of the core (`7th` becomes `7`). An alias pair produces one entry for the Current_Street, with the other name in `alsoText`, plus a second matchKey row pointing at the same display (Req 3.4).
 
 ### 3. Suggestion_Combobox (Req 4)
 
@@ -260,7 +284,8 @@ Each entry is `[display, matchKey, vanished(0|1), alsoText]`. `matchKey` is `dir
    - 2: the core contains `q.core` as a token prefix.
    - Ties go by city (the city hint first), then alphabetically.
    - Keep 8 (Req 4.2–4.5).
-4. **Output** `{ house, street, city, cityLabel, vanished, also }`. The UI composes `"74 E 7th St, Manhattan"`.
+4. **Output** `{ house, street, city, cityLabel, vanished, also, placeId?, placeLabel? }`. The UI composes `"74 E 7th St, Manhattan"`, or `"15 Washington St · Brighton"` when `placeLabel` is set. Entries of one street that tie on score are ordered by `placeLabel` (Req 4.14). **Amended 25 Nov 2026 (zero-choice lookup).**
+5. **Place kept (Req 4.9, 4.15, 4.16).** Enter fills the city field with `placeLabel ?? cityLabel` and stores `placeId` in `AddressForm` state. Any later `input` event on either field clears it. A submit with no stored `placeId` sends none; the resolver then picks the Place or returns `multi_place` (district-resolver Req 23.3). **Amended 25 Nov 2026 (zero-choice lookup).**
 
 **`<Combobox>`** follows the APG 1.2 "list autocomplete" pattern:
 
@@ -310,7 +335,9 @@ interface SearchState {
   progress: Progress | null; inFlight: string[];          // pages of the scan request in flight (reel highlight)
   result: LookupResult | null; notices: Notice[];
   service: ServiceState | null;                           // budget_exhausted | rate_limited | reader_unavailable | source_unavailable | geocoder_unavailable | network_error
-  ledger: { ed: string; scanned: number; total: number; sides: string[] } | null;
+  ledger: Ledger | null;                                  // amended 25 Nov 2026 (zero-choice lookup), see section 21.4
+  placeId: string | null;                                 // added 25 Nov 2026: from the Suggestion or the Record_URL
+  firstScanSentAt: number | null;                         // added 25 Nov 2026: deps.now() when the first scan request is sent
 }
 ```
 
@@ -318,7 +345,8 @@ interface SearchState {
 
 - `house_number` and `street` come from the same leading-number regex as the suggestions. When the address has no leading number, the orchestrator sends no lookup and shows the Not_Placed_Screen with the resolver's message.
 - `city` is `resolve.city`.
-- `eds` are the `candidates.map(c => c.ed).slice(0, 4)`.
+- `eds` are every top-level `candidates` ED in the order returned (1 to 6), each tagged with its Place_ID: for `multi_place`, the Place whose own candidate subset lists the ED (district-resolver Req 23.5); otherwise `resolve.place?.id ?? null`. The wire form of the tag is the page-reader's `LookupRequest` (page-reader Req 1.2 amended 25 Nov 2026). The old `.slice(0, 4)` is removed; the resolver already bounds the list (district-resolver Req 27.2). **Amended 25 Nov 2026 (zero-choice lookup).**
+- The resolve request carries `place` when the Address_Form holds a Place_ID or the Record_URL has `?place=` (Req 5.12). **Amended 25 Nov 2026 (zero-choice lookup).**
 
 **Batching:**
 
@@ -327,7 +355,7 @@ interface SearchState {
 
 **Persistence:**
 
-- On `found` or `found_unconfirmed`: `history.pushState({}, "", recordUrl(city, address))`, and the `SearchApp` switches to `RecordView` in place (Req 5.9).
+- On `found` or `found_unconfirmed`: `history.pushState({}, "", recordUrl(city, address, placeId?))` (Amended 25 Nov 2026 (zero-choice lookup): `recordUrl` appends `?place=<encodeURIComponent(placeId)>` when the Search ran with a Place_ID, and `parseRecordUrl` returns it; Req 39.6, 39.7), and the `SearchApp` switches to `RecordView` in place (Req 5.9).
 - Nothing is written to storage (Req 5.11). A test spies on `Storage.prototype.setItem` and `document.cookie`.
 
 **Direct Record_URL:** `page.tsx` tries `cachedRecord` first (section 18, Req 33); when it returns a record, the whole screen is server-rendered with no client Search. Otherwise the server component decodes the slug and renders the `<h1>` and the facts placeholder exactly as before, and the client starts the same Search with a compact `<ProgressLine>` inside the client-flow reserved household area (Req 5.10, 8.20).
@@ -344,7 +372,7 @@ interface SearchState {
 ### 7. Reading_Screen, Reel, Strip route (Req 6, 7)
 
 - **`<ReadingScreen>`:**
-  - `<LedgerLine>`: `DISTRICT 31-533 · SHEET 9 OF 27 · E 7th St · 1st Ave · …` (Req 6.3);
+  - `<LedgerLine>`: `DISTRICT 31-533 · SHEET 9 OF 27 · E 7th St · 1st Ave · …` (Req 6.3). **Amended 25 Nov 2026 (zero-choice lookup):** it renders `ledgerOf(state)` of section 21.4, for example `DISTRICT 15-1067 · 2 OF 3 · Dorchester · SHEET 9 OF 27 · 38 OF 150 PAGES · About 2 minutes left · Washington St · …`; the Reel still shows only the current ED's strips and is replaced at each ED change, including across Places (Req 6.4, 40);
   - `<Reel>`;
   - a button "Cancel the search";
   - a polite live region updated through a 5 s throttle (Req 6.8).
@@ -501,14 +529,15 @@ export async function renderPage(bytes, size, rects): Promise<Uint8Array>
 
 ### 11. Other screens (Req 14, 15, 16, 18, 19)
 
-- **`<DistrictPicker>`:**
+- **Amended 25 Nov 2026 (zero-choice lookup):** `<DistrictPicker>` and `<Disambiguate>` below are removed from `SearchApp` and from `placementFor`/`pickerOf`. `DistrictPicker`'s outline drawing moves into `<SearchedDistrictsMap>` (section 21.3), which has no buttons, no `aria-pressed` and no selection state. `picker.ts`, `Disambiguate.tsx` and their tests are deleted. The bullets are kept for traceability.
+- **`<DistrictPicker>` (retired from the search flow):**
   - one map with all candidate outlines, each with a text label;
   - a `<ul>` of buttons, each with the ED, its Sides and "Try reading again" when `unchecked_pages` names that ED (a second button with the accessible name "Try reading again: district ED"; it calls `start({ …input, ed })`, and the orchestrator keeps only that ED among the Lookup's candidates);
   - `pickerOf(state)` (`lib/ui/picker.ts`) decides whether it is shown: phase `done`, outcome `not_found` or `incomplete`, no match, 2 to 4 Candidates; `SearchApp` renders it in place of the hero (home) or of the Record (record mode);
   - a Candidate with no outline is not drawn; its list item says "This district's outline couldn't be rebuilt…" and its Sides appear once, in the list;
   - `aria-pressed` on the selected item, and the matching outline gets `data-selected` (a thicker sepia stroke);
   - the why-sentence from `messages.ts` (Req 14).
-- **`<NotPlaced>`, `<NotCovered>`, `<Disambiguate>`:** follow Req 15 texts from `messages.ts`. `NotPlaced` shows ONE lead (`notPlacedLead`): the Resolve_Response message without its opening sentence "We couldn't place this address." (the heading says it), or, when nothing remains, `NOT_PLACED_TEXT.defaultReason` (outside the districts covered, or not found on the pages read). `Disambiguate` buttons start a new Search with `{ address, zip: match.zip }`.
+- **`<NotPlaced>`, `<NotCovered>`, `<Disambiguate>` (Disambiguate retired, Amended 25 Nov 2026 (zero-choice lookup)):** follow Req 15 texts from `messages.ts`. `NOT_PLACED_TEXT.defaultReason` loses its "or was not found on the pages read" clause (Req 15.1, 41.6). `NotPlaced` shows ONE lead (`notPlacedLead`): the Resolve_Response message without its opening sentence "We couldn't place this address." (the heading says it), or, when nothing remains, `NOT_PLACED_TEXT.defaultReason` (outside the districts covered, or not found on the pages read). `Disambiguate` buttons start a new Search with `{ address, zip: match.zip }`.
 - **`<ServiceState kind>`:** one component and one message table. `budget_exhausted` computes the next UTC midnight with `Intl.DateTimeFormat` in the visitor's zone. It renders above any partial result (Req 16).
 - **Exhibition_Page** (`erased/[hood]/page.tsx`, a server component):
   - **Text:** `lib/content/exhibition.ts` parses `data/erased-neighborhoods.md`, copied by copy-data, into `{ intro: Para[], footnotes: { n, text, url }[], further: Link[], door: string }`. Footnote markers `[^n]` become `<sup><a href="#fn-n">`.
@@ -660,12 +689,18 @@ The resolver route's `buildDeps` and `/api/removal` apply the same `fixtureMode`
 - `resolve` is canned when present. Otherwise the real resolver runs against the geocode cache.
 - `script` makes the fixture layer answer the reader routes with the listed responses for lookups whose request matches the scenario's house and street. It is used only for `found_unconfirmed`, `incomplete`, `budget_exhausted`, `reader_unavailable` and `source_unavailable`, where recorded data with a null model can't produce the state honestly.
 - `lib/fixtures/script.ts` `scriptedReaderResponse(route, req)` is called by the lookup, scan and read route files only while Fixture_Mode is on. A lookup of a scripted house and street gets `script.lookup` and the Lookup_Id `scripted-<scenario id>`; scan and read requests with such an id get the next step of `script.scan` or `script.read` (the last step repeats). Anything else returns `null` and the real reader answers. Scripted evidence is generated from the real fixture flow and a test keeps its Geometry_Version current.
-- `not_covered`, `not_placed`, `needs_disambiguation` and `geocoder_unavailable` use canned resolve responses.
+- `not_covered`, `not_placed`, `needs_disambiguation` and `geocoder_unavailable` use canned resolve responses. (**Amended 25 Nov 2026 (zero-choice lookup):** `needs_disambiguation`, `incomplete`, `not_found_candidates` and `not_found_one_candidate` are removed; the zero-choice scenarios are in section 21.6.)
 - `not_found` (2 to 4 and 1 Candidate) and the address that no longer exists use the real resolver (committed geocode cache) and the real reader over pages seeded as scanned with no entries. `rate_limited` is an unscripted entry that the real limiter reaches (Req 29).
 - `rate_limited` uses the real limiter (see 13).
 - The list covers every scenario of Req 24.6. A test checks this.
 
 **Fixture files:** the Household_Fixture and Header_Fixture JSON carry the exact `source` string of Req 24.5. Fixture_Mode never opens `tests/fixtures/*_key*.json` or `tests/baselines/reader_baseline.json` (Req 24.8). A test greps `lib/fixtures`.
+
+**Unrecorded address (Req 24.12).** In Fixture_Mode the geocoder never answers, so a `geocoder_unavailable` from `handleResolve` can only mean that the address is not in the recorded cache. The route passes its response through `markFixtureMiss` (`lib/fixtures/resolve.ts`), which adds `fixture_miss: true` to that body and keeps status `geocoder_unavailable` and HTTP 503. `ResolveResponse` gains the optional field `fixture_miss?: true`, and only the Fixture_Mode path sets it.
+
+- *Why a flag and not a new status:* a new `Status` would touch the resolver contract, its other consumers (MCP tools, the Share_Card) and every exhaustive switch, and all of that for a demo-only case. A consumer that ignores the flag still sees the correct failure.
+- *Client:* the orchestrator checks `fixture_miss` before `geocoder_unavailable` and ends the Search as `done` with the Resolve_Response. `placementFor` returns `{ kind: "fixture_miss" }`, which `SearchApp` renders with `FixtureMiss`, built on the `PlacementScreen` frame like `NotCovered`. Texts are `FIXTURE_MISS_TEXT` in `lib/ui/messages.ts`. The canned `geocoder_unavailable` scenario is answered before the resolver runs, carries no flag, and still shows the Service_State.
+- *Accessibility:* the screen reuses the placement frame, its heading level and its button styles. `e2e/screens.json` has the entry `scenario-fixture-miss`, so the axe sweep covers it at both Viewports.
 
 ### 16. Performance (Req 27)
 
@@ -744,6 +779,100 @@ A small shared helper, `tests/ui/tmpDir.ts` (`makeTmpDir(prefix)` / registered v
 
 Requirements 30 to 34 touch the Lamp_Vignette, the Door_Cards, Home, the Record_Page and the test suite's own hygiene; none of them changes a server contract, so the checkpoint is the existing gates run once more after all five are implemented: `scripts/regression-check.sh` (Component_Tests only, ≤ 50 s, Req 35.1) and `scripts/e2e.sh` (Playwright, axe, `budget-check.mjs`, `lighthouse-check.mjs` with the restored bars of section 16, Req 35.2). The Screenshot_Set gains no new file names beyond what Requirements 30 to 33 already name (`home-default`, `home-suggestions`, `reading-scanning`, `record-found`, `record-found-direct`, each at both Viewports, Req 35.3); the E2E_Suite fails if any of them is missing.
 
+### 21. Zero-choice lookup (Req 36 to 42)
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** Owner's rule: a visitor types an address and gets one answer. The resolver and the reader already carry the logic (district-resolver section 3.11 to 3.13, page-reader section 24). This section is the UI side: what the orchestrator sends, which screen each outcome lands on, what the ledger says during a long lookup, and what leaves the search flow.
+
+#### 21.1 Screen choice (`lib/ui/placement.ts`, Req 36)
+
+`placementFor(state)` becomes total over the closed sets and has no picker branch:
+
+| Input | Screen |
+|---|---|
+| resolve `not_covered` / `not_placed` / `invalid_request` / `geocoder_unavailable` (+`fixture_miss`) | unchanged |
+| resolve status outside district-resolver Req 10.13 | `NotPlaced` with the default reason; `safeLog({ code: "unexpected_status", status })` (Req 36.5) |
+| outcome `found`, `found_unconfirmed` | `RecordView` (+ `AlsoChecked` when the resolve was `multi_place`) |
+| outcome `not_found` | `NotFoundAnswer` |
+| outcome `partial` | `PartialAnswer` |
+| outcome `budget_exhausted` | `ServiceState` with any Search_Report counts |
+
+A TypeScript `never` check on the outcome and status unions makes a new value a compile error rather than a silent fallback.
+
+#### 21.2 `NotFoundAnswer` and `PartialAnswer` (`components/answer/`, Req 37, 38)
+
+Both are built from one `AnswerFrame` with these blocks, top to bottom:
+
+1. `<h1>` address; lead `<p>` = `report.message` verbatim (page-reader Req 24.2, 24.3). The UI does not compose this sentence, so the two specs cannot drift.
+2. **Partial only:** counts line "Read {pages_read} of {total_pages} pages" and one line per non-zero `unread_by_cause` from `CAUSE_TEXT` in `messages.ts` (Req 38.2); the budget statement when `stop === "daily_budget"` (Req 38.8); the Partial_Retry button (Req 38.6, 38.7).
+3. **`<PagesReadList>`** (Req 37.2, 38.3, 39.5): a `<details>` "Pages we read" grouped by Place (when any `place_id` is set) then ED in Scan_Order. Per ED: `District {ed} · {placeLabel} · {pages_read} of {total_pages} pages`, then the image numbers read as compressed ranges ("images 1–27, 29–40"). Read pages are computed as `started.eds[i].pages` minus `report.districts[i].unread[].file`, so the list is a function of the two server objects only.
+4. **`<NearbyHouseholds>`** (Req 37.3 to 37.7): heading "Nearby on {street}". Each block reuses `PersonRow` and `EvidenceFigure` from section 8, so Property 4 and the race rule hold by construction. The label is the fixed "Nearby number, not the address you asked for". `not_read` / `read_failed` show the `line_evidence` crops with "These lines weren't read."; `suppressed_lines` show "N line(s) withheld on request"; `also_on` is text only.
+5. **`<AbsenceReasons>`** (Req 37.8, not_found only): `reasonText(code, evidence)` holds exactly the five page-reader fragments (page-reader Req 26.2 to 26.6). An unknown code renders nothing and logs `unknown_reason`.
+6. **`<SearchedDistrictsMap>`** (Req 37.9, 41.7): the former picker map, every candidate outline labelled by ED, `aria-hidden` on the SVG plus a text list of the EDs; no focusable element.
+7. `AlsoChecked` (multi_place), Report_Link.
+
+*Alternatives considered:* (a) keeping the District_Picker below the answer as "explore" was rejected because it is a Choice_Control in the flow. (b) Rendering nearby households inside `RecordView` was rejected because the Record heading claims the address was found.
+
+#### 21.3 Places (`lib/ui/alsoChecked.ts`, Req 39)
+
+`alsoChecked({ street, places, place_total, foundPlaceId, readByPlace }) → string | null` is pure. `readByPlace[placeId]` is the sum of `scanned` of that Place's EDs in the final `progress` (found) or of `pages_read` in the Search_Report (not found, partial). It returns null when the resolve was not `multi_place`. Sentences, labels joined with `", "` and `" and "`:
+
+- found: "We also checked {street} in {read}." + "{street} also runs through {unread}; we didn't read those pages because we found the address here first." + "{street} runs through {k} other neighbourhoods we didn't check." (each part only when non-empty);
+- not found or partial: "We checked {street} in {read}." + the `k` part.
+
+The Record facts list shows `{street} · {placeLabel}` when the Search had a Place_ID or the found ED belongs to a Place.
+
+#### 21.4 Ledger and Duration_Estimate (`lib/ui/ledger.ts`, Req 6.3, 6.4, 40)
+
+```ts
+interface Ledger {
+  ed: string; edIndex: number; edCount: number; placeLabel: string | null; sides: string[];
+  edRead: number; edTotal: number;                 // current EdProgress.scanned / page_total
+  read: number; total: number; pageCap: number;    // Lookup_Page_Count, LookupStarted.total_pages, page_cap
+  failed: number;                                  // sum of EdProgress.failed.length
+  etaSeconds: number | null; phase: "scanning" | "reading_household" | "reading_nearby"; readPages: number;
+}
+ledgerOf(started, progress, prev: Ledger | null, timing: { firstScanSentAt: number | null; lastScanAt: number | null }) → Ledger
+```
+
+- `read = Σ progress.eds[].scanned`. The page-reader's progress is cumulative per Lookup, so `read` never decreases. `ledgerOf` asserts it in development (`read < prev.read` logs `progress_regressed`) and still shows the server value. It never takes a maximum, because the counter must equal the server's count (Property 19).
+- `etaSeconds = null` until the first scan response. After it, `perPage = (lastScanAt − firstScanSentAt) / read` and `etaSeconds = perPage × (min(total, pageCap) − read − failed)`. Both instants come from `deps.now()` at send and at response, so only measured time enters. Cached pages answer fast and lower `perPage`; that is a real measurement of this Search. Shown as `Math.ceil(eta/60)` minutes, or "Less than a minute left" under 60 s (Req 40.5). It is recomputed only on a scan response, not on a timer.
+- Before the first response: "{total} pages across {edCount} districts" and, at `total ≥ 100`, "This can take a few minutes." (Req 40.6). `pageCap < total` adds "We'll read up to {pageCap} of {total} pages." (Req 40.7).
+- No `setInterval` or animation drives a figure. The Reel keeps its CSS motion, which shows strips and no count (Req 40.4).
+
+Timing reference for the wording: the owner's estimate (25 Nov 2026) is that a 150 to 200-page lookup takes a couple of minutes. The UI hard-codes no duration; the pre-response sentence only says "a few minutes" for 100 pages or more, and every later figure is measured.
+
+#### 21.5 What is retired and what stays (Req 41)
+
+| Item | In the search flow | Role kept outside the search flow |
+|---|---|---|
+| "Choose a district" screen (`DistrictPicker`, "Select one to see where it lay on the map", per-ED "Try reading again") | Removed | Its map drawing becomes `SearchedDistrictsMap`: non-interactive evidence of which districts were read, on the not-found and partial answers |
+| `needs_disambiguation` and `Disambiguate` buttons | Removed with its Fixture_Scenario and screenshot | None |
+| `not_found_candidates` / `not_found_one_candidate` paths | Removed; every `not_found` → `NotFoundAnswer` | None |
+| Lookup_Outcome `incomplete` and the `incomplete` "Try again" | Replaced by `partial` and the Partial_Retry | None |
+| Lookup_Caps text (40 / 100 pages, 120 calls) | Replaced by `started.page_cap` in every message | None |
+| `not_placed` texts ("matches too many 1950 districts", "not found on the pages read") | Removed; only the three resolver messages | None |
+| Then_And_Now_Map on the Record_Page | Kept | Kept |
+| Exhibition_Page Street_Index (browse West End and San Juan Hill by street, house-number links) | Not part of the search flow | Kept unchanged; a link opens a Record_URL, which runs the zero-choice Search |
+| Try_Chips | Kept on Home and Not_Covered | Kept |
+
+`app/tests/ui/retired.test.ts` greps `app/src` for the retired strings of Req 41.9 and fails on any hit.
+
+#### 21.6 Fixture_Scenarios (Req 42)
+
+| id | address | resolve | reader | proves |
+|---|---|---|---|---|
+| `not_found_kenwood` | 15 Kenwood St, Boston | canned `candidates` with the 2 EDs of the incident, taken from the resolver offline with the committed geocode cache | real reader over seeded empty scans (every page of both EDs scanned, no entries) | one lead "We read all 71 pages …" with `total_pages` from the Page_Index (the count is asserted against `page_index.json`, not hard-coded); `street_not_on_pages`; no nearby |
+| `not_found_nearby` | `{n} E 7th St, Manhattan`, n absent from the recording of ED 31-533 and with its nearest numbers on sheet 7, chosen during implementation and recorded in `scenarios.json` | canned `confident` ED 31-533 | real reader over the recording; Nearby_Household read from the Household_Fixture | nearby blocks with real Line_Crops; `number_gap` or `above_highest_number` from real page evidence |
+| `partial` | same address as `not_found_kenwood` with house 17 | same EDs | `script`: lookup + scan steps with the default `page_cap` 200, 2 pages `fetch_failed`, then `stop: "daily_budget"` part-way through the second ED, `retry: "same_search"`; the Search_Report is validated with page-reader `parseSearchReport` at test time | counts per cause, budget statement, Partial_Retry, no reasons |
+| `multi_place_washington` | a Washington St, Boston number | canned `multi_place` with 2 or 3 real Places from `data/ref/street_places.json` and their real EDs | real reader over seeded empty scans | automatic scan across Places, ledger "district k of n", `PagesReadList` grouped by Place, "We checked Washington St in …" |
+| `erased_w63` | 200 W 63rd St, Manhattan | real resolver when the committed geocode cache holds the 0-match Geographies_Response of district-resolver Req 27.6, else canned from that test | real reader over seeded empty scans | `street_position` Candidates scanned with no choice; the "no longer exists" sentence; `not_found` answer |
+
+Every scenario runs under `assertNoChoiceControl(page)` in `scenarios.spec.ts`: no `[data-choice]`, no `[aria-pressed]`, no `role=radio|listbox|option` outside the Combobox, and no visible text matching `/\b(pick|choose|select one)\b/i` (Req 42.3). Components that would be Choice_Controls carry `data-choice`, so the check also catches a reintroduced picker.
+
+#### 21.7 Cost and runtime
+
+No new paid path. A not-found lookup over the 71 pages of the Kenwood incident costs about $0.08 to $0.18 with 1 to 4 nearby pages read (page-reader section 24.2); the worst case is about $0.40. All checks in this spec run in Fixture_Mode with a null model.
+
 ## Data Models
 
 | File / shape | Owner | Notes |
@@ -754,7 +883,13 @@ Requirements 30 to 34 touch the Lamp_Vignette, the Door_Cards, Home, the Record_
 | `data/ref/content_flags.json` | coordinator | `{ "schema_version": 1, "slum_label_verified": true }` |
 | `tests/fixtures/ui/household_31-533_7.json` | fixture | `{ "source": "…", "reading": HouseholdReading }` lines 1–10 |
 | `tests/fixtures/ui/header_31-533_7.json` | fixture | `{ "source": "…", "header": { "v": 1, "date_started": "April 27", "sheet_number": "7", "enumerator_name": "Sidney Kluger" } }` |
-| `tests/fixtures/ui/scenarios.json` | fixture | see 15 |
+| `tests/fixtures/ui/scenarios.json` | fixture | see 15; zero-choice scenarios in 21.6 (Amended 25 Nov 2026 (zero-choice lookup)) |
+| Suggestion_Index entry `placeId?`, `placeLabel?` | Suggestion_Builder | Added 25 Nov 2026 (zero-choice lookup); from `data/ref/street_places.json` (district-resolver) |
+| `suggest-report.json` `excluded: { name, reason }[]` | Suggestion_Builder | Added 25 Nov 2026 (zero-choice lookup) |
+| Record_URL `?place=<Place_ID>` | `recordUrl.ts` | Added 25 Nov 2026 (zero-choice lookup); optional, URI-encoded |
+| `Ledger` | `lib/ui/ledger.ts` | Added 25 Nov 2026 (zero-choice lookup); section 21.4 |
+| `SearchReport`, `NearbyHousehold`, `LookupStarted.total_pages`/`page_cap`, `LookupOutcome` without `incomplete` | page-reader `types.ts` | consumed as defined in page-reader section 24.6, not redefined |
+| `ResolveResponse` `multi_place`, `places`, `place_total`, `place`; no `needs_disambiguation`/`matches` | resolver `types.ts` | consumed as defined in district-resolver section 3.11 to 3.13 |
 | KV `rm:v1:req:<day>:<n>` | removal | JSON, TTL 90 d |
 | KV `rm:v1:day:<day>` | removal | counter, TTL 91 d |
 | KV `rm:v1:rl:<clientKey>:<bucket10m>` | removal | counter, TTL 600 s |
@@ -881,6 +1016,66 @@ The privacy properties (1–4) are required. The others guard the pure logic whe
 
 **Validates: Requirements 33.6**
 
+### Property 16: No search-flow state renders a district picker or any choice control
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** *For any* generated terminal or intermediate `SearchState` (any resolve status of the closed set plus unknown strings, 1 to 6 Candidates, 0 to 3 Places with any `place_total`, any Lookup_Outcome including legacy `incomplete`, any notices and Search_Report), rendering the screen that `placementFor` selects produces no element with `data-choice`, `aria-pressed`, `role="radio"`, a `<select>`, a selectable map outline, or visible text matching `/\b(pick|choose|select one)\b/i`, and the only buttons are cancel, Partial_Retry, Try_Chips, Page_Viewer openers and the Report_Link.
+
+**Validates: Requirements 36.1, 36.2, 36.5, 36.6, 39.8, 41.1, 41.2, 41.3, 41.4**
+
+### Property 17: Every not-found outcome lists the pages read
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** *For any* generated `LookupStarted` (1 to 6 EDs of 1 to 200 pages) and a valid Search_Report for it (`parseSearchReport` accepts it), the rendered Pages_Read_List shows, per ED in Scan_Order, exactly the pages of that ED minus its `unread` files, with counts equal to `pages_read` and `total_pages` per ED and in total; for `not_found` the read pages are every page of every candidate ED.
+
+**Validates: Requirements 37.2, 38.3, 39.5**
+
+### Property 18: Every displayed person carries ED, page and line
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** *For any* generated Search_Report with Nearby_Households (any Line_Status, suppressed lines, `also_on` entries, Legibility values, and extra fields such as a race value on the input), every Person_Row rendered on the Not_Found_Answer or the Partial_Answer shows its ED ID, page image and line number and an Evidence_Figure, no Person_Row is rendered for a `not_read`, `read_failed` or suppressed line, and no race value appears as text. This extends Property 4 to the answer screens.
+
+**Validates: Requirements 37.3, 37.4, 37.5, 37.6, 37.7, 37.10, 38.4**
+
+### Property 19: The progress counter is monotonic and equals the pages actually read
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** *For any* generated sequence of cumulative `progress` values over 1 to 6 EDs (with failures and ED changes across Places) and any clock values, the `ledgerOf` Lookup_Page_Count equals `Σ eds[].scanned` of the latest `progress`, never decreases, excludes failed pages, and, at the end of a not-found or partial Lookup, equals the Search_Report `pages_read`. Advancing the clock with no new response changes no figure.
+
+**Validates: Requirements 6.3, 6.4, 40.1, 40.2, 40.3, 40.4, 40.8**
+
+### Property 20: The Duration_Estimate comes only from counts and measured time
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** *For any* generated counts and send/response instants, `etaSeconds` is null before the first scan response, equals `(lastScanAt − firstScanSentAt) / read × (min(total, pageCap) − read − failed)` after it, is zero or null once no page remains, and the shown text is "Less than a minute left" exactly when it is under 60 s and otherwise "About ⌈eta/60⌉ minutes left".
+
+**Validates: Requirements 40.5, 40.6, 40.7**
+
+### Property 21: Non_Street_Rules reject codes and keep real streets
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** *For any* generated string of one capital letter and 2 to 4 digits, `nonStreetReason` returns `feature_code`; for any generated `Rd <1–3 digits | capital letter>` with an optional direction it returns `numbered_road`; for any generated name of one capital letter or an ordinal-free number with a direction, a space and a street type from the Street_Normalizer's type list (`A St`, `W 59 St`), it returns null; and a Suggestion_Index built from generated inputs contains no name that any rule rejects.
+
+**Validates: Requirements 3.15, 3.16, 3.17**
+
+### Property 22: Place Suggestions round-trip to the resolve request and the Record_URL
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** *For any* generated Street_Place_Index (streets with 1 to 5 Places, printable ASCII Place_IDs of up to 64 characters), the Suggestion_Index has one entry per Place of every multi-Place street and none for single-Place streets; picking a Suggestion and submitting sends its Place_ID as `place`; editing either field first sends none; and `parseRecordUrl(recordUrl(city, address, placeId))` returns the same `placeId`, address and city.
+
+**Validates: Requirements 3.14, 4.9, 4.14, 4.15, 5.12, 39.6, 39.7**
+
+### Property 23: Reason lines come only from reason codes
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** *For any* generated `reasons` list of the five codes with evidence, the Not_Found_Answer renders exactly one line per entry, in order, equal to `reasonText(code, evidence)`; an unknown code renders nothing; and the Partial_Answer renders no reason section for any input.
+
+**Validates: Requirements 37.8, 37.11, 38.5**
+
+### Property 24: The Also_Checked_Line names exactly the other Places and what was read
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** *For any* generated `multi_place` response (2 to 3 listed Places, `place_total` up to 6), found Place and per-Place pages read, `alsoChecked` names every listed Place other than the found one exactly once, puts it in the "checked" clause exactly when its pages read is above 0, adds the "k other neighbourhoods" clause exactly when `place_total` exceeds the listed count with the right k, returns null for any other status, and never contains "pick" or "choose".
+
+**Validates: Requirements 39.2, 39.3, 39.4, 39.5, 39.8**
+
+### Property 25: The orchestrator scans every Candidate in Scan_Order with no visitor action
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** *For any* generated Resolve_Response of status `confident`, `candidates` or `multi_place` (1 to 6 Candidates, Place subsets, `street_position` Bases) and any reader script, the single lookup request lists every top-level Candidate ED in the order returned, each tagged with its Place_ID, and the orchestrator reaches a final phase driven by responses alone; a `result` with a `read_plan` and no Line_Match triggers read requests of at most 4 pages each until `remaining` is empty. This extends Property 9.
+
+**Validates: Requirements 5.2, 5.13, 5.14, 36.3, 36.4**
+
 ## Error Handling
 
 | Where | Condition | Response / UI |
@@ -904,6 +1099,11 @@ The privacy properties (1–4) are required. The others guard the pure logic whe
 | Builders | Size limit exceeded | Exit 1, nothing written, report printed |
 | Print_Builder | 40 KB not reachable at quality 20 | Exit 1, nothing written |
 | Record_URL, Direct_Load | `cachedRecord` returns `null` for any reason | Fall back to the client flow of Req 5.10, unchanged, no error shown |
+| Orchestrator (Amended 25 Nov 2026 (zero-choice lookup)) | Resolve status outside the closed set (for example a stale `needs_disambiguation`) | `NotPlaced` default reason, log `unexpected_status`; no choice shown |
+| Orchestrator | `progress` total lower than the previous one | Show the server value; log `progress_regressed` in development |
+| `NotFoundAnswer` | Unknown reason code | Line omitted; log `unknown_reason` |
+| `NotFoundAnswer` / `PartialAnswer` | Search_Report missing on a `not_found`/`partial` result | `network_error` Service_State; never a guessed sentence |
+| Record_URL | `place` not listed by the resolver | Resolver ignores it (district-resolver Req 23.2); Search runs as typed |
 
 Every displayed error text comes from `lib/ui/messages.ts`. API `message` bodies are used only as fallback text. ED IDs and file names are the only identifiers shown (Req 16.9). Logs carry fixed codes, IDs of pages and durations, never field values, IPs or secrets.
 
@@ -933,12 +1133,18 @@ Every displayed error text comes from `lib/ui/messages.ts`. API `message` bodies
   - the Print_Crop_Box test of Req 32.3;
   - `RecordView` drops the `.meta`/`.body` reservations when `rendering="server"` and keeps them when `rendering="client"` (Req 8.20, 33.2);
   - `cachedRecord` returns `null` on each of: several Candidates, a missing scan, a missing reading, a missing header with no suppression (Req 33.6);
-  - the tmp-dir leftover check of Req 34.3.
+  - the tmp-dir leftover check of Req 34.3;
+  - (Amended 25 Nov 2026 (zero-choice lookup)) the committed-input Non_Street_Rules check of Req 3.17 (no `N071`…`N447`, `23Ne 2`, `Rd O`, `Rd 7 N`, `State Rte 1a`, `Unnamed Rd- South Pt`; still `A St`, `K St`, `N St`, `F D R Dr`, `W 59 St`), run on the committed generated index;
+  - the three `not_placed` messages give their lead with no district and no "pick"/"choose" (Req 15.1);
+  - `retired.test.ts` (Req 41.9);
+  - Partial_Retry starts a Search with the same input and Place_ID; the budget statement on `stop: "daily_budget"` (Req 38.6 to 38.8);
+  - an unexpected resolve status lands on `NotPlaced` (Req 36.5);
+  - `not_found_kenwood` `total_pages` equals the `page_index.json` count of its two EDs.
 - **Run time:** sharp-based tests use small synthetic images (≤ 400 × 300) and are kept in one file per route. The target is ≤ 10 s added to the regression check (Req 28.9). `scripts/regression-check.sh` keeps running `vitest --run` only (Req 28.7).
 
 **Property-based tests (fast-check 4.11, already a dependency)**
 
-- **One test per property:** each of Properties 1–15 is implemented by a single `fc.assert` test with `numRuns: QUICK ? 20 : 100` and the repository's existing `PROPERTY_QUICK` / `PROPERTY_SEED` pattern. Full runs use the minimum of 100 iterations.
+- **One test per property:** each of Properties 1–15 (and 16–25, Amended 25 Nov 2026 (zero-choice lookup); Properties 16 to 19 are required, like the privacy properties, because they guard the owner's no-choice rule, the page accounting and the evidence rule) is implemented by a single `fc.assert` test with `numRuns: QUICK ? 20 : 100` and the repository's existing `PROPERTY_QUICK` / `PROPERTY_SEED` pattern. Full runs use the minimum of 100 iterations.
 - **Tag:** each test starts with a comment `// Feature: experience, Property N: <title>`.
 - **Mocking:** properties 2, 3, 10, 11 and 14 run the real handlers with `MemoryKv`, injected fetch spies and generated suppression sets (property 14 additionally spies the `ModelClient` constructor, which must never be called). Property 1 checks the pure box functions on all generated inputs. It then renders a small number of generated images (`numRuns` capped at 20 for the sharp part even in full mode, since each render costs about 20 ms), so the run stays within budget. Property 13 is pure arithmetic (`vignetteLuma`), so it runs the full 100 iterations at no extra cost. Properties 14 and 15 build their generated scenarios from the same cache-seeding helpers Fixture_Mode already uses (section 15), so "cache-complete" and "not cache-complete" are generated by toggling which of those seeding steps run, not by hand-built fixtures.
 - **Python:** `tests/test_map_tiles.py` (pytest) covers the Map_Builder determinism and size limit on a synthetic network. It is an example-based test; Requirement 13.3 is checked by running the builder twice.
@@ -958,7 +1164,8 @@ Every displayed error text comes from `lib/ui/messages.ts`. API `message` bodies
    - on `home-default` at 1440 px: the two Door_Cards' `getBoundingClientRect().height` differ by less than 1 px (Req 31.3);
    - on `home-default` at every width where the Home_Print shows (≥ 1100 px): `document.documentElement.scrollWidth <= window.innerWidth` (Req 32.6);
    - a Direct_Load (`page.goto`, no prior navigation in the tab) of the `found` Record_URL: the household and its Line_Crops are visible, no `[data-reel]` is rendered, and no request to `/api/resolve` or `/api/reader/*` is made, saved as `record-found-direct` at both Viewports (Req 33.10);
-   - the layout shift of that same Direct_Load, from navigation start to the last develop animation end, < 0.01 (Req 33.11).
+   - the layout shift of that same Direct_Load, from navigation start to the last develop animation end, < 0.01 (Req 33.11);
+   - (Amended 25 Nov 2026 (zero-choice lookup)) the zero-choice scenarios of section 21.6 at both Viewports under `assertNoChoiceControl`, a typed-without-pick `multi_place_washington` search, and the `reading-multi-district` hold (Req 28.13, 42.3).
 4. `node app/scripts/budget-check.mjs`, then `node app/scripts/lighthouse-check.mjs` against the `main` server's cached `found` Record_URL and Home (Req 27.3, 27.4, restored bars — section 16).
 5. A final glob of `tests/results/tmp/` for the Req 34.1 prefixes fails the run if any directory a Component_Test created remains (Req 34.2).
 6. The servers are stopped by a `trap`.

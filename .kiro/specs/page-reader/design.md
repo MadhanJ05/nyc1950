@@ -163,7 +163,7 @@ Read requests are capped at 4 pages so that 4 parallel Sonnet calls fit in one r
 
 ### Why the Lookup state is cache-backed, not signed
 
-A signed stateless token would carry the request, but the Lookup_Caps (100 pages, 120 calls) and the attempt ledger must not be under client control. Upstash is already required (Req 10.4) and supports atomic `HINCRBY`, so the server keeps:
+A signed stateless token would carry the request, but the Lookup_Caps (200 pages, 250 calls; section 24.1) and the attempt ledger must not be under client control. Upstash is already required (Req 10.4) and supports atomic `HINCRBY`, so the server keeps:
 
 | Key | Type | Content | TTL |
 |---|---|---|---|
@@ -417,13 +417,13 @@ Costs are kept in integer **micro-dollars**, so `INCRBY` is exact. `costMicro(mo
 - Any ledger read or write error refuses the call (Req 11.9).
 - Budget refused, unset or invalid (`parseBudget(env)` returns `null` unless the value is a finite number > 0) → cache-only mode (Req 11.4, 11.5). The lookup gets `notice: "budget_exhausted"` and `budget_stop = 1` on the Lookup record.
 
-**Lookup_Caps** (Req 11.6, 11.7): `parseCap(v, default)` accepts `^\d+$` > 0, else the default (100 pages, 120 calls). Before the first model call for a page, `HINCRBY n pages 1`. Before every call (retries included), `HINCRBY n calls 1`. If either exceeds its cap, the counter is decremented back and the call is refused with `stop: "cap_pages"` or `"cap_calls"`. Household reads count against `calls`.
+**Lookup_Caps** (Req 11.6, 11.7, 23.3): **[Amended 25 Nov 2026 (zero-choice lookup)]** `parseCap(v, default)` accepts `^\d+$` > 0, else the default (200 pages, 250 calls; the earlier 100 and 120 are retired, section 24.1). Before the first model call for a page, `HINCRBY n pages 1`. Before every call (retries included), `HINCRBY n calls 1`. If either exceeds its cap, the counter is decremented back and the call is refused with `stop: "cap_pages"` or `"cap_calls"`. Household reads count against `calls`.
 
 **Expected per-lookup cost** (measured tokens):
 - Scan: 2,950 in / 900 out on Haiku (the measured 2,700 in plus about 250 for the Street_Crop, Req 11.8) = 745 micro-dollars ($0.000745) per page, or 32,035 micro-dollars ($0.032) for 43 pages. The scenario test also runs at 3,300 in to cover the longer prompt.
 - Read: 5,550 in / 2,000 out on Sonnet = $0.031 per page.
 
-A 43-page lookup with 2 matched pages (original plus callback) costs 94,635 micro-dollars (about $0.095) with the two header calls, under the $0.15 of Req 11.8 and 18.17 and near the $0.10 target. The 8-page read limit puts the worst real lookup at about 100 × $0.000745 + 8 × $0.031 ≈ $0.32.
+A 43-page lookup with 2 matched pages (original plus callback) costs 94,635 micro-dollars (about $0.095) with the two header calls, under the $0.15 of Req 11.8 and 18.17 and near the $0.10 target. **[Amended 25 Nov 2026 (zero-choice lookup)]** The 8-page read limit puts the worst real lookup at about 200 × $0.000745 + 8 × $0.0313 ≈ $0.40 with the new page cap. The full derivation, the nearby-numbers reads and the comparison with the $0.10 target are in section 24.2.
 
 ### 8. Household reader (`read.ts`)
 
@@ -491,10 +491,12 @@ The route makes one S3 request, one decode and no model call. It never reads the
 1. `found`: any `exact` match.
 2. `found_unconfirmed`: no `exact` match and at least one `street_snapped` or `street_unconfirmed` match.
 3. `budget_exhausted`: `budget_stop` is set and no Page of the lookup has a Page_Scan.
-4. `incomplete`: any Page is failed, or unscanned because of a cap or budget stop.
+4. `partial` **[Amended 25 Nov 2026 (zero-choice lookup)]** (replaces `incomplete`): any Page is failed, or unscanned because of a cap or budget stop.
 5. `not_found`: otherwise. Every Page has a Page_Scan.
 
-The messages come from fixed templates per outcome. Only `not_found` uses the "not found on the census pages" template (Req 3.8, 9.2, 9.3). Cap stops add `notice: "cap_pages" | "cap_calls"` naming the cap (Req 11.6).
+For `not_found`, `partial` and `budget_exhausted`, `assembleResult` also builds the Search_Report, the Nearby_Households and the Absence_Reasons of section 24 (Req 24 to 27). No outcome carries a list to choose from.
+
+The messages come from fixed templates per outcome. Only `not_found` uses the "didn't find number N" template of Req 24.2, and `partial` uses the template of Req 24.3 (Req 3.8, 9.2, 9.3). Cap stops add `notice: "cap_pages" | "cap_calls"` and set `search_report.stop` (Req 11.6, 27.5).
 
 **`assembleResult(record, deps) → LookupResult`:** recomputes matches from cached scans (the interpretation context is built from the lookup's city, the Alias_Table and the Known_Street_Set of each ED in scope, which the handlers load before calling it, section 19.7), loads cached readings, headers and Page_Geometries for the pages in the read plan, applies `selectPersons`, Evidence and suppression, and sets the Line_Status of each segment:
 - `read`: the segment has persons;
@@ -1303,6 +1305,136 @@ The coordinator compares the crops of lines 1 to 14 of the sheet of 23.1 item 1 
 
 The tests check the geometry against drawn grids, against the one hand-measured sheet and against internal plausibility on the other cached pages. They do not know where line 1 is on any other page. A passing run says "the grid is regular and plausible", not "every line crop shows the right line". The contact sheet and the coordinator's review are what close that gap.
 
+### 24. Zero-choice lookup: scan every candidate, one answer, nearby numbers (Req 23 to 28)
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** Owner's rule: one address, one answer, never a choice. The district-resolver now returns `multi_place` (at most 3 Places and 6 EDs in Scan_Order) instead of `needs_disambiguation`, and up to 4 `street_position` EDs for erased addresses. The page reader scans all of them in Scan_Order and ends with `found`, `found_unconfirmed`, `not_found`, `partial` or `budget_exhausted`, each with one message.
+
+#### 24.1 Page cap and call cap (Req 23.3, 23.4)
+
+Offline count, 25 Nov 2026, scratch script `tests/results/tmp/cap_check.py` over `app/data/page_index.json` and `app/data/{boston,manhattan}.geojson`. Page count of an ED = the total `files` of its volumes, as the script counts them. Adjacency = 2 or more shared outline vertices after rounding to 5 decimal places. A triple = an ED and 2 of its neighbours.
+
+| City | EDs | Median | p95 | Max single ED | Largest adjacent pair | Adjacent pairs / triples | Triples > 150 | Triples > 200 |
+|---|---|---|---|---|---|---|---|---|
+| Boston | 1,307 | 24 | 41 | 166 (15-89) | 116 | 605 / 447 | 0 | 0 |
+| Manhattan | 2,445 | 33 | 56 | 148 (31-2438) | 149 (31-455A + 31-455B) | 1,944 / 2,671 | 102 | 0 (largest 196: 31-1112, 31-1113, 31-1115) |
+
+At the owner's proposed 150, one Boston ED cannot be read whole by itself, and 102 Manhattan triples (3.8%) do not fit. **Default page cap: 200.** It covers every single ED, every adjacent pair and every adjacent triple of both cities.
+
+Known limits of the count. The shared-vertex test misses neighbours whose outlines were built from different edge sets: 206 Boston and 129 Manhattan outlines have no neighbour by this test. The real triple maxima may therefore be somewhat higher. The Req 23.4 test makes this a build check, so a later outline change that breaks the fit fails the build. The resolver can return non-adjacent sets (up to 4 `street_position` EDs, or up to 6 EDs across Places). Those can exceed 200 (the 6 largest Manhattan EDs sum to 675 pages). They end `partial` with honest counts (Req 23.5), and a repeat search continues from the cache (Req 24.5). For the incident, the Page_Index gives 15-974 = 38 and 15-975 = 33, 71 pages in total. The incident report said about 69. The Page_Index count is used.
+
+**Call cap: 250 = 1.25 × the page cap.** The earlier defaults had a ratio of 1.2 (120 / 100). At 200 pages the extra 50 calls cover the 8 reads and 8 header calls of a full read plan, each with one retry (32), and 18 scan retries (9% of scans). At the old 1.2 ratio (240), a 200-page lookup with a full read plan would leave only 8 scan retries. The deployed `.env` sets `READER_MAX_PAGES=40` and `READER_MAX_CALLS=60`, which override these defaults. The incident came from that override. The `cap_below_candidates` log (Req 23.7) makes such a setting visible.
+
+`parseCap` and the `HINCRBY` counters of section 7 are unchanged apart from the defaults.
+
+#### 24.2 Cost per page and per lookup (Req 23.10, 23.11)
+
+Prices come from the Price_Table (section 7, seeded from the prototype scan script's `PRICE` table): Haiku $0.10 / $0.50 per MTok, Sonnet $2.00 / $10.00 per MTok.
+
+| Unit | Tokens (in / out) | Token source | Cost |
+|---|---|---|---|
+| Haiku scan, per Page | 2,950 / 900 | `tests/baselines/pages_haiku_strip.json` (about 2,700 in, about 900 out on average) plus about 250 for the Street_Crop (section 18.5) | 745 µ$ = $0.000745 (780 µ$ at 3,300 in for the longer prompt) |
+| Sonnet household read, per Page read (one reading serves every household on the Page, section 8) | 5,550 / 2,000 | `tests/baselines/households_sonnet.json` | 31,100 µ$ = $0.0311 |
+| Haiku header read, per Page read | about 1,600 / 80 (estimate, not measured) | section 17 | 200 µ$ = $0.0002 |
+| Worst-case reservation per call (used by the guard, not the expected cost) | 1.25 × input estimate, `max_tokens` output | section 7 | $0.0084 per scan, $0.096 per read |
+
+Per lookup, at the measured token counts with no retries:
+
+| Case | Calculation | Cost |
+|---|---|---|
+| Incident, 2 EDs, 71 Pages, not found, 1 nearby Page (the 4 nearest numbers often share one sheet) | 71 × 745 + 1 × 31,300 | $0.084 |
+| Incident, 4 nearby Pages | 71 × 745 + 4 × 31,300 | $0.178 (Req 23.10 bound: $0.20) |
+| Worst not found: 200 Pages, 4 nearby Pages | 149,000 + 125,200 | $0.274 |
+| Worst overall: 200 Pages, 8 read Pages | 149,000 + 250,400 | $0.399 ($0.406 at 3,300 in; Req 23.11 bound: $0.42) |
+| Worst overall with every spare call used for a scan retry | + 34 × 780 | about $0.43 |
+| Typical found, first ED only (stop-on-found), 1 to 2 read Pages | Boston 24 × 745 + 31,300 to 62,600; Manhattan 33 × 745 + the same | $0.049 to $0.080 (Boston), $0.056 to $0.087 (Manhattan) |
+| Typical not found, 2 Boston EDs at the median (48 Pages), 2 nearby Pages | 35,760 + 62,600 | $0.098 |
+| Typical not found, 3 Manhattan EDs at the median (99 Pages), 2 nearby Pages | 73,755 + 62,600 | $0.136 |
+| Repeat lookup | everything cached | $0 |
+
+The worst case is about 4 times the $0.10 per new lookup target, and a not-found lookup on 3 Manhattan districts is above it. The Sonnet reads cost the most: one read Page costs about 42 scanned Pages. Three things keep the average near $0.10. Stop-on-found means most found lookups scan one district. Every scan and reading is cached, so repeats are free, and neighbours of an earlier lookup reuse its pages. The showcase pre-read covers the West End and San Juan Hill at the Batch_Price. The Daily_Budget (unchanged) bounds the total per day. The deployed `READER_DAILY_BUDGET_USD=0.17` is less than one worst-case lookup. Such a lookup ends `partial` with `stop: "daily_budget"` and resumes from the cache the next UTC day.
+
+#### 24.3 Daily_Budget mid-lookup (Req 23.8, 23.9)
+
+The reservation and refusal logic of section 7 is unchanged. When a call is refused after at least one Page has a Page_Scan, the CallGuard sets `budget_stop`. The scan returns `finished`. `outcome` gives `partial` (or the match outcome), and `assembleResult` builds the Search_Report from the cache with `stop: "daily_budget"`, every unread Page with cause `daily_budget` (or its failure cause), and Nearby_Households read only when their Household_Reading is cached. The others are `not_read` with Evidence. `retry` is `same_search`. The result never shows a district list. `budget_exhausted` is still the outcome when no Page was scanned at all (Req 9.1).
+
+#### 24.4 Nearby-numbers selection (`nearby.ts`, pure; Req 25)
+
+`selectNearby(lines, request) → NearbySelection`, where `lines` are the interpreted lines of every scanned Page of the candidate EDs (section 19.3) with their Scan_Order position.
+1. Keep Address_Lines: Effective_Street is a Street_Match for the request, or `street_snapped_to` is. The house number begins with 1 to 6 digits, and those digits give the Numeric_Value. Lines with an empty Effective_Street (`street_unconfirmed`) are excluded, because the street is not shown on the page.
+2. Group maximal runs of consecutive Address_Lines on one Page with equal house numbers (Req 5 equality) into candidates.
+3. Split them by side: `below` (value < target), `above` (value > target), `variant` (value = target and house number ≠ requested, for example `15A`).
+4. Sort each side by `(parity ≠ target parity, |value − target|, scan position, image index, first line)`. Same-side-of-street numbers (same parity) come first, because in US numbering odd and even numbers face each other. Opposite parity fills the side only when fewer than 2 same-parity numbers exist.
+5. Take the first 2 distinct house numbers per side. The first occurrence is the household, and later occurrences go to `also_on`.
+6. The read plan is the distinct Pages of `variant`, then `below`, then `above`, nearest first, up to 4. It goes through the existing read route and `readPage` (section 8), header (section 17), Evidence and suppression (section 9). No Line_Match exists in this case, so the 8-Page plan of Req 7.12 is otherwise empty.
+
+Alternatives considered: pure numeric distance without parity puts the house across the street ahead of the next-door house. A fixed ±10 window can return nothing on long blocks. Reading every household on the target's sheet costs the same Sonnet read, but this rule uses the same Page whenever the neighbours are on it and also covers neighbours that sit on other sheets.
+
+#### 24.5 Absence_Reasons (`absence.ts`, pure; Req 26)
+
+These are evaluated only for `not_found`, where every Page was read. Each predicate is a function over the Address_Lines (24.4 step 1) and the interpreted lines:
+
+| Code | Predicate | Evidence |
+|---|---|---|
+| `street_not_on_pages` | no line has an Effective_Street or `street_snapped_to` matching the street | none |
+| `number_gap` | Address_Lines a < t < b of t's parity on one Page or consecutive Pages of one ED, none of that parity strictly between on those Pages | a, b, ED, files |
+| `above_highest_number` | Address_Lines exist and t > max value | max, ED, file |
+| `below_lowest_number` | Address_Lines exist and t < min value | min, ED, file |
+| `blank_address_lines` | a Page holding an Address_Line also holds a Blank_Address_Line | page count, line count, (ED, file, lines) |
+
+`street_not_on_pages` excludes the other codes, because they all need an Address_Line. Renumbering, demolition and later construction are never emitted. A census page cannot show them, and an honest "possible renumbering" would need evidence from outside the pages (decision D30). The fragments are fixed templates (Req 26.2 to 26.6). The experience spec may reword them, but it may not add causes.
+
+#### 24.6 Search_Report shape (Req 27)
+
+```ts
+type UnreadCause = "fetch_failed" | "scan_failed" | "cap_pages" | "cap_calls" | "daily_budget";
+type AbsenceCode = "street_not_on_pages" | "number_gap" | "above_highest_number" | "below_lowest_number" | "blank_address_lines";
+interface NearbyHousehold {
+  relation: "variant" | "below" | "above"; house_number_as_written: string;
+  numeric_distance: number; same_parity: boolean;
+  ed: string; file: string; first_line: number; last_line: number;
+  written_streets: string[]; street_snapped_to: string;
+  line_status: LineStatus; persons: PersonOut[];            // Evidence per person (section 9)
+  line_evidence: Evidence[];                                // one per line, Line_Crop URL unless suppressed
+  suppressed_lines: number[]; header: PageHeader | null;
+  also_on: { ed: string; file: string; first_line: number }[];
+  label: "nearby number, not the address you asked for";
+}
+interface SearchReport {
+  house_number: string; street: string;
+  districts: { ed: string; place_id: string | null; total_pages: number; pages_read: number;
+               unread: { file: string; cause: UnreadCause }[] }[];
+  pages_read: number; total_pages: number;
+  stop: null | "cap_pages" | "cap_calls" | "daily_budget";
+  unread_by_cause: Record<UnreadCause, number>;
+  nearby: NearbyHousehold[]; reasons: { code: AbsenceCode; evidence: Record<string, unknown> }[];
+  retry: "none" | "same_search"; message: string;
+}
+```
+
+`parseSearchReport` is strict: exact keys, `pages_read + unread.length = total_pages` per ED and in total, and `unread_by_cause` equal to the per-cause counts. It is used by tests and by the experience fixtures. `LookupResult.unchecked_pages` stays for compatibility and equals the flattened `districts[].unread`.
+
+#### 24.7 What is retired and what replaces it (Req 28)
+
+| Retired | Replacement | Survives outside the search flow? |
+|---|---|---|
+| Outcome `incomplete` | `partial` with Search_Report counts and causes | No. Only the unrelated geometry-verification result `incomplete` (Req 20.5) keeps the word |
+| `not_found` with 2 to 4 candidates, which the UI turned into the District_Picker (the "not_found_candidates" path) | `not_found` with Search_Report, Nearby_Households and Absence_Reasons | Not from page-reader. A browsable 1950 map is the experience spec's decision and is not a search step |
+| Lookup_Caps 100 Pages / 120 calls | 200 Pages / 250 calls | No |
+| Req 9.2 "so that the UI can offer the map picker" | Req 9.2 amended | No |
+
+#### 24.8 Traceability
+
+| Requirement | Section | Properties |
+|---|---|---|
+| 1.1, 23.1 to 23.7 | 10, 24.1 | 11, 28, 63, 67 |
+| 23.8, 23.9 | 7, 24.3 | 27, 63 |
+| 23.10, 23.11 | 24.2 | cost scenario tests |
+| 24 | 10, 24.6 | 17, 63, 67 |
+| 25 | 24.4 | 64, 65 |
+| 26 | 24.5 | 66 |
+| 27 | 24.6 | 63, 68 |
+| 28 | 24.7 | 67 |
+
 ## Data Models
 
 ```ts
@@ -1352,7 +1484,7 @@ interface HouseholdReading { v: 1; persons: PersonRecord[]; }
 interface PageHeader { v: 1; date_started: string | null; sheet_number: string | null; enumerator_name: string | null; }
 
 // ---------- progress and results ----------
-type LookupOutcome = "found" | "found_unconfirmed" | "budget_exhausted" | "incomplete" | "not_found";
+type LookupOutcome = "found" | "found_unconfirmed" | "budget_exhausted" | "partial" | "not_found";   // amended 25 Nov 2026: "incomplete" retired
 type LineStatus = "read" | "no_persons" | "not_read" | "suppressed" | "read_failed" | "pending";
 type Notice = "budget_exhausted" | "cap_pages" | "cap_calls" | "reader_unavailable" | "header_failed";
 
@@ -1361,7 +1493,8 @@ interface EdProgress { ed: string; page_total: number; scanned: number; complete
 interface Progress { eds: EdProgress[]; matches_found: number; current_ed: string | null; finished: boolean; }
 
 interface LookupStarted {
-  lookup_id: string; eds: { ed: string; page_count: number; pages: string[] }[];
+  lookup_id: string; eds: { ed: string; place_id: string | null; page_count: number; pages: string[] }[];
+  total_pages: number; page_cap: number;                    // Req 23.6 (amended 25 Nov 2026)
   next: { ed: string; pages: string[] } | null;
 }
 interface ScanResponse {
@@ -1386,7 +1519,8 @@ interface LookupResult {
   outcome: LookupOutcome; message: string; candidate_eds: string[];
   matches: MatchOut[];
   unchecked_pages: { ed: string; file: string; status: "fetch_failed" | "scan_failed" | "unscanned" }[];
-  report_link?: string;                                     // present whenever matches.length > 0
+  report_link?: string;                                     // present whenever matches.length > 0 or search_report.nearby has a read line
+  search_report?: SearchReport;                             // present for not_found, partial, budget_exhausted (section 24.5)
 }
 
 // ---------- store ----------
@@ -1492,7 +1626,7 @@ Reflection notes. The criteria about caching a result, reusing it and making zer
 
 ### Property 11: Scheduling follows ED order and stops early
 
-*For any* lookup of 1–4 EDs with 1–40 Pages each, and any assignment of which Pages hold the address and which fail, a simulated client loop has these properties:
+*For any* lookup of 1–6 EDs with 1–200 Pages each (**[Amended 25 Nov 2026 (zero-choice lookup)]**), and any assignment of which Pages hold the address and which fail, a simulated client loop has these properties:
 - It scans Pages of ED *k+1* only after ED *k* is complete, where complete means every Page is scanned, `fetch_failed` or `scan_failed`.
 - It makes no scan call for EDs after the first complete ED that has a Line_Match.
 - It reports `finished` with no matches only after every ED is complete.
@@ -1532,9 +1666,9 @@ Reflection notes. The criteria about caching a result, reusing it and making zer
 
 ### Property 17: Outcome selection and honest messages
 
-*For any* progress state (Page states, Line_Match strengths among `exact`, `street_snapped` and `street_unconfirmed`, budget and cap stop flags), `outcome` returns the first applicable rule of Req 9.1: `found` for any `exact` match, `found_unconfirmed` for no `exact` match and at least one `street_snapped` or `street_unconfirmed` match, then `budget_exhausted`, `incomplete` and `not_found`. The message states that the address was not found on the census pages only for `not_found`. Results for `not_found`, `incomplete` and `budget_exhausted` hold no Person_Record. `incomplete` and `budget_exhausted` list every failed or unscanned Page.
+*For any* progress state (Page states, Line_Match strengths among `exact`, `street_snapped` and `street_unconfirmed`, budget and cap stop flags), `outcome` returns the first applicable rule of Req 9.1: `found` for any `exact` match, `found_unconfirmed` for no `exact` match and at least one `street_snapped` or `street_unconfirmed` match, then `budget_exhausted`, `partial` and `not_found`. **[Amended 25 Nov 2026 (zero-choice lookup)]** The message states that the number was not found only for `not_found`, and for `partial` only "on the pages we read". Results for `not_found`, `partial` and `budget_exhausted` hold no Person_Record at the requested address (Nearby_Households are separate, Property 64). Their Search_Report lists every failed or unscanned Page with one cause.
 
-**Validates: Requirements 3.8, 9.1, 9.2, 9.3**
+**Validates: Requirements 3.8, 9.1, 9.2, 9.3, 24.1, 24.3, 24.6**
 
 ### Property 18: Household_Reading parsing strips extras and round-trips
 
@@ -1605,9 +1739,9 @@ Reflection notes. The criteria about caching a result, reusing it and making zer
 
 ### Property 28: Lookup_Caps bound every lookup
 
-*For any* caps (pages, calls) and lookup size, the number of Pages given a model scan never exceeds the page cap. Model calls, retries and reads included, never exceed the call cap. When a cap stops a lookup with no Line_Match, the outcome is `incomplete` with the notice naming that cap.
+*For any* caps (pages, calls) and lookup size, the number of Pages given a model scan never exceeds the page cap. Model calls, retries and reads included, never exceed the call cap. **[Amended 25 Nov 2026 (zero-choice lookup)]** Nearby_Household reads and header reads count as calls. When a cap stops a lookup with no Line_Match, the outcome is `partial` with `search_report.stop` naming that cap. Unset or invalid caps give 200 and 250.
 
-**Validates: Requirements 11.6**
+**Validates: Requirements 11.6, 11.7, 23.3, 23.5**
 
 ### Property 29: Environment limits parse safely
 
@@ -1837,6 +1971,42 @@ Reflection notes. The criteria about caching a result, reusing it and making zer
 
 **Validates: Requirements 22.9**
 
+### Property 63: Every not-found or partial outcome accounts for every page
+
+*For any* lookup of 1–6 EDs with 1–200 Pages each, any failures, any cap values and any budget stop, with no Line_Match, the Search_Report satisfies `pages_read + Σ unread = total_pages` per ED and in total, and `total_pages` equals the Page_Index sum. `not_found` occurs only with `pages_read == total_pages`. `partial` occurs only with fewer Pages read, and `unread_by_cause` sums to the difference. Every unread Page has exactly one cause, and `stop` is the first limit hit.
+
+**Validates: Requirements 9.1, 23.5, 23.9, 24.1, 27.2, 27.3, 27.4, 27.5, 28.2**
+
+### Property 64: Every nearby household carries its source
+
+*For any* generated Page_Scans and Household_Readings, every Nearby_Household has an ED, a file, `first_line ≤ last_line` within 1–30, one Evidence per line (Line_Crop URL unless suppressed) and only persons the reading holds on those lines. A household without a usable reading is `not_read` or `read_failed` with no persons. At most 4 distinct Pages are read.
+
+**Validates: Requirements 25.6, 25.7, 25.8, 25.9, 28.3**
+
+### Property 65: Nearby selection is the nearest, parity first, and stable
+
+*For any* Address_Lines and target, the selection equals a brute-force reference (sort by the key of section 24.4, take 2 distinct numbers per side and 2 variants). Adding a same-parity number farther than every selected number on its side changes nothing. Removing a selected number promotes the next by the key. Only lines of the requested street in the candidate EDs are selected.
+
+**Validates: Requirements 25.1, 25.2, 25.3, 25.4, 25.5, 25.11, 28.3, 28.4**
+
+### Property 66: Reason codes appear exactly when their page evidence holds
+
+*For any* generated interpreted Page_Scans and requested house number with outcome `not_found`, each Absence_Reason is emitted if and only if a direct reference implementation of its predicate holds. `street_not_on_pages` never appears with another code. `partial` has no codes, and no message holds renumbering, demolition or construction wording.
+
+**Validates: Requirements 26.1, 26.2, 26.3, 26.4, 26.5, 26.6, 26.7, 26.9, 28.5**
+
+### Property 67: No outcome asks for a choice, and the page cap fits adjacent districts
+
+*For any* lookup state, the result has `retry ∈ {none, same_search}` (`same_search` only for `partial`), exactly one message, and no field listing EDs, Places or Candidates as options. The default caps are 200 Pages and 250 calls. The offline cap-fit test (Req 23.4) passes on the committed Page_Index and outlines: every single ED and every Adjacent_ED_Set of 2 or 3 EDs holds at most 200 Pages.
+
+**Validates: Requirements 23.3, 23.4, 24.4, 24.5, 28.1**
+
+### Property 68: Search_Report round trip
+
+*For any* valid Search_Report, `parseSearchReport(JSON.parse(JSON.stringify(r)))` equals `r`. Any value with a count mismatch, an unknown key, an unknown cause or an unknown code is rejected.
+
+**Validates: Requirements 27.1, 27.6, 27.7, 27.9**
+
 ## Error Handling
 
 | Condition | Where | Behaviour | Requirement |
@@ -1852,7 +2022,9 @@ Reflection notes. The criteria about caching a result, reusing it and making zer
 | Request deadline reached | scan.ts / read.ts | Attempt counted; page returned unscanned; client re-sends it | 6.2 |
 | Daily_Budget refused or unset | cost.ts | Cache-only; `notice: "budget_exhausted"`; `budget_stop` set | 11.4, 11.5 |
 | Spend_Ledger read or write error | cost.ts | Refuse calls (fail closed); cache-only | 11.9 |
-| Lookup cap reached | cost.ts | No more calls; outcome `incomplete` unless matched; notice names cap | 11.6 |
+| Lookup cap reached | cost.ts | No more calls; outcome `partial` unless matched; Search_Report `stop` names the cap, unread Pages counted by cause (amended 25 Nov 2026) | 11.6, 23.5, 27.4 |
+| Daily_Budget refuses a call mid-lookup | cost.ts, lookup.ts | No more calls; `partial` (or the match outcome) with `stop: "daily_budget"`, pages read and unread per ED; Nearby_Households from cached readings only; `retry: "same_search"`; never a picker | 23.9, 24.5 |
+| Configured page cap below the candidates' total Pages | lookup.ts | Lookup proceeds; `cap_below_candidates` logged with counts only | 23.7 |
 | Cache read error or invalid value | kv/upstash.ts, cache.ts | Miss; continue; invalid value overwritten by next good result | 10.7, 10.9 |
 | Cache write error | kv/upstash.ts | Log `cache_write_failed` with key only; return the result | 10.8 |
 | One bad field on one person in a structurally valid reading | read.ts | Person kept; that field becomes its uncertain value (`""`, `false`, `unclear`); legibility raised to at least `unclear`; nothing guessed | 7.14 |
@@ -1948,7 +2120,7 @@ Every component has a free offline test. No test calls the Claude API (section 1
 | D13 | BOX_STREET = (x 7.4%, y 17%, w 1.9%, h 52%), the same vertical band as BOX_STRIP | A wider box (x 7–10%) that takes more of column 2; a box centred exactly on column 1 (7.8–8.9%) with no margin | Measured on 8 cached pages: column 1 spans 7.8–9.0%, the line numbers 6.8–7.7%, column 2 starts at 8.9–9.0%. The chosen box leaves 0.4–0.6% on each side for scan offsets and takes only a sliver of column 2, so the street image does not hold house numbers. The same rows as BOX_STRIP let the model match lines across the two images |
 | D14 | New scan Prompt_Version `scan-2026-11-24a`; the prompt is head block + the `run_pages.py` PROMPT verbatim + tail block; the read and header versions stay | Edit the measured prompt in place; bump all three versions | The measured text stays inside the new prompt unchanged. A new version invalidates old Page_Scans (nothing can be served from the one-image prompt). Read and header prompts, schemas and images did not change, so their caches stay valid |
 | D15 | Unit_Split and the unit-aware, carry-aware Apartment_Rule run at read time on a copy, in one left-to-right pass (`interpretPages`), shared by the runtime and the harness. The cache keeps the model's raw values | Apply them before caching; two separate passes; carry the house number from the raw entries | A rule change then needs no re-scan and no new Prompt_Version. The Apartment_Rule needs the Carried_House_Number that the earlier lines' decisions produce, so it cannot run as a separate map. Carrying the raw number would let a misread apartment become the carried house. One shared function means the harness scores exactly what the runtime does |
-| D16 | A Page whose Street_Crop cannot be cut is `fetch_failed`, with no model call and no one-image fallback | Fall back to the Address_Crop alone | On Manhattan and Boston pages a one-image scan gives empty streets, so the fallback would match by house number alone and show a street-less possible match as if it were a normal result. An honest `incomplete` is better (steering rule 3) |
+| D16 | A Page whose Street_Crop cannot be cut is `fetch_failed`, with no model call and no one-image fallback | Fall back to the Address_Crop alone | On Manhattan and Boston pages a one-image scan gives empty streets, so the fallback would match by house number alone and show a street-less possible match as if it were a normal result. An honest `partial` (formerly `incomplete`, amended 25 Nov 2026) is better (steering rule 3) |
 | D17 | NYC_Boston measures (house number, unit, street as written, street effective) are reported only. "No recordings" is a pass. Nothing is added to `reader_baseline.json` | Gate on them with floors; add them to the baseline | There is no measurement of the new prompt yet, so any floor would be invented. The key has 27 entries on 2 pages, and one of them (Hiawatha Rd line 29) is expected to stay wrong in street effective, by design (section 20.8). The owner can turn them into gates after the first recording |
 | D18 | The NYC_Boston_Paid_Eval is its own script `record-nyc-boston.ts` (npm script `record:nyc-boston`), refuses by default (exit 1), writes one new file `pages_haiku_nyc_boston.json` by exclusive create, and never touches an existing file. `eval-reader.ts` stays free of any Claude call | A `--record` flag on `eval-reader.ts`; one file per page; append to the existing file | The harness runs after every change and must not be one flag away from spending money. Exclusive create makes "never overwrite" a property of the code, not of care. Cost of the single file: a partial failure cannot be completed without deleting the file by hand (section 20.4) |
 | D19 | Line positions come from a per-Page rule detector, with the hand-calibrated geometry as the fallback. A Detected_Geometry is accepted only when the whole confidence test passes, and it is never mixed with the calibrated one | Keep the fixed formula with a bigger box; one calibration per ED; a model call per Page; use any grid that is found | The line offset varies by about a point between Pages of one ED (27.50% and 28.91% on two sheets of ED 31-533) and by a point between Manhattan and Boston. A model call costs money on every Page and is not deterministic. A partial or doubtful grid is worse than the calibrated one, because it can be off by a whole line without any test noticing |
@@ -1961,3 +2133,7 @@ Every component has a free offline test. No test calls the Claude API (section 1
 | D26 | Written and Effective streets are two fields, and the result returns `written_streets`, `street_basis` and `street_snapped_to`; `street_as_written` is removed | Keep `street_as_written` holding the Effective_Street | Its old value was the Effective_Street, which can be carried, inherited or snapped, and Req 21.7 and 22.4 forbid showing it as if it had been written. The UI shows `written_streets` as written and uses `street_basis` and `street_snapped_to` for the labels |
 | D27 | Street_Snap uses `difflib` ratio at 0.88 with a 0.05 lead, compared as exact fractions, against the ED sides plus a committed list of TIGER street names | A Levenshtein distance; an OSM street list; a larger margin | `0.88` admits `Blue Quill Ave` for `Blue Hill Ave` (0.889) and, on the real Suffolk names, leaves a lead of 0.175 over the next street. The ratio is what the harness already uses for names. OSM must not be used at runtime. Exact fractions remove a float edge case at the threshold. The first-letter, digit and direction conditions keep numbered streets and short names out of reach |
 | D28 | A snapped line whose snap does not match the request is not a Line_Match, and a snap on a line that already matches leaves it `exact` | Count any snap as a match; downgrade exact matches that were also snapped | Req 5.6 and 22.5: a street that matches neither as written nor snapped is not offered. An `exact` match stays `exact`, because the written street was the one asked for |
+| D29 | Default page cap 200 and call cap 250 (1.25 per page), added 25 Nov 2026 | Owner's 150 pages; 240 calls at the old 1.2 ratio | 150 leaves ED 15-89 (166 pages) and 102 adjacent Manhattan triples unreadable in one lookup; 200 fits every adjacent pair and triple found by the offline count (section 24.1). 250 leaves room for a full read plan with retries |
+| D30 | Absence_Reasons come only from page evidence; renumbering, demolition and later construction are never emitted, even as "possible" | Emit "possibly renumbered" when numbers skip | The pages cannot show events after 1950; a skip is already reported as `number_gap`, which says what the page shows without a cause (evidence rule 2) |
+| D31 | Nearby numbers: 2 either side, same parity first, at most 4 Pages read, sharing the 8-Page read plan | Pure numeric distance; a ±N window; every household of the nearest sheet | Parity puts next-door houses before the house across the street; the 4-Page bound keeps the Sonnet cost of a miss at most $0.125 |
+| D32 | `partial` replaces `incomplete`, and `not_found` ends in an answer, never a District_Picker | Keep the picker as a fallback | Owner's rule of 25 Nov 2026: one answer, never a choice. A miss is stated with counts, nearby households and page-evidence reasons |

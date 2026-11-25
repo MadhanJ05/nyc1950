@@ -55,8 +55,8 @@ Out of scope: the result-page UI and the séance progress UI (this feature retur
 - **Covered_City**: One of the two launch cities, identified as `manhattan` or `boston`.
 - **Resolve_Response**: The response of `POST /api/resolve` defined in the district-resolver spec, with `status`, `city` and `candidates[]` (each with `ed`).
 - **Street_Key**: The normalized form of a street name (direction, core name, street type) produced by the district-resolver Street_Normalizer.
-- **Lookup**: One page-reader search for one address over 1 to 4 candidate EDs, identified by a server-issued Lookup_Id.
-- **Lookup_Request**: The input that starts a Lookup: house number, street name, Covered_City (`manhattan` or `boston`) and an ordered list of 1 to 4 candidate ED IDs.
+- **Lookup**: **[Amended 25 Nov 2026 (zero-choice lookup)]** One page-reader search for one address over 1 to 6 candidate EDs (at most 4 unless the Resolve_Response status is `multi_place`), identified by a server-issued Lookup_Id.
+- **Lookup_Request**: The input that starts a Lookup: house number, street name, Covered_City (`manhattan` or `boston`) and an ordered list of 1 to 6 candidate ED IDs in Scan_Order, each optionally tagged with the Place_ID of its Place (**[Amended 25 Nov 2026 (zero-choice lookup)]**).
 - **Page_Index**: The committed data file that lists, for every Manhattan and Boston ED, the NARA S3 folder and the ordered image file names, built offline from the NARA state metadata.
 - **Page_Index builder**: The offline command that builds the Page_Index from the local NARA metadata.
 - **Page**: One census page image of an ED, identified by ED ID and image file name. Image index 0 is the district cover sheet and is not a Page. Census sheets start at image index 1.
@@ -91,7 +91,7 @@ Out of scope: the result-page UI and the séance progress UI (this feature retur
 - **Page_Status**: The final state of a Page in a Lookup when it has no usable result: `fetch_failed` (the image could not be fetched or decoded), `scan_failed` (the Scan_Model call and its retry failed) or `read_failed` (the Read_Model call and its retry failed).
 - **Line_Status**: The state of a Line_Match or line returned without Person_Records: `no_persons` (the matched lines hold no person), `not_read` (the Page was beyond the per-Lookup read limit), or `suppressed` (the line is on the Suppression_List).
 - **Low_Confidence**: The `low_confidence` flag on a Line_Match that contains at least one Scan_Entry with `confidence` `low`.
-- **Lookup_Outcome**: The single result of a finished Lookup: `found`, `found_unconfirmed`, `budget_exhausted`, `incomplete` or `not_found`.
+- **Lookup_Outcome**: **[Amended 25 Nov 2026 (zero-choice lookup)]** The single result of a finished Lookup: `found`, `found_unconfirmed`, `budget_exhausted`, `partial` or `not_found`. `partial` replaces the retired `incomplete` (Requirement 24). No Lookup_Outcome asks the visitor to choose anything (Requirement 28).
 - **Household_Reader**: The runtime component that produces Household_Readings and selects the people on matched lines.
 - **Household_Reading**: The parsed Read_Model output for one Page: one Person_Record per line that names a person.
 - **Person_Record**: The fields read for one person: `line`, `surname`, `given_name`, `surname_from_ditto`, `relationship`, `sex`, `age_as_written`, `birthplace`, `occupation`, `industry` and `legibility`. No other person field exists.
@@ -104,7 +104,14 @@ Out of scope: the result-page UI and the séance progress UI (this feature retur
 - **Report_Link**: The configured URL for "report an error / request removal" returned with every result.
 - **Spend_Ledger**: The per-UTC-day record in the store of the estimated Claude spend of all runtime calls.
 - **Daily_Budget**: The maximum runtime Claude spend per UTC day in US dollars, read from the environment variable `READER_DAILY_BUDGET_USD`.
-- **Lookup_Caps**: The per-Lookup limits: at most 100 Pages scanned (`READER_MAX_PAGES`) and at most 120 model calls including retries (`READER_MAX_CALLS`), each overridable by environment variable.
+- **Lookup_Caps**: **[Amended 25 Nov 2026 (zero-choice lookup)]** The per-Lookup limits: at most 200 Pages scanned (`READER_MAX_PAGES`) and at most 250 model calls including retries, household reads and header reads (`READER_MAX_CALLS`), each overridable by environment variable (Requirement 23). The earlier defaults were 100 Pages and 120 calls.
+- **Scan_Order**: **[Added 25 Nov 2026]** The order of the candidate EDs defined by the district-resolver spec (its glossary and Requirement 23.4): Places in order, and within a Place its Candidates in order. The Lookup_Request ED list is in Scan_Order.
+- **Place_ID**: **[Added 25 Nov 2026]** The identifier of a Place (a neighbourhood that holds the requested street) as returned by the district-resolver for `multi_place` responses. Used only to group districts in messages.
+- **Search_Report**: **[Added 25 Nov 2026]** The data returned with every `not_found` and `partial` outcome that says what was read and what was not (Requirement 27).
+- **Nearby_Household**: **[Added 25 Nov 2026]** A household on the requested street in the candidate EDs whose house number is one of the nearest to the requested house number under Requirement 25, read with full Evidence.
+- **Absence_Reason**: **[Added 25 Nov 2026]** One code of the closed list of Requirement 26 that describes, from Page_Scan evidence only, why the requested address may be missing from the pages read.
+- **Address_Line**: **[Added 25 Nov 2026]** A line of a Page_Scan after interpretation (Requirement 5 and 19 to 22) whose Effective_Street, or `street_snapped_to` when the Effective_Street is not a Street_Match, is a Street_Match for the requested street, and whose house number (Carried_House_Number included) begins with 1 to 6 digits. Its Numeric_Value is the integer formed by those leading digits.
+- **Blank_Address_Line**: **[Added 25 Nov 2026]** A line of a Page_Scan with an empty house number after Carry_Forward and an empty Effective_Street, that lies between two lines of the same Page that have a non-empty house number or street.
 - **CallGuard**: The injected dependency through which every model call is checked against the Spend_Ledger, the Daily_Budget and the Lookup_Caps before it starts, and to which the call's usage and outcome are reported after it ends.
 - **Price_Table**: The committed table of input and output dollar prices per million tokens for the Scan_Model and the Read_Model.
 - **Showcase_EDs**: The EDs listed in the committed file `data/ref/showcases.json`, written by the Showcase_Selector. The expected counts are 21 Boston West End EDs and 20 Manhattan San Juan Hill EDs (amended 24 Nov 2026 by the coordinator, after review: the boundary rule plus a hand-reviewed include list, `data/ref/showcase_includes.json`, see Requirement 17.13).
@@ -157,7 +164,7 @@ Out of scope: the result-page UI and the séance progress UI (this feature retur
    - The house number, after trimming leading and trailing whitespace, is 1 to 6 digits, optionally followed by one letter or a `1/2` fraction.
    - The street name is 2 to 100 characters, contains at least one letter, and produces a Street_Key with a non-empty core name.
    - The Covered_City is `manhattan` or `boston`.
-   - The ED list holds 1 to 4 ED IDs with no duplicates, and every one of them is listed in the Page_Index for that Covered_City.
+   - **[Amended 25 Nov 2026 (zero-choice lookup)]** The ED list holds 1 to 6 ED IDs with no duplicates, and every one of them is listed in the Page_Index for that Covered_City. Each Place_ID tag, when present, is a non-empty string of at most 64 characters.
 2. IF a Lookup_Request fails validation, THEN THE Page_Scanner SHALL return an `invalid_request` error that names every failing field (house number, street name, Covered_City or ED list). It SHALL make no S3 request and no model call, issue no Lookup_Id, and add nothing to the Reader_Cache or the Spend_Ledger.
 3. WHEN a valid Lookup_Request is received, THE Page_Scanner SHALL return within 2 s, without any S3 request or model call:
    - a Lookup_Id;
@@ -192,7 +199,7 @@ Out of scope: the result-page UI and the séance progress UI (this feature retur
 5. THE Household_Reader SHALL send the Read_Model only the Household_Crop of a Page, and SHALL send no whole or downscaled whole page to any model.
 6. FOR ALL page sizes from 1,000 × 1,000 to 8,000 × 8,000 px, THE crop function SHALL produce an Address_Crop and a Household_Crop that are single-channel grayscale. Each crop SHALL have the same integer pixel box (left, top, right, bottom) and the same output width and height as `pipeline/lib.py` `crop()` gives for that page size. Each output SHALL be at most 2,576 px on the long edge and at most 3,750,000 pixels (parity property).
 7. IF a Page image cannot be fetched within the 2 allowed attempts or cannot be decoded as an image, THEN THE Page_Scanner SHALL mark that Page `fetch_failed`, SHALL make no model call for it, SHALL store no Page_Scan or Household_Reading for it in the Reader_Cache, and SHALL continue with the other Pages of the Lookup.
-8. IF a Lookup finishes with no Line_Match and at least one Page marked `fetch_failed`, THEN THE Page_Scanner SHALL report the search as incomplete and list the ED ID and image file name of each `fetch_failed` Page. It SHALL NOT report that the address is absent from the scanned EDs.
+8. **[Amended 25 Nov 2026 (zero-choice lookup)]** IF a Lookup finishes with no Line_Match and at least one Page marked `fetch_failed`, THEN THE Page_Scanner SHALL report the outcome `partial` (Requirement 24) and list the ED ID and image file name of each `fetch_failed` Page. It SHALL NOT report that the address is absent from the scanned EDs.
 9. FOR ALL page sizes from 1,000 × 1,000 to 8,000 × 8,000 px, THE crop function SHALL produce a Street_Crop that is single-channel grayscale and that is cut at the integer pixel box (left, top, right, bottom) of BOX_STREET, computed with the same rounding rule as the integer pixel box of the Address_Crop. Before downscaling, the rotated Street_Crop SHALL have a width equal to the height of that box and a height equal to the width of that box. The output SHALL keep the aspect ratio of the rotated crop, SHALL be at most 2,576 px on the long edge and SHALL be at most 3,750,000 pixels (parity property).
 10. THE Page_Scanner SHALL cut the Street_Crop from the same fetched page image as the Address_Crop of that Page, so that the Street_Crop adds no S3 request and no second fetch attempt.
 11. IF a Page image can be fetched and decoded but the Street_Crop cannot be produced, THEN THE Page_Scanner SHALL mark that Page `fetch_failed`, SHALL make no model call for it and SHALL store no Page_Scan for it, in the same way as under criterion 7. The Page_Scanner SHALL NOT send the Address_Crop alone to the Scan_Model.
@@ -300,14 +307,14 @@ Out of scope: the result-page UI and the séance progress UI (this feature retur
 
 #### Acceptance Criteria
 
-1. WHEN a Lookup finishes (its scan is reported finished under Requirement 6.6 or 6.7, every candidate ED is complete, or a Lookup_Cap or the Daily_Budget stops it), THE Page_Scanner SHALL report exactly one outcome, chosen by the first rule in this list that applies:
+1. **[Amended 25 Nov 2026 (zero-choice lookup)]** WHEN a Lookup finishes (its scan is reported finished under Requirement 6.6 or 6.7, every candidate ED is complete, or a Lookup_Cap or the Daily_Budget stops it), THE Page_Scanner SHALL report exactly one outcome, chosen by the first rule in this list that applies:
    - `found`: at least one `exact` Line_Match;
    - `found_unconfirmed`: no `exact` Line_Match and at least one `street_snapped` or `street_unconfirmed` Line_Match;
    - `budget_exhausted`: no Line_Match, and the Daily_Budget stopped the Lookup before any Page of it was scanned;
-   - `incomplete`: no Line_Match, and at least one Page is `fetch_failed` or `scan_failed` or still unscanned because a Lookup_Cap or the Daily_Budget stopped the scan;
+   - `partial` (replaces `incomplete`): no Line_Match, and at least one Page is `fetch_failed` or `scan_failed` or still unscanned because a Lookup_Cap or the Daily_Budget stopped the scan;
    - `not_found`: no Line_Match, and every Page of every candidate ED has a Page_Scan.
-2. IF the outcome is `not_found`, THEN THE Page_Scanner SHALL return the scanned candidate EDs, a message stating that the address was not found on the census pages, and no Person_Record, so that the UI can offer the map picker.
-3. IF the outcome is `incomplete` or `budget_exhausted`, THEN THE Page_Scanner SHALL return the candidate EDs, the Pages that are `fetch_failed`, `scan_failed` or unscanned, a message stating that not every page could be checked (`incomplete`) or that today's reading limit has been reached (`budget_exhausted`), and no Person_Record. The message SHALL NOT state that the address is absent from the census pages.
+2. **[Amended 25 Nov 2026 (zero-choice lookup)]** IF the outcome is `not_found`, THEN THE Page_Scanner SHALL return the Search_Report of Requirement 27, the message of Requirement 24.2, the Nearby_Households of Requirement 25 and the Absence_Reasons of Requirement 26, and no Person_Record at the requested address. The earlier text "so that the UI can offer the map picker" is retired: no outcome leads to a district choice.
+3. **[Amended 25 Nov 2026 (zero-choice lookup)]** IF the outcome is `partial` or `budget_exhausted`, THEN THE Page_Scanner SHALL return the Search_Report of Requirement 27 (which lists the Pages that are `fetch_failed`, `scan_failed` or unscanned, with the cause of each), the message of Requirement 24.3 (`partial`) or a message that today's reading limit has been reached (`budget_exhausted`), and no Person_Record at the requested address. The message SHALL NOT state that the address is absent from the census pages.
 4. THE Household_Reader SHALL return the Match_Strength with every Line_Match in every outcome, and SHALL mark every `street_unconfirmed` Line_Match as "street not legible on the page" and every `street_snapped` Line_Match as "street read differently, matched to the nearest known street" (Requirement 22.6), so that the UI can show it as a possible match rather than a confirmed one.
 5. WHEN a Line_Match is marked `low_confidence`, THE Household_Reader SHALL return the `low_confidence` flag on that Line_Match. WHEN a Person_Record has Legibility `unclear` or `illegible`, THE Household_Reader SHALL return that Legibility on the same Person_Record, with the field values exactly as the Read_Model returned them and no substituted or corrected value.
 6. WHEN a Person_Record matches a Suppression_List entry by ED ID, Page image file name and line number, THE Household_Reader SHALL omit that Person_Record from every response, including responses served from the Reader_Cache, and SHALL return the line only as `suppressed` with its line number, with no person field and no Line_Crop URL.
@@ -345,8 +352,8 @@ Out of scope: the result-page UI and the séance progress UI (this feature retur
 3. WHEN a model call is about to be made, THE Page_Scanner and THE Household_Reader SHALL make the call only if the Spend_Ledger total for the current UTC day plus the worst-case cost of the call is less than or equal to the Daily_Budget.
 4. IF the check of criterion 3 fails, THEN THE Page_Scanner or THE Household_Reader SHALL make no model call until the next UTC day begins. During that time it SHALL keep serving cached Page_Scans and Household_Readings, and for any Lookup that needs an uncached Page it SHALL return a message stating that today's reading capacity is used up, together with any results already found.
 5. IF `READER_DAILY_BUDGET_USD` is unset, empty, not a number, or not greater than 0, THEN THE Page_Scanner and THE Household_Reader SHALL make no model call, SHALL serve cached results only, and SHALL return the message of criterion 4 for any Lookup that needs an uncached Page.
-6. WHEN a model call is about to be made in a Lookup that has already scanned 100 Pages (`READER_MAX_PAGES`) or already made 120 model calls including retries (`READER_MAX_CALLS`; Household_Reader and header reads count as the model calls made, not as distinct Pages), THE Page_Scanner and THE Household_Reader SHALL make no further model call for that Lookup. THE Page_Scanner SHALL then report the outcome `incomplete` unless a Line_Match was already found, and SHALL return a message naming the cap that was reached.
-7. IF `READER_MAX_PAGES` or `READER_MAX_CALLS` is unset, empty, or not a whole number greater than 0, THEN THE Page_Scanner and THE Household_Reader SHALL use the default value of that cap (100 Pages or 120 calls).
+6. **[Amended 25 Nov 2026 (zero-choice lookup)]** WHEN a model call is about to be made in a Lookup that has already scanned 200 Pages (`READER_MAX_PAGES`) or already made 250 model calls including retries (`READER_MAX_CALLS`; Household_Reader and header reads, Nearby_Household reads included, count as the model calls made, not as distinct Pages), THE Page_Scanner and THE Household_Reader SHALL make no further model call for that Lookup. THE Page_Scanner SHALL then report the outcome `partial` unless a Line_Match was already found, and SHALL return the Search_Report with the stop cause `cap_pages` or `cap_calls`.
+7. **[Amended 25 Nov 2026 (zero-choice lookup)]** IF `READER_MAX_PAGES` or `READER_MAX_CALLS` is unset, empty, or not a whole number greater than 0, THEN THE Page_Scanner and THE Household_Reader SHALL use the default value of that cap (200 Pages or 250 calls).
 8. WHEN a Lookup over 2 candidate EDs with 43 uncached Pages in total runs against mocked model responses that carry the token counts measured in `docs/reader-findings.md` plus the Street_Crop tokens of each scanned Page (Requirement 4.10), THE Page_Scanner and THE Household_Reader SHALL record an estimated total cost of at most $0.15 for that Lookup in the Spend_Ledger.
 9. IF the Spend_Ledger cannot be read or written, THEN THE Page_Scanner and THE Household_Reader SHALL make no model call until a later read and write succeed. During that time they SHALL serve cached results only and return the message of criterion 4 for any Lookup that needs an uncached Page.
 
@@ -611,3 +618,108 @@ Plan of record: no paid re-recording of the Answer_Key pages is planned in this 
 12. THE Street_Snap SHALL be a pure function of the Effective_Street and the Known_Street_Set, and its result SHALL NOT depend on the order of the streets in the Known_Street_Set. FOR ALL at least 100 generated inputs it SHALL snap only to a member of the Known_Street_Set, SHALL return the same result when applied to its own snapped output, and SHALL make no snap when the Effective_Street is already a member (idempotence property).
 13. THE Street_Snap SHALL change no stored Page_Scan, SHALL need no new Prompt_Version, SHALL make no S3 request and no model call, and SHALL add $0 to the Spend_Ledger.
 14. WHEN Street_Snap is applied to the NYC_Boston_Recording, THE Reader_Harness SHALL score the 6 Boston lines whose Written_Street is `Blue Quill Ave` and whose key street is `Blue Hill Ave` (lines 19, 20, 21, 23, 27 and 28) as street effective correct, and line 29 as wrong (criterion 8), and SHALL score no other line differently from the score without Street_Snap.
+
+### Requirement 23: Scan every candidate district automatically
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** The owner's rule (25 Nov 2026): a person types an address and gets one answer. The app never asks the visitor to choose a district or a neighbourhood and never stops at a list of options. Incident: `15 Kenwood St, Boston` gave the candidates 15-974 (38 Pages in the Page_Index) and 15-975 (33 Pages). The deployed `READER_MAX_PAGES=40` stopped the scan after 40 of the 71 Pages, and the UI showed "Choose a district · 29 pages couldn't be checked". An offline count over the committed Page_Index and outlines (design section 24.1) found that a cap of 150 Pages leaves 1 Boston ED (15-89, 166 Pages) and 102 of 2,671 adjacent Manhattan ED triples (largest 196 Pages) unscannable in one Lookup. A cap of 200 Pages covers every single ED, every adjacent pair and every adjacent triple of both cities.
+
+**User Story:** As a visitor, I want every candidate district of my address to be read without being asked anything, so that I get one answer.
+
+#### Acceptance Criteria
+
+1. WHEN a valid Lookup_Request is accepted, THE Page_Scanner SHALL scan the candidate EDs in Scan_Order across every Place of the request, with no visitor action between EDs or between Places, and SHALL stop between EDs as in Requirement 6.6 once a complete ED holds a Line_Match.
+2. WHEN a complete ED of one Place holds a Line_Match, THE Page_Scanner SHALL scan no ED that comes later in Scan_Order, including the EDs of later Places.
+3. THE Page_Scanner SHALL use a default `READER_MAX_PAGES` of 200 Pages and a default `READER_MAX_CALLS` of 250 model calls per Lookup, which is 1.25 calls per Page of the page cap (Requirement 11.6, 11.7).
+4. THE Reader_Harness SHALL include an offline test that computes, from the committed Page_Index and the committed district outlines, the Page count of every ED and the Page sum of every Adjacent_ED_Set of each Covered_City, and SHALL fail when any of those counts or sums exceeds the default `READER_MAX_PAGES`. An Adjacent_ED_Set is a pair of EDs whose outlines share at least 2 boundary vertices after rounding to 5 decimal places of a degree, or a triple of EDs in which one ED is adjacent in that sense to both others.
+5. IF the candidate EDs of a Lookup_Request hold more Pages in total than the page cap, THEN THE Page_Scanner SHALL accept the request, SHALL scan in Scan_Order until the cap stops it, and SHALL report the outcome of Requirement 9.1 with the Search_Report counts of Requirement 27.
+6. WHEN a valid Lookup_Request is accepted, THE Page_Scanner SHALL return, in addition to the fields of Requirement 1.3, the total Page count of all candidate EDs and the effective page cap of the Lookup.
+7. IF the effective page cap of a Lookup is lower than the total Page count of its candidate EDs, THEN THE Page_Scanner SHALL log the event `cap_below_candidates` once per Lookup with the Lookup_Id, the cap and the total Page count, and with no address text.
+8. THE Page_Scanner and THE Household_Reader SHALL keep the Daily_Budget check and the fail-closed rules of Requirements 11.3, 11.4, 11.5 and 11.9 unchanged.
+9. IF the Daily_Budget refuses a model call after at least one Page of the Lookup has a Page_Scan, THEN THE Page_Scanner SHALL make no further model call for that Lookup, SHALL report `partial` with the stop cause `daily_budget` when no Line_Match exists (or the outcome of Requirement 9.1 when one exists), SHALL list in the Search_Report every Page read and every Page not read per ED, and SHALL build the Nearby_Households only from Household_Readings already in the Reader_Cache.
+10. WHEN a Lookup over 2 candidate EDs with 71 uncached Pages and no Line_Match runs against mocked model responses at the token counts of Requirement 11.8, with 4 Nearby_Household Pages read and one header call per Nearby_Household Page, THE Page_Scanner and THE Household_Reader SHALL record an estimated total cost of at most $0.20 for that Lookup in the Spend_Ledger.
+11. WHEN a Lookup that scans 200 uncached Pages and reads 8 Pages (with one header call each) runs against mocked model responses at the token counts of Requirement 11.8, THE Page_Scanner and THE Household_Reader SHALL record an estimated total cost of at most $0.42 for that Lookup in the Spend_Ledger.
+
+### Requirement 24: One answer when the address is not on the pages read
+
+**[Added 25 Nov 2026 (zero-choice lookup)]**
+
+**User Story:** As a visitor whose address was not found, I want one plain statement of what was read and what was found, so that I am not left at a dead end or a list of choices.
+
+#### Acceptance Criteria
+
+1. WHEN the outcome is `not_found`, THE Page_Scanner SHALL return a Search_Report whose `pages_read` equals its `total_pages`, the sum of the Page counts of all candidate EDs.
+2. WHEN the outcome is `not_found`, THE Page_Scanner SHALL return the message "We read all {total_pages} pages of {district_phrase} around {house_number} {street} and didn't find number {house_number}.", where `{district_phrase}` is "the 1950 district" for 1 ED, "the two 1950 districts" for 2 EDs and "the {n} 1950 districts" for 3 to 6 EDs, followed by " in {p} neighbourhoods" when the EDs belong to 2 or 3 Place_IDs, and `{house_number}` and `{street}` are the requested values as typed after trimming. For `15 Kenwood St` over 15-974 and 15-975 the message is "We read all 71 pages of the two 1950 districts around 15 Kenwood St and didn't find number 15."
+3. WHEN the outcome is `partial`, THE Page_Scanner SHALL return the message "We read {pages_read} of the {total_pages} pages of {district_phrase} around {house_number} {street} and didn't find number {house_number} on the pages we read. {unread} pages couldn't be read: {causes}.", where `{causes}` joins, in the order of Requirement 27.4, the fixed phrase of each stop cause with at least 1 unread Page and its count.
+4. THE Page_Scanner SHALL return, with every `not_found` and `partial` outcome, exactly one message and no list of districts or Places offered for a choice.
+5. WHEN the outcome is `partial`, THE Page_Scanner SHALL return the retry hint `same_search`, and WHEN a later Lookup_Request repeats the same house number, Street_Key, Covered_City and ED list, THE Page_Scanner SHALL reuse every cached Page_Scan under Requirement 1.5 and scan only the Pages that were not read.
+6. IF the outcome is `partial`, THEN THE Page_Scanner SHALL NOT state in any message that the address is absent from the census pages.
+
+### Requirement 25: Nearby-numbers read
+
+**[Added 25 Nov 2026 (zero-choice lookup)]**
+
+**User Story:** As a visitor whose house number was not found, I want to see the households at the nearest numbers on my street in 1950, with the handwritten evidence, so that the answer still shows me who lived on that stretch of street.
+
+#### Acceptance Criteria
+
+1. WHEN the outcome is `not_found` or `partial`, THE Page_Scanner SHALL form the nearby candidates from the Address_Lines of every Page of the candidate EDs that has a Page_Scan. A nearby candidate is a maximal run of consecutive Address_Lines on one Page with equal house numbers under Requirement 5.
+2. THE Page_Scanner SHALL rank the nearby candidates whose Numeric_Value is below the requested Numeric_Value by the key (different parity from the requested Numeric_Value, then requested Numeric_Value minus Numeric_Value, then Scan_Order position, image order and first line), ascending, where same parity ranks before different parity, and SHALL select the candidates of the first 2 distinct house numbers as the `below` Nearby_Households.
+3. THE Page_Scanner SHALL rank the nearby candidates whose Numeric_Value is above the requested Numeric_Value with the same key, using Numeric_Value minus requested Numeric_Value as the distance, and SHALL select the candidates of the first 2 distinct house numbers as the `above` Nearby_Households.
+4. WHEN a nearby candidate has a Numeric_Value equal to the requested Numeric_Value and a house number that differs from the requested house number under Requirement 5 (for example `15A` or `15 1/2` for `15`), THE Page_Scanner SHALL select the candidates of at most the first 2 such distinct house numbers as `variant` Nearby_Households.
+5. WHEN the same house number occurs in more than one nearby candidate, THE Page_Scanner SHALL select the first in Scan_Order, image order and line order as the Nearby_Household, and SHALL list the ED, image file name and first line of each other occurrence as `also_on` without reading those lines.
+6. THE Household_Reader SHALL read the Pages of the selected Nearby_Households through the path of Requirements 7, 8, 9.6 and 18, in the order `variant`, `below`, `above` and nearest first within each, SHALL read at most 4 distinct Nearby_Household Pages per Lookup, and SHALL count those Pages toward the 8-Page read plan of Requirement 7.12.
+7. THE Household_Reader SHALL return every Nearby_Household with its ED ID, image file name, first and last line, the Written_Street and `street_snapped_to` of its lines, its Line_Status, the Evidence of Requirement 8 for each line (Line_Crop URL included unless the line is `suppressed`), and the label "nearby number, not the address you asked for".
+8. IF a Nearby_Household Page cannot be read (the guard refuses the call, the Page is beyond the 4-Page or 8-Page limit, or the reading is `read_failed`), THEN THE Household_Reader SHALL return that Nearby_Household with Line_Status `not_read` or `read_failed`, its Evidence and no Person_Record.
+9. THE Household_Reader SHALL return as Person_Records of a Nearby_Household only persons of the Household_Reading on its lines, under Requirement 7.7, and SHALL return no Person_Record that the Read_Model did not return for those lines.
+10. IF no Address_Line exists on the Pages read, THEN THE Page_Scanner SHALL return an empty Nearby_Household list and SHALL make no read call for nearby numbers.
+11. THE Page_Scanner SHALL select Nearby_Households only from Address_Lines of the requested street in the candidate EDs of the Lookup.
+
+### Requirement 26: Reasons the address may be missing, from page evidence only
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** The 1950 pages cannot show what happened to a street after 1950. This spec therefore emits no reason about renumbering or later construction, not even as "possible". The visitor-facing wording of each code is owned by the experience spec; the fixed English text below is the Page_Scanner's message fragment.
+
+**User Story:** As a visitor whose house number was not found, I want to be told what the pages show about my street, so that I understand the miss without being given a guess as a fact.
+
+#### Acceptance Criteria
+
+1. WHEN the outcome is `not_found`, THE Page_Scanner SHALL evaluate the Absence_Reason predicates of criteria 2 to 6 over the interpreted Page_Scans of all candidate EDs, and SHALL emit each code exactly when its predicate holds, together with its evidence.
+2. THE Page_Scanner SHALL emit `street_not_on_pages` when no line of any Page of the candidate EDs has an Effective_Street or `street_snapped_to` that is a Street_Match for the requested street, with the fragment "None of these pages lists {street}."
+3. THE Page_Scanner SHALL emit `number_gap` when two Address_Lines with Numeric_Values a and b, a < requested Numeric_Value < b, both of the requested Numeric_Value's parity, lie on one Page or on Pages of one ED that are consecutive in image order, and no Address_Line of that parity with a Numeric_Value strictly between a and b lies on those Pages. The evidence SHALL be a, b, the ED and the image file names, and the fragment "On these pages the numbers on {street} go from {a} to {b}."
+4. THE Page_Scanner SHALL emit `above_highest_number` when at least one Address_Line exists and the requested Numeric_Value is greater than the highest Numeric_Value of all Address_Lines, with that highest value and its ED and image file name as evidence, and the fragment "The highest number on {street} in these pages is {n}."
+5. THE Page_Scanner SHALL emit `below_lowest_number` when at least one Address_Line exists and the requested Numeric_Value is less than the lowest Numeric_Value of all Address_Lines, with that lowest value and its ED and image file name as evidence, and the fragment "The lowest number on {street} in these pages is {n}."
+6. THE Page_Scanner SHALL emit `blank_address_lines` when at least one Page that holds an Address_Line also holds at least one Blank_Address_Line, with the count of such Pages, the count of such lines and their ED, image file name and line numbers as evidence, and the fragment "On {k} of these pages some lines have no house number or street written; the address may be on one of them."
+7. WHEN the outcome is `partial`, THE Page_Scanner SHALL emit no Absence_Reason.
+8. THE Page_Scanner SHALL compute the Absence_Reasons as a pure function of the Page_Scans, the interpretation context and the Lookup_Request, with no S3 request and no model call, adding $0 to the Spend_Ledger.
+9. THE Page_Scanner SHALL emit only the codes `street_not_on_pages`, `number_gap`, `above_highest_number`, `below_lowest_number` and `blank_address_lines`, SHALL emit `street_not_on_pages` only with no other code, and SHALL emit no text that states or suggests renumbering, demolition or construction after 1950.
+
+### Requirement 27: Search_Report data shape
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** The experience spec renders this shape.
+
+**User Story:** As the result page, I want one fixed data shape for every not-found and partial answer, so that it can show what was read, what was not, and the nearby households.
+
+#### Acceptance Criteria
+
+1. THE Page_Scanner SHALL return with every `not_found`, `partial` and `budget_exhausted` outcome a Search_Report that holds exactly: `house_number` and `street` (as requested), `districts`, `pages_read`, `total_pages`, `stop`, `unread_by_cause`, `nearby`, `reasons`, `retry` and `message`.
+2. THE Search_Report `districts` list SHALL hold one entry per candidate ED in Scan_Order with `ed`, `place_id` (string or null), `total_pages`, `pages_read` and `unread`, a list of `{file, cause}` for every Page of that ED without a Page_Scan.
+3. THE Search_Report SHALL satisfy, for every ED entry and for the totals, `pages_read + count(unread) = total_pages`, and `total_pages` SHALL equal the Page count of that ED in the Page_Index.
+4. THE Search_Report SHALL give each unread Page exactly one cause from the ordered list `fetch_failed`, `scan_failed`, `cap_pages`, `cap_calls`, `daily_budget`, and `unread_by_cause` SHALL hold the count per cause.
+5. THE Search_Report `stop` SHALL be `null`, `cap_pages`, `cap_calls` or `daily_budget`, the first limit that stopped the Lookup.
+6. THE Search_Report `nearby` list SHALL hold the Nearby_Households of Requirement 25 with `relation` (`variant`, `below` or `above`), `house_number_as_written`, `numeric_distance`, `same_parity`, `ed`, `file`, `first_line`, `last_line`, `line_status`, `also_on`, and their lines with Evidence and Person_Records.
+7. THE Search_Report `reasons` list SHALL hold `{code, evidence}` entries of Requirement 26 in the order of Requirement 26.9, and `retry` SHALL be `none` or `same_search`.
+8. THE Search_Report SHALL hold no race value, no Person_Record outside a Nearby_Household, and no API key, and every log line about it SHALL hold only counts, codes, ED IDs and file names (Requirement 12).
+9. FOR ALL valid Search_Reports, serializing to JSON and parsing with the strict Search_Report validator SHALL give an equal value, and the validator SHALL reject a value whose counts break criterion 3 (round-trip property).
+
+### Requirement 28: No outcome requires a choice
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** What this replaces: the outcome `incomplete` is retired and replaced by `partial` (Requirement 24.3). The path "`not_found` with 2 to 4 Candidates leads to the District_Picker" (`not_found_candidates`) is retired in this spec and replaced by `not_found` with a Search_Report, Nearby_Households and Absence_Reasons. The Lookup_Caps text (100 Pages, 120 calls) is replaced by Requirement 23.3. Nothing of these survives in the search flow. The word `incomplete` survives only as a result of the geometry verification of Requirement 20.5, which is unrelated. Whether a 1950 map survives as a browsing view outside the search flow is decided in the experience spec; no page-reader outcome links to it as a step.
+
+**User Story:** As the owner, I want every outcome to be one answer, so that the visitor is never stopped at a choice.
+
+#### Acceptance Criteria
+
+1. THE Page_Scanner SHALL return every Lookup_Outcome with a `retry` value of `none` or `same_search` and with no field that offers districts, Places or Candidates for the visitor to choose.
+2. FOR ALL generated Lookups (1 to 6 EDs of 1 to 200 Pages each, any assignment of failed, matched and unscanned Pages, and any cap and budget stop), THE Page_Scanner SHALL report `not_found` only when `pages_read` equals `total_pages`, and SHALL report `partial` only with `pages_read` less than `total_pages` and `unread_by_cause` counts that sum to the difference (read-count property).
+3. FOR ALL generated Page_Scans and requested house numbers, every Nearby_Household SHALL carry an ED ID, an image file name, a first and last line, and Evidence for each of its lines, and the selection SHALL hold at most 2 `below`, 2 `above` and 2 `variant` house numbers, the nearest by the ranking of Requirement 25.2 and 25.3 (nearest-selection property).
+4. FOR ALL generated Page_Scans, adding an Address_Line whose Numeric_Value is farther from the requested Numeric_Value, with the same parity, than every selected house number on its side SHALL leave the Nearby_Household selection unchanged (metamorphic property).
+5. FOR ALL generated Page_Scans and requested house numbers, THE Page_Scanner SHALL emit each Absence_Reason code exactly when its predicate of Requirement 26 holds, checked against a direct reference implementation of the predicates (model-based property).

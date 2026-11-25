@@ -8,7 +8,7 @@ The art direction is owner-approved in `docs/design-direction.md` ("The house re
 
 The feature has these parts:
 
-1. **Screens**: Home (the question), Reading (the reels), Record, Choose a district, Couldn't place it, two Exhibition_Pages (West End, San Juan Hill), How it works and Removal request, plus a Share_Card image per record.
+1. **Screens**: Home (the question), Reading (the reels), Record, Not_Found_Answer and Partial_Answer (**Amended 25 Nov 2026 (zero-choice lookup)**: these replace Choose a district in the search flow, Requirements 36 to 41), Couldn't place it, two Exhibition_Pages (West End, San Juan Hill), How it works and Removal request, plus a Share_Card image per record.
 2. **Address suggestions**: a local, prebuilt Suggestion_Index and an ARIA combobox. No third-party service sees what a visitor types.
 3. **New image routes**: the Strip route (reel images), the Page_Image route (full-page viewer) and the Share_Card route. None makes a model call.
 4. **Map data**: a Map_Builder script that prebuilds compact per-district street files from Census TIGER for the Then_And_Now_Map.
@@ -33,9 +33,11 @@ Product rules that shape this feature (steering `evidence-and-privacy.md`, `desi
 
 Out of scope: the MCP server, the paid Showcase_Preread, deployment, user accounts, any city other than Manhattan and Boston, a "browse this district's pages" control, and any change to resolver or reader logic beyond the additive fields of Requirement 9 and the New_Lookup limit of Requirement 29.
 
+**Amended 25 Nov 2026 (zero-choice lookup).** Owner's rule: "You can't expect people to select these options. The user should just input the address; we take care of everything. We also have to deal with addresses that have the same street name in different neighborhoods." A visitor types an address and gets one answer. The Web_App never asks the visitor to choose a district or a neighbourhood and never stops at a list of options. This spec consumes the upstream changes already specified in district-resolver Requirements 22 to 27 (`multi_place`, Place_Labels, Street_Place_Index, `street_position` Candidates for erased addresses, the three remaining `not_placed` cases) and page-reader Requirements 23 to 28 (scan every candidate in Scan_Order, 200-page and 250-call caps, `partial`, Search_Report, Nearby_Households, Absence_Reasons). It makes no further resolver or reader logic change. Incidents that motivated the rule: `15 Kenwood St, Boston` ended on "Choose a district · 29 pages couldn't be checked" after the 40-page cap, and `200 W 63rd St` ended on `not_placed` "matches too many 1950 districts".
+
 ## Glossary
 
-Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Response, Status, Candidate, Side, Boundary_Text, Street_Key, Street_Normalizer, Alias_Table, Vanished_Address, Map_Picker_Fallback, Lookup, Lookup_Id, Lookup_Request, Lookup_Outcome, Page, Page_Index, Callback_Sheet, Address_Crop, Line_Crop, Line_Crop route, Header_Crop, Header_Crop route, Page_Header, Header_Reading, Page_Scan, Scan_Entry, Line_Match, Match_Strength, Written_Street, Street_Basis, Effective_Street, Line_Band, Page_Geometry, Geometry_Source, Geometry_Version, Person_Record, Legibility, Evidence, Reader_Cache, Suppression_List, Report_Link, Daily_Budget, Lookup_Caps, Street_Match, Street_Similarity, Street_Snap, Showcase_EDs, NYC_Boston_Recording.
+Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Response, Status, Candidate, Side, Boundary_Text, Street_Key, Street_Normalizer, Alias_Table, Vanished_Address, Map_Picker_Fallback, Lookup, Lookup_Id, Lookup_Request, Lookup_Outcome, Page, Page_Index, Callback_Sheet, Address_Crop, Line_Crop, Line_Crop route, Header_Crop, Header_Crop route, Page_Header, Header_Reading, Page_Scan, Scan_Entry, Line_Match, Match_Strength, Written_Street, Street_Basis, Effective_Street, Line_Band, Page_Geometry, Geometry_Source, Geometry_Version, Person_Record, Legibility, Evidence, Reader_Cache, Suppression_List, Report_Link, Daily_Budget, Lookup_Caps, Street_Match, Street_Similarity, Street_Snap, Showcase_EDs, NYC_Boston_Recording. **Amended 25 Nov 2026 (zero-choice lookup):** also Place, Place_ID, Place_Label, Street_Place_Index, Street_Cluster, Scan_Order, Position_Estimate, Erased_Address (district-resolver), and Search_Report, Nearby_Household, Absence_Reason, Address_Line, Blank_Address_Line, Numeric_Value, Unread_Cause (page-reader), with the meanings given there.
 
 - **Web_App**: The Next.js 16 App Router application in `app/`, with React 19 and TypeScript, styled with CSS Modules and CSS custom-property tokens.
 - **Design_Tokens**: The nine colour custom properties of `.kiro/steering/design-system.md` (`--ink`, `--paper`, `--paper-2`, `--sepia`, `--smoke`, `--lamp`, `--lamp-soft`, `--oxblood`, `--rule`), plus the easing `cubic-bezier(.2,.7,.1,1)`.
@@ -55,12 +57,12 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 - **Typo_Name**: A Street_1950_Name that is not a Current_Street and whose Street_Similarity to some Current_Street of the same city, or to an Alias_Table name of that city, reaches the Street_Snap threshold, and whose Street_Key core contains no digit. A Street_1950_Name whose core contains a digit is a Typo_Name only when it Street_Matches a Current_Street after the ordinal-suffix rule. Example: `Amsterdan Ave` (Current_Street `Amsterdam Ave`).
 - **Undecided_Street**: A Street_1950_Name that is neither a Current_Street nor a Typo_Name and whose Mentioning_Districts all have a null Outline, so that the Vanished_Street test cannot be run.
 - **Vanished_Label**: The text `1950 street · no longer on the map`.
-- **Suggestion**: One option of the Suggestion_Combobox: the typed house number (if any), a street name and the Covered_City name, optionally with the Vanished_Label.
+- **Suggestion**: One option of the Suggestion_Combobox: the typed house number (if any), a street name and either the Covered_City name or, when the street has 2 or more Places, its Place_Label, optionally with the Vanished_Label. A Suggestion with a Place_Label carries that Place_ID. **Amended 25 Nov 2026 (zero-choice lookup).**
 - **Suggestion_Combobox**: The street-address field of the Address_Form with its listbox of Suggestions, built to the WAI-ARIA 1.2 combobox pattern.
 - **Lookup_Orchestrator**: The client-side module that calls `/api/resolve`, then `/api/reader/lookup`, `/api/reader/scan` and `/api/reader/read` in sequence, and holds the state of one search.
 - **Search**: One run of the Lookup_Orchestrator for one address, from submit to a final screen or a cancel.
 - **Reading_Screen**: The screen shown during a Search: the Ledger_Line, the Reel and a cancel control.
-- **Ledger_Line**: The status line of the Reading_Screen. It states only facts returned by the APIs: the current ED, the pages scanned and the page total of that ED, and the Boundary_Text Sides of the current ED's Candidate.
+- **Ledger_Line**: The status line of the Reading_Screen. It states only facts returned by the APIs or measured in the browser: the current ED, its position among the candidate EDs, the pages read and the page total of the current ED, the pages read and the page total of the whole Lookup, the Place_Label of the current ED when present, the Boundary_Text Sides of the current ED's Candidate, and the Duration_Estimate. **Amended 25 Nov 2026 (zero-choice lookup).**
 - **Reel**: The horizontally moving row of Strip_Images of the Pages of the current ED on the Reading_Screen.
 - **Strip_Image**: A small grayscale JPEG of the Address_Crop box of one Page, served by the Strip route.
 - **Strip route**: The new route handler `GET /api/reader/strip/<ed>/<file>` that returns a Strip_Image. It makes no model call.
@@ -81,15 +83,26 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 - **Name_Side_Limit**: The horizontal limit x ≤ 52.5% of the page width (the right edge of the Line_Crop). Every page-derived image except the Page_Viewer's `preview` and `full` images stays within it, so the race column is never shown outside the full page. Under the owner's rule that race appears only inside the original page image, the Line_Crop, the Strip_Image and the Name_Side_Thumbnail may include the race column's left part only as pixels of the original page image that the Record_Page shows beside its context. The Share_Card, which has no such context, uses the stricter Share_Crop_Limit. The limit is strict in pixels: the right edge of every such image's source box is at most `floor(W × 0.525)` for a page W pixels wide, at every width, the Line_Crop included (a Line_Band that ends at 52.5% is not rounded outward past it).
 - **Callback_Note**: The note on a Record_Page that the enumerator recorded part of this address on a Callback_Sheet. It is shown only when a Line_Match segment lies on a Page whose Header_Reading `sheet_number` is a whole number of 71 or more.
 - **No_Person_Lines**: The lines of a Line_Match segment that have no Person_Record and are not suppressed.
-- **Then_And_Now_Map**: The SVG map on the Record_Page and on Choose a district: today's TIGER streets in an etched style, the 1950 district outline and the address position.
+- **Then_And_Now_Map**: The SVG map on the Record_Page and, as the Searched_Districts_Map, on the Not_Found_Answer and the Partial_Answer: today's TIGER streets in an etched style, the 1950 district outline(s) and the address position. **Amended 25 Nov 2026 (zero-choice lookup):** it no longer appears on Choose a district.
 - **Map_Builder**: The offline script that writes one Map_Tile file per ED from the TIGER files in `data/tiger/` and the committed outlines.
 - **Map_Tile**: The committed static file of one ED: simplified, quantized street lines (with name and street class) inside the ED's Frame_Box.
 - **Frame_Box**: The map view of one district in its neighbourhood: the Outline's bounding box grown about its centre to at least 500 m across, or to 1.6 times its size when that is larger (each way), and never less than 150 m beyond the Outline on a side (the Vanished_Street test reads streets up to 150 m out), and then widened on its short side so that height/width is between 0.6 and 1.2. The Map_Builder clips each Map_Tile to it and the Then_And_Now_Map frames its view on it, with the same rule.
 - **Street_Label**: A TIGER street name set along its street on the Then_And_Now_Map, in IBM Plex Mono small caps in `--sepia`.
 - **Vanished_Segment**: The `map_position` segment of a Resolve_Response whose `address_exists_today` is false, drawn dashed in `--oxblood`.
 - **Vanished_Address_Label**: The label "not on today's map" in `--oxblood`, shown for an address whose Resolve_Response `address_exists_today` is false, with or without a Vanished_Segment.
-- **District_Picker**: The Choose a district screen: 2 to 4 Candidates on the Then_And_Now_Map, each with its Boundary_Text Sides and actions.
+- **District_Picker**: **Retired from the search flow 25 Nov 2026 (zero-choice lookup).** Formerly the Choose a district screen: 2 to 4 Candidates on the Then_And_Now_Map, each with its Boundary_Text Sides and actions. Its map drawing survives only as the non-interactive Searched_Districts_Map (Requirement 41).
 - **Not_Placed_Screen**: The Couldn't place it screen.
+- **Search_Flow**: **[Added 25 Nov 2026 (zero-choice lookup)]** Every screen and state from the submit of the Address_Form to the final screen of a Search: Reading_Screen, Record_Page reached by a Search, Not_Found_Answer, Partial_Answer, Not_Placed_Screen, the not covered screen, each Service_State and the Offline demo screen.
+- **Choice_Control**: **[Added 25 Nov 2026 (zero-choice lookup)]** Any control that asks the visitor to pick one of several districts, Places, matches or Candidates before the Search can give its answer: a list of buttons or links per district or Place, a radio group, a select, a selectable map outline, or text that asks the visitor to pick or choose. The cancel control, the Report_Link, the Page_Viewer openers, the Partial_Retry button and links to other pages are not Choice_Controls.
+- **Not_Found_Answer**: **[Added 25 Nov 2026 (zero-choice lookup)]** The final screen of a Search whose Lookup_Outcome is `not_found`: one lead sentence, the Pages_Read_List, the Nearby_Households with their Evidence, the Absence_Reason lines and the Searched_Districts_Map.
+- **Partial_Answer**: **[Added 25 Nov 2026 (zero-choice lookup)]** The final screen of a Search whose Lookup_Outcome is `partial`: one lead sentence, the counts of pages read and unread per Unread_Cause, the Pages_Read_List, the Nearby_Households read so far and the Partial_Retry button.
+- **Pages_Read_List**: **[Added 25 Nov 2026 (zero-choice lookup)]** The part of the Not_Found_Answer and the Partial_Answer that lists, per candidate ED in Scan_Order, the ED ID, its Place_Label when present, the pages read out of its page total, and the image numbers of the pages read.
+- **Partial_Retry**: **[Added 25 Nov 2026 (zero-choice lookup)]** The one button of the Partial_Answer, shown when the Search_Report `retry` is `same_search`. It starts a new Search for the same address, city and Place_ID, which reuses every cached Page_Scan and reads only the unread pages.
+- **Also_Checked_Line**: **[Added 25 Nov 2026 (zero-choice lookup)]** One sentence on the Record_Page or the Not_Found_Answer of a Search whose Resolve_Response Status was `multi_place`, naming the other Places of the street and whether their pages were read.
+- **Searched_Districts_Map**: **[Added 25 Nov 2026 (zero-choice lookup)]** A Then_And_Now_Map that draws, with no selectable element, the outlines of the candidate EDs of a Lookup, each labelled with its ED ID.
+- **Lookup_Page_Count**: **[Added 25 Nov 2026 (zero-choice lookup)]** The number of pages read so far in a Lookup: the sum of `scanned` over the `eds` of the latest `progress` the Lookup_Orchestrator received.
+- **Duration_Estimate**: **[Added 25 Nov 2026 (zero-choice lookup)]** The remaining time the Ledger_Line states: the unread pages up to the page cap, times the measured seconds per page of this Search (time from sending the first scan request to the latest scan response, divided by the Lookup_Page_Count read in that time).
+- **Non_Street_Rules**: **[Added 25 Nov 2026 (zero-choice lookup)]** The one committed list of patterns, shared by the Suggestion_Builder and the Exhibition_Page Street_Index, that identifies names that are not streets a household lived on (Requirement 3.14 to 3.17).
 - **Service_State**: One of the designed non-result states: `budget_exhausted`, `rate_limited`, `reader_unavailable`, `source_unavailable`, `geocoder_unavailable`, `network_error`.
 - **Share_Crop_Limit**: The horizontal limit x ≤ 36% of the page width, applied to the Share_Card's page crop only. The card travels without its context, so its crop shows the address, name and relationship columns and ends before the race column. The limit is strict in pixels: the right edge of the crop's source box is at most `floor(W × 0.36)` at every width W. It lies inside the Name_Side_Limit.
 - **Share_Card**: The 1200 × 630 Open Graph image of a Record_URL, produced with `next/og`.
@@ -113,7 +126,7 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 - **Household_Fixture**: The committed Household_Reading of ED 31-533 sheet 7 (file `43290879-New_York-009353-0008.jpg`), lines 1 to 10, transcribed from `docs/design-preview/index.html` (live test #2), with a `source` field stating that origin and that it is not an Answer_Key.
 - **Header_Fixture**: The committed Header_Reading of the same Page: `date_started` `April 27`, `sheet_number` `7`, `enumerator_name` `Sidney Kluger`, from the same source.
 - **Fixture_Page_Images**: At most 2 committed page images under `app/tests/fixtures/ui/pages/`: ED 31-533 sheet 7 (`43290879-New_York-009353-0008.jpg`) and the Boston NYC_Boston_Key page (ED 15-1029 image 10, `43290879-Massachusetts-170358-0011.jpg`), each re-encoded from the NARA original to 2,400 px wide at JPEG quality about 80 and at most 1.5 MB. Fixture_Mode reads page images only from these files.
-- **Fixture_Scenario**: A committed, documented entry that makes one screen or state reachable in Fixture_Mode by a fixed address, for example `found`, `found_unconfirmed`, `incomplete`, `not_found` with 2 to 4 Candidates, `not_placed`, `not_covered`, `needs_disambiguation`, each Service_State and the address that no longer exists.
+- **Fixture_Scenario**: A committed, documented entry that makes one screen or state reachable in Fixture_Mode by a fixed address, for example `found`, `found_unconfirmed`, `partial`, `not_found`, `not_placed`, `not_covered`, `multi_place`, each Service_State and the address that no longer exists. **Amended 25 Nov 2026 (zero-choice lookup):** `incomplete`, `needs_disambiguation` and "`not_found` with 2 to 4 Candidates" are retired.
 - **Component_Tests**: The vitest and `@testing-library/react` tests of the Web_App, run by `npm --prefix app run test -- --run`.
 - **E2E_Suite**: The Playwright (Chromium only) and `@axe-core/playwright` tests run against `next build && next start` in Fixture_Mode, started by a separate script `scripts/e2e.sh`.
 - **Screenshot_Set**: The PNG files the E2E_Suite writes to `tests/results/tmp/ui/`, one per screen and state at each Viewport.
@@ -183,6 +196,10 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 11. THE Suggestion_Builder SHALL write a Suggestion_Index whose gzip-compressed size is at most 250 KB, and SHALL exit with a non-zero status and write no file when the limit is exceeded.
 12. FOR ALL runs on the same inputs, THE Suggestion_Builder SHALL produce a byte-identical Suggestion_Index.
 13. WHEN the Suggestion_Builder runs on the committed inputs, THE Suggestion_Index SHALL not contain `Amsterdan Ave` as a Suggestion street and SHALL flag as Vanished_Street every name of `data/ref/west_end_streets.json` with kind `street` that meets the Vanished_Street definition, and the build report SHALL list each West End street name with its outcome.
+14. **[Added 25 Nov 2026 (zero-choice lookup)]** THE Suggestion_Builder SHALL read the committed Street_Place_Index (district-resolver Requirement 22.5) and, for every street with 2 or more Places, SHALL write one Suggestion_Index entry per Place holding the street display name, the Place_ID and the Place_Label, in Place_ID order.
+15. **[Added 25 Nov 2026 (zero-choice lookup)]** THE Suggestion_Builder SHALL exclude from the Suggestion_Index every name, whether Current_Street, Alias_Table name, Street_1950_Name or Street_Place_Index name, for which the Non_Street_Rules give a reason, and SHALL list each excluded name with its reason in the build report.
+16. **[Added 25 Nov 2026 (zero-choice lookup)]** THE Non_Street_Rules SHALL give a reason for a name, trimmed of leading and trailing whitespace, that matches any of: the existing rules `water`, `limits`, `boundary`, `greenway`, `extended`, `bracket`, `illegible`, `joined` and `interstate`; `feature_code` `^[A-Z][0-9]{2,4}$`, case-sensitive (`N071`, `N113`); `numbered_road` `^Rd\s+([0-9]{1,3}|[A-Z])(\s+[NSEW])?$`, case-sensitive (`Rd 3`, `Rd 7 N`, `Rd O`); `route_number` `^(State|US)\s+(Rte|Hwy)\s+[0-9]+[A-Za-z]?(\s+Alt)?$`, case-insensitive (`State Rte 1a`, `US Rte 9`); `code_pair` `^[0-9]+[A-Za-z]{1,3}\s+[0-9]+$` (`23Ne 2`); `unnamed` `^Unnamed\b`, case-insensitive; and `hov_lane` `\bHov\s+Lane$`, case-insensitive. THE Non_Street_Rules SHALL give no reason for a name made of one capital letter, a space and a street type (`A St`, `K Rd`, `N St`), for `F D R Dr`, or for a numbered street with a direction (`W 59 St`, `W 182 St`).
+17. **[Added 25 Nov 2026 (zero-choice lookup)]** WHEN the Suggestion_Builder runs on the committed inputs, THE Suggestion_Index SHALL contain no name that matches `^[A-Z][0-9]{2,4}$` (the committed `data/ref/street_names.json` holds 20 such Boston names, `N071` to `N447`), and no `23Ne 2`, `Rd O`, `Rd 7 N`, `State Rte 1a` or `Unnamed Rd- South Pt`, and SHALL still contain `A St`, `K St`, `N St`, `F D R Dr` and `W 59 St`; a Component_Test SHALL check this.
 
 ### Requirement 4: Address suggestions as you type
 
@@ -198,11 +215,14 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 6. WHERE a Suggestion's street has the Vanished_Street flag, THE Suggestion_Combobox SHALL show the Vanished_Label in `--oxblood` on a `--paper` or `--paper-2` surface next to that Suggestion.
 7. THE Suggestion_Combobox SHALL implement the WAI-ARIA 1.2 combobox pattern: role `combobox` with `aria-expanded`, `aria-controls` and `aria-activedescendant`, a listbox of options, and a live region that announces the number of Suggestions.
 8. WHILE the listbox is open, WHEN the visitor presses Arrow Down or Arrow Up, THE Suggestion_Combobox SHALL move the active option down or up, wrapping at the ends.
-9. WHILE an option is active, WHEN the visitor presses Enter, THE Suggestion_Combobox SHALL fill the street-address field and the city-or-neighborhood field from that Suggestion, close the listbox and keep focus in the street-address field.
+9. WHILE an option is active, WHEN the visitor presses Enter, THE Suggestion_Combobox SHALL fill the street-address field and the city-or-neighborhood field from that Suggestion (the Place_Label when the Suggestion has one, else the Covered_City name), keep the Suggestion's Place_ID for the Search, close the listbox and keep focus in the street-address field. **Amended 25 Nov 2026 (zero-choice lookup).**
 10. WHILE the listbox is open, WHEN the visitor presses Escape, THE Suggestion_Combobox SHALL close the listbox and keep the typed text.
 11. WHEN the Suggestion_Index cannot be loaded, THE Suggestion_Combobox SHALL behave as a plain text field and the Address_Form SHALL still submit.
 12. THE Suggestion_Combobox SHALL return Suggestions within 50 ms of a keystroke at the 95th percentile, measured by the E2E_Suite over a committed list of at least 50 queries with 4× CPU throttling.
 13. THE Suggestion_Combobox SHALL state no claim that the typed house number exists; the house number in a Suggestion is the visitor's input only.
+14. **[Added 25 Nov 2026 (zero-choice lookup)]** WHERE a Suggestion has a Place_Label, THE Suggestion_Combobox SHALL show it as `<street> · <Place_Label>` (for example `15 Washington St · Brighton`), and SHALL show one Suggestion per Place of that street, ordered by Place_Label after the ranking of criterion 5.
+15. **[Added 25 Nov 2026 (zero-choice lookup)]** WHEN the visitor changes the street-address field or the city-or-neighborhood field after a Suggestion filled them, THE Address_Form SHALL drop the kept Place_ID.
+16. **[Added 25 Nov 2026 (zero-choice lookup)]** WHEN the visitor submits the Address_Form without having picked a Suggestion, THE Address_Form SHALL submit the typed address with no Place_ID, and THE Search SHALL run to an answer exactly as for a picked Suggestion.
 
 ### Requirement 5: Orchestrate a search
 
@@ -211,7 +231,7 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 #### Acceptance Criteria
 
 1. WHEN a Search starts, THE Lookup_Orchestrator SHALL send one `POST /api/resolve` request and SHALL show the Reading_Screen.
-2. WHEN the Resolve_Response Status is `confident` or `candidates`, THE Lookup_Orchestrator SHALL send `POST /api/reader/lookup` with the house number and street parsed from the address, the Resolve_Response `city` and the Candidate ED IDs in the order returned, at most 4.
+2. WHEN the Resolve_Response Status is `confident`, `candidates` or `multi_place`, THE Lookup_Orchestrator SHALL send `POST /api/reader/lookup` with the house number and street parsed from the address, the Resolve_Response `city` and every top-level Candidate ED ID in the order returned (Scan_Order, 1 to 6), each tagged with the Place_ID of the Place it came from, or of the Resolve_Response `place` when the Status is not `multi_place`. **Amended 25 Nov 2026 (zero-choice lookup).**
 3. WHEN a lookup or scan response holds a `next` batch, THE Lookup_Orchestrator SHALL send `POST /api/reader/scan` with exactly the Pages of that batch, and SHALL send at most one scan request at a time.
 4. WHEN a scan response holds a `result` with a non-empty `read_plan`, THE Lookup_Orchestrator SHALL send `POST /api/reader/read` with up to 4 Pages of the read plan at a time until a read response has an empty `remaining` list.
 5. WHEN a scan response holds a `result` and no `read_plan`, THE Lookup_Orchestrator SHALL end the Search with that result.
@@ -221,6 +241,9 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 9. WHEN a Search ends with Lookup_Outcome `found` or `found_unconfirmed`, THE Lookup_Orchestrator SHALL show the Record_Page and SHALL set the browser URL to the Record_URL without a full page load.
 10. WHEN a visitor opens a Record_URL directly and the Web_App cannot build a Server_Rendered_Record for it (Requirement 33), THE Web_App SHALL render the address heading on the server and SHALL run a Search for that address with a compact progress indicator in place of the household section.
 11. THE Lookup_Orchestrator SHALL keep all Search state in the browser tab and SHALL store no address, result or person value in `localStorage`, `sessionStorage`, cookies or analytics.
+12. **[Added 25 Nov 2026 (zero-choice lookup)]** WHEN the visitor submits a Suggestion that carries a Place_ID, or opens a Record_URL that carries one, THE Lookup_Orchestrator SHALL send that Place_ID as the `place` field of `POST /api/resolve`.
+13. **[Added 25 Nov 2026 (zero-choice lookup)]** WHEN a scan response holds a `result` with a non-empty `read_plan` and no Line_Match (the Nearby_Household pages of page-reader Requirement 25.6), THE Lookup_Orchestrator SHALL read those pages through criterion 4 before it shows the answer.
+14. **[Added 25 Nov 2026 (zero-choice lookup)]** THE Lookup_Orchestrator SHALL move from the resolver response to the final screen with no visitor action other than the cancel control.
 
 ### Requirement 6: The reels
 
@@ -230,8 +253,8 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 
 1. WHILE the scan of an ED is in progress, THE Reading_Screen SHALL show a Reel of the Strip_Images of the Pages of that ED in image order.
 2. THE Reel SHALL have one lamp at a fixed position at the Reel's horizontal centre. THE Strip_Image that is passing under the lamp (the current strip) SHALL be lit with the lamp glow, and every other Strip_Image SHALL be dimmed to about 45% brightness. WHILE a scan request is in flight, THE Reel SHALL mark each Strip_Image of a Page in that request with a small `--lamp` tick above its frame, and SHALL draw no lit border or glow on it for that reason.
-3. THE Ledger_Line SHALL show the current ED ID, the number of Pages scanned and the Page total of the current ED from the latest `progress`, and the Sides of the current ED's Candidate joined by ` · `, and SHALL show no other figure.
-4. WHEN the Lookup moves to the next candidate ED, THE Reading_Screen SHALL replace the Reel and the Ledger_Line with those of the new ED.
+3. THE Ledger_Line SHALL show the figures of Requirement 40.1 and the Sides of the current ED's Candidate joined by ` · `, and SHALL show no other figure. **Amended 25 Nov 2026 (zero-choice lookup).**
+4. WHEN the Lookup moves to the next candidate ED, including an ED of the next Place in Scan_Order, THE Reading_Screen SHALL replace the Reel with that of the new ED and SHALL update the Ledger_Line, keeping the Lookup totals of Requirement 40.1 running across EDs. **Amended 25 Nov 2026 (zero-choice lookup).**
 5. WHEN the scan finishes with at least one Line_Match, THE Reel SHALL stop and THE Ledger_Line SHALL state "Found · " followed by the house number and the number of matched lines.
 6. WHEN a read response returns a person whose Evidence has Geometry_Source `detected`, THE Reading_Screen SHALL show that person's Line_Crop outlined in `--lamp` before the transition to the Record_Page.
 7. THE Reading_Screen SHALL show a cancel control that is reachable by keyboard and has the accessible name "Cancel the search".
@@ -372,6 +395,8 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 
 ### Requirement 14: Choose a district
 
+**Retired 25 Nov 2026 (zero-choice lookup).** The criteria below no longer apply. No Search_Flow state shows the District_Picker (Requirement 41.1). A `not_found` Lookup_Outcome is shown as the Not_Found_Answer (Requirement 37) and a `partial` one as the Partial_Answer (Requirement 38), whatever the number of Candidates. The map drawing survives only as the non-interactive Searched_Districts_Map (Requirement 41.7). The text is kept for traceability.
+
 **User Story:** As a visitor whose address wasn't found on the pages, I want to see the possible districts on the 1950 map, so that I can look further myself instead of seeing a wrong family.
 
 #### Acceptance Criteria
@@ -389,11 +414,11 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 
 #### Acceptance Criteria
 
-1. WHEN the Resolve_Response Status is `not_placed`, THE Web_App SHALL show the Not_Placed_Screen with the heading "We couldn't place this address in 1950", ONE lead sentence that gives the reason (the Resolve_Response message without its opening sentence, which only repeats the heading, or, when nothing remains, the statement that the address may lie outside the districts covered or was not found on the pages read), and links to both Exhibition_Pages.
-2. WHEN a Search ends with Lookup_Outcome `not_found` and the Resolve_Response has exactly 1 Candidate, THE Web_App SHALL show the Not_Placed_Screen with the statement that the address was not found on the pages of that ED, and the ED's Sides.
+1. WHEN the Resolve_Response Status is `not_placed`, THE Web_App SHALL show the Not_Placed_Screen with the heading "We couldn't place this address in 1950", ONE lead sentence that gives the reason (the Resolve_Response message, one of the three fixed messages of district-resolver Requirement 26.2 to 26.4, without its opening sentence, which only repeats the heading, or, when nothing remains, the statement that the address may lie outside the districts covered), and links to both Exhibition_Pages. **Amended 25 Nov 2026 (zero-choice lookup).** The Not_Placed_Screen SHALL name no district, SHALL state no "matches too many" reason and SHALL ask the visitor to pick or choose nothing.
+2. **Retired 25 Nov 2026 (zero-choice lookup).** ~~WHEN a Search ends with Lookup_Outcome `not_found` and the Resolve_Response has exactly 1 Candidate, THE Web_App SHALL show the Not_Placed_Screen with the statement that the address was not found on the pages of that ED, and the ED's Sides.~~ Replaced by Requirement 37: every `not_found`, with any number of Candidates, shows the Not_Found_Answer.
 3. WHEN the Resolve_Response Status is `not_covered`, THE Web_App SHALL show "We only cover Manhattan and Boston for now" with the two Try_Chips and SHALL start no reader request.
 4. WHEN the Resolve_Response Status is `invalid_request`, THE Address_Form SHALL show an inline error on each field named in `invalid_fields` and SHALL keep the visitor's input.
-5. WHEN the Resolve_Response Status is `needs_disambiguation`, THE Web_App SHALL list each Resolve_Response match with its matched address and ZIP as a button, and WHEN the visitor selects one, THE Lookup_Orchestrator SHALL start a new Search with that ZIP.
+5. **Retired 25 Nov 2026 (zero-choice lookup).** ~~WHEN the Resolve_Response Status is `needs_disambiguation`, THE Web_App SHALL list each Resolve_Response match with its matched address and ZIP as a button, and WHEN the visitor selects one, THE Lookup_Orchestrator SHALL start a new Search with that ZIP.~~ The district-resolver returns no `needs_disambiguation` (district-resolver Requirement 23.6); same-named streets are scanned as `multi_place` (Requirements 5.2 and 39).
 6. THE Not_Placed_Screen SHALL show no person, household or name.
 
 ### Requirement 16: Service states
@@ -403,8 +428,8 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 #### Acceptance Criteria
 
 1. WHEN a response holds the notice `budget_exhausted` or the Lookup_Outcome is `budget_exhausted`, THE Web_App SHALL show "Today's reading budget is used up" with the time of the next UTC midnight in the visitor's local time, and SHALL still show every result already returned.
-2. WHEN a response holds the notice `cap_pages` or `cap_calls`, THE Web_App SHALL show that the search stopped at its page or call limit and SHALL list the Pages left unchecked.
-3. WHEN the Lookup_Outcome is `incomplete`, THE Web_App SHALL show the number of unchecked Pages per ED with a "Try again" button that starts a new Search for the same address.
+2. WHEN a response holds the notice `cap_pages` or `cap_calls`, THE Web_App SHALL show that the search stopped at its page limit (the `page_cap` of the `LookupStarted` response, 200 by default) or its call limit, SHALL show the unread page counts of the Search_Report, and SHALL state no fixed limit figure other than the `page_cap` returned. **Amended 25 Nov 2026 (zero-choice lookup).**
+3. WHEN the Lookup_Outcome is `partial`, THE Web_App SHALL show the Partial_Answer of Requirement 38. **Amended 25 Nov 2026 (zero-choice lookup).** (Formerly: WHEN the Lookup_Outcome is `incomplete`, show the unchecked Pages per ED with a "Try again" button. The outcome `incomplete` is retired, page-reader Requirement 28.)
 4. IF any route returns HTTP 429, including `POST /api/reader/lookup` under the New_Lookup limit of Requirement 29, THEN THE Web_App SHALL show the `rate_limited` state with the text "Too many requests right now. Please wait a minute and try again." and SHALL send no automatic retry.
 5. IF a reader route returns HTTP 503 `reader_unavailable` or a response holds the notice `reader_unavailable`, THEN THE Web_App SHALL show "The page reader is resting right now" with any cached result already returned and a "Try again" button.
 6. IF the Resolve_Response Status is `geocoder_unavailable`, THEN THE Web_App SHALL show "The Census address service isn't answering right now" with a "Try again" button.
@@ -519,12 +544,13 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 3. WHILE Fixture_Mode is on, THE reader routes SHALL serve Page_Scans from the NYC_Boston_Recording, the Household_Reading from the Household_Fixture and the Header_Reading from the Header_Fixture, through the existing reader logic with an injected fixture cache and a null model client.
 4. WHILE Fixture_Mode is on, THE reader routes SHALL treat every Page of a Fixture_Scenario's ED that has no recording as scanned with no entries, so that the `found` Fixture_Scenario for 74 E 7th St, Manhattan finishes with Lookup_Outcome `found`.
 5. THE Household_Fixture and the Header_Fixture SHALL each carry a `source` field stating "transcribed from docs/design-preview/index.html (live test #2); not an answer key".
-6. THE Fixture_Data SHALL include a Fixture_Scenario for each of: `found`, `found_unconfirmed`, `incomplete`, `not_found` with 2 to 4 Candidates, `not_found` with 1 Candidate, `not_placed`, `not_covered`, `needs_disambiguation`, `budget_exhausted`, `rate_limited`, `reader_unavailable`, `source_unavailable`, `geocoder_unavailable`, an address with `address_exists_today` false, a Page with Geometry_Source `calibrated`, a suppressed line on a `detected` Page, and a Withheld_Page.
+6. THE Fixture_Data SHALL include a Fixture_Scenario for each of (**Amended 25 Nov 2026 (zero-choice lookup)**: `incomplete`, `needs_disambiguation` and the two Candidate-count variants of `not_found` are replaced by the scenarios of Requirement 42.1): `found`, `found_unconfirmed`, `partial`, `not_found`, `not_placed`, `not_covered`, `multi_place`, `budget_exhausted`, `rate_limited`, `reader_unavailable`, `source_unavailable`, `geocoder_unavailable`, an address with `address_exists_today` false, a Page with Geometry_Source `calibrated`, a suppressed line on a `detected` Page, and a Withheld_Page.
 7. THE Web_App SHALL show a visible "Fixture data" badge on every screen WHILE Fixture_Mode is on. Home and How_It_Works_Page SHALL stay statically prerendered, so they SHALL evaluate Fixture_Mode when they are built: a server that runs in Fixture_Mode SHALL be built in Fixture_Mode too, and every other screen SHALL evaluate it per request.
 8. THE Reader_Harness baseline and the Answer_Keys SHALL not be read or changed by Fixture_Mode.
 9. THE Fixture_Page_Images SHALL be at most 2 files under `app/tests/fixtures/ui/pages/`, each 2,400 px wide, JPEG quality about 80 and at most 1.5 MB.
 10. WHILE Fixture_Mode is on, THE Strip route, the Page_Image route, the Line_Crop route and the Header_Crop route SHALL read page images only from the Fixture_Page_Images, and SHALL return HTTP 502 `source_unavailable` for any other Page.
 11. THE Component_Tests SHALL verify that line-geometry detection returns Geometry_Source `detected` on each Fixture_Page_Image.
+12. IF Fixture_Mode is on and the Resolve_Request names an address that is not in the recorded Geocode_Cache, THEN THE Web_App SHALL show an "Offline demo" screen instead of the `geocoder_unavailable` Service_State. The screen SHALL say "This copy of the app runs on recorded data, so it only knows the addresses recorded for the demo. Try 74 E 7th St, Manhattan.", SHALL offer one button that runs that search and the "Try another address" button back to Home, SHALL make no geocoder request, and SHALL show no person. Outside Fixture_Mode the `geocoder_unavailable` state, its text and its HTTP 503 are unchanged.
 
 ### Requirement 25: Accessibility
 
@@ -583,6 +609,7 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 10. THE Component_Tests, the E2E_Suite, the Budget_Check and the Lighthouse_Check SHALL make no call to the Anthropic API and SHALL need no API key.
 11. THE Web_App SHALL add packages only from the npm registry, and only Playwright, `@axe-core/playwright`, `@testing-library/react`, its peer packages, a DOM environment for vitest and Lighthouse beyond the current dependencies, unless a design document states why another is needed.
 12. THE Screenshot_Set SHALL include, at 1440 px only, four frames of the Page_Viewer opening, `viewer-opening-0-1440.png`, `viewer-opening-120-1440.png`, `viewer-opening-240-1440.png` and `viewer-opening-450-1440.png`, taken with the animations paused 0, 120, 240 and 450 ms after the click on an opener, so that the zoom from the line into the page can be reviewed.
+13. **[Added 25 Nov 2026 (zero-choice lookup)]** THE Screenshot_Set SHALL include, at both Viewports, `scenario-not-found-kenwood`, `scenario-not-found-nearby`, `scenario-partial`, `scenario-multi-place-washington`, `scenario-erased-w63` and `reading-multi-district` (scan responses held with a local `page.route` delay while the second candidate ED is scanned), and SHALL no longer include `scenario-incomplete`, `scenario-not-found-candidates`, `scenario-not-found-one-candidate` or `scenario-needs-disambiguation`.
 
 ### Requirement 29: Per-client limit on new lookups
 
@@ -686,3 +713,123 @@ The coordinator approved this reader change on 25 Nov 2026. It adds a status to 
 1. WHEN the polish items of Requirements 30 to 34 are complete, THE Regression_Check SHALL pass and SHALL finish in at most 50 seconds.
 2. WHEN the polish items of Requirements 30 to 34 are complete, THE script `scripts/e2e.sh` SHALL pass, including the Budget_Check and the Lighthouse_Check with the amended bars of Requirement 27.
 3. THE Screenshot_Set SHALL contain `home-default`, `home-suggestions`, `reading-scanning` and `record-found` at both Viewports, and `record-found-direct` (Requirement 33.10) at both Viewports.
+
+### Requirement 36: Zero-choice search flow
+
+**[Added 25 Nov 2026 (zero-choice lookup)]**
+
+**User Story:** As a visitor, I want to type an address and get one answer, so that I never have to pick a district or a neighbourhood I know nothing about.
+
+#### Acceptance Criteria
+
+1. WHEN a Search ends, THE Web_App SHALL show exactly one final screen from this set: the Record_Page, the Not_Found_Answer, the Partial_Answer, the Not_Placed_Screen, the not covered screen, a Service_State, the Offline demo screen of Requirement 24.12, or Home with the inline errors of Requirement 15.4.
+2. THE Web_App SHALL render no Choice_Control in any Search_Flow state.
+3. WHEN the Resolve_Response Status is `multi_place`, THE Lookup_Orchestrator SHALL start the Lookup over the top-level `candidates` with no visitor action, and THE Reading_Screen SHALL show the Resolve_Response message ("This street name exists in more than one neighbourhood. We'll check the census pages of each in turn.") as plain text above the Ledger_Line.
+4. WHEN the top-level Candidates have Basis `street_position` (district-resolver Requirement 25), THE Lookup_Orchestrator SHALL start the Lookup over all of them (at most 4) with no visitor action, and THE Reading_Screen and the final screen SHALL show the Resolve_Response message ("This address no longer exists. …") as plain text with the Vanished_Label, with no effect and no motion other than the Reel.
+5. IF the Resolve_Response Status is not one of the statuses of district-resolver Requirement 10.13, THEN THE Web_App SHALL show the Not_Placed_Screen with the default reason of Requirement 15.1, SHALL render no Choice_Control, and SHALL log the code `unexpected_status` with the status value only.
+6. WHEN a Search ends with Lookup_Outcome `not_found` or `partial`, THE Web_App SHALL show the Not_Found_Answer or the Partial_Answer whatever the number of Candidates, Places or districts read.
+
+### Requirement 37: Not-found answer
+
+**[Added 25 Nov 2026 (zero-choice lookup)]**
+
+**User Story:** As a visitor whose address is not on the pages, I want one plain answer with the neighbours that were there and the handwritten proof, so that I know what was read and what the pages show near my number.
+
+#### Acceptance Criteria
+
+1. WHEN a Search ends with Lookup_Outcome `not_found`, THE Not_Found_Answer SHALL show the address as its heading and the Search_Report `message` as its one lead sentence, verbatim (for example "We read all 71 pages of the two 1950 districts around 15 Kenwood St and didn't find number 15.").
+2. THE Not_Found_Answer SHALL show the Pages_Read_List, in which every page of every candidate ED appears once among the pages read, and the page counts equal the Search_Report `pages_read` and `total_pages` per ED and in total.
+3. WHEN the Search_Report `nearby` list is not empty, THE Not_Found_Answer SHALL show a section headed "Nearby on {street}" with one block per Nearby_Household in the Search_Report order, each labelled "Nearby number, not the address you asked for" and showing the house number as written, the ED ID, the page image number and the first and last line.
+4. THE Not_Found_Answer SHALL show each Person_Record of a Nearby_Household as a Person_Row with its Evidence_Figure, ED ID, page image and line number under Requirement 10, with names, ages and occupations as written and uncertain readings shown as uncertain under Requirement 8.7 and 8.8.
+5. IF a Nearby_Household has Line_Status `not_read` or `read_failed`, THEN THE Not_Found_Answer SHALL show the Line_Crops of its lines with the text "These lines weren't read." and no Person_Row.
+6. WHEN a line of a Nearby_Household is in the Suppression_List, THE Not_Found_Answer SHALL show no Person_Row and no Line_Crop for that line and SHALL state "N line(s) withheld on request" for that Nearby_Household as in Requirement 8.14.
+7. WHEN a Nearby_Household has `also_on` entries, THE Not_Found_Answer SHALL show one text line per entry, "Also written in district {ED}, image {n}, line {line}", with no Person_Row.
+8. WHEN the Search_Report `reasons` list is not empty, THE Not_Found_Answer SHALL show a section headed "Why it may be missing" with one line per reason, in the Search_Report order, whose text is the fixed fragment of page-reader Requirement 26.2 to 26.6 for that code with the evidence values filled in, and SHALL show no reason text that does not come from a reason code.
+9. THE Not_Found_Answer SHALL show the Searched_Districts_Map of the candidate EDs and the Report_Link.
+10. THE Not_Found_Answer SHALL show no race value as text and no Person_Record other than those of the Nearby_Households.
+11. WHEN the Search_Report `nearby` list is empty, THE Not_Found_Answer SHALL omit the nearby section and SHALL keep the lead sentence, the Pages_Read_List, the reasons and the Searched_Districts_Map.
+
+### Requirement 38: Partial answer
+
+**[Added 25 Nov 2026 (zero-choice lookup)]**
+
+**User Story:** As a visitor whose search stopped before every page was read, I want to know exactly how much was read and why the rest wasn't, and to resume with one button, so that I am not told my address is absent when it may not be.
+
+#### Acceptance Criteria
+
+1. WHEN a Search ends with Lookup_Outcome `partial`, THE Partial_Answer SHALL show the address as its heading and the Search_Report `message` as its one lead sentence, verbatim.
+2. THE Partial_Answer SHALL show the Search_Report `pages_read` and `total_pages` and, for each Unread_Cause with a non-zero count in `unread_by_cause`, the count with its fixed text: `fetch_failed` "the National Archives image store didn't return them", `scan_failed` "they couldn't be scanned", `cap_pages` "the search reached its {page_cap}-page limit", `cap_calls` "the search reached its limit of reading calls", `daily_budget` "today's reading budget ran out".
+3. THE Partial_Answer SHALL show the Pages_Read_List with, per ED, the unread page count.
+4. THE Partial_Answer SHALL show the Nearby_Households of the Search_Report under Requirement 37.3 to 37.7.
+5. THE Partial_Answer SHALL show no "Why it may be missing" section and no text stating that the address is absent from the census pages.
+6. WHERE the Search_Report `retry` is `same_search`, THE Partial_Answer SHALL show the Partial_Retry button with the text "Read the remaining {n} pages", where n is `total_pages` minus `pages_read`.
+7. WHEN the visitor activates the Partial_Retry button, THE Lookup_Orchestrator SHALL start a new Search with the same address, city field and Place_ID.
+8. WHEN the Search_Report `stop` is `daily_budget`, THE Partial_Answer SHALL also show the `budget_exhausted` statement of Requirement 16.1 with the next UTC midnight in the visitor's local time.
+9. THE Partial_Answer SHALL show the Searched_Districts_Map and the Report_Link, and no Choice_Control.
+
+### Requirement 39: Same-named streets without a choice
+
+**[Added 25 Nov 2026 (zero-choice lookup)]**
+
+**User Story:** As a visitor in Boston, where Washington St runs through several neighbourhoods, I want the app to work out which one I mean or check each in turn, and tell me what it checked, so that I get one answer without choosing.
+
+#### Acceptance Criteria
+
+1. WHEN a Search started with a Place_ID ends with Lookup_Outcome `found` or `found_unconfirmed`, THE Record_Page SHALL show the Place_Label after the street in its facts list (for example `Washington St · Brighton`).
+2. WHEN a Search whose Resolve_Response Status was `multi_place` ends with Lookup_Outcome `found` or `found_unconfirmed`, THE Record_Page SHALL show the Place_Label of the Place where the household was found and one Also_Checked_Line.
+3. THE Also_Checked_Line SHALL name, as "We also checked {street} in {labels}.", each other listed Place with at least one page read, and SHALL name, as "{street} also runs through {labels}; we didn't read those pages because we found the address here first.", each listed Place with no page read, joining labels with ", " and " and ".
+4. WHEN the Resolve_Response `place_total` is greater than the number of listed Places, THE Also_Checked_Line SHALL add "{street} runs through {k} other neighbourhoods we didn't check.", where k is `place_total` minus the number of listed Places.
+5. WHEN a Search whose Resolve_Response Status was `multi_place` ends with Lookup_Outcome `not_found` or `partial`, THE Not_Found_Answer or the Partial_Answer SHALL group the Pages_Read_List by Place in Scan_Order and SHALL show the Also_Checked_Line in the form "We checked {street} in {labels}." for the Places with pages read.
+6. WHEN a Search ran with a Place_ID, THE Record_URL SHALL carry that Place_ID in the query parameter `place`, and WHEN a Record_URL with a `place` parameter is opened, THE Web_App SHALL resolve with that Place_ID.
+7. FOR ALL Record_URLs with a `place` parameter, decoding the Record_URL and encoding it again SHALL give the same Record_URL (round-trip property).
+8. THE Also_Checked_Line SHALL contain neither "pick" nor "choose" and SHALL hold no link or button.
+
+### Requirement 40: Honest progress for long lookups
+
+**[Added 25 Nov 2026 (zero-choice lookup)]**
+
+**User Story:** As a visitor whose lookup covers 150 to 200 pages, I want the reading screen to show what is being read and how long it will take, from real counts, so that I wait knowingly for a couple of minutes.
+
+#### Acceptance Criteria
+
+1. WHILE a scan is in progress, THE Ledger_Line SHALL show the current ED ID, its position among the candidate EDs ("district 2 of 3"), the Place_Label of the current ED when present, the pages read and the page total of the current ED, and the Lookup_Page_Count with the Lookup page total from the `LookupStarted` `total_pages` ("38 of 150 pages").
+2. FOR ALL sequences of `progress` values received in one Search, THE Ledger_Line SHALL show a Lookup_Page_Count that never decreases and that equals the sum of `scanned` over the `eds` of the latest `progress` (monotonic-counter property).
+3. WHEN the Lookup ends, THE Lookup_Page_Count last shown SHALL equal the Search_Report `pages_read` or, for a found Lookup, the pages read before the scan stopped.
+4. THE Reading_Screen SHALL show no progress bar, percentage or count that is derived from elapsed time alone or that advances between API responses.
+5. WHEN the first scan response of a Search has arrived and unread pages remain, THE Ledger_Line SHALL show the Duration_Estimate as "About {m} minutes left" with m rounded up to whole minutes, or "Less than a minute left" when the estimate is under 60 seconds, and SHALL update the estimate only when a scan response arrives.
+6. WHILE no scan response of the Search has arrived, THE Ledger_Line SHALL show "{total} pages across {n} districts" and, WHEN total is at least 100, the sentence "This can take a few minutes.", and SHALL show no Duration_Estimate.
+7. WHEN the `LookupStarted` `page_cap` is lower than its `total_pages`, THE Ledger_Line SHALL state "We'll read up to {page_cap} of {total_pages} pages."
+8. WHEN some pages of the Lookup have failed (`EdProgress.failed`), THE Ledger_Line SHALL show their count as "· {k} couldn't be read" and SHALL not count them in the Lookup_Page_Count.
+9. WHILE the Lookup_Orchestrator sends read requests, THE Ledger_Line SHALL state "Reading the household on {k} pages" for a found Lookup, or "Reading the nearby numbers on {k} pages" for a Nearby_Household read, where k is the number of pages in the read plan.
+
+### Requirement 41: What the zero-choice rule retires, and what stays
+
+**[Added 25 Nov 2026 (zero-choice lookup)]**
+
+**User Story:** As the owner, I want every leftover choice screen removed from the search and every screen with another purpose kept for that purpose, so that the rule holds without losing the browsing features.
+
+#### Acceptance Criteria
+
+1. THE Web_App SHALL render the District_Picker ("Choose a district", "Select one to see where it lay on the map", "Try reading again" per district) in no Search_Flow state.
+2. THE Web_App SHALL contain no handling of the Status `needs_disambiguation` and no Disambiguate screen, and THE Fixture_Data SHALL contain no `needs_disambiguation` Fixture_Scenario.
+3. THE Web_App SHALL contain no `not_found_candidates` path: a `not_found` Lookup_Outcome SHALL always lead to the Not_Found_Answer.
+4. THE Web_App SHALL contain no handling of the Lookup_Outcome `incomplete`; the Partial_Answer SHALL take its place, and the Fixture_Scenario `incomplete` SHALL be replaced by `partial`.
+5. THE Web_App SHALL state no Lookup_Caps figure as fixed text (100 pages, 120 calls, 40 pages); every limit shown SHALL be the `page_cap` of the `LookupStarted` response.
+6. THE Not_Placed_Screen SHALL show only the reasons of Requirement 15.1, and THE Web_App SHALL contain no text "matches too many 1950 districts" and no not-placed text stating that the address was not found on the pages read.
+7. THE Web_App SHALL keep the District_Picker's map drawing as the Searched_Districts_Map on the Not_Found_Answer and the Partial_Answer, as evidence of what was read, with no selectable outline and no button.
+8. THE Web_App SHALL keep the Then_And_Now_Map on the Record_Page, the Exhibition_Page Street_Index with its house-number links to Record_URLs (browse by street outside the Search_Flow), and the Try_Chips on Home and on the not covered screen, as they are.
+9. THE Component_Tests SHALL include a test that fails when the Web_App source under `app/src` contains the strings `needs_disambiguation`, `not_found_candidates`, "Choose a district", "Select one to see where it lay" or "matches too many", or the Lookup_Outcome literal `"incomplete"`.
+
+### Requirement 42: Zero-choice scenarios and checkpoint
+
+**[Added 25 Nov 2026 (zero-choice lookup)]**
+
+**User Story:** As the owner, I want the incidents and the same-named-street case reproducible offline and checked in one pass, so that I can approve the change without a paid call.
+
+#### Acceptance Criteria
+
+1. THE Fixture_Data SHALL include these Fixture_Scenarios: `not_found_kenwood` (15 Kenwood St, Boston, the 2 candidate EDs of the incident, every page of both scanned, Lookup_Outcome `not_found` with a Search_Report whose `total_pages` equals the Page_Index count of the 2 EDs); `not_found_nearby` (a Manhattan house number on E 7th St that is absent from the recorded pages of ED 31-533 and whose Nearby_Households lie on sheet 7, chosen from the recording and recorded in `scenarios.json`); `partial` (a scripted Lookup with 2 `fetch_failed` pages, stopped by `daily_budget`, with `retry` `same_search`); `multi_place_washington` (a Boston Washington St address with a `multi_place` Resolve_Response of 2 or 3 Places); and `erased_w63` (200 W 63rd St, Manhattan, with `street_position` Candidates).
+2. THE Fixture_Scenarios of criterion 1 SHALL use real Place_Labels, ED IDs and Page_Index page counts from the committed data, SHALL take every Nearby_Household person from the Household_Fixture, and SHALL contain no invented Person_Record.
+3. THE `scripts/e2e.sh` run SHALL run every Fixture_Scenario of criterion 1 at both Viewports and SHALL assert, for each, that no Choice_Control is rendered.
+4. WHEN the zero-choice items of Requirements 36 to 41 are complete, `.venv/bin/pytest -q`, `RUN_SLOW=1 .venv/bin/pytest -q tests/test_resolver_regression.py` (Manhattan at least 15 of 17, Boston at least 7 of 18), the Regression_Check (at most 50 seconds) and `scripts/e2e.sh` SHALL pass, and the Screenshot_Set SHALL hold the entries of Requirement 28.13.
+5. THE checks of criterion 4 SHALL make no call to the Anthropic API; a run that needs a paid call SHALL wait for the owner's approval.

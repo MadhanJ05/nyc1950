@@ -53,23 +53,35 @@ Out of scope for this feature: cities other than Manhattan and Boston, reading c
 - **Covered_City**: One of the two launch cities, `manhattan` or `boston`.
 - **Trailing_State**: The final part of a Resolve_Request city that consists of a comma, optional whitespace, and a two-letter state code, matched case-insensitively with an optional period after each letter (for example `, NY`, `, ny`, `, N.Y.`, `, MA`), and that ends the city after trimming. A two-letter code without a preceding comma, and a comma-separated code that is not the last part of the city, are not a Trailing_State.
 - **Runtime_Resolver**: The TypeScript module and Next.js route handler that resolves an address to ED candidates.
-- **Resolve_Request**: The input to the Runtime_Resolver: an address string, an optional city, and an optional ZIP. At least one of the city or the ZIP must be given.
-- **Resolve_Response**: The output of the Runtime_Resolver: a `status`, a list of `candidates`, `candidate_total`, an optional list of `matches`, the `side_point`, the `tie_break` value, `address_exists_today`, and a `message`.
+- **Resolve_Request**: The input to the Runtime_Resolver: an address string, an optional city, an optional ZIP, and an optional Place_ID (**[Amended 25 Nov 2026 (zero-choice lookup)]**, set only when the visitor picked a suggestion). At least one of the city or the ZIP must be given.
+- **Resolve_Response**: The output of the Runtime_Resolver: a `status`, a list of `candidates`, `candidate_total`, an optional list of `places` (**[Amended 25 Nov 2026 (zero-choice lookup)]**, replaces `matches`), the `side_point`, the `tie_break` value, `address_exists_today`, and a `message`.
 - **Status**: The Resolve_Response `status`, one of:
   - `confident`: exactly one ED, supported by the evidence.
   - `candidates`: 2 to 4 EDs (or 1 when the city has no other Outline). This is an expected, successful result. The page finder scans the pages of every candidate ED and the handwritten house number decides the district.
-  - `needs_disambiguation`: the address exists in several places; the user must pick one (for example by ZIP).
+  - `multi_place`: **[Amended 25 Nov 2026 (zero-choice lookup)]** the address exists in 2 or 3 Places; the response holds the Places in Scan_Order, each with its candidate EDs, and the page finder scans them in turn with no visitor choice. Replaces `needs_disambiguation`, which is retired from every Resolve_Response (Requirement 23).
   - `not_placed`: no ED could be proposed; the UI says "we couldn't place this address".
   - `not_covered`: the address is outside Manhattan and Boston.
   - `invalid_request`: the Resolve_Request failed validation.
   - `geocoder_unavailable`: the Census_Geocoder could not be reached.
 - **Candidate**: One ED proposed by the Runtime_Resolver, with ED ID, Quality_Flag, distance to the Outline in metres, confidence, and basis.
 - **Confidence**: The value `high`, `medium` or `low` attached to a Candidate.
-- **Basis**: The reason a Candidate was proposed: `contains`, `within_tolerance`, `nearby`, `block_rule`, or `street_name`.
+- **Basis**: The reason a Candidate was proposed: `contains`, `within_tolerance`, `nearby`, `block_rule`, `street_name`, or `street_position` (**[Amended 25 Nov 2026 (zero-choice lookup)]**, Requirement 25).
 - **Block_Rule**: The standard Manhattan rule that maps a house number on a numbered street to a block between two avenues, stored as committed data.
 - **House_Number_Range**: A numeric range of dwellings on a street derived from the Split_Points of an ED.
 - **Vanished_Address**: An address in Manhattan on a numbered street that has no Geocode_Match today (after Direction_Flip rejection) because its block was cleared.
-- **Map_Picker_Fallback**: The backup path used only when the page finder's scan of the candidate districts' pages finds the address on none of them. The Resolve_Response content (2 to 4 candidate districts with outlines) lets the UI offer those districts on a 1950 map.
+- **Map_Picker_Fallback**: The backup path used only when the page finder's scan of the candidate districts' pages finds the address on none of them. The Resolve_Response content (2 to 4 candidate districts with outlines) lets the UI offer those districts on a 1950 map. **[Amended 25 Nov 2026 (zero-choice lookup)]** No Resolve_Response requires it: the resolver never waits for a visitor choice. Whether the UI still shows the map after an unsuccessful scan is owned by the experience spec.
+- **Search_Flow**: **[Added 25 Nov 2026 (zero-choice lookup)]** The lookup started when a visitor submits an address (typed, or picked from a suggestion). It consumes the Resolve_Response and passes the candidate EDs to the page finder with no visitor choice in between.
+- **Street_Cluster**: **[Added 25 Nov 2026]** One cluster of the TIGER_Network edges of a Street_Key in a city, computed with the 1,000 m single-linkage rule of Requirement 6.1. A Street_Key with one cluster has one Street_Cluster.
+- **Place_Table**: **[Added 25 Nov 2026]** The committed data file mapping each 5-digit ZIP of a Covered_City to one Place_Label. Boston labels are the neighbourhood names of the Coverage_Table aliases (for example `02124` → `Dorchester`, `02135` → `Brighton`); Manhattan labels are neighbourhood names (for example `10023` → `Upper West Side`).
+- **Place_Label**: **[Added 25 Nov 2026]** The neighbourhood name shown next to a street to tell same-named streets apart, for example `Washington St · Dorchester`.
+- **Place**: **[Added 25 Nov 2026]** One Street_Cluster of the requested Street_Key, with a Place_ID and a Place_Label. A Geocode_Match belongs to the Place whose Street_Cluster edges are nearest to its point, within 150 m.
+- **Place_ID**: **[Added 25 Nov 2026]** A stable identifier of a Place, of the form `<city>:<street key>:<n>`, where `n` is the cluster's rank (from 1) when the clusters of the Street_Key are sorted by the longitude, then the latitude, of their west-most vertex. The same build gives the same Place_ID.
+- **Street_Place_Index**: **[Added 25 Nov 2026]** The committed file listing, per Covered_City and per street display name, every Place of that street with its Place_ID, Place_Label and ZIPs. It holds no geometry and is the data the suggestion list reads.
+- **House_Number_Anchor**: **[Added 25 Nov 2026]** A pair (house number, point) on a Street_Cluster, taken from data already in the pipeline: a Split_Point corner in the Corner_Cache, a Block_Rule avenue intersection paired with the first house number of the block that starts there, or an end of a TIGER_Network edge address range (`LFROMADD`, `LTOADD`, `RFROMADD`, `RTOADD`).
+- **Street_Line_Index**: **[Added 25 Nov 2026]** The committed, server-only file holding, per Street_Cluster, its simplified edge geometry and its House_Number_Anchors sorted by house number.
+- **Position_Estimate**: **[Added 25 Nov 2026]** The point where a house number is estimated to lie on a Street_Cluster, computed from House_Number_Anchors per Requirement 24.
+- **Erased_Address**: **[Added 25 Nov 2026]** An in-scope address, in either Covered_City, for which the Census_Geocoder responds successfully with no Geocode_Match after Direction_Flip rejection. A Vanished_Address is an Erased_Address.
+- **Scan_Order**: **[Added 25 Nov 2026]** The order in which the page finder scans Places and their candidate EDs: Places in the order of Requirement 23.4, and within a Place its Candidates in the order of Requirement 18.5.
 - **Fixture_Set**: The 64 addresses with known true EDs in `tests/fixtures/resolver_addresses_nyc_boston.json` (17 Manhattan, 18 Boston) and `tests/fixtures/resolver_addresses_round1.json` (29 addresses in cities outside the launch scope).
 - **Evaluation_Harness**: The offline test program that runs the Fixture_Set against the Runtime_Resolver and the Outline_Dataset.
 - **Geocode_Refresh_Command**: The separate, explicitly run command that fetches Geographies_Responses for the 64 Fixture_Set addresses from the Census_Geocoder and writes them to the Geocode_Cache. It is the only fixture command allowed network access.
@@ -255,7 +267,7 @@ Out of scope for this feature: cities other than Manhattan and Boston, reading c
 10. WHEN a valid Resolve_Request yields a Covered_City, THE Runtime_Resolver SHALL make exactly one initial Census_Geocoder request for the address, with the parameters of Requirement 11.1.
 11. WHEN a Geocode_Match lies outside the bounding box of every Outline (a point exactly on a bounding-box edge counts as inside), THE Runtime_Resolver SHALL return Status `not_covered` with a message stating that the address is not covered yet and an empty `candidates` list.
 12. THE Runtime_Resolver SHALL percent-encode every Resolve_Request value placed in a Census_Geocoder URL, so that a value containing reserved characters (space, `&`, `#`, `?`, `%`, `=`, `/`) or non-ASCII characters is sent as part of a single query parameter value and cannot add, remove or change any other query parameter.
-13. THE Runtime_Resolver SHALL return a Resolve_Response whose `status` is exactly one of `confident`, `candidates`, `needs_disambiguation`, `not_placed`, `not_covered`, `invalid_request` or `geocoder_unavailable`, and whose `candidates` list is present on every response (an empty list when there are no candidates).
+13. THE Runtime_Resolver SHALL return a Resolve_Response whose `status` is exactly one of `confident`, `candidates`, `multi_place`, `not_placed`, `not_covered`, `invalid_request` or `geocoder_unavailable`, and whose `candidates` list is present on every response (an empty list when there are no candidates). **[Amended 25 Nov 2026 (zero-choice lookup)]** `multi_place` replaces `needs_disambiguation` (Requirement 23.6).
 14. IF the Coverage_Table file is missing, is not valid JSON, or lacks an entry for either Covered_City, THEN THE Runtime_Resolver SHALL signal a failure to the route handler, SHALL return no Candidates, SHALL NOT return Status `not_covered`, and SHALL make no Census_Geocoder request.
 15. WHEN the city of a valid Resolve_Request ends with a Trailing_State, THE Runtime_Resolver SHALL remove the Trailing_State, apply the normalization of criterion 4 to the remaining name, and compare the result with the Coverage_Table aliases, only IF the remaining name matches an alias of a Covered_City and the state code equals the Coverage_Table state of that Covered_City (`NY` for `manhattan`, `MA` for `boston`, compared case-insensitively and ignoring periods). The Runtime_Resolver SHALL then take that Covered_City as the coverage decision of criterion 5. The following cities SHALL yield Covered_City `manhattan`: `New York, NY`, `New York City, NY`, `Manhattan, NY`, `NYC, NY`, `NY, NY`, `N.Y.C., N.Y.`, `new york, ny`; and the following SHALL yield Covered_City `boston`: `Boston, MA`, `Dorchester, ma`, `Jamaica Plain, MA`. A city that matches an alias without a Trailing_State (for example `NYC` or `NY`) SHALL yield the same Covered_City as under criterion 4.
 16. IF the city of a valid Resolve_Request ends with a Trailing_State that does not satisfy criterion 15 (the remaining name matches no alias, the remaining name is empty, or the state code differs from the Coverage_Table state of the Covered_City whose alias the remaining name matches), THEN THE Runtime_Resolver SHALL treat the city as matching no alias, so that the Resolve_Request follows criterion 6 (ZIP) and criterion 9. The following cities SHALL NOT yield a Covered_City by themselves: `New York, CA`, `Boston, NY`, `Manhattan, MA`, `Chicago, IL`, `Springfield, MA`, `, NY`.
@@ -292,6 +304,8 @@ Out of scope for this feature: cities other than Manhattan and Boston, reading c
 ### Requirement 12: Disambiguate multiple geocode matches
 
 **User Story:** As a user, I want to be asked which place I mean when an address exists in several places, so that the resolver does not guess between Boston's several Green Streets.
+
+**[Amended 25 Nov 2026 (zero-choice lookup)]** The owner's rule is that the visitor is never asked to choose. Criteria 1, 5 and 8 no longer return `needs_disambiguation`: wherever they did, the Runtime_Resolver applies Requirement 23 instead, which picks one Place from the evidence or returns `multi_place`. Criteria 2 to 4 now describe the internal match list that Requirement 23 groups into Places; the `matches` field is no longer returned. Criteria 6 and 7 are unchanged. The candidate selection of criterion 5 is kept for the single-Place case where one Place holds several Geocode_Matches.
 
 #### Acceptance Criteria
 
@@ -357,8 +371,8 @@ Out of scope for this feature: cities other than Manhattan and Boston, reading c
    - set `tie_break` to `none`.
 6. FOR ALL Resolve_Requests, THE Runtime_Resolver SHALL find the same set of Candidate ED IDs (before the top-4 cut of Requirement 13.6) with and without the side-point tie-break, except for the Candidate that criterion 4 adds (permutation property). WHEN `tie_break` is `none`, THE Runtime_Resolver SHALL return the same `status`, `candidates` and `candidate_total` that it returns when the Geographies_Response holds no census block (no-op property).
 7. THE Runtime_Resolver SHALL return the following in every Resolve_Response:
-   - `side_point`: when the Status is not `needs_disambiguation` and the resolved Geocode_Match has a Side_Point, its latitude and longitude in decimal degrees rounded to 6 decimal places, together with the `tigerLine` `side` and `tigerLineId` recorded under criterion 1. Otherwise null.
-   - `tie_break`: the value set by criterion 2, 4 or 5. When the Status is `needs_disambiguation`, or the response is not based on a Geocode_Match, the value is `none`.
+   - `side_point`: **[Amended 25 Nov 2026 (zero-choice lookup)]** when the Status is not `multi_place` and the resolved Geocode_Match has a Side_Point, its latitude and longitude in decimal degrees rounded to 6 decimal places, together with the `tigerLine` `side` and `tigerLineId` recorded under criterion 1. Otherwise null.
+   - `tie_break`: the value set by criterion 2, 4 or 5. When the Status is `multi_place` (each Place carries its own `tie_break`, Requirement 23.5), or the response is not based on a Geocode_Match, the value is `none`.
 8. IF criterion 2 ranks a Candidate first and that Candidate has Quality_Flag `approximate`, or the great-circle distance between the Side_Point and the Geocode_Match point exceeds 150 m, THEN THE Runtime_Resolver SHALL keep that Candidate first with `tie_break` set to `side_point`, SHALL mark no side-point choice, and SHALL assign Status and Confidence per Requirements 15.3 to 15.5.
 
 ### Requirement 15: Confidence and the confident-answer rule
@@ -375,9 +389,9 @@ Out of scope for this feature: cities other than Manhattan and Boston, reading c
 2. THE Runtime_Resolver SHALL give a Candidate Confidence `high` only in a response with Status `confident`, and SHALL give no Candidate Confidence `high` in a response with any other Status.
 3. IF a Candidate has Quality_Flag `exact` and Basis `contains` or `within_tolerance`, and the response Status is not `confident`, THEN THE Runtime_Resolver SHALL give that Candidate Confidence `medium`.
 4. IF a Candidate has Quality_Flag `approximate`, or Basis `nearby`, or Basis `street_name`, THEN THE Runtime_Resolver SHALL give that Candidate Confidence `low`.
-5. WHEN at least 1 Candidate exists, Status is not `confident`, and Requirement 12 does not call for Status `needs_disambiguation`, THE Runtime_Resolver SHALL return Status `candidates` with 2 to 4 Candidates. IF more than 4 Candidates exist, THEN THE Runtime_Resolver SHALL return the 4 with the highest Confidence. WHEN Requirement 12 calls for Status `needs_disambiguation`, THE Runtime_Resolver SHALL return that Status instead of `candidates`.
+5. WHEN at least 1 Candidate exists, Status is not `confident`, and Requirement 23 does not call for Status `multi_place`, THE Runtime_Resolver SHALL return Status `candidates` with 2 to 4 Candidates. IF more than 4 Candidates exist, THEN THE Runtime_Resolver SHALL return the 4 with the highest Confidence. WHEN Requirement 23 calls for Status `multi_place`, THE Runtime_Resolver SHALL return that Status instead of `candidates`. **[Amended 25 Nov 2026 (zero-choice lookup)]**
 6. WHEN exactly one Candidate exists and Status is not `confident`, and at least one other Outline exists in the same city, THE Runtime_Resolver SHALL add the other Outline with the smallest distance from the geocoded point to its boundary as a second Candidate with Basis `nearby` and Confidence `low`, so that the page finder and the Map_Picker_Fallback have at least 2 districts.
-7. IF no Candidate can be produced, THEN THE Runtime_Resolver SHALL return Status `not_placed`, an empty `candidates` list, and a message stating that the address could not be placed. THE Runtime_Resolver SHALL NOT name any district in this response.
+7. IF no Candidate can be produced, THEN THE Runtime_Resolver SHALL return Status `not_placed`, an empty `candidates` list, and a message stating that the address could not be placed. THE Runtime_Resolver SHALL NOT name any district in this response. **[Amended 25 Nov 2026 (zero-choice lookup)]** Requirement 26 lists the only cases that still reach this criterion and their messages.
 8. THE Runtime_Resolver SHALL ensure that every Resolve_Response with Status `confident` holds exactly one Candidate in its `candidates` list (invariant property).
 9. IF exactly one Candidate exists, Status is not `confident`, and no other Outline exists in the same city, THEN THE Runtime_Resolver SHALL return Status `candidates` with that single Candidate and SHALL NOT invent a second Candidate.
 
@@ -394,7 +408,7 @@ Out of scope for this feature: cities other than Manhattan and Boston, reading c
 5. WHEN a Vanished_Address resolves to exactly one `exact` Outline that intersects the block segment, no `unresolved` district was selected under criterion 3, and no Candidate has a `range_conflict`, THE Runtime_Resolver SHALL return Status `confident` with that Outline as the single Candidate. **[Amended in task 13.2]** An `unresolved` district is never the single Candidate of a `confident` answer, and one selected next to an `exact` Outline keeps the answer at `candidates` (a confident wrong answer is worse than an honest miss).
 6. WHEN a Vanished_Address resolves to at least one Candidate and criterion 5 does not apply, THE Runtime_Resolver SHALL return Status `candidates` containing the first 4 Candidates in the order of criterion 4. Each Candidate SHALL have Confidence `low` if it has a `range_conflict` and Confidence `medium` otherwise.
 7. WHEN the address is a Vanished_Address, THE Runtime_Resolver SHALL set `address_exists_today` to false, regardless of the returned Status. THE Runtime_Resolver SHALL return a message that states both that the address no longer exists and that the district is inferred from the block position.
-8. IF the Block_Rule data file is missing or cannot be parsed, or has no entry covering the street and house number, or the block it yields intersects no Outline, THEN THE Runtime_Resolver SHALL continue with the street-name fallback of Requirement 17, SHALL keep `address_exists_today` false, and SHALL keep the message of criterion 7.
+8. IF the Block_Rule data file is missing or cannot be parsed, or has no entry covering the street and house number, or the block it yields intersects no Outline, THEN THE Runtime_Resolver SHALL continue with the street-position search of Requirement 25 (and, when that yields nothing, the street-name fallback of Requirement 17), SHALL keep `address_exists_today` false, and SHALL keep the message of criterion 7. **[Amended 25 Nov 2026 (zero-choice lookup)]**
 9. WHEN the Evaluation_Harness runs, THE Evaluation_Harness SHALL report, for every Manhattan Fixture_Set address that geocodes today on a numbered street and has a Block_Rule entry, whether the Block_Rule block contains the geocoded point. The report SHALL include the count of agreeing addresses, the count of evaluated addresses, the agreement rate as a percentage, the id of each disagreeing address, and the count of addresses excluded for having no Block_Rule entry.
 
 ### Requirement 17: Street-name fallback for unplaced addresses
@@ -403,9 +417,9 @@ Out of scope for this feature: cities other than Manhattan and Boston, reading c
 
 #### Acceptance Criteria
 
-1. WHEN an in-scope address has no Geocode_Match and Requirement 16 produced no Candidates, THE Runtime_Resolver SHALL select every Outline whose `sides` property contains a street Side with a Street_Key equal to the Street_Key of the requested street in direction, core name and street type, and SHALL set Basis `street_name` on each resulting Candidate. **[Amended in task 13.4]** Direction and core name must be equal. Street type must be equal, except that a Side with no street type, or a request with no street type, matches any type: the 1950 Side names mostly carry none (`W. 103rd`, `Cambridge`), so equal types alone would never match `W 103rd St` or `Cambridge St`. The nearest other district added by criterion 5 is not selected by name, so its Basis is `nearby`.
-2. WHEN the street-name fallback selects 0 districts, THE Runtime_Resolver SHALL return Status `not_placed`, no Candidates, and a message stating that no 1950 district names the requested street.
-3. WHEN the street-name fallback selects more than 4 districts, THE Runtime_Resolver SHALL return Status `not_placed`, no Candidates, and a message stating that the street name matches too many districts to offer as candidates.
+1. **[Amended 25 Nov 2026 (zero-choice lookup)]** The street-name fallback now runs only when Requirement 25 produced no Candidates. WHEN an in-scope address has no Geocode_Match and Requirement 16 produced no Candidates, THE Runtime_Resolver SHALL select every Outline whose `sides` property contains a street Side with a Street_Key equal to the Street_Key of the requested street in direction, core name and street type, and SHALL set Basis `street_name` on each resulting Candidate. **[Amended in task 13.4]** Direction and core name must be equal. Street type must be equal, except that a Side with no street type, or a request with no street type, matches any type: the 1950 Side names mostly carry none (`W. 103rd`, `Cambridge`), so equal types alone would never match `W 103rd St` or `Cambridge St`. The nearest other district added by criterion 5 is not selected by name, so its Basis is `nearby`.
+2. WHEN the street-name fallback selects 0 districts, THE Runtime_Resolver SHALL return Status `not_placed`, no Candidates, and the message of Requirement 26.2 or 26.3. **[Amended 25 Nov 2026 (zero-choice lookup)]**
+3. **[Amended 25 Nov 2026 (zero-choice lookup)]** (replaces the earlier `not_placed` "matches too many districts" outcome, which is retired) WHEN the street-name fallback selects more than 4 districts, THE Runtime_Resolver SHALL return Status `candidates` with 4 of them, each with Confidence `low` and Basis `street_name`, chosen in this order: districts with a House_Number_Range on the street that admits the house number, then districts with no House_Number_Range on the street, each group in ascending ED ID order. THE Runtime_Resolver SHALL leave out districts whose House_Number_Range on the street excludes the house number, SHALL set `candidate_total` to the number of selected districts, and SHALL set `address_exists_today` to false. IF every selected district has a House_Number_Range that excludes the house number, THEN THE Runtime_Resolver SHALL return Status `not_placed` with the message of Requirement 26.3.
 4. WHEN the street-name fallback selects 2 to 4 districts, THE Runtime_Resolver SHALL return Status `candidates` with every selected district as a Candidate in ascending ED ID order, each with Confidence `low`, and SHALL set `address_exists_today` to false.
 5. WHEN the street-name fallback selects exactly one district, THE Runtime_Resolver SHALL return Status `candidates` with two Candidates, each with Confidence `low`: the selected district and the nearest other district chosen per Requirement 15.6, and SHALL set `address_exists_today` to false.
 6. WHEN the street-name fallback selects Outlines, THE Runtime_Resolver SHALL include Outlines with Quality_Flag `unresolved` in the selection, SHALL count them toward the thresholds in criteria 2 to 5, and SHALL return their Candidates without a distance value.
@@ -416,11 +430,11 @@ Out of scope for this feature: cities other than Manhattan and Boston, reading c
 
 #### Acceptance Criteria
 
-1. WHEN the Status is `candidates` or `needs_disambiguation`, THE Runtime_Resolver SHALL return for each Candidate the ED ID, the Quality_Flag, the Reason_Code (null when the Quality_Flag is `exact`), the Basis, the Confidence, the distance to the Outline in metres rounded to the nearest whole metre (0 when the Basis is `contains`, null when the Quality_Flag is `unresolved`), and the `sides` street names of the ED as an ordered list that follows the order of the street names in the NARA boundary description (empty list when that description names no street).
+1. WHEN the Status is `candidates` or `multi_place` **[Amended 25 Nov 2026 (zero-choice lookup)]**, THE Runtime_Resolver SHALL return for each Candidate the ED ID, the Quality_Flag, the Reason_Code (null when the Quality_Flag is `exact`), the Basis, the Confidence, the distance to the Outline in metres rounded to the nearest whole metre (0 when the Basis is `contains`, null when the Quality_Flag is `unresolved`), and the `sides` street names of the ED as an ordered list that follows the order of the street names in the NARA boundary description (empty list when that description names no street).
 2. WHEN the Status is `candidates`, THE Runtime_Resolver SHALL return the geocoded latitude and longitude of the query. For a Vanished_Address it SHALL instead return the latitude and longitude of both end points of the inferred block segment. IF neither a geocoded point nor an inferred block segment exists, THEN THE Runtime_Resolver SHALL return a null map position and still return the Candidates.
 3. WHEN a Candidate has an Outline, THE Runtime_Resolver SHALL return the Outline geometry in the Resolve_Response, simplified so that it remains a valid, non-self-intersecting polygon. The serialized Resolve_Response for 4 Candidates, each with an Outline, SHALL be at most 50 KB (51,200 bytes) before transport compression.
 4. THE Runtime_Resolver SHALL return no person names, ages, occupations or race values in any field of any Resolve_Response, including `message` and `matches`.
-5. WHEN the Status is `candidates` or `needs_disambiguation`, THE Runtime_Resolver SHALL return between 2 and 4 Candidates. They SHALL be ordered by Confidence (`high`, then `medium`, then `low`) and, within the same Confidence, by ascending distance to the Outline, with null distances last, except where Requirement 14.2, 14.4 or 16.4 fixes the Candidate order, in which case THE Runtime_Resolver SHALL keep the order fixed by that criterion.
+5. WHEN the Status is `candidates`, THE Runtime_Resolver SHALL return between 2 and 4 Candidates. **[Amended 25 Nov 2026 (zero-choice lookup)]** For `multi_place`, the per-Place and total bounds of Requirement 23.5 apply instead, and the top-level `candidates` list is in Scan_Order. Candidates with Basis `street_position` are ordered per Requirement 25.4. They SHALL be ordered by Confidence (`high`, then `medium`, then `low`) and, within the same Confidence, by ascending distance to the Outline, with null distances last, except where Requirement 14.2, 14.4 or 16.4 fixes the Candidate order, in which case THE Runtime_Resolver SHALL keep the order fixed by that criterion.
 6. WHEN a Candidate has the Quality_Flag `unresolved`, THE Runtime_Resolver SHALL return a null Outline geometry for that Candidate and SHALL still return its ED ID and `sides`.
 
 ### Requirement 19: Runtime constraints
@@ -430,7 +444,7 @@ Out of scope for this feature: cities other than Manhattan and Boston, reading c
 #### Acceptance Criteria
 
 1. THE Runtime_Resolver SHALL make zero Anthropic API calls and zero OpenStreetMap Overpass requests during any resolve call.
-2. THE Runtime_Resolver SHALL read at runtime only the Outline_Dataset, the committed Block_Rule data file, the committed Coverage_Table, the geocode cache of Requirement 11.7 and responses from the Census_Geocoder, and SHALL read or call no other data source.
+2. THE Runtime_Resolver SHALL read at runtime only the Outline_Dataset, the committed Block_Rule data file, the committed Coverage_Table, **[Amended 25 Nov 2026 (zero-choice lookup)]** the committed Place_Table, Street_Place_Index and Street_Line_Index, the geocode cache of Requirement 11.7 and responses from the Census_Geocoder, and SHALL read or call no other data source.
 3. WHEN the Outline_Dataset is first requested in a function instance, THE Runtime_Resolver SHALL load and index it exactly once, and SHALL serve all later requests in the same instance from the already-indexed copy with zero further reads of the dataset file.
 4. IF the geocode response for the normalized address is in the geocode cache, THEN THE Runtime_Resolver SHALL return the Resolve_Response within 2 s of receiving the Resolve_Request, including the Outline_Dataset load when the instance is cold.
 5. WHILE the Outline_Dataset is loaded and indexed, THE Runtime_Resolver SHALL complete point-in-polygon search and Candidate ranking for a single point within 100 ms.
@@ -489,3 +503,119 @@ Out of scope for this feature: cities other than Manhattan and Boston, reading c
 8. WHEN the Evaluation_Harness finishes a run, THE Evaluation_Harness SHALL report the Vanished_Address fixtures `man10` (118 W 103rd St) and `man19` (233 E 100th St) in a section separate from the Manhattan and Boston hit counts. For each of the two, THE Evaluation_Harness SHALL state "yes" or "no" for whether the true ED appears among its candidates. These two addresses SHALL be counted among the 17 Manhattan addresses, and a miss on either SHALL NOT by itself fail the run.
 9. WHEN a run fails, THE Evaluation_Harness SHALL exit with a non-zero status and SHALL list each failed check (floor, wrong `confident` answer, or Baseline regression) together with the fixture ids that caused it.
 10. THE Evaluation_Harness SHALL produce identical per-address hit/miss results and identical hit counts across repeated runs that use the same Fixture_Set, the same district outlines, and the same cached geocoder responses.
+
+### Requirement 22: Place labels for same-named streets
+
+**[Added 25 Nov 2026 (zero-choice lookup)]**
+
+**User Story:** As a visitor typing `Washington St, Boston`, I want each same-named street labelled with its neighbourhood, so that the suggestions can show `Washington St · Dorchester` and `Washington St · Brighton` and the resolver can tell them apart.
+
+#### Acceptance Criteria
+
+1. THE Outline_Builder SHALL compute the Street_Clusters of every Street_Key of the TIGER_Network street edges of each Covered_City with the 1,000 m single-linkage rule of Requirement 6.1, and SHALL give each Street_Cluster its Place_ID.
+2. THE Outline_Builder SHALL give each Street_Cluster the Place_Label that the Place_Table assigns to its dominant ZIP. The dominant ZIP is the ZIP with the greatest total edge length in the cluster, where each edge adds half its length to its `ZIPL` value and half to its `ZIPR` value, ties broken by ascending ZIP.
+3. IF two Street_Clusters of the same Street_Key in the same city receive the same Place_Label, THEN THE Outline_Builder SHALL append ` (<dominant ZIP>)` to each of those labels, and IF the labels are still equal, THEN THE Outline_Builder SHALL append ` (<n>)` with the cluster rank of the Place_ID instead, so that every Place_Label is unique within its Street_Key.
+4. IF no edge of a Street_Cluster has a ZIP listed in the Place_Table, THEN THE Outline_Builder SHALL use the city display name (`Manhattan` or `Boston`) as the Place_Label, apply criterion 3, and list the Street_Key and the unlisted ZIPs in the build report.
+5. THE Outline_Builder SHALL write the Street_Place_Index with one entry per Covered_City and street display name, holding every Place of that street sorted by Place_ID, each with its Place_ID, Place_Label and its ZIPs in ascending order. A street with one Place SHALL still have its entry and label.
+6. THE Outline_Builder SHALL write the Street_Line_Index with, for each Street_Cluster, its edge geometry simplified with a 5 m tolerance and its House_Number_Anchors per Requirement 24.1.
+7. WHEN the Outline_Builder is run twice on the same inputs, THE Outline_Builder SHALL write byte-identical Street_Place_Index and Street_Line_Index files (determinism property).
+8. THE Outline_Builder SHALL keep each city's Street_Place_Index at or below 1 MB and each city's Street_Line_Index at or below 10 MB, and SHALL fail the output check of Requirement 9.9 when a file exceeds its limit.
+9. FOR ALL Street_Place_Index files written by the Outline_Builder, parsing the file, printing it with the builder's serializer, and parsing it again SHALL give an equal value (round-trip property).
+10. WHEN the Runtime_Resolver returns Status `confident` or `candidates` from a Geocode_Match or a Position_Estimate, THE Runtime_Resolver SHALL return the Place_ID and Place_Label of the Place used in a `place` field, and SHALL return a null `place` when no Place applies.
+
+### Requirement 23: Choose the place without asking the visitor
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** Replaces the `needs_disambiguation` outcome of Requirement 12.
+
+**User Story:** As a visitor, I want to type an address and get one lookup, even when the street name exists in several neighbourhoods, so that I am never asked to pick a place or a district.
+
+#### Acceptance Criteria
+
+1. WHEN a Resolve_Request has a Place_ID that the Street_Place_Index lists for the requested street in the decided Covered_City, THE Runtime_Resolver SHALL keep only the Geocode_Matches that belong to that Place and SHALL resolve the address as a single Place. IF no Geocode_Match belongs to that Place, THEN THE Runtime_Resolver SHALL treat the address as an Erased_Address on that Place's Street_Cluster only (Requirement 25).
+2. IF a Resolve_Request has a Place_ID that is a string of 1 to 120 printable ASCII characters and is not listed for the requested street in the decided Covered_City, THEN THE Runtime_Resolver SHALL ignore the Place_ID and resolve the address as typed. IF the Place_ID is not such a string, THEN THE Runtime_Resolver SHALL return Status `invalid_request` naming the field `place`.
+3. WHEN a Resolve_Request has no usable Place_ID and more than one Geocode_Match remains after Requirements 11.2 and 12.6, THE Runtime_Resolver SHALL group the Geocode_Matches by Place and SHALL then narrow the Places in this order, stopping as soon as one Place remains:
+   1. keep the Places whose Place_Label equals the city of the request after the normalization of Requirement 10.4 and the Trailing_State removal of Requirement 10.15 (for example `Dorchester`), when at least one Place does;
+   2. treat the Places as one when all their Geocode_Matches have the same ED set, per Requirement 12.7.
+
+   A Geocode_Match farther than 150 m from every Street_Cluster of the requested Street_Key forms its own Place, with Place_ID `<city>:zip:<ZIP>` and the Place_Table label of its ZIP.
+4. WHEN 2 or more Places remain after criterion 3, THE Runtime_Resolver SHALL order them in Scan_Order by the position of each Place's first Geocode_Match in the Census_Geocoder's returned order after Requirement 11.2, ascending, with ties broken by ascending Place_ID.
+5. WHEN 2 or more Places remain after criterion 3, THE Runtime_Resolver SHALL return Status `multi_place` with:
+   - a `places` list of the first 3 Places in Scan_Order, and `place_total` equal to the number of remaining Places;
+   - for each Place, its Place_ID, Place_Label, ZIP, matched address, point, `side_point`, `tie_break`, and a `place_status` of `confident` or `candidates` computed by Requirements 13 to 15 from that Place's Geocode_Matches alone;
+   - a top-level `candidates` list of at most 6 distinct EDs, chosen by first taking, for each listed Place in Scan_Order, its first Candidate that is not already in the list, then filling the free slots Place by Place in Scan_Order with each Place's remaining Candidates in its own order, counting an ED once at its first occurrence; the list SHALL be in Scan_Order;
+   - for each Place, the subset of the top-level `candidates` that came from that Place, in its own order. A listed Place whose Candidates are all already in the list from earlier Places SHALL be dropped from `places` and still counted in `place_total`, so that every Place in `places` has at least 1 Candidate;
+   - Confidence `medium` or `low` on every Candidate, with `medium` only where Requirement 15.3 gives it.
+6. THE Runtime_Resolver SHALL return no Status `needs_disambiguation` and no `matches` field in any Resolve_Response, whether the caller is the Search_Flow, the showcases, the Evaluation_Harness or any other caller.
+7. WHEN the Status is `multi_place`, THE Runtime_Resolver SHALL return the message "This street name exists in more than one neighbourhood. We'll check the census pages of each in turn." and, when the request ZIP matched no Geocode_Match (Requirement 12.8), SHALL append " The ZIP you gave matched none of them."
+8. IF a ZIP supplied in the Resolve_Request matches no Geocode_Match, THEN THE Runtime_Resolver SHALL keep all Geocode_Matches and SHALL continue with criterion 3.
+9. THE Runtime_Resolver SHALL form Places only from Geocode_Matches that survive the Direction_Flip rejection of Requirement 11.2, so that a Direction_Flip never appears as a Place or contributes a Candidate.
+10. WHEN an Erased_Address is on a Street_Key with 2 or more Street_Clusters and the request has no usable Place_ID, THE Runtime_Resolver SHALL apply Requirement 25 to each Street_Cluster, SHALL narrow the resulting Places with criterion 3.1, and SHALL order the Places that have at least 1 Candidate in Scan_Order by: a bracketed Position_Estimate before a clamped one, then ascending Place_ID. WHEN 2 or more such Places remain, THE Runtime_Resolver SHALL return Status `multi_place` per criterion 5; WHEN 1 remains, THE Runtime_Resolver SHALL return that Place's result.
+
+### Requirement 24: Estimate a house number's position on its street
+
+**[Added 25 Nov 2026 (zero-choice lookup)]**
+
+**User Story:** As a visitor searching for an address that was demolished, I want the resolver to estimate where that house number stood on the street, so that the districts nearest it are scanned first.
+
+#### Acceptance Criteria
+
+1. THE Outline_Builder SHALL record the House_Number_Anchors of each Street_Cluster from these sources:
+   - each TIGER_Network edge of the cluster with a numeric address range: its `LFROMADD` and `RFROMADD` at the edge's start node and its `LTOADD` and `RTOADD` at its end node, using only values made of 1 to 6 digits;
+   - for a Manhattan numbered street, each Block_Rule block whose intersection of the street and the block's first avenue is in the Block_Rule `intersections`, as the block's first house number at that intersection point;
+   - each Split_Point corner in the Corner_Cache whose street has the cluster's Street_Key and whose point lies within 150 m of the cluster, as the Split_Point's house number at that point.
+2. WHEN two House_Number_Anchors of a Street_Cluster have the same house number, THE Outline_Builder SHALL keep one, preferring a Split_Point corner, then a Block_Rule intersection, then a TIGER_Network address range, and then the smaller longitude.
+3. WHEN the Street_Cluster has an anchor with a house number at or below the requested house number and an anchor with a house number at or above the requested house number, THE Runtime_Resolver SHALL take the nearest such anchors `a` (greatest number not above) and `b` (smallest number not below) and SHALL set the Position_Estimate to the point at fraction (h − a.n) / (b.n − a.n) along the straight segment from `a` to `b` (the point of `a` when `a.n` equals `b.n`), marked `bracketed`.
+4. WHEN all anchors of the Street_Cluster are below, or all are above, the requested house number, THE Runtime_Resolver SHALL set the Position_Estimate to the point of the anchor whose house number is nearest, marked `clamped`.
+5. IF the Street_Cluster has no House_Number_Anchor, THEN THE Runtime_Resolver SHALL produce no Position_Estimate for it.
+6. THE Runtime_Resolver SHALL use the digits of the house number as written (`118A` → 118) and SHALL ignore odd and even parity when estimating a position.
+7. FOR ALL Street_Clusters and house numbers equal to the house number of an anchor, THE Runtime_Resolver SHALL return that anchor's point as the Position_Estimate (anchor property).
+8. FOR ALL house numbers `h1 ≤ h2` bracketed by the same anchors `a` and `b`, THE Runtime_Resolver SHALL place the Position_Estimate of `h2` at a distance from `a` greater than or equal to that of `h1` (monotonicity property).
+
+### Requirement 25: Erased addresses never dead-end
+
+**[Added 25 Nov 2026 (zero-choice lookup)]**
+
+**User Story:** As a visitor searching for an address on a block cleared for Lincoln Center or the West End project, I want the districts that street ran through near my house number, so that the page finder can scan them instead of my search ending at "we couldn't place this address".
+
+#### Acceptance Criteria
+
+1. WHEN an address is an Erased_Address, Requirement 16 produced no Candidates, and a Street_Cluster of the requested Street_Key (after the Alias_Table) has a Position_Estimate, THE Runtime_Resolver SHALL select, with Basis `street_position`, every non-`unresolved` Outline whose boundary or interior lies within 300 m of the Position_Estimate and that either meets the Street_Cluster geometry within 300 m of the Position_Estimate (crossing it, or within the tolerance of Requirements 13.2 and 13.3) or has a `sides` Street_Key equal to the requested street per Requirement 17.1.
+2. WHEN criterion 1 selects an Outline set, THE Runtime_Resolver SHALL also select, with Basis `street_position`, every `unresolved` district whose `sides` name the requested street and whose House_Number_Range on that street admits the house number.
+3. IF criteria 1 and 2 select nothing within 300 m, THEN THE Runtime_Resolver SHALL repeat them once with 600 m in place of 300 m.
+4. THE Runtime_Resolver SHALL give each `street_position` Candidate a distance of 0 m when the Position_Estimate is inside or on its Outline, the distance in whole metres from the Position_Estimate to its Outline boundary otherwise, and null for an `unresolved` district, and SHALL order the Candidates by ascending distance with null last and ties broken by ascending ED ID.
+5. THE Runtime_Resolver SHALL return at most 4 `street_position` Candidates, the first 4 in the order of criterion 4, and SHALL set `candidate_total` to the number selected.
+6. THE Runtime_Resolver SHALL give a `street_position` Candidate Confidence `medium` when its Quality_Flag is `exact`, its distance is 0 m and the Position_Estimate is `bracketed`, and Confidence `low` otherwise, and SHALL mark a Candidate whose House_Number_Range on the street excludes the house number with the note `range_conflict`.
+7. WHEN Requirement 25 selects at least 1 Candidate, THE Runtime_Resolver SHALL return Status `candidates` (never `confident`), SHALL pad a single Candidate with the nearest other Outline from the Position_Estimate per Requirement 15.6, SHALL set `address_exists_today` to false, and SHALL set `map_position` to the Position_Estimate.
+8. WHEN Requirement 25 selects at least 1 Candidate, THE Runtime_Resolver SHALL return the message "This address no longer exists. These are the 1950 districts its street ran through near this house number. We'll check the census pages of each."
+9. IF no Street_Cluster of the requested Street_Key has a Position_Estimate, or criteria 1 to 3 select nothing within 600 m, THEN THE Runtime_Resolver SHALL continue with the street-name fallback of Requirement 17.
+10. FOR ALL Erased_Addresses on a street that has a Position_Estimate and at least one Outline within 600 m that meets the street, THE Runtime_Resolver SHALL return at least 1 and at most 4 `street_position` Candidates, ordered by non-decreasing distance with null last (bounded-order property).
+11. FOR ALL `street_position` Candidates with an Outline, THE Runtime_Resolver SHALL return only Outlines that lie within the distance window used (300 m or 600 m) of the Position_Estimate and that meet the Street_Cluster within that window or name the street in their `sides` (window property).
+
+### Requirement 26: The remaining "couldn't place" cases
+
+**[Added 25 Nov 2026 (zero-choice lookup)]**
+
+**User Story:** As a visitor, I want an honest, specific message in the few cases where no district can be proposed, so that I know why and am never shown a wrong family.
+
+#### Acceptance Criteria
+
+1. THE Runtime_Resolver SHALL return Status `not_placed` only in the cases of criteria 2 to 4. Addresses outside Manhattan and Boston SHALL get Status `not_covered` (Requirements 10.9 and 10.11), and requests whose address cannot be parsed into a house number and street SHALL get Status `invalid_request` (Requirement 10.2).
+2. IF an Erased_Address's Street_Key, after the Alias_Table, matches no Street_Cluster and no district `sides` entry in the Covered_City, THEN THE Runtime_Resolver SHALL return Status `not_placed` with the message "We couldn't place this address. We found no street with this name in 1950 <City>.", where `<City>` is `Manhattan` or `Boston`.
+3. IF an Erased_Address's street matches a Street_Cluster or a district `sides` entry, and Requirements 16, 25 and 17 produce no Candidate, THEN THE Runtime_Resolver SHALL return Status `not_placed` with the message "We couldn't place this address. We found this street in 1950 <City>, but not this house number on it."
+4. IF a Geocode_Match lies inside the city bounding box and no non-`unresolved` Outline lies within 400 m of its point (Requirement 13.11), THEN THE Runtime_Resolver SHALL return Status `not_placed` with the message "We couldn't place this address on the 1950 district map."
+5. THE Runtime_Resolver SHALL return no `not_placed` message that names a district, says that a street matches too many districts, or asks the visitor to pick or choose.
+
+### Requirement 27: Zero-choice lookup and regression
+
+**[Added 25 Nov 2026 (zero-choice lookup)]**
+
+**User Story:** As the owner, I want a check that no resolver outcome asks the visitor to choose, and that the accuracy floors still hold, so that the zero-choice rule does not cost accuracy.
+
+#### Acceptance Criteria
+
+1. THE Runtime_Resolver SHALL return every Resolve_Response with a Status from the set of Requirement 10.13, with no field that waits for a visitor's choice, and with a message that contains neither "pick" nor "choose" (zero-choice property).
+2. WHEN the Status is `confident`, `candidates` or `multi_place`, THE Runtime_Resolver SHALL return at least 1 and at most 6 top-level Candidates in Scan_Order, and at most 4 unless the Status is `multi_place` (bounded-scan property).
+3. WHEN the Evaluation_Harness scores a `multi_place` response, THE Evaluation_Harness SHALL count a hit when the true ED is among the top-level `candidates`, as in Requirement 20.3.
+4. WHEN the Evaluation_Harness finishes a run, THE Evaluation_Harness SHALL report per city the number of `multi_place` responses, the number of responses with at least one `street_position` Candidate, and the number of `not_placed` responses with their Requirement 26 case.
+5. WHEN this change is complete, THE Evaluation_Harness SHALL pass all checks of Requirement 21 (Manhattan at least 15 of 17, Boston at least 7 of 18, no confident-wrong answer, no Baseline hit turned into a miss) with the Baseline unchanged, and `RUN_SLOW=1 .venv/bin/pytest -q tests/test_resolver_regression.py` and `.venv/bin/pytest -q` SHALL pass.
+6. WHEN the offline unit tests run the Runtime_Resolver on `200 W 63rd St, Manhattan` with a cached Geographies_Response holding 0 Geocode_Matches, the committed Outline_Dataset, Block_Rule and Street_Line_Index, THE Runtime_Resolver SHALL return Status `candidates` with 1 to 4 Candidates with Basis `street_position` or `street_name`, and SHALL make 0 Census_Geocoder requests.

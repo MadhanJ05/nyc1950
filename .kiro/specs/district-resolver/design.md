@@ -338,6 +338,24 @@ Fixture check (Requirement 8.8): for each Boston fixture, take the first non-fli
 
 ED count check (Requirement 8.9): expected 2,445 and 1,307 are constants (Boston's metadata has 1,308 records and lists ED 15-346 twice, so 1,307 distinct EDs). A difference is printed and the process exits 3 after writing.
 
+#### 1.10 Street clusters, Place labels and House_Number_Anchors (Requirements 22, 24.1, 24.2)
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** New module `pipeline/street_places.py`, run by `build_outlines.py` after the TIGER index is loaded. It reads only inputs the builder already has (TIGER edges with `ZIPL`, `ZIPR`, `LFROMADD`, `LTOADD`, `RFROMADD`, `RTOADD`; the Block_Rule; the Corner_Cache) plus the new hand-made Place_Table. No network.
+
+- **Edges per city.** Street edges (`MTFCC` `S*`) of the county file. Manhattan is the whole of county 36061. For Boston (county 25025, which also holds Chelsea, Revere and Winthrop) an edge belongs to Boston when its midpoint is inside the Boston polygon of `tl_2024_25_cousub`.
+- **Clusters.** The same `cluster_edges(key)` and 1,000 m single-linkage rule as 1.5, computed for every Street_Key, not only for keys named in Sides. Clusters are ranked by (lon, lat) of their west-most vertex; rank `n` (from 1) gives Place_ID `<city>:<street key string>:<n>`.
+- **Labels.** Dominant ZIP by length (half an edge to `ZIPL`, half to `ZIPR`), ties by ascending ZIP, mapped through the Place_Table. Equal labels inside one Street_Key get ` (<ZIP>)`, then ` (<n>)`. A cluster with no listed ZIP is labelled `Boston` or `Manhattan`, and the build report lists it under `place_table_missing`.
+- **Display names.** The Street_Place_Index is keyed by the same display names as `app/data/street_names.json` (the suggestion list), mapped to their Street_Key, so the experience spec can join the two files by name.
+- **Anchors.** For each cluster:
+  1. TIGER ranges: `LFROMADD`/`RFROMADD` at the edge's first vertex, `LTOADD`/`RTOADD` at its last vertex, only values matching `^\d{1,6}$`.
+  2. Block_Rule (Manhattan numbered streets): for every block `{from, avenues: [a0, a1]}` of the street's side and number range, if `intersections["<street>|<a0>"]` exists, anchor `(from, that point)`. `avenues[0]` is the low-number end of the block (for example `1–49` starts at 5th Ave). A missing intersection, such as `w 63rd st|amsterdam ave` (removed for Lincoln Center), gives no anchor; the anchors on each side bracket it instead.
+  3. Corner_Cache Split_Points whose street normalizes to the key and whose point is within 150 m of the cluster.
+
+  Same house number: keep Split_Point, then Block_Rule, then TIGER, then smaller longitude. Anchors are stored sorted by house number, coordinates at 6 dp.
+- **Outputs.** `data/ref/street_places.json` (no geometry; safe to ship to the client) and `data/ref/street_lines.json` (server only: cluster polylines simplified with Douglas-Peucker at 5 m, plus anchors). Both are written with sorted keys and fixed float formatting for byte-identical rebuilds (22.7), copied into `app/data/` by the existing `prebuild` step and traced into the resolve route. Estimated sizes: under 0.3 MB and under 3 MB per city, against limits of 1 MB and 10 MB (22.8).
+
+Worked example, `200 W 63rd St`: the W 63rd St cluster has Block_Rule anchors 1 at Central Park West, 100 at Columbus Ave and 300 at West End Ave (the Amsterdam Ave intersection is gone), plus TIGER range anchors on the surviving segments. House number 200 is bracketed by 100 and 300, so the estimate is the midpoint of Columbus–West End, close to where Amsterdam Ave crossed in 1950.
+
 ### 2. Block_Rule filler (`pipeline/block_rule.py`)
 
 Reads the hand-written `rules` of `data/ref/manhattan_block_rule.json`, computes each needed `(numbered street, avenue)` intersection from the TIGER network (shared node of the two Street_Keys; nearest to the street's centroid when several), and rewrites only the `intersections` member. Runtime never needs TIGER.
@@ -358,6 +376,8 @@ Modules in `app/src/lib/resolver/`:
 | `geometry.ts` | Local metric projection, point-in-polygon, point-to-boundary distance, haversine, segment-polygon intersection, simplification | 13, 18.3 |
 | `search.ts` | Candidate search, ranking, nearby search | 13 |
 | `disambiguate.ts` | ZIP filter, ED sets, match list, resolved-match choice | 12 |
+| `places.ts` | **[Amended 25 Nov 2026 (zero-choice lookup)]** Place grouping, narrowing, Scan_Order, `multi_place` shaping (3.11) | 22.10, 23 |
+| `streetPosition.ts` | **[Amended 25 Nov 2026 (zero-choice lookup)]** Position_Estimate and street-position search (3.12) | 24, 25 |
 | `tieBreak.ts` | Side-point tie-break | 14 |
 | `decide.ts` | Status, confidence, padding | 15 |
 | `blockRule.ts` | Vanished-address block rule | 16 |
@@ -398,12 +418,14 @@ decideFromGeocode:
   ms = ms.filter(inCityBBox)            ; if empty -> not_covered                           10.11
   ms, zipMissed = zipFilter(ms, v.zip)                                                      12.6, 12.8
   sets = ms.map(m => edSet(search(m.point)))
-  if zipMissed or distinct(sets) > 1: return disambiguation(ms, sets)                       12.1–12.5, 12.8
+  # [Amended 25 Nov 2026 (zero-choice lookup)] no needs_disambiguation: see 3.11
+  if v.place: ms = keepPlace(ms, v.place)  ; if empty -> noMatchPath on that cluster only    23.1, 23.2
+  if zipMissed or distinct(sets) > 1: return placeDecision(ms, sets, v)  # one Place or multi_place   23.3–23.8
   m = chooseResolved(ms)                                                                    12.7
   found = search(m.point)               # contains / within_tolerance, ranked 13.5          13.1–13.5
   tb = sidePointTieBreak(found, m)                                                          14
   if found empty and tb not conflict: found = nearby(m.point, 400 m)                         13.7
-  if found empty: return not_placed                                                         13.11, 15.7
+  if found empty: return not_placed (26.4 text)                                             13.11, 15.7, 26.4
   return shape(decide(found, tb, ds), m)                                                    15, 18
 ```
 
@@ -521,7 +543,7 @@ The Upstash store is shared with later features (page scans, household readings)
 
 - ZIP filter: if the request has a ZIP and at least one match has the same first 5 digits, drop matches with a different ZIP. If none matches, keep all and set `zipMissed` (12.8).
 - ED set of a match = set of ED IDs of `search(point)` before the top-4 cut. If that is empty, the ED set is `nearby(point)` IDs, so that two empty-search matches in different neighbourhoods still differ.
-- `needs_disambiguation` when `zipMissed`, or ED sets differ.
+- `needs_disambiguation` when `zipMissed`, or ED sets differ. (**[Amended 25 Nov 2026 (zero-choice lookup)]** superseded: this now enters `placeDecision`, 3.11.)
   - `matches`: `{id, matched, zip, lat, lon}` sorted by `(zip, matched, lat)`, first 10, `match_total` = all qualifying.
   - `id = "m_" + sha1(matched + "|" + lat6 + "|" + lon6).slice(0, 10)`: stable across calls, unique within a response (collision fallback appends `-2`, `-3`).
   - Candidates: the union of all matches' found Candidates (an ED keeps its best-ranked entry), ranked by 13.5. `candidate_total` is the size of the whole union (plus 1 when a one-ED union is padded). Confidence is `medium` or `low` only. The cut to 4 is done by `selectCandidates` in two steps, so that one neighbourhood with several `exact` districts cannot push out every district of another neighbourhood (bos25 "110 Warren St": three matches, and the true district is the only one of the 02135 match, an `approximate` Outline):
@@ -532,7 +554,7 @@ The Upstash store is shared with later features (page scans, household readings)
   - `side_point: null`, `tie_break: "none"`.
 - Same ED set for all: `chooseResolved` takes the match with the smallest distance to any Outline of the set, ties by the 12.3 order.
 
-The UI resolves a `needs_disambiguation` result by re-requesting with the chosen match's ZIP.
+**[Amended 25 Nov 2026 (zero-choice lookup)]** The UI no longer resolves anything: `needs_disambiguation` is retired. `disambiguation()` is replaced by `placeDecision()` (3.11), which reuses the ZIP filter, the ED sets, `chooseResolved` and the two-step `selectCandidates` above within one Place. The `matches` list is kept only as an internal value (sorted per 12.3) and is not serialized.
 
 #### 3.5 Candidate search (Requirement 13)
 
@@ -589,7 +611,7 @@ Notes:
 - Side-point lookups for 14.4 use the same Flatbush index (query the side point's bbox).
 - The tie-break only reorders `found` (14.2) or appends one Candidate (14.4). It never removes a Candidate before the top-4 cut. This is what Property 18 checks.
 - With `tie_break` `none`, `found` is returned unchanged, so the response equals the response for an entry whose matches have `side_point: null` (14.6 no-op).
-- `side_point` in the response (14.7): `{lat, lon, tiger_side, tiger_line_id}` rounded to 6 dp when Status is not `needs_disambiguation` and the resolved match has one; otherwise `null`.
+- `side_point` in the response (14.7): `{lat, lon, tiger_side, tiger_line_id}` rounded to 6 dp when Status is not `multi_place` (**[Amended 25 Nov 2026 (zero-choice lookup)]**; each Place carries its own) and the resolved match has one; otherwise `null`.
 
 #### 3.7 Status and confidence (Requirement 15)
 
@@ -634,6 +656,8 @@ noMatchPath(v, cov, ds, br):
            if len(sel)==1 and sel[0].quality==exact and no range_conflict:
                return confident (high), address_exists_today=false, map_position=seg                    16.5
            confidence = range_conflict ? low : medium; return candidates (first 4, candidate_total=len(sel))   16.6
+  sp = streetPositionSearch(key, hn, city, v.place)                    # Requirement 25 (3.12) [Amended 25 Nov 2026]
+  if sp has candidates: return sp (or multi_place across clusters, 23.10)
   fb = streetNameFallback(key, city)                                   # Requirement 17 (task 13.4)
   ... address_exists_today=false, message per 16.7 when vanished (16.8)
 ```
@@ -654,10 +678,10 @@ At dataset load, every Feature's `sides` are normalized and indexed `Map<StreetK
 
 | Selected | Result |
 |---|---|
-| 0 | `not_placed`, "No 1950 district names this street." |
+| 0 | `not_placed`, 26.2 or 26.3 text (3.13) **[Amended 25 Nov 2026 (zero-choice lookup)]** |
 | 1 | `candidates`: the district + nearest other outline (15.6 rule, measured from the district's outline centroid; for an unresolved district, the lowest other ED ID that names a crossing side — else the lowest ED ID in the city). All `low` |
 | 2–4 | `candidates`, ascending ED ID, all `low`, `street_name` basis |
-| > 4 | `not_placed`, "This street name matches too many 1950 districts to offer as candidates." |
+| > 4 | **[Amended 25 Nov 2026 (zero-choice lookup)]** `candidates`: 4 districts, range-admits first, then no-range, each group by `compareEd`; range-excludes dropped; `candidate_total` = selection size. All range-excludes → `not_placed` 26.3. The old "matches too many 1950 districts" text is retired |
 
 Distances are `null` for these Candidates (no query point). `address_exists_today: false`.
 
@@ -678,12 +702,103 @@ Messages (fixed strings, no district names in `not_placed`):
 |---|---|
 | `confident` | "Found the 1950 district for this address." |
 | `candidates` | "This address could be in one of these 1950 districts. We'll check the census pages of each." |
-| `needs_disambiguation` | "This address exists in more than one place. Pick the one you mean." (+ " The ZIP you gave matched none of them." when 12.8) |
-| `not_placed` | "We couldn't place this address." + the 17.2 or 17.3 reason when applicable |
+| `multi_place` **[Amended 25 Nov 2026 (zero-choice lookup)]** | "This street name exists in more than one neighbourhood. We'll check the census pages of each in turn." (+ " The ZIP you gave matched none of them." when 12.8) |
+| `not_placed` **[Amended 25 Nov 2026 (zero-choice lookup)]** | One of the three fixed texts of 3.13 (26.2, 26.3, 26.4) |
+| erased, street position **[Amended 25 Nov 2026 (zero-choice lookup)]** | "This address no longer exists. These are the 1950 districts its street ran through near this house number. We'll check the census pages of each." |
 | `not_covered` | "This address isn't covered yet. We cover Manhattan and Boston." |
 | `invalid_request` | "Invalid request: " + failing field names, e.g. "address, zip" |
 | `geocoder_unavailable` | "The address service could not be reached. Please try again." |
 | vanished prefix | "This address no longer exists. The 1950 district is inferred from its block position." |
+
+#### 3.11 Place decision and `multi_place` (Requirements 22.10, 23)
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** Owner's rule: the visitor types an address and gets one lookup. No outcome asks for a choice. `needs_disambiguation` is retired from the `Status` type, the route and every caller (23.6); the experience spec owns removing its UI and fixture scenario.
+
+```
+placeOf(m, key, city):                       # 23.3
+  c = nearest Street_Cluster of key to m.point (Flatbush over cluster bboxes)
+  return c and dist(m.point, c) <= 150 m ? c.place : zipPlace(city, m.zip)   # "<city>:zip:<ZIP>", Place_Table label
+
+keepPlace(ms, placeId):                      # 23.1, 23.2
+  if placeId not in streetPlaces[city][street]: return ms           # stale or unknown: resolve as typed
+  return [m for m in ms if placeOf(m).id == placeId]                # may be empty -> erased path on that cluster
+
+placeDecision(ms, sets, v):                  # ms already flip-filtered (11.2, 23.9) and ZIP-filtered (12.6); zipMissed keeps all (23.8)
+  groups = groupBy(ms, placeOf)              # each group remembers firstIndex = geocoder order of its first match
+  hint = normalizeCity(geocoderCity(v.city))
+  if any(g.label normalized == hint): groups = those                # 23.3.1, e.g. "Dorchester"
+  if len(groups) == 1 or allEqual(edSets(groups)):                  # 23.3.2 / 12.7
+       m = chooseResolved(ms of groups); return singlePlace(m, place = placeOf(m))   # today's path + `place`
+  groups.sort(by (firstIndex, place_id))                            # Scan_Order, 23.4
+  listed = groups[:3]; place_total = len(groups)
+  for g in listed: g.result = resolveWithin(g)                      # 12.5/12.7 within g, then 13–15; confident -> place_status confident
+  top = []
+  for g in listed: c = first of g.result.candidates not in top; if c: top.append(c, place=g)      # step 1
+  for g in listed: for c in g.result.candidates: if len(top) < 6 and c not in top: top.append(c, place=g)   # step 2
+  places = [g for g in listed if any(t.place == g for t in top)]    # a Place with nothing new is dropped (23.5)
+  confidence: high -> medium; others unchanged (15.2, 15.3)
+  return multi_place(top, places, place_total)
+```
+
+Design points:
+
+- **Why these signals, in this order.** The ZIP the visitor typed already filters matches (12.6). A typed neighbourhood name is the next strongest hint, and the Coverage_Table already accepts every Boston neighbourhood as a city alias, so `Washington St, Dorchester` costs nothing extra. When the geocoder gives several neighbourhoods and nothing in the request picks one, the resolver does not guess: it hands all of them to the page finder, which reads house numbers on the pages. The handwritten page decides, as for `candidates`.
+- **Scan_Order.** The Census_Geocoder's own result order is the only ranking signal it returns, and it is deterministic for a cached response. Place_ID breaks ties. No population or "main street" heuristic is used, because no committed data supports one.
+- **Bounds.** At most 3 Places and 6 top-level EDs. The committed `page_index.json` has a median of 24 pages per Boston ED (p75 30) and 33 per Manhattan ED (p75 41). Six Boston EDs at the median is 144 pages, inside the 150-page lookup cap proposed in the page-reader spec. Step 1 puts each Place's best ED in the first 3 slots (about 72 Boston pages), so a later Place is reached before the cap even when earlier EDs are large. Three Places covers every multi-match fixture today (bos25 `110 Warren St` has 3 matches, and its true district is the only Candidate of its 02135 match).
+- **Hits are unchanged.** The page finder and the harness read the top-level `candidates` (20.3, 27.3). The two-step selection keeps the 12.5 guarantee that one neighbourhood cannot push out every district of another, so bos25 stays a hit.
+- **The erased variant (23.10)** runs `streetPositionSearch` per cluster and orders Places by (bracketed before clamped, Place_ID), then applies the same step 1/step 2 selection.
+- **`place` on single answers (22.10).** `confident` and `candidates` responses carry `place: {place_id, label}` of the Place used, so the result page can say "Washington St · Dorchester" without a second lookup.
+
+#### 3.12 Position estimate and street-position search (Requirements 24, 25)
+
+**[Added 25 Nov 2026 (zero-choice lookup)]**
+
+```
+estimate(cluster, h):                                        # 24.3–24.6; h = digits of the house number
+  A = cluster.anchors (sorted by n)
+  if A empty: return null
+  a = last anchor with n <= h ; b = first anchor with n >= h
+  if a and b: t = (b.n == a.n) ? 0 : (h - a.n) / (b.n - a.n)
+              return {point: lerp(a.pt, b.pt, t), kind: bracketed}       # straight segment, local metres
+  return {point: (a ?? b).pt, kind: clamped}
+
+streetPositionSearch(key, h, city, placeId?):
+  for cluster in clusters(key, city) (only placeId's cluster when given):
+     P = estimate(cluster, h); if null: continue
+     for W in [300, 600]:                                     # 25.3
+        street = cluster polyline clipped to the disc of radius W around P
+        sel = { o non-unresolved : dist(P, o) <= W and
+                (meets(o, street, tol(o)) or o.sides has key) }            # 25.1, tol = 20 m exact / 60 m approximate
+        sel += { u unresolved : u.sides has key and u.range(key) admits h }   # 25.2
+        if sel: break
+     cand(o): basis street_position, distance 0 if P in o else round(dist(P, o)), null for unresolved   # 25.4
+     order (distance asc, null last, ed asc); keep 4; candidate_total = len(sel)                       # 25.4, 25.5
+     confidence = (exact and distance == 0 and P.kind == bracketed) ? medium : low; range_conflict note # 25.6
+  one cluster with results -> candidates (pad 1 per 15.6 from P), map_position {kind: estimate}        # 25.7
+  several -> 23.10
+```
+
+Why these numbers:
+
+- **300 m window.** A Manhattan crosstown block between avenues is about 180 to 280 m long (Columbus to Amsterdam is about 250 m), and an interpolation across a missing avenue anchor can be off by up to half a block. 300 m covers the estimated block and the districts on both sides of the street. Boston blocks are shorter. The 600 m retry covers `clamped` estimates at the ends of a street whose surviving geometry stops short of the old house numbers.
+- **At most 4 Candidates.** Same cap as `candidates` (15.5, 18.5). Four Manhattan EDs at the median of 33 pages are 132 pages, inside the proposed 150-page cap; five would be 165, already over it at the median. Ordering by distance puts the most likely EDs first, so a cap cut-off drops the least likely one.
+- **"Meets the street" or "names the street".** A vanished street segment may have no TIGER geometry left. A district whose 1950 `sides` name the street and that lies within the window qualifies even when no polyline remains there. Every returned district is therefore either on the street's surviving geometry within the window or names the street, and lies within the window (25.11).
+- **Parity is ignored** (24.6): the two sides of a street are 20 to 30 m apart, far below the window.
+- **Anchor numbering.** TIGER ranges are 2024 numbers. Manhattan's numbering scheme has not changed since 1950, and the Block_Rule and Split_Point anchors are 1950 data, which win ties (24.2).
+
+The 16.x block rule still runs first for Manhattan numbered streets. `200 W 63rd St` reaches 3.12 because `w 63rd st|amsterdam ave` is not in the Block_Rule `intersections` (16.8). The search then returns the districts around the old Amsterdam Ave crossing instead of the retired "too many districts" text.
+
+#### 3.13 The remaining `not_placed` cases (Requirement 26)
+
+**[Added 25 Nov 2026 (zero-choice lookup)]**
+
+| Case | Message | Requirement |
+|---|---|---|
+| Erased_Address whose key (after aliases) has no Street_Cluster and no district Side in the city | "We couldn't place this address. We found no street with this name in 1950 Manhattan." (or Boston) | 26.2 |
+| Street known, but block rule, street-position search (600 m) and street-name fallback give nothing (for example every naming district's range excludes the number) | "We couldn't place this address. We found this street in 1950 Manhattan, but not this house number on it." (or Boston) | 26.3, 17.2, 17.3 |
+| Geocoded point inside the city bbox with no Outline within 400 m | "We couldn't place this address on the 1950 district map." | 26.4, 13.11 |
+
+Outside coverage stays `not_covered` (10.9, 10.11) and an unparseable address stays `invalid_request` (10.2). The old 17.3 text is retired. Each message is a fixed string with no district name (15.7).
 
 ### 4. Route handler
 
@@ -698,7 +813,7 @@ export async function POST(req: Request): Promise<Response>
 
 | Case | HTTP | Body |
 |---|---|---|
-| Any Resolve_Response with Status `confident`, `candidates`, `needs_disambiguation`, `not_placed`, `not_covered` | 200 | `ResolveResponse` |
+| Any Resolve_Response with Status `confident`, `candidates`, `multi_place` **[Amended 25 Nov 2026 (zero-choice lookup)]**, `not_placed`, `not_covered` | 200 | `ResolveResponse` |
 | Status `invalid_request` (including non-JSON body, body > 4 KB, wrong content type) | 400 | `ResolveResponse` with `invalid_request` |
 | Status `geocoder_unavailable` | 503 | `ResolveResponse` |
 | Dataset or Coverage_Table failure (19.10, 10.14, 9.10), or a response still over 51,200 bytes after simplification at 32 m (18.3), or any other unexpected error | 500 | `{"error": {"code": "dataset_unavailable" \| "coverage_unavailable" \| "response_too_large" \| "internal_error", "message": "..."}}`, fixed message, no Candidates |
@@ -956,6 +1071,42 @@ Migration (`pipeline/migrate_corner_cache.py`, offline): for each old entry `add
 
 A `failed` entry counts as present (4.6). `--geocode --retry-failed` re-queries only `failed` entries.
 
+### Place_Table, Street_Place_Index, Street_Line_Index
+
+**[Added 25 Nov 2026 (zero-choice lookup)]**
+
+`data/ref/place_table.json` (hand-made, committed; Boston labels use the Coverage_Table alias spelling so a typed neighbourhood compares equal):
+
+```json
+{ "schema_version": 1,
+  "cities": {
+    "boston":    { "02124": "Dorchester", "02135": "Brighton", "02130": "Jamaica Plain", "02129": "Charlestown", "...": "..." },
+    "manhattan": { "10023": "Upper West Side", "10027": "Harlem", "...": "..." } } }
+```
+
+`data/ref/street_places.json` (generated; client-safe):
+
+```json
+{ "schema_version": 1,
+  "cities": { "boston": {
+    "Washington St": [
+      { "place_id": "boston:|washington|st:1", "label": "Brighton",   "zips": ["02135"] },
+      { "place_id": "boston:|washington|st:2", "label": "Dorchester", "zips": ["02121", "02122", "02124"] } ] } } }
+```
+
+`data/ref/street_lines.json` (generated; server only):
+
+```json
+{ "schema_version": 1,
+  "clusters": { "manhattan:w|63rd|st:1": {
+    "line": [[[40.771, -73.981], [40.772, -73.984]]],
+    "anchors": [ { "n": 1, "pt": [40.7712, -73.9812], "src": "block_rule" },
+                 { "n": 100, "pt": [40.7722, -73.9834], "src": "block_rule" },
+                 { "n": 300, "pt": [40.7740, -73.9878], "src": "block_rule" } ] } } }
+```
+
+The street key string is `<dir>|<core>|<type>` as in the street-name index. `dataset.ts` loads the two generated files with the outlines (once per instance, 19.3); a schema error is a `DatasetError` (19.10).
+
 ### Geocode_Cache: `tests/fixtures/geocode_cache.json`
 
 ```json
@@ -1034,10 +1185,11 @@ The first Baseline is created by one explicit `--update-baseline` run once the f
 ### TypeScript types (`app/src/lib/resolver/types.ts`)
 
 ```ts
-export type Status = "confident" | "candidates" | "needs_disambiguation" | "not_placed"
+// [Amended 25 Nov 2026 (zero-choice lookup)] needs_disambiguation retired, multi_place added; street_position basis; place fields
+export type Status = "confident" | "candidates" | "multi_place" | "not_placed"
                    | "not_covered" | "invalid_request" | "geocoder_unavailable";
 export type QualityFlag = "exact" | "approximate" | "unresolved";
-export type Basis = "contains" | "within_tolerance" | "nearby" | "block_rule" | "street_name";
+export type Basis = "contains" | "within_tolerance" | "nearby" | "block_rule" | "street_name" | "street_position";
 export type Confidence = "high" | "medium" | "low";
 export type TieBreak = "side_point" | "side_point_conflict" | "none";
 export type ReasonCode =
@@ -1047,7 +1199,16 @@ export type ReasonCode =
   | "direction_flip" | "corner_no_intersection" | "corner_near_miss" | "corner_geocode_failed" | "corner_ambiguous";
 export type CoveredCity = "manhattan" | "boston";
 
-export interface ResolveRequest { address: string; city?: string; zip?: string; }
+export interface ResolveRequest { address: string; city?: string; zip?: string; place?: string; } // place = Place_ID from a picked suggestion
+
+export interface PlaceRef { place_id: string; label: string; }
+export interface PlaceResult extends PlaceRef {
+  zip: string; matched: string | null; lat: number | null; lon: number | null; // null for an Erased_Address Place
+  place_status: "confident" | "candidates";
+  candidates: string[];                // ED IDs, a subset of the top-level list, in this Place's order
+  side_point: SidePoint | null; tie_break: TieBreak;
+  position: "bracketed" | "clamped" | null; // Position_Estimate kind for erased Places
+}
 
 export interface Candidate {
   ed: string;
@@ -1059,6 +1220,7 @@ export interface Candidate {
   sides: string[];
   geometry: { type: "Polygon"; coordinates: [number, number][][] } | null;
   notes: ("range_conflict")[];
+  place_id?: string;                   // multi_place only: the Place this Candidate was scanned for
 }
 
 export interface Match { id: string; matched: string; zip: string; lat: number; lon: number; }
@@ -1072,6 +1234,7 @@ export interface SidePoint {
 export type MapPosition =
   | { kind: "point"; lat: number; lon: number }
   | { kind: "segment"; a: [number, number]; b: [number, number] }
+  | { kind: "estimate"; lat: number; lon: number; position: "bracketed" | "clamped" }   // Position_Estimate (25.7)
   | null;
 
 export interface ResolveResponse {
@@ -1079,8 +1242,9 @@ export interface ResolveResponse {
   city: CoveredCity | null;
   candidates: Candidate[];             // always present
   candidate_total: number;
-  matches?: Match[];                   // only for needs_disambiguation
-  match_total?: number;
+  place: PlaceRef | null;              // 22.10; null for multi_place and when no Place applies
+  places?: PlaceResult[];              // only for multi_place, at most 3, Scan_Order (23.5)
+  place_total?: number;
   side_point: SidePoint | null;
   tie_break: TieBreak;
   address_exists_today: boolean | null; // null when no geocode was attempted or it failed
@@ -1122,17 +1286,20 @@ Geometries shortened with `"…"`; coordinates illustrative.
   "message": "This address could be in one of these 1950 districts. We'll check the census pages of each." }
 ```
 
-**Needs disambiguation:**
+**Multi-place** **[Amended 25 Nov 2026 (zero-choice lookup)]** (replaces the retired `needs_disambiguation` example; IDs illustrative):
 
 ```json
-{ "status": "needs_disambiguation", "city": "boston",
-  "candidates": [ { "ed": "15-512", "...": "…", "confidence": "medium" }, { "ed": "15-1077", "...": "…", "confidence": "medium" } ],
-  "candidate_total": 3,
-  "matches": [
-    { "id": "m_1a2b3c4d5e", "matched": "26 GREEN ST, BOSTON, MA, 02129", "zip": "02129", "lat": 42.376602, "lon": -71.064811 },
-    { "id": "m_9f8e7d6c5b", "matched": "26 GREEN ST, BOSTON, MA, 02130", "zip": "02130", "lat": 42.311958, "lon": -71.107205 } ],
-  "match_total": 2, "side_point": null, "tie_break": "none", "address_exists_today": true, "map_position": null,
-  "message": "This address exists in more than one place. Pick the one you mean." }
+{ "status": "multi_place", "city": "boston",
+  "candidates": [ { "ed": "15-512", "...": "…", "confidence": "medium", "place_id": "boston:|green|st:2" },
+                  { "ed": "15-1077", "...": "…", "confidence": "medium", "place_id": "boston:|green|st:1" } ],
+  "candidate_total": 3, "place": null,
+  "places": [
+    { "place_id": "boston:|green|st:2", "label": "Charlestown", "zip": "02129", "matched": "26 GREEN ST, BOSTON, MA, 02129",
+      "lat": 42.376602, "lon": -71.064811, "place_status": "confident", "candidates": ["15-512"], "side_point": null, "tie_break": "none", "position": null },
+    { "place_id": "boston:|green|st:1", "label": "Jamaica Plain", "zip": "02130", "matched": "26 GREEN ST, BOSTON, MA, 02130",
+      "lat": 42.311958, "lon": -71.107205, "place_status": "candidates", "candidates": ["15-1077"], "side_point": null, "tie_break": "none", "position": null } ],
+  "place_total": 2, "side_point": null, "tie_break": "none", "address_exists_today": true, "map_position": null,
+  "message": "This street name exists in more than one neighbourhood. We'll check the census pages of each in turn." }
 ```
 
 **Vanished address (block rule):**
@@ -1293,6 +1460,8 @@ Reflection on redundancy: the prework produced about 120 testable criteria. Many
 
 **Validates: Requirements 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.8**
 
+**[Amended 25 Nov 2026 (zero-choice lookup)]** Wherever this property says `needs_disambiguation`, read "the Place decision of 3.11 is entered"; the observable outcome is checked by Property 36. The `matches` ordering, ids and `match_total` are checked on the internal match list, which is no longer serialized.
+
 ### Property 24: Candidate search soundness and completeness
 
 *For any* generated Outline set (mixed quality flags) and point, every Candidate returned by search SHALL be a non-`unresolved` Outline that contains the point (Basis `contains`, distance exactly 0) or lies within 20 m (`exact`) or 60 m (`approximate`) of it (Basis `within_tolerance`); every such Outline SHALL be returned; the list SHALL be sorted by (quality, basis, distance, ED ID); and the response SHALL hold at most 4 search Candidates with `candidate_total` equal to the full count. When nothing qualifies, `nearby` Candidates SHALL be exactly the Outlines within 400 m (up to 4, by distance then ED ID, all `low`) and, when none exist, the result SHALL be `not_placed` with zero Candidates. A brute-force reference implementation (no spatial index) is the model.
@@ -1319,7 +1488,7 @@ Reflection on redundancy: the prework produced about 120 testable criteria. Many
 
 ### Property 28: Status and confidence invariants
 
-*For any* response from Property 19's generators: Status `confident` iff exactly one Candidate is returned and it has Confidence `high`; no Candidate has `high` in any other Status; a non-confident `exact` Candidate with Basis `contains` or `within_tolerance` has `medium`; Candidates that are `approximate` or have Basis `nearby` or `street_name` have `low`; `confident` from the search path occurs only for a single `exact` `contains` Candidate with no other Outline within tolerance, or for the side-point choice; Status `candidates` or `needs_disambiguation` holds 2 to 4 Candidates unless the city has only one non-`unresolved` Outline; a single found Candidate is padded with the nearest other Outline as `nearby`/`low`; `not_placed` holds no Candidates and its message contains no ED ID; Candidates are ordered by Confidence then distance (nulls last), except a tie-break Candidate pinned first.
+*For any* response from Property 19's generators: Status `confident` iff exactly one Candidate is returned and it has Confidence `high`; no Candidate has `high` in any other Status; a non-confident `exact` Candidate with Basis `contains` or `within_tolerance` has `medium`; Candidates that are `approximate` or have Basis `nearby` or `street_name` have `low`; `confident` from the search path occurs only for a single `exact` `contains` Candidate with no other Outline within tolerance, or for the side-point choice; Status `candidates` (**[Amended 25 Nov 2026 (zero-choice lookup)]**: `multi_place` follows Property 36 instead) holds 2 to 4 Candidates unless the city has only one non-`unresolved` Outline; a single found Candidate is padded with the nearest other Outline as `nearby`/`low`; `not_placed` holds no Candidates and its message contains no ED ID; Candidates are ordered by Confidence then distance (nulls last), except a tie-break Candidate pinned first.
 
 **Validates: Requirements 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8, 15.9, 18.5**
 
@@ -1331,7 +1500,7 @@ Reflection on redundancy: the prework produced about 120 testable criteria. Many
 
 ### Property 30: Street-name fallback
 
-*For any* dataset whose Features' `sides` are drawn from a small street-name pool, and any requested street key with no geocode match and no block-rule result, the fallback SHALL select exactly the Features (including `unresolved` ones) with a Side of equal Street_Key, and return `not_placed` for 0 or more than 4, `candidates` with the selection in ascending ED ID order for 2 to 4, and `candidates` with the selection plus one nearest other district for 1; every Candidate SHALL be `low` with Basis `street_name` (or `nearby` for the padding one), `distance_m` null, and `address_exists_today` false.
+*For any* dataset whose Features' `sides` are drawn from a small street-name pool, and any requested street key with no geocode match and no block-rule result, the fallback SHALL select exactly the Features (including `unresolved` ones) with a Side of equal Street_Key, and return `not_placed` for 0 (**[Amended 25 Nov 2026 (zero-choice lookup)]** with the 26.2 or 26.3 text), `candidates` with 4 districts (range-admits, then no-range, each by ED ID; range-excludes dropped; `not_placed` 26.3 when all are dropped) for more than 4, `candidates` with the selection in ascending ED ID order for 2 to 4, and `candidates` with the selection plus one nearest other district for 1; every Candidate SHALL be `low` with Basis `street_name` (or `nearby` for the padding one), `distance_m` null, and `address_exists_today` false.
 
 **Validates: Requirements 17.1, 17.2, 17.3, 17.4, 17.5, 17.6**
 
@@ -1358,6 +1527,42 @@ Reflection on redundancy: the prework produced about 120 testable criteria. Many
 *For any* city string `s` that does not match the Trailing_State pattern after trimming (generated from aliases, plus appended text such as a code without a comma, a state in the middle, a 1-letter or 3-letter suffix, and `, <code>, <text>`), `stripTrailingState` SHALL return `absent`, and `coverageDecision` SHALL equal the decision from the alias index lookup of `normalizeCity(s)` alone, so cities without a Trailing_State behave exactly as under 10.4. *For any* alias `a` and any two codes `v1`, `v2` (each the state of either city, in any case, with or without periods), `stripTrailingState` for `"<a>, <v1>, <v2>"` SHALL return `rejected`, so the city alone yields no Covered_City (only the last suffix is removed, and `"<a>, <v1>"` is not an alias). *For any* alias `a` and any code `v` written without a preceding comma (`"<a> <v>"`), the city alone SHALL yield no Covered_City. *For any* city whose remaining name is empty or whitespace (`", <code>"`) the result SHALL be `rejected` for every code, including the alias `NY`.
 
 **Validates: Requirements 10.15, 10.16, 10.17**
+
+### Property 35: Place labels are unique, deterministic and round-trip
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** *For any* generated set of street edges (1 to 4 clusters per Street_Key, kilometres apart, random `ZIPL`/`ZIPR` drawn from a small Place_Table plus unlisted ZIPs), the builder SHALL give each cluster the label of its length-dominant ZIP (ties by ZIP), the city name when no ZIP is listed, and labels SHALL be unique within each Street_Key after the ` (<ZIP>)` / ` (<n>)` suffixes. Building twice SHALL give byte-identical files, and parse → print → parse of the Street_Place_Index SHALL give an equal value.
+
+**Validates: Requirements 22.1, 22.2, 22.3, 22.4, 22.5, 22.7, 22.9**
+
+### Property 36: Place decision needs no choice and respects Scan_Order and bounds
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** *For any* generated dataset with 1 to 5 Places of one Street_Key, any list of 2 to 15 Geocode_Matches (some with a flipped pre-direction, some farther than 150 m from every cluster), any optional request ZIP, city (generic or equal to a Place_Label) and Place_ID (listed, unlisted, malformed): the response SHALL never have Status `needs_disambiguation` or a `matches` field; a malformed Place_ID SHALL give `invalid_request`; an unlisted one SHALL give the same response as no Place_ID; a listed one SHALL give a single-Place answer; a city equal to exactly one Place_Label SHALL give that Place's single answer; when Status is `multi_place`, `places` SHALL hold 1 to 3 Places sorted by (geocoder index of first match, Place_ID), `place_total` SHALL be at least `len(places)` and at least 2, the top-level `candidates` SHALL hold 2 to 6 distinct EDs that are exactly the union of the Places' `candidates` lists, in Scan_Order, each Place SHALL have at least 1 Candidate, and no Candidate SHALL have Confidence `high`; and no ED SHALL appear that only a flipped match would produce.
+
+**Validates: Requirements 23.1, 23.2, 23.3, 23.4, 23.5, 23.6, 23.8, 23.9, 11.2**
+
+### Property 37: Position_Estimate hits anchors, stays between them and is monotonic
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** *For any* generated cluster with 0 to 20 anchors (random house numbers, duplicates with mixed sources, random points) and any house number: with no anchors there SHALL be no estimate; a house number equal to an anchor's number SHALL return that anchor's point (after the 24.2 duplicate rule); a bracketed number SHALL lie on the segment between its bracketing anchors; a number outside all anchors SHALL return the nearest-numbered anchor's point marked `clamped`; and for `h1 ≤ h2` in the same bracket the distance from the lower anchor SHALL be non-decreasing. The suffix letter and parity of the house number SHALL not change the estimate.
+
+**Validates: Requirements 24.2, 24.3, 24.4, 24.5, 24.6, 24.7, 24.8**
+
+### Property 38: Erased addresses get bounded, ordered, in-window candidates
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** *For any* generated dataset (rectangles and convex polygons along a generated street polyline, some `sides` naming the street, some `unresolved` districts with admitting or excluding ranges) and any Erased_Address on that street with a Position_Estimate: when at least one Outline within 600 m meets the street or names it, the response SHALL be `candidates` with 1 to 4 `street_position` Candidates (plus at most one `nearby` padding Candidate when only 1 is selected), ordered by non-decreasing distance with null last and ties by ED ID; every `street_position` Candidate with an Outline SHALL lie within the window used of the estimate and SHALL meet the clipped street or name the street; 600 m SHALL be used only when 300 m selects nothing; `candidate_total` SHALL equal the selection size; no response SHALL be `confident`; and `address_exists_today` SHALL be false. A brute-force reference (no index, full polygon tests) is the model.
+
+**Validates: Requirements 25.1, 25.2, 25.3, 25.4, 25.5, 25.6, 25.7, 25.10, 25.11**
+
+### Property 39: No resolver outcome asks the visitor to choose
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** *For any* request from the generators of Properties 19, 36 and 38: the Status SHALL be one of `confident`, `candidates`, `multi_place`, `not_placed`, `not_covered`, `invalid_request`, `geocoder_unavailable`; the serialized response SHALL have no `matches` key; the message SHALL contain neither "pick" nor "choose" (case-insensitive); and for `confident`, `candidates` and `multi_place` the top-level `candidates` SHALL hold 1 to 6 EDs, at most 4 unless the Status is `multi_place`.
+
+**Validates: Requirements 27.1, 27.2, 23.6, 26.5**
+
+### Property 40: `not_placed` occurs only in the three listed cases
+
+**[Added 25 Nov 2026 (zero-choice lookup)]** *For any* generated dataset and request, a `not_placed` response SHALL be one of: an Erased_Address whose key has no cluster and no Side (26.2 text), an Erased_Address whose street is known and for which block rule, street-position search and street-name fallback all select nothing (26.3 text), or a geocoded point with no Outline within 400 m (26.4 text); its message SHALL equal the fixed text of that case and contain no ED ID; and a street-name selection of more than 4 districts with at least one non-excluding range SHALL never give `not_placed`.
+
+**Validates: Requirements 26.1, 26.2, 26.3, 26.4, 26.5, 17.2, 17.3**
 
 ## Error Handling
 
@@ -1387,7 +1592,11 @@ Reflection on redundancy: the prework produced about 120 testable criteria. Many
 | All matches outside city bbox | decide | `not_covered` | 10.11 |
 | No match after flip filter, Manhattan numbered street | blockRule | Block rule; else street-name fallback; `address_exists_today: false` | 16.1, 16.8 |
 | Block_Rule file missing/unparseable | blockRule | Treated as absent; street-name fallback | 16.8 |
-| Nothing found anywhere | decide | 200, `not_placed`, no district named | 13.11, 15.7, 17.2, 17.3 |
+| No geocode match, block rule empty | streetPosition | Street-position search (300 m, then 600 m); else street-name fallback **[Amended 25 Nov 2026 (zero-choice lookup)]** | 25.1–25.9 |
+| Same street name in several Places | places | One Place from evidence, else `multi_place`, never a visitor choice **[Amended 25 Nov 2026 (zero-choice lookup)]** | 23 |
+| Unknown Place_ID (stale suggestion) | places | Ignored, resolved as typed; malformed → 400 naming `place` | 23.2 |
+| Street_Place_Index / Street_Line_Index missing or invalid | dataset | `DatasetError` → 500 `dataset_unavailable`, retry next request (same as outlines) | 19.10 |
+| Nothing found anywhere | decide | 200, `not_placed`, one of the 3.13 texts, no district named **[Amended 25 Nov 2026 (zero-choice lookup)]** | 13.11, 15.7, 26 |
 | Simplified ring invalid | shape | Use previous tolerance (finally the original ring) | 18.3 |
 | Harness: network attempt | harness | Fail run, name fixture id | 20.1 |
 | Harness: fixture hash mismatch / Baseline missing | harness | Stop before running, exit 1 | 20.9, 21.6 |
@@ -1410,6 +1619,7 @@ Command: `.venv/bin/pytest -q`. New test files:
 | `tests/test_parsing.py` (extend) | Existing examples keep passing; Properties 1, 2, 3; institution and `VOID` examples |
 | `tests/test_outline_builder.py` | Properties 7–16 on small synthetic networks (5 to 30 edges built in memory, no TIGER zips); examples for 3.4, 5.6, 7.1–7.4, 7.9, 8.9, 9.9 (temp dirs) |
 | `tests/test_outline_dataset.py` | If `data/outlines/*.geojson` exist: schema, counts, ordering, size ≤ 5 MB, 9.4 report shape (fast, reads committed files) |
+| `tests/test_street_places.py` **[Amended 25 Nov 2026 (zero-choice lookup)]** | Property 35 on synthetic edges; anchor extraction and the 24.2 duplicate rule on small in-memory inputs; if the committed `street_places.json` / `street_lines.json` exist: schema, size limits (22.8), W 63rd St has anchors 100 and 300 and none at Amsterdam Ave |
 
 Hypothesis settings: `@settings(max_examples=100, deadline=None)` per property, with a `ci` profile so the whole suite stays near 2 s (cheap pure functions; generators small). Each property test carries a comment tag:
 
@@ -1438,6 +1648,9 @@ Command: `npm --prefix app run test -- --run`. `fast-check` with `{ numRuns: 100
 | `tests/resolver/tieBreak.test.ts` | Properties 26, 27; fixed examples for each branch of 3.6 |
 | `tests/resolver/decide.test.ts` | Properties 19, 23, 25, 28 |
 | `tests/resolver/vanished.test.ts` | Properties 29, 30; examples 16.1, 16.8 |
+| `tests/resolver/places.test.ts` **[Amended 25 Nov 2026 (zero-choice lookup)]** | Property 36; examples: `Washington St, Dorchester` picks the Dorchester Place; a stale Place_ID resolves as typed; bos25 from the Geocode_Cache is a hit with its 02135 district in the top-level list |
+| `tests/resolver/streetPosition.test.ts` **[Amended 25 Nov 2026 (zero-choice lookup)]** | Properties 37, 38; example 27.6: `200 W 63rd St, Manhattan` with a cached 0-match entry and the committed data gives `candidates` with 1 to 4 `street_position`/`street_name` Candidates and 0 fetch calls |
+| `tests/resolver/zeroChoice.test.ts` **[Amended 25 Nov 2026 (zero-choice lookup)]** | Properties 39, 40; no `needs_disambiguation` string remains in `src/lib/resolver/` (grep smoke check) |
 | `tests/resolver/dataset.test.ts` | Load-once (19.3), schema rejection (9.10), retry after failure (19.10) |
 | `tests/resolver/route.test.ts` | HTTP mapping (200/400/503/500/405), no env value in body, `runtime = "nodejs"` |
 | `tests/resolver/score.test.ts` | Property 32 |
@@ -1462,7 +1675,7 @@ Further unit examples cover `stripTrailingState` directly (`absent`, `accepted` 
 
 ### Evaluation_Harness
 
-`npm --prefix app run eval:resolver` (offline, free, < 60 s): the real resolver, the committed outlines and the Geocode_Cache over all 64 fixtures, with floors, Baseline compare and reports as in Components §5. Smoke checks that need no PBT run here too: no Anthropic or Overpass import in `src/lib/resolver/` (grep), bundle-relevant file sizes, required Alias_Table and Coverage_Table entries.
+`npm --prefix app run eval:resolver` (offline, free, < 60 s): the real resolver, the committed outlines and the Geocode_Cache over all 64 fixtures, with floors, Baseline compare and reports as in Components §5. **[Amended 25 Nov 2026 (zero-choice lookup)]** The run adds the 27.4 counts (`multi_place`, `street_position`, `not_placed` by 26 case) and must still pass every Requirement 21 check with the Baseline unchanged (Manhattan ≥ 15/17, Boston ≥ 7/18, no confident-wrong, no hit lost). `RUN_SLOW=1 .venv/bin/pytest -q tests/test_resolver_regression.py` and `.venv/bin/pytest -q` must pass too (27.5). If a Baseline hit is lost, the design is fixed, not the Baseline. Smoke checks that need no PBT run here too: no Anthropic or Overpass import in `src/lib/resolver/` (grep), bundle-relevant file sizes, required Alias_Table and Coverage_Table entries.
 
 ### Order of first use
 
@@ -1488,3 +1701,8 @@ Further unit examples cover `stripTrailingState` directly (`absent`, `accepted` 
 | 11 | Bundle size | Estimated ~3 MB of data, far below 250 MB | Size checks in pytest (≤ 5 MB per city file) |
 | 12 | Upstash free tier limits (requests/month) and a new account | Cache misses cost only Census calls (free) | If Upstash is down, resolve still works without caching |
 | 13 | **Resolved.** A city with a Trailing_State (`New York, NY`) could have been sent to the Census_Geocoder as typed, giving a doubled state in the one-line address (`..., New York, NY, NY`) and a cache key different from the one for `New York` | None remaining. The Census matcher was not called to test the old form; the chosen form is free of the doubled state | `geocoderCity(city, table)` (3.1.1) sends `New York` for `New York, NY`, and the city as typed otherwise. `resolve.ts` uses it for the geocode request, so `New York, NY` and `New York` share one Geocode_Cache entry. 10.17 was adjusted to match |
+| 14 | **[Added 25 Nov 2026 (zero-choice lookup)]** Scan_Order uses the Census_Geocoder's result order, which is not documented as a ranking | A less likely neighbourhood is scanned first; costs pages, not correctness | The page finder confirms by handwritten house number. The harness `multi_place` count shows how often this path runs; revisit if the page cap is hit often |
+| 15 | ZIP-based Place_Labels follow 2024 ZIPs, not 1950 neighbourhood lines; a few ZIPs straddle neighbourhoods (02118, 02119, 02114) | A label can read `Roxbury` for a street at the South End edge | Labels only tell same-named streets apart; they are never used to pick a district. The Place_Table is hand-editable |
+| 16 | House_Number_Anchors from 2024 TIGER ranges may not match 1950 numbering on renumbered Boston streets | Position_Estimate off by a block or more | Block_Rule and Split_Point (1950) anchors win ties; the 300/600 m window and distance ordering absorb a block of error; the page scan confirms |
+| 17 | The 6-ED `multi_place` bound and 4-ED `street_position` bound assume the 150-page lookup cap proposed in the page-reader spec and that the page finder scans `candidates` in order and stops at a confirmed house number | Over-cap lookups are cut off before the last ED | Bounds are justified by `page_index.json` medians (Boston 24, Manhattan 33 pages per ED). Needs the page-reader spec to state in-order scanning and the stop rule |
+| 18 | The experience spec still has a `needs_disambiguation` button list (its Requirement on match buttons) and fixture scenario, and a map-picker step that asks the visitor to choose | UI would expect a retired Status | Owned by the experience spec: replace with automatic `multi_place` scanning and show `place.label` on the result |
