@@ -29,9 +29,6 @@ out/
 .idea/
 .vscode/
 
-# Kiro CLI lock file
-.kiro/settings/*.lock
-
 # App (Next.js)
 app/node_modules/
 app/data/
