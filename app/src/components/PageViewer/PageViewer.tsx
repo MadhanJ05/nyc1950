@@ -368,6 +368,8 @@ export function PageViewer({ versions, ref }: { versions: AssetVersions; ref?: R
     <dialog
       ref={dialogRef}
       className={styles.dialog}
+      // The stable code marker of the Page_Viewer (nyc-map Req 5.2, Budget_Check).
+      data-screen="page-viewer"
       aria-labelledby={titleId}
       onKeyDown={onKeyDown}
       onCancel={(e) => {

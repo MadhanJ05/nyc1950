@@ -5,10 +5,8 @@ import { ProgressLine } from "@/components/ProgressLine/ProgressLine";
 import type { PersonOut } from "@/lib/reader/types";
 import type { StandIn } from "@/lib/ui/reel";
 import { useFoundMoment } from "@/lib/ui/useReading";
-import { AnswerFrame } from "@/components/answer/AnswerFrame";
-import { FixtureMiss } from "@/components/FixtureMiss/FixtureMiss";
-import { NotCovered } from "@/components/NotCovered/NotCovered";
-import { NotPlaced } from "@/components/NotPlaced/NotPlaced";
+// The end screens are loaded only when reached (nyc-map Req 5.1); see lazyScreens.tsx.
+import { AnswerFrame, FixtureMiss, NotCovered, NotPlaced, warmEndScreens } from "./lazyScreens";
 import { hasRecord, RecordView } from "@/components/RecordView/RecordView";
 import type { CoveredCity } from "@/lib/reader/types";
 import { browserDeps } from "@/lib/ui/browser";
@@ -92,6 +90,7 @@ export function SearchApp({
   const start = useCallback((input: SearchInput) => {
     stopRef.current?.(); // a new Search replaces the old one: its late states are dropped
     setBackHome(false);
+    warmEndScreens(); // the screen the Search ends on is fetched while it runs
     inputRef.current = input;
     let live = true;
     const handle = createSearch(input, browserDeps(), (s) => {

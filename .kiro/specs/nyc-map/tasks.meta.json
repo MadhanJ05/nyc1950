@@ -1,0 +1,193 @@
+{
+  "pbtResults": {
+    "1.2 Write property test for Line_Accounting": {
+      "status": "passed",
+      "lastRunTimestamp": 1795638960599
+    },
+    "1.10 Write property test for the ledger caps": {
+      "status": "passed",
+      "lastRunTimestamp": 1795637011405
+    },
+    "1.5 Write property and example tests for the `also_on` rule": {
+      "status": "passed",
+      "lastRunTimestamp": 1795637028684
+    }
+  },
+  "executionHistory": {
+    "1.1 Implement Line_Accounting for shown segments and Nearby_Households": [
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795635990305
+      },
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795636716992
+      }
+    ],
+    "1.8 Split the ledger into a primary and a detail line": [
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795635990313
+      },
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795636716999
+      }
+    ],
+    "1.13 Seed Fixture_Mode geometry from a committed snapshot": [
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795635990319
+      },
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795636717006
+      }
+    ],
+    "1.2 Write property test for Line_Accounting": [
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795636723824
+      },
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795636917731
+      }
+    ],
+    "1.3 Write the Line_Accounting fixture example test": [
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795636723839
+      },
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795636918738
+      }
+    ],
+    "1.4 Count only written house numbers in `also_on`": [
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795636723844
+      },
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795636919660
+      }
+    ],
+    "1.9 Write the ledger length example test": [
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795636724463
+      },
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795636920658
+      }
+    ],
+    "1.14 Write the snapshot equality test": [
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795636724611
+      },
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795636920951
+      }
+    ],
+    "1.5 Write property and example tests for the `also_on` rule": [
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795636924684
+      },
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795637137288
+      }
+    ],
+    "1.6 Say each number once in the Partial_Answer": [
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795636925221
+      },
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795637137294
+      }
+    ],
+    "1.10 Write property test for the ledger caps": [
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795636925686
+      },
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795637137675
+      }
+    ],
+    "1.7 Write the partial-figures example test": [
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795637140533
+      },
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795637740941
+      }
+    ],
+    "1.11 Load the answer and state screens only when reached": [
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795637141378
+      },
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795637740314
+      }
+    ],
+    "1.12 Make the Budget_Check list the Record_Page first-load chunks": [
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795637743778
+      },
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795637959747
+      }
+    ],
+    "1.15 Checkpoint: carry-over": [
+      {
+        "executionId": "0d062feb-82ab-4764-b5e1-b15fa4b922b0",
+        "chatSessionId": "sess_00aab343-efbc-4106-b298-ed85dcc0c789",
+        "timestamp": 1795637963699
+      }
+    ]
+  }
+}

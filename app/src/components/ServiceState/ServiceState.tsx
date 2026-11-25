@@ -12,7 +12,8 @@ export function ServiceState({ model, onRetry }: { model: ServiceStateModel; onR
   const { lines, unchecked, capFiles, retry } = model;
   if (lines.length === 0 && unchecked.total === 0) return null;
   return (
-    <div className={styles.state} data-service-state="">
+    // data-screen: the stable code marker of the Service_State (nyc-map Req 5.2, Budget_Check).
+    <div className={styles.state} data-service-state="" data-screen="service-state">
       {lines.map((l) => (
         <p key={l.key} className={styles.line} data-service-line={l.key}>
           {l.text}

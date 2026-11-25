@@ -26,14 +26,14 @@ Product rules that shape this feature (steering `product.md`, `evidence-and-priv
 - Secrets stay in environment variables. `NYC_API_KEY` reaches no browser, log, test fixture or response.
 - No paid API call in tests, hooks, CI or Fixture_Mode. No test touches the network.
 
-### Assumptions (decided by the author in a headless run; listed again with the open questions at the end)
+### Assumptions (decided by the author in a headless run; listed again with the questions and decisions at the end)
 
-- A1. The owner's decision of 25 Nov 2026 overrides two lines of `.kiro/steering/design-system.md` for the Manhattan map surfaces: "Maps: custom SVG drawn from TIGER street lines (etched hairlines, no tile provider)" and "Record (paper, daylight) for results". The mock puts the record on a dark panel over an aerial. This spec follows the mock. This run did not edit the steering, so the owner should update it (Open question Q1).
-- A2. Person names keep the `Surname, Given` order of experience Requirement 8.5 ("Prostak, John"), which matches the ink beside them, although the mock shows "John Prostak" (Q2).
+- A1. Decided: `.kiro/steering/design-system.md` and `tech.md` now describe the map pages (commit 1b12431). On the Map_App pages the owner's decision of 25 Nov 2026 and the mock win: the record sits on a dark panel over an aerial (Q1).
+- A2. Decided: person names keep the `Surname, Given` order of experience Requirement 8.5 ("Prostak, John"), which matches the ink beside them, although the mock shows "John Prostak" (Q2).
 - A3. The panel lists every person. The mock's "6 more on this sheet" becomes a disclosure button that reveals the remaining Person_Rows in place (Q3).
 - A4. On Map_Home, MapLibre loads on the first Map_Intent, not by itself after load, so that an untouched Home keeps its Lighthouse score. On a Map_Record it loads after the panel's Largest Contentful Paint, because the visitor came to see the place (Q5).
 - A5. The Lot_Index matches by address only (house number and Street_Key). PLUTO has no lot polygons, so an erased address such as 200 W 63rd St gets no year-built statement (Q7).
-- A6. A PLUTO year divisible by 5 counts as an Approximate_Year (Q8).
+- A6. A PLUTO year at or before 1950 that is divisible by 5 counts as an Approximate_Year. Years after 1950 are always shown exactly (Q8).
 - A7. Boston is not featured but keeps working: its Record_URLs and the West End page keep their experience-spec layouts. A Boston address typed on Map_Home goes to its Boston Record_URL (Q19).
 - A8. The fixture address for a building put up after 1950 is 331 E 6th St (PLUTO `yearbuilt` 2012, lot 1004480040), which resolves to the recorded ED 31-533, where E 6th St is a Side. The first candidate was 92 E 7th St (PLUTO `yearbuilt` 2009, lot 1004340010), but the design's point-in-polygon check on the committed `manhattan.geojson` places it in ED 31-549/31-551, which has no recording, so it was replaced under the fallback of Q14.
 - A9. The Washington St multi-place fixture is Boston and deferred. This spec leaves it as it is.
@@ -66,7 +66,7 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 - **Tile_Log_Code**: One of the fixed log codes of the Tile_Proxy: `tile_upstream_error`, `tile_upstream_rate_limited`, `tile_upstream_timeout`, `tile_upstream_no_imagery`, `tile_decode_failed`, `tiles_unconfigured`, `tile_fixture_missing` and `fixture_refused`.
 - **Demo_Area**: One of the two areas the Fixture_Tile_Set covers: the East Village around 74 E 7th St (with the post-1950 fixture address), and San Juan Hill (the Frame_Box of its 20 Showcase_EDs, 31-323 to 31-345).
 - **Fixture_Tile_Set**: The committed raw upstream tiles under `app/tests/fixtures/map-tiles/<layer>/<z>/<x>/<y>.jpg`, with a `manifest.json` (Tile_Addresses, byte sizes, SHA-256) and a `README.md` that gives the CC BY 4.0 attribution. It covers the Home_Camera and, for each Demo_Area, the Landing_Camera zooms at both Viewports.
-- **Tile_Recorder**: The owner-run script that downloads the Fixture_Tile_Set once from the Upstream_Tile_Service with `NYC_API_KEY`. It is free and the only map code that uses the network outside the Tile_Proxy. No test runs it.
+- **Tile_Recorder**: The coordinator-run script that downloads the Fixture_Tile_Set once from the Upstream_Tile_Service with `NYC_API_KEY`. It is free and the only map code that uses the network outside the Tile_Proxy. No test runs it.
 - **Hero_Image**: The committed, pre-rendered, toned 1951 aerial of Manhattan that Map_Home paints before the Map_Engine loads: one desktop file and one mobile file, each in AVIF and WebP.
 - **Hero_Builder**: The deterministic, offline script that stitches the Fixture_Tile_Set tiles of the Home_Camera, tones them with the Tile_Proxy's own Tone_Map, and writes the Hero_Image files.
 - **Home_Camera**: The committed camera (centre and zoom per Viewport class) of Map_Home before any Search. It frames Manhattan south of 110th Street, so that both Demo_Areas are in view at both Viewports.
@@ -107,7 +107,7 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 - **Lot_Index**: The committed file `data/ref/lot_index.json` (copied to `app/data/` by `copy-data.mjs`). It maps each Lot_Key to one Lot_Entry.
 - **Lot_Key**: `<house number>|<Street_Key>`: the house number as written by PLUTO, trimmed and upper-cased (`97 1/2`, `15A`), and the Street_Key of the PLUTO street name.
 - **Lot_Entry**: `{ bbl, year, approximate, conflict, lat, lon }`. `year` is the PLUTO `yearbuilt`, `approximate` is true for an Approximate_Year, `conflict` is true when lots with different years share the Lot_Key, and `lat` and `lon` are the PLUTO lot centroid.
-- **Approximate_Year**: A PLUTO `yearbuilt` value that is divisible by 5. Such years are often estimates (in the extract, 5,880 lots carry 1910 and 4,163 carry 1900).
+- **Approximate_Year**: A PLUTO `yearbuilt` value at or before 1950 that is divisible by 5. Such years are often coarse estimates for old buildings (in the extract, 5,880 lots carry 1910 and 4,163 carry 1900).
 - **Lot_Match**: The Lot_Entry whose Lot_Key equals the house number and Street_Key of the Lookup's parsed address, directly or through the Alias_Table. There is at most one.
 - **Post_1950_Building**: A Lot_Match whose `year` is greater than 1950 and whose `conflict` is false.
 - **Post_1950_Notice**: The first sentence of the Record_Panel, the Not_Found_Answer or the Partial_Answer for a Post_1950_Building, for example "This building went up in 2012, after the census."
@@ -128,9 +128,9 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 #### Acceptance Criteria
 
 1. FOR ALL shown Line_Match segments of a Record_Panel or Record_Page, and FOR ALL Nearby_Households of a Not_Found_Answer or Partial_Answer, THE Web_App SHALL show every line from the first to the last line under exactly one Line_Accounting category (line-accounting property).
-2. WHEN a Nearby_Household has a Person_Record for some of its lines and not for others, THE Not_Found_Answer SHALL show the Person_Rows of the read lines and SHALL state the other lines as Unread_Lines with "These lines weren't read: lines …", and SHALL show no Line_Crop without either a Person_Row or that statement beside it.
+2. WHEN a Nearby_Household has a Person_Record for some of its lines and not for others, THE Not_Found_Answer SHALL show the Person_Rows of the read lines and SHALL state each other line as an Unread_Line ("These lines weren't read: lines …") when the Household_Reading did not cover it, or as a No_Person_Line ("No person recorded on line(s) …") when the Household_Reading covered it and returned no Person_Record, and SHALL show no Line_Crop without either a Person_Row or one of those statements beside it.
 3. WHEN a Nearby_Household has no Person_Record and its Line_Status is `no_persons`, THE Not_Found_Answer SHALL state "No person recorded on line(s) …" with the Line_Crops, and SHALL show no Line_Crop without that statement.
-4. WHEN the Record_Panel of the `found` Fixture_Scenario (74 E 7th St, world `main`) is shown, THE Record_Panel SHALL show lines 1 to 10 as Person_Rows, line 12 as "1 line withheld on request", and lines 11, 13 and 14 under one Line_Accounting statement with their Line_Crops, and SHALL drop none of lines 11 to 14.
+4. WHEN the Record_Panel of the `found` Fixture_Scenario (74 E 7th St, world `main`) is shown, THE Record_Panel SHALL show lines 1 to 10 as Person_Rows, line 12 as "1 line withheld on request", and each of lines 11, 13 and 14 with its Line_Crop under the Line_Accounting statement that the Household_Reading's coverage data supports: "No person recorded on lines 11, 13 and 14" for lines the reading covered and found no Person_Record on, or "These lines weren't read: lines …" for lines the reading did not cover. The statement SHALL be chosen from the coverage data, not from a fixed rule, and THE Record_Panel SHALL drop none of lines 11 to 14.
 5. THE Web_App SHALL state "No one at home", or any other reason why a line holds no person, only when that text comes from a field of the reader result. The reader result has no such field today, so the Web_App SHALL show the Line_Crops of those lines and let the handwriting speak.
 6. THE Component_Tests SHALL check criterion 1 as a property over generated segments and Nearby_Households (line ranges, Person_Records on some lines, suppressed lines, Line_Status values, Geometry_Source values), and SHALL check criterion 4 on the Fixture_Data.
 
@@ -206,7 +206,7 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 
 #### Acceptance Criteria
 
-1. THE Web_App SHALL use the Map_Engine `maplibre-gl` from the npm registry, pinned in `app/package.json` to an exact version with no range prefix, and SHALL use no Google, Mapbox or other map service, SDK or account.
+1. THE Web_App SHALL use the Map_Engine `maplibre-gl` from the npm registry, pinned in `app/package.json` to the exact version `6.18.0` with no range prefix (or to `5.24.1` only when 6.18.0 exceeds the Map_Chunk_Budget or blocks a required feature), and SHALL use no Google, Mapbox or other map service, SDK or account.
 2. THE Map_Engine SHALL take its raster sources only from the Tile_Proxy and its overlay data only from the Web_App's own origin, and THE Map_App SHALL make no request to any other host.
 3. THE Map_App SHALL draw every text label on the Map_View (District_Label, Pin_Tag, Map_Street_Label, Layer_Tag, Map_Notice) with the self-hosted Data_Font, and SHALL request no glyph, sprite or style file from any host.
 4. THE Web_App SHALL load the Map_Chunk with a dynamic import, so that the Map_Chunk is not part of the first-load JavaScript or CSS of any route.
@@ -238,8 +238,8 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 3. FOR ALL tiles of one Aerial_Layer, THE Tone_Map SHALL map each source pixel to its output colour by the same fixed function, using no statistic of the tile, so that two equal source pixels give equal output pixels in any two tiles and adjacent tiles show no seam (pure per-pixel property).
 4. FOR ALL Duotone output pixels, THE colour SHALL lie on the line from `#2E241B` to `#F3EDE1` within a tolerance of 3 per channel before JPEG encoding.
 5. FOR ALL Muted_Tone output pixels, THE HSL saturation SHALL be at most half the saturation of the source pixel.
-6. WHEN the request's `v` equals the current Tone_Version, THE Tile_Proxy SHALL return the toned tile with `Cache-Control: public, max-age=31536000, immutable` and `X-Content-Type-Options: nosniff`.
-7. WHEN the request's `v` is missing or differs from the current Tone_Version, THE Tile_Proxy SHALL return the toned tile with `Cache-Control: public, max-age=300`.
+6. WHEN the request's `v` equals the current Tone_Version, THE Tile_Proxy SHALL return the toned tile with `Cache-Control: public, max-age=31536000, s-maxage=31536000, immutable`, `CDN-Cache-Control: public, max-age=31536000, immutable` and `X-Content-Type-Options: nosniff`, so that the Vercel CDN caches it (Vercel caches a function response at the CDN only when `s-maxage` or `CDN-Cache-Control` is present; `max-age` alone reaches only the browser).
+7. WHEN the request's `v` is missing or differs from the current Tone_Version, THE Tile_Proxy SHALL return the toned tile with `Cache-Control: public, max-age=300, s-maxage=300` and `CDN-Cache-Control: public, max-age=300`.
 8. THE Map_App SHALL request every tile with the current Tone_Version as `v`.
 9. THE Tile_Proxy SHALL copy no header of the upstream response into its own response, and SHALL write no metadata of the upstream image into the toned tile.
 10. THE Tile_Proxy SHALL bake no grain, vignette or Lamp_Glow into any tile.
@@ -250,10 +250,10 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 
 #### Acceptance Criteria
 
-1. IF the upstream request fails, returns a status other than 200, 404 or 429, returns a body larger than 1 MB, or returns a body that does not decode as an image, THEN THE Tile_Proxy SHALL return HTTP 200 with a Fallback_Tile, `Cache-Control: public, max-age=60` and `X-Tile-Fallback: 1`, and SHALL log `tile_upstream_error` or `tile_decode_failed`.
-2. IF the upstream request returns HTTP 429, THEN THE Tile_Proxy SHALL return a Fallback_Tile with `Cache-Control: public, max-age=60`, SHALL log `tile_upstream_rate_limited`, and SHALL not retry.
-3. IF the upstream request returns HTTP 404, THEN THE Tile_Proxy SHALL return a Fallback_Tile with `Cache-Control: public, max-age=86400` and SHALL log `tile_upstream_no_imagery`.
-4. IF the upstream request takes more than 8 seconds, THEN THE Tile_Proxy SHALL abort it, return a Fallback_Tile with `Cache-Control: public, max-age=60` and log `tile_upstream_timeout`.
+1. IF the upstream request fails, returns a status other than 200, 404 or 429, returns a body larger than 1 MB, or returns a body that does not decode as an image, THEN THE Tile_Proxy SHALL return HTTP 200 with a Fallback_Tile, `Cache-Control: public, max-age=60, s-maxage=60`, `CDN-Cache-Control: public, max-age=60` and `X-Tile-Fallback: 1`, and SHALL log `tile_upstream_error` or `tile_decode_failed`.
+2. IF the upstream request returns HTTP 429, THEN THE Tile_Proxy SHALL return a Fallback_Tile with `Cache-Control: public, max-age=60, s-maxage=60` and `CDN-Cache-Control: public, max-age=60`, SHALL log `tile_upstream_rate_limited`, and SHALL not retry.
+3. IF the upstream request returns HTTP 404, THEN THE Tile_Proxy SHALL return a Fallback_Tile with `Cache-Control: public, max-age=86400, s-maxage=86400` and `CDN-Cache-Control: public, max-age=86400` and SHALL log `tile_upstream_no_imagery`.
+4. IF the upstream request takes more than 8 seconds, THEN THE Tile_Proxy SHALL abort it, return a Fallback_Tile with `Cache-Control: public, max-age=60, s-maxage=60` and `CDN-Cache-Control: public, max-age=60` and log `tile_upstream_timeout`.
 5. IF `NYC_API_KEY` is not set and Fixture_Mode is off, THEN THE Tile_Proxy SHALL return a Fallback_Tile with `Cache-Control: no-store`, SHALL log `tiles_unconfigured` and SHALL make no upstream request.
 6. THE Tile_Proxy SHALL answer every request of Requirement 8.1 with an image and SHALL return no HTML error page, stack trace or upstream body.
 7. THE Tile_Proxy SHALL log only a Tile_Log_Code, the layer, z, the upstream HTTP status when there is one, and the elapsed milliseconds, and SHALL log no x, no y, no URL, no header, no client address and no key.
@@ -272,7 +272,7 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 3. IF `READER_FIXTURES=1` and `VERCEL_ENV=production` are both set, THEN THE Tile_Proxy SHALL refuse Fixture_Mode, return HTTP 503 and log `fixture_refused`, as experience Requirement 24.2 requires of the image routes.
 4. THE Fixture_Tile_Set SHALL hold, for the Aerial_Layers `1951` and `today`, every tile that the Map_View requests at the Home_Camera at both Viewports and, for each Demo_Area, every tile that it requests at the Landing_Camera of the Demo_Area's scenarios at both Viewports, with the zoom levels on either side of a fractional landing zoom; and for the Aerial_Layer `1924`, the Landing_Camera tiles of each Demo_Area only.
 5. THE Fixture_Tile_Set SHALL hold at most 900 tiles and at most 12 MB in total, and THE Tile_Recorder SHALL exit with a non-zero status and write nothing when either limit would be exceeded.
-6. THE Tile_Recorder SHALL read `NYC_API_KEY` from the environment only, SHALL write it to no file, SHALL write the tiles and `manifest.json` with sorted keys and no timestamp, and SHALL be run only by the owner.
+6. THE Tile_Recorder SHALL read `NYC_API_KEY` from the environment only, SHALL write it to no file, SHALL write the tiles and `manifest.json` with sorted keys and no timestamp, and SHALL be run only by the coordinator, outside any agent session, so that the key never enters an agent session.
 7. THE Component_Tests SHALL verify that every Fixture_Tile_Set file is listed in `manifest.json` with its SHA-256, and that no file of the Fixture_Tile_Set and no fixture under `app/tests/fixtures/` contains the string `Ocp-Apim` or a value read from `NYC_API_KEY` when one is set.
 8. THE Component_Tests and the E2E_Suite SHALL make no request to the Upstream_Tile_Service, and the Component_Test setup SHALL fail any test that calls `fetch` with a URL on `api.nyc.gov`.
 
@@ -398,7 +398,7 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 
 1. THE `data/fetch_data.sh` script SHALL download the PLUTO_Extract from `https://data.cityofnewyork.us/resource/64uk-42ks.json` with the Socrata query `$select=bbl,address,zipcode,yearbuilt,yearalter1,yearalter2,numfloors,unitsres,bldgclass,landuse,latitude,longitude&$where=borough='MN'&$limit=50000` to `data/pluto/pluto_manhattan.json`, skipping the download when the file is already there, as its other downloads do.
 2. THE Lot_Index_Builder SHALL read only the PLUTO_Extract and committed files, SHALL make no network request, and SHALL compute every Street_Key with the existing Street_Normalizer and no normalizer of its own.
-3. THE Lot_Index_Builder SHALL write to the Lot_Index only the Lot_Key and the Lot_Entry fields `bbl`, `year`, `approximate`, `conflict`, `lat` and `lon`, and SHALL write no owner name or other field of the PLUTO_Extract.
+3. THE Lot_Index_Builder SHALL write to the Lot_Index only the Lot_Key and the Lot_Entry fields `bbl`, `year`, `approximate`, `conflict`, `lat` and `lon`, with `approximate` true only for an Approximate_Year (a year at or before 1950 that is divisible by 5), and SHALL write no owner name or other field of the PLUTO_Extract.
 4. WHEN a PLUTO address starts with a house-number range (`242-248 WEST 64 STREET`) whose ends have the same parity and differ by at most 40, THE Lot_Index_Builder SHALL write one Lot_Key per house number of that parity in the range.
 5. WHEN several PLUTO lots give the same Lot_Key, THE Lot_Index_Builder SHALL keep the lot with the lowest BBL among those with a non-zero year, and SHALL set `conflict` to true when their non-zero years differ.
 6. FOR ALL PLUTO records of the input, THE Lot_Index_Builder SHALL either write at least one Lot_Key for the record or list the record in its build report with exactly one reason (`no_house_number`, `no_street_key`, `no_year`, `no_position`, `range_too_wide` or `duplicate_lower_priority`), and THE report's counts SHALL add up to the number of input records (totality property).
@@ -416,7 +416,7 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 
 1. THE Lot_Route SHALL return HTTP 200 with the Lot_Match `{ year, approximate, conflict }` of a Manhattan house number and street, or `{ "lot": null }` when there is none, SHALL return HTTP 400 for a missing or overlong parameter (house over 12 characters, street over 80), SHALL make no network request and no model call, and SHALL send `Cache-Control: public, max-age=86400`.
 2. WHEN a Search on the map ends and its address has a Post_1950_Building, THE Panel SHALL show the Post_1950_Notice as the first sentence of the Record_Panel, the Not_Found_Answer or the Partial_Answer, before any household.
-3. THE Post_1950_Notice SHALL read "This building went up in {year}, after the census." or, for an Approximate_Year, "This building went up around {year}, after the census.", followed by "In April 1950 the census found {Count} people at number {N}:" on a Record_Panel, or "The census pages of April 1950 don't show number {N}; here is what they show nearby." on a Not_Found_Answer with Nearby_Households.
+3. THE Post_1950_Notice SHALL read "This building went up in {year}, after the census.", with the exact year (a year after 1950 is never an Approximate_Year, so the notice never says "about" or "around"), followed by "In April 1950 the census found {Count} people at number {N}:" on a Record_Panel, or "The census pages of April 1950 don't show number {N}; here is what they show nearby." on a Not_Found_Answer with Nearby_Households.
 4. FOR ALL Lot_Matches, THE Panel SHALL show the Post_1950_Notice if and only if the Lot_Match `year` is greater than 1950 and its `conflict` is false (after-1950 property).
 5. WHEN the Lot_Match `conflict` is true or there is no Lot_Match, THE Panel SHALL show no year-built text.
 6. WHEN a Record_Panel has a Lot_Match with `year` from 1 to 1950 and `conflict` false, THE facts list SHALL show "Building there today: built {year} (NYC PLUTO)", with "about {year}" for an Approximate_Year, and SHALL show no other sentence about the year.
@@ -550,10 +550,10 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 6. THE Budget_Check SHALL fail WHEN the gzip-compressed first-load JavaScript of Map_Home, of the Map_Record or of the Map_Exhibition exceeds 170 KB, or WHEN any first-load chunk of those routes contains the Map_Engine code.
 7. THE Budget_Check SHALL measure the Map_Chunk separately and SHALL fail WHEN its gzip-compressed JavaScript exceeds 300 KB or its CSS exceeds 12 KB.
 8. THE Lighthouse_Check SHALL fail for Map_Home WHEN its accessibility, best-practices or SEO score is below 100, its performance score is below 98, its Largest Contentful Paint is 1.8 s or more, or its Cumulative Layout Shift is not 0. Rationale: the Largest Contentful Paint element becomes the Hero_Image instead of the heading, a real photograph of at most 70 KB that adds about 0.3 s on Lighthouse's simulated mobile network; the target remains 100, and the floor of 98 records that honestly.
-9. THE Lighthouse_Check SHALL fail for the cached `found` Map_Record (a Server_Rendered_Record, loaded directly) WHEN its performance score is below 94, its accessibility, best-practices or SEO score is below 95, its simulated Largest Contentful Paint is 3.2 s or more, or its Cumulative Layout Shift is 0.05 or more. Rationale: the floors of experience Requirement 27.3 and 27.4 stay; the Map_Chunk now loads on this page after its Largest Contentful Paint, and its parse on Lighthouse's 4× throttled CPU adds blocking time that the headroom of Requirement 5.3 is there to absorb. The target remains 96.
-10. THE Lighthouse_Check SHALL fail for the Map_Exhibition WHEN its performance score is below 90, any other score is below 95, or its Cumulative Layout Shift is 0.05 or more, and SHALL save its report with the others.
+9. THE Lighthouse_Check SHALL fail for the cached `found` Map_Record (a Server_Rendered_Record, loaded directly) WHEN its performance score is below 94, its accessibility, best-practices or SEO score is below 95, its simulated Largest Contentful Paint is 3.2 s or more, or its Cumulative Layout Shift is not 0. Rationale: the floors of experience Requirement 27.3 and 27.4 stay; the Map_Chunk now loads on this page after its Largest Contentful Paint, and its parse on Lighthouse's 4× throttled CPU adds blocking time that the headroom of Requirement 5.3 is there to absorb. The target remains 96.
+10. THE Lighthouse_Check SHALL fail for the Map_Exhibition WHEN its performance score is below 90, any other score is below 95, or its Cumulative Layout Shift is not 0, and SHALL save its report with the others.
 11. THE Lighthouse_Check SHALL print, for each Map_Lighthouse_Page, the Total Blocking Time and the main-thread time of the Map_Chunk next to the scores.
-12. THE Map_App SHALL keep the Cumulative Layout Shift of Map_Home at exactly 0, with the Panel, the Map_Controls, the Map_Notices and the Bottom_Sheet positioned so that their appearance moves no other element.
+12. THE Map_App SHALL keep the Cumulative Layout Shift of Map_Home, the Map_Record and the Map_Exhibition at exactly 0, with the Panel, the Map_Controls, the Map_Notices and the Bottom_Sheet positioned so that their appearance moves no other element; THE E2E_Suite SHALL measure the layout-shift sum on each of those pages with a `PerformanceObserver` and require exactly 0, and WHEN a page measures above 0 the run SHALL report the element that shifts. The CLS floor of 0 SHALL never be loosened.
 13. THE E2E_Suite SHALL measure, on the local production build at 1440 × 900, the time from the first Map_Intent on Map_Home to the first live map frame, and SHALL fail WHEN it exceeds 1.5 s.
 
 ### Requirement 30: Privacy and evidence on the map
@@ -643,32 +643,32 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 1. WHEN a task group of this feature is complete, THE Regression_Check SHALL pass and finish in at most 50 seconds (at most 42 seconds after the first group, Requirement 6.3).
 2. WHEN a task group of this feature is complete, `scripts/e2e.sh` SHALL pass, including the Budget_Check and the Lighthouse_Check with the floors of Requirement 29, and the screenshots of that group SHALL be written to `tests/results/tmp/ui/` and reviewed once at both Viewports.
 3. WHEN a task group changes the page reader (Requirement 2), `.venv/bin/pytest -q` and the Reader_Harness baseline SHALL pass unchanged.
-4. THE checks of this requirement SHALL make no call to the Anthropic API and no request to the Upstream_Tile_Service; the Tile_Recorder run and any paid call SHALL wait for the owner's approval.
+4. THE checks of this requirement SHALL make no call to the Anthropic API and no request to the Upstream_Tile_Service; the Tile_Recorder SHALL be run by the coordinator (approved), and any paid call SHALL wait for the owner's approval.
 
-## Open questions
+## Open questions and decisions
 
-Each question has the default this document applies until the owner decides otherwise.
+Items marked **Decided** were settled by the coordinator and are stated in the requirements above. The others keep the default this document applies until the owner decides otherwise.
 
-1. **Q1. The steering conflicts with the owner's decision.** `design-system.md` says maps are "custom SVG… no tile provider" and the Record is "paper, daylight". Default: the 25 Nov decision and the mock win on the Map_App (A1). The owner should update the steering, which this run did not touch.
-2. **Q2. Name order.** The mock shows "John Prostak"; experience Requirement 8.5 says `Surname, Given`. Default: `Surname, Given`, which matches the ink.
-3. **Q3. "6 more on this sheet".** Default: four Person_Rows, then a Person_Disclosure that reveals the rest in place (Requirement 18.5). All rows are in the server markup.
-4. **Q4. Home Lighthouse score.** Default: performance floor 98 with a target of 100, LCP under 1.8 s, CLS exactly 0. Holding the floor at 100 with a photographic LCP element is not reliable.
-5. **Q5. When the map loads on Home.** Default: on the first Map_Intent only. An idle load would put the Map_Engine's parse inside Lighthouse's blocking-time window.
+1. **Q1. Steering and the mock. Decided:** `design-system.md` and `tech.md` now describe the map pages (commit 1b12431). On the Map_App pages the mock wins (A1).
+2. **Q2. Name order. Decided:** `Surname, Given`, which matches the ink (A2).
+3. **Q3. "6 more on this sheet". Decided:** four Person_Rows, then a Person_Disclosure that reveals the rest in place (Requirement 18.5). All rows are in the server markup.
+4. **Q4. Home Lighthouse score. Decided:** performance floor 98 with a target of 100, LCP under 1.8 s, CLS exactly 0 (Requirement 29.8). CLS is exactly 0 on every Map_App page (Requirement 29.12).
+5. **Q5. When the map loads on Home. Decided:** on the first Map_Intent only, with no idle loading. An idle load would put the Map_Engine's parse inside Lighthouse's blocking-time window.
 6. **Q6. Record Lighthouse floor.** Default: keep 94, aim for 96 (Requirements 5.3 and 29.9).
-7. **Q7. Year built for erased addresses (200 W 63rd St, Lincoln Center).** Default: no statement, because the match is by address only. MapPLUTO lot polygons would allow "this spot is now part of a lot built in 1962"; that is a later addition.
-8. **Q8. Approximate years.** Default: a year divisible by 5 is shown as "about {year}".
-9. **Q9. Years of 1950 or earlier.** Default: one quiet fact, "Building there today: built 1897 (NYC PLUTO)", and no sentence.
-10. **Q10. The 1924 layer.** Its native maximum zoom and coverage are unverified. Default: proxy z11–18 like the others, and treat upstream 404 as no imagery (a Fallback_Tile cached for a day). The Tile_Recorder records which zooms exist.
-11. **Q11. NYC API quotas.** Unknown. Default: CDN immutable caching, no retries, short-cached Fallback_Tiles, and `tile_upstream_rate_limited` logs to watch.
-12. **Q12. MapLibre version.** Default: the latest 5.x release at implementation, pinned exactly; its gzip size is checked against the 300 KB Map_Chunk_Budget before it is accepted.
-13. **Q13. Committed tile fixtures.** Default: at most 900 tiles and 12 MB of raw CC BY 4.0 tiles in git, with an attribution README.
-14. **Q14. The post-1950 fixture address.** Resolved by the design: 331 E 6th St (PLUTO lot 1004480040, built 2012), which resolves to the recorded ED 31-533. The first default, 92 E 7th St (PLUTO 2009), falls in ED 31-549/31-551 by point-in-polygon on the committed `manhattan.geojson`, and that district has no recording, so the fallback (the nearest PLUTO lot built after 1950 on a recorded district's streets) applied. The richer "built in 2009, here are the neighbours" demo at 92 E 7th St would need a paid recording of ED 31-549/31-551, which is out of scope for this feature. 92 E 7th St stays a Lot_Index lookup check (Requirements 19.10 and 32.4).
-15. **Q15. "No one at home" lines.** The page writes "No one at home, see sheet 72" on lines 11–14 of 74 E 7th St, but the reader has no field for it. Default: show those lines' crops under a neutral Line_Accounting statement (Requirement 1.5). A reader field for such notes, and following them to the callback sheets, would be a page-reader change for later.
-16. **Q16. Following callback sheets 72, 74 and 75.** Default: out of scope. The Callback_Note stays as in experience Requirement 8.16.
+7. **Q7. Year built for erased addresses (200 W 63rd St, Lincoln Center). Decided:** no year-built statement, because the match is by address only. MapPLUTO lot polygons would allow "this spot is now part of a lot built in 1962"; that is a later addition.
+8. **Q8. Approximate years. Decided:** `approximate` is true only for a year at or before 1950 that is divisible by 5, shown as "about {year}". Years after 1950 are shown exactly, so the Post_1950_Notice never says "about" (Requirements 19.3, 20.3).
+9. **Q9. Years of 1950 or earlier. Decided:** one quiet fact, "Building there today: built 1897 (NYC PLUTO)", and no sentence.
+10. **Q10. The 1924 layer. Decided:** proxy z11–18 like the others, and treat upstream 404 as no imagery (a Fallback_Tile cached for a day). The Tile_Recorder records which zooms exist.
+11. **Q11. NYC API quotas. Decided:** CDN caching (Requirements 9.6, 9.7, 10.1–10.4), no retries, short-cached Fallback_Tiles, and `tile_upstream_rate_limited` logs to watch.
+12. **Q12. MapLibre version. Decided:** `maplibre-gl` `6.18.0`, pinned exactly (the newest release at least two weeks old; 5.x is superseded), with code written against its typings. Fallback to `5.24.1` only when 6.18.0 exceeds the 300 KB Map_Chunk_Budget or blocks a required feature, with the reason reported (Requirement 7.1).
+13. **Q13. Committed tile fixtures. Decided:** at most 900 tiles and 12 MB of raw CC BY 4.0 tiles in git, with an attribution README.
+14. **Q14. The post-1950 fixture address. Decided:** 331 E 6th St (PLUTO lot 1004480040, built 2012), which resolves to the recorded ED 31-533. The first default, 92 E 7th St (PLUTO 2009), falls in ED 31-549/31-551 by point-in-polygon on the committed `manhattan.geojson`, and that district has no recording. The richer "built in 2009, here are the neighbours" demo at 92 E 7th St would need a paid recording of ED 31-549/31-551, which is out of scope for this feature. 92 E 7th St stays a Lot_Index lookup check (Requirements 19.10 and 32.4).
+15. **Q15. "No one at home" lines. Decided:** the page writes "No one at home, see sheet 72" on lines 11–14 of 74 E 7th St, but the reader has no field for it, so the Web_App shows no "No one at home" text. Lines 11, 13 and 14 show their crops under the statement the Household_Reading's coverage data supports ("No person recorded on lines …" when covered, "These lines weren't read: lines …" when not); line 12 stays withheld (Requirement 1.4). A reader field for such notes would be a page-reader change for later.
+16. **Q16. Following callback sheets 72, 74 and 75. Decided:** out of scope. The Callback_Note stays as in experience Requirement 8.16.
 17. **Q17. Retiring the Home_Print.** Default: remove the component, its files and its tests with the old Home (Requirement 33.3).
 18. **Q18. `get_year_built` in the MCP server.** Default: add it (Requirement 32). It is small, read-only and useful for checking PLUTO matches.
 19. **Q19. A Boston address typed on Map_Home.** Default: go to its Boston Record_URL, which keeps the old layout and Search (Requirement 16.4).
 20. **Q20. Other boroughs.** Default: the existing not covered text. No borough-specific wording until other boroughs are planned.
-21. **Q21. Exhibition_Marker positions.** Default: only from the Geocode_Cache or the resolver's offline Position_Estimate, and only once the showcase pages are pre-read. The pre-read is a paid run that needs the owner's approval.
-22. **Q22. The Panel breakpoint.** Default: panel layout at 900 px and up, Bottom_Sheet below.
-23. **Q23. Default Divider position.** Default: 78 on Home and records, which matches the mock and keeps the Pin on the 1951 side; 50 on the Map_Exhibition.
+21. **Q21. Exhibition_Marker positions.** Default: only from the Geocode_Cache or the resolver's offline Position_Estimate, and only once the showcase pages are pre-read. The pre-read is a paid run; the owner decides later, and until then the Map_Exhibition is built without markers (Requirement 24.6).
+22. **Q22. The Panel breakpoint. Decided:** panel layout at 900 px and up, Bottom_Sheet below.
+23. **Q23. Default Divider position. Decided:** 78 on Home and records, which matches the mock and keeps the Pin on the 1951 side; 50 on the Map_Exhibition.

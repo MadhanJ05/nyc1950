@@ -19,6 +19,8 @@ export interface AddressLine {
   value: number;
   written_street: string;
   street_snapped_to: string;
+  /** The house number was written on this line itself, not taken by Carry_Forward (`EffectiveLine.written`). */
+  written: boolean;
 }
 
 /** The integer of the 1 to 6 leading digits of a house number, or null. */
@@ -41,7 +43,7 @@ export function addressLines(eds: readonly EdPages[], req: Pick<LookupRequest, "
         if (!ok) continue;
         out.push({
           edPos, ed, file: page.file, image_index: page.image_index, line: l.line, house: l.house, value,
-          written_street: l.written_street, street_snapped_to: l.street_snapped_to,
+          written_street: l.written_street, street_snapped_to: l.street_snapped_to, written: l.written,
         });
       }
     }
@@ -61,7 +63,8 @@ export interface NearbyChoice {
   last_line: number;
   written_streets: string[];
   street_snapped_to: string;
-  also_on: { ed: string; file: string; first_line: number }[];
+  /** Other runs of the same number whose first line has the number written on it (nyc-map Req 2.1). */
+  also_on: { ed: string; file: string; image_index: number; first_line: number }[];
 }
 /** At most 4 distinct Pages are read (Req 25.6). */
 export const MAX_NEARBY_PAGES = 4;
@@ -114,7 +117,9 @@ export function selectNearby(
     for (const r of sorted) {
       const first = chosen.find((c) => houseEqual(c.house, r.house));
       if (first !== undefined) {
-        first.also_on.push({ ed: r.ed, file: r.file, first_line: r.line });
+        // Only a run that starts at a written house number counts; a run carried forward from an earlier line or page
+        // repeats a number the enumerator did not write there (nyc-map Req 2.1).
+        if (r.written) first.also_on.push({ ed: r.ed, file: r.file, image_index: r.image_index, first_line: r.line });
         continue;
       }
       if (chosen.length >= 2) continue;

@@ -1235,7 +1235,7 @@
         "ms": 400
       }
     ],
-    "note": "Fixture_Scenario partial (scripted): 2 pages not loaded, then the daily budget stopped the scan; counts per cause and Search again.",
+    "note": "Fixture_Scenario partial (scripted): 2 pages not loaded, then the daily budget stopped the scan; the message states the counts once, then the budget statement and Search again.",
     "absent": [
       "[data-choice]",
       "[aria-pressed]",

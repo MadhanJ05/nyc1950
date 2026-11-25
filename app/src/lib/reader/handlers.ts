@@ -45,6 +45,7 @@ import {
   type KnownStreetSets,
   type LookupCounters,
   type LookupStop,
+  type ReadingCoverageSource,
 } from "./lookup";
 import type { AliasIndex } from "./match";
 import type { CallGuard, GuardStop, ModelClient } from "./model";
@@ -109,6 +110,11 @@ export interface ReaderDeps {
   secret?: string | null;
   /** What the Client_Key is made of. Default: the caller's address. Fixture_Mode replaces it with a fixed value per street. */
   limitIdentity?: (req: Request, streetKey: string) => string;
+  /**
+   * The coverage of a cached Household_Reading that is not the Household_Crop (nyc-map Req 1.2). Only Fixture_Mode binds
+   * it (the Household_Fixture's transcribed lines). Absent: every reading covers lines 1 to 30.
+   */
+  readingCoverage?: ReadingCoverageSource;
 }
 
 // ---------- responses ----------
@@ -459,6 +465,7 @@ export async function handleScan(req: Request, deps: ReaderDeps): Promise<Respon
           suppressions,
           stop,
           onEvidenceInvalid: (i) => log(deps, { code: "evidence_invalid", lookup_id: record.id, ed: i.ed, file: i.file }),
+          readingCoverage: deps.readingCoverage,
         },
         { inputs: after },
       );
@@ -555,6 +562,7 @@ export async function handleRead(req: Request, deps: ReaderDeps): Promise<Respon
       suppressions,
       stop,
       onEvidenceInvalid: (i) => log(deps, { code: "evidence_invalid", lookup_id: record.id, ed: i.ed, file: i.file }),
+      readingCoverage: deps.readingCoverage,
     });
 
     // Pages still to read: in the plan, no reading yet and not failed. With a stop in force that blocks reads

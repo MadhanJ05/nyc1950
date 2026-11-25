@@ -152,11 +152,11 @@ describe("seedFixtureCache", () => {
     expect(await cache.getHeader(FIXTURE_PAGE)).toEqual({ v: 1, date_started: "April 27", sheet_number: "7", enumerator_name: "Sidney Kluger" });
   });
 
-  it("seeds detected geometry in main (computed from the fixture image) and calibrated geometry in the other worlds", async () => {
+  it("seeds detected geometry in main (from the Fixture_Geometry_Snapshot) and calibrated geometry in the other worlds", async () => {
     expect((await (await seeded("main")).getGeometry(FIXTURE_PAGE))?.source).toBe("detected");
     expect((await (await seeded("calibrated")).getGeometry(FIXTURE_PAGE))?.source).toBe("calibrated");
     expect((await (await seeded("withheld")).getGeometry(FIXTURE_PAGE))?.source).toBe("calibrated");
-    expect((await fixtureGeometry("main", fixturePageBytes)).bands).toHaveLength(30);
+    expect((await fixtureGeometry("main")).bands).toHaveLength(30);
   });
 
   it("rejects when a fixture file is missing, so no half-seeded store is served silently", async () => {

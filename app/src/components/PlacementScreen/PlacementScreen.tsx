@@ -7,12 +7,18 @@ import styles from "./PlacementScreen.module.css";
  */
 export function PlacementScreen({
   kind,
+  screen,
   address,
   heading,
   lead,
   children,
 }: {
   kind: "not-placed" | "not-covered" | "fixture-miss";
+  /**
+   * The stable code marker of the calling screen (nyc-map Req 5.2): a literal in each screen's own module, so that the
+   * Budget_Check can tell whether that screen's code sits in a first-load chunk.
+   */
+  screen: `${string}-screen`;
   address: string;
   heading: string;
   lead?: ReactNode;
@@ -20,7 +26,7 @@ export function PlacementScreen({
 }) {
   const headingId = useId();
   return (
-    <section className={`wrap ${styles.screen}`} data-placement={kind} aria-labelledby={headingId}>
+    <section className={`wrap ${styles.screen}`} data-placement={kind} data-screen={screen} aria-labelledby={headingId}>
       <header className={styles.head}>
         <p className="label">{address}</p>
         <h1 id={headingId} className={styles.heading}>

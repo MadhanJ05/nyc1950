@@ -15,6 +15,7 @@ import { MemoryKv } from "../../src/lib/reader/kv/memory";
 import { computeGeometry } from "../../src/lib/reader/lineGeometry";
 import { loadPageIndex } from "../../src/lib/reader/pageIndex";
 import { parseCachedReadingValue } from "../../src/lib/reader/read";
+import { parseTranscribedLines } from "../../src/lib/fixtures/bind";
 import { silentLogger } from "../../src/lib/reader/log";
 import type { PageHeader } from "../../src/lib/reader/types";
 
@@ -31,9 +32,10 @@ const household = JSON.parse(readFileSync(join(UI, "household_31-533_7.json"), "
 const header = JSON.parse(readFileSync(join(UI, "header_31-533_7.json"), "utf8")) as { source: string; header: unknown };
 
 describe("Household_Fixture", () => {
-  it("carries the exact source string and nothing but source and reading", () => {
+  it("carries the exact source string, the transcribed lines 1-10, and the reading", () => {
     expect(household.source).toBe(SOURCE);
-    expect(Object.keys(household).sort()).toEqual(["reading", "source"]);
+    expect(Object.keys(household).sort()).toEqual(["reading", "source", "transcribed_lines"]);
+    expect(parseTranscribedLines(household)).toEqual([1, 10]);
   });
 
   it("is a canonical Household_Reading of lines 1 to 10 (the reader's strict parser changes nothing)", () => {

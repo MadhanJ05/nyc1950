@@ -3,3 +3,8 @@
   flex: 1;
   min-height: 70vh;
 }
+
+/* The fixed-size place of an end screen while its chunk loads (nyc-map Req 5.1): as tall as the Home reserve. */
+.screenReserve {
+  min-height: 33rem;
+}

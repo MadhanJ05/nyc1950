@@ -85,7 +85,7 @@ describe("Record_Page smoke: the found fixture", () => {
     view(foundResult());
     expect(screen.getByText("1 line withheld on request")).toBeTruthy();
     const empty = document.querySelector("[data-no-person-lines]")!;
-    expect(empty.textContent).toContain("No person recorded on lines 11, 13\u201314");
+    expect(empty.textContent).toContain("No person recorded on lines 11, 13 and 14");
     expect(within(empty as HTMLElement).getAllByRole("img", { hidden: true })).toHaveLength(3);
   });
 

@@ -17,5 +17,6 @@ export function bindCachedRecordDeps(env: ReaderEnv): CachedRecordDeps | null {
     suppressions: d.suppressions,
     cache: d.cache,
     now: d.now,
+    readingCoverage: d.readingCoverage,
   };
 }

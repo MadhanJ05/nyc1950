@@ -7,10 +7,13 @@
 //                     the reader's own `parseScan`;
 //                   - an empty Page_Scan for every other page of each scenario ED (Req 24.4);
 //                   - the Household_Fixture and the Header_Fixture of ED 31-533 sheet 7;
-//                   - the Page_Geometry of that sheet: `computeGeometry` on the fixture image in world `main`, the
-//                     Calibrated_Geometry in worlds `calibrated` and `withheld`.
+//                   - the Page_Geometry of that sheet: the Fixture_Geometry_Snapshot in world `main` (what
+//                     `computeGeometry` gives for the fixture image, without decoding it at start, nyc-map Req 6.1),
+//                     the Calibrated_Geometry in worlds `calibrated` and `withheld`.
 //   fetch         the page-image source of Fixture_Mode: the two Fixture_Page_Images, 503 for any other URL.
 //   suppressions  the Suppression_List of the world, from `tests/fixtures/ui/scenarios.json`.
+//   readingCoverage  the lines the Household_Fixture declares it transcribed (`transcribed_lines`), for the fixture
+//                 page only: the fixture reading covers those lines, not the whole Household_Crop (nyc-map Req 1.2).
 //
 // The store is usable at once: every operation waits for the seeding to finish. Never reads the process environment
 // and never opens the file of an answer key or of the reader baseline (Req 24.8).
@@ -19,10 +22,9 @@ import path from "node:path";
 import type { BindOverrides } from "../reader/bind";
 import { createReaderCache, type KvStore, type ReaderCache } from "../reader/cache";
 import { suppressionKey, type SuppressionSet } from "../reader/evidence";
-import { decodeGray } from "../reader/geometryOps";
 import { parseHeaderValue } from "../reader/header";
 import { MemoryKv } from "../reader/kv/memory";
-import { calibratedGeometry, computeGeometry } from "../reader/lineGeometry";
+import { calibratedGeometry } from "../reader/lineGeometry";
 import { BUCKET_MS, COUNTER_TTL_SEC, NEW_LOOKUP_LIMIT, lookupLimitKey } from "../reader/lookupLimit";
 import { loadPageIndex, type PageIndex } from "../reader/pageIndex";
 import { canonicalStreet } from "../reader/validate";
@@ -30,15 +32,17 @@ import { format as formatStreetKey, normalize } from "../resolver/streetKey";
 import { clientKey } from "../removal/clientKey";
 import { parseCachedReadingValue } from "../reader/read";
 import { parseScan } from "../reader/scan";
-import type { CoveredCity, PageGeometry } from "../reader/types";
-import { fixtureFetch, fixturePageBytes } from "./fetch";
-import { FIXTURE_PAGE, HEADER_FILE, HOUSEHOLD_FILE } from "./paths";
+import type { CoveredCity, CoveredLines, PageGeometry } from "../reader/types";
+import type { ReadingCoverageSource } from "../reader/lookup";
+import { fixtureFetch } from "./fetch";
+import { parseFixtureGeometry } from "./geometrySnapshot";
+import { FIXTURE_PAGE, GEOMETRY_FILE, HEADER_FILE, HOUSEHOLD_FILE } from "./paths";
 import type { FixtureWorld } from "./mode";
 import { loadScenarios, scenarioEds, type ScenarioFile } from "./scenarios";
 
 /** The recording the scans come from (read only), relative to the repository root. */
 export const RECORDING_FILE = ["tests", "baselines", "pages_haiku_nyc_boston.json"] as const;
-export { FIXTURE_PAGE, HEADER_FILE, HOUSEHOLD_FILE };
+export { FIXTURE_PAGE, GEOMETRY_FILE, HEADER_FILE, HOUSEHOLD_FILE };
 
 const CITIES: readonly CoveredCity[] = ["manhattan", "boston"];
 
@@ -50,7 +54,6 @@ export interface SeedIo {
   readRepo(...segments: readonly string[]): Promise<string>;
   pageIndex(): Promise<PageIndex>;
   scenarios(): Promise<ScenarioFile>;
-  pageBytes(file: string): Promise<Uint8Array>;
 }
 
 export const defaultSeedIo: SeedIo = {
@@ -58,7 +61,6 @@ export const defaultSeedIo: SeedIo = {
   readRepo: (...s) => readFile(path.join(/*turbopackIgnore: true*/ process.cwd(), "..", ...s), "utf8"),
   pageIndex: loadPageIndex,
   scenarios: loadScenarios,
-  pageBytes: fixturePageBytes,
 };
 
 interface RecordedPage {
@@ -89,11 +91,47 @@ function pagesOfEd(index: PageIndex, ed: string): { ed: string; file: string }[]
   return [];
 }
 
-/** The Page_Geometry the world serves for the fixture page. */
-export async function fixtureGeometry(world: FixtureWorld, pageBytes: (file: string) => Promise<Uint8Array>): Promise<PageGeometry> {
+/**
+ * The lines the Household_Fixture declares it transcribed (`transcribed_lines: [first, last]`, nyc-map Req 1.2): the
+ * coverage of the fixture reading, which is a hand transcription of part of the page, not a reading of the whole
+ * Household_Crop. Null when the declaration is missing or malformed, or when a fixture person lies outside it.
+ */
+export function parseTranscribedLines(doc: unknown): CoveredLines | null {
+  if (typeof doc !== "object" || doc === null) return null;
+  const { transcribed_lines: t, reading } = doc as { transcribed_lines?: unknown; reading?: unknown };
+  if (!Array.isArray(t) || t.length !== 2) return null;
+  const [first, last] = t as unknown[];
+  if (!Number.isInteger(first) || !Number.isInteger(last)) return null;
+  const f = first as number;
+  const l = last as number;
+  if (f < 1 || l > 30 || f > l) return null;
+  const persons = parseCachedReadingValue(reading)?.persons;
+  if (persons === undefined || persons.some((p) => p.line < f || p.line > l)) return null;
+  return [f, l];
+}
+
+/**
+ * The coverage source of Fixture_Mode: the Household_Fixture's transcribed lines for the fixture page, and the
+ * Household_Crop (undefined) for any other page. Reads the fixture file once; a malformed declaration rejects, so no
+ * statement about the uncovered lines is ever made from a guess.
+ */
+export function fixtureReadingCoverage(io: Pick<SeedIo, "readApp"> = defaultSeedIo): ReadingCoverageSource {
+  let declared: Promise<CoveredLines> | null = null;
+  return async (page) => {
+    if (page.ed !== FIXTURE_PAGE.ed || page.file !== FIXTURE_PAGE.file) return undefined;
+    declared ??= io.readApp(...HOUSEHOLD_FILE).then((text) => {
+      const lines = parseTranscribedLines(JSON.parse(text));
+      if (lines === null) throw new Error("fixture household has no valid transcribed_lines");
+      return lines;
+    });
+    return [...(await declared)];
+  };
+}
+
+/** The Page_Geometry the world serves for the fixture page: the Fixture_Geometry_Snapshot in `main`, no image decode. */
+export async function fixtureGeometry(world: FixtureWorld, io: Pick<SeedIo, "readApp"> = defaultSeedIo): Promise<PageGeometry> {
   if (world !== "main") return calibratedGeometry();
-  const { geometry } = computeGeometry(await decodeGray(await pageBytes(FIXTURE_PAGE.file)));
-  return geometry;
+  return parseFixtureGeometry(await io.readApp(...GEOMETRY_FILE));
 }
 
 /** Puts the Fixture_Data of `world` into the cache. Rejects when a fixture file is missing or malformed. */
@@ -119,9 +157,10 @@ export async function seedFixtureCache(cache: ReaderCache, world: FixtureWorld, 
   const reading = parseCachedReadingValue((JSON.parse(household) as { reading?: unknown }).reading);
   const pageHeader = parseHeaderValue((JSON.parse(header) as { header?: unknown }).header);
   if (reading === null || pageHeader === null) throw new Error("fixture household or header is malformed");
+  if (parseTranscribedLines(JSON.parse(household)) === null) throw new Error("fixture household has no valid transcribed_lines");
   await cache.putReading(FIXTURE_PAGE, reading);
   await cache.putHeader(FIXTURE_PAGE, pageHeader);
-  await cache.putGeometry(FIXTURE_PAGE, await fixtureGeometry(world, io.pageBytes));
+  await cache.putGeometry(FIXTURE_PAGE, await fixtureGeometry(world, io));
 }
 
 /**
@@ -241,5 +280,8 @@ export function fixtureOverrides(world: FixtureWorld): BindOverrides {
     secret: FIXTURE_SECRET,
     limitIdentity: fixtureLimitIdentity,
     suppressions: () => fixtureSuppressions(world),
+    readingCoverage: (page) => (sharedCoverage ??= fixtureReadingCoverage())(page),
   };
 }
+
+let sharedCoverage: ReadingCoverageSource | null = null;

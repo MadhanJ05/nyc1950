@@ -4,23 +4,52 @@ import { PersonRow } from "@/components/PersonRow/PersonRow";
 import type { Evidence, MatchOut, PersonOut, SegmentOut } from "@/lib/reader/types";
 import { calibratedSheets, withheldSheets, lineCropUrl as lineCropSrc, noPersonAlt, sheetLabel, detectedCaption, type AssetVersions } from "@/lib/ui/evidence";
 import type { ViewerOpen } from "@/lib/ui/pageViewer";
-import { groupHouseholds, noPersonLines, showNoPersonCrops } from "@/lib/ui/households";
+import { groupHouseholds } from "@/lib/ui/households";
+import { segmentAccounting } from "@/lib/ui/lineAccounting";
 import {
   EVIDENCE_TEXT,
   RECORD_TEXT,
+  cannotShowLinesText,
   noPersonLinesText,
-  SEGMENT_NOT_READ_TEXT,
   STREET_AS_WRITTEN,
+  unreadAlt,
+  unreadLinesText,
   withheldLinesText,
 } from "@/lib/ui/messages";
 import styles from "./MatchSection.module.css";
 
-const UNREAD = new Set(["not_read", "read_failed", "pending"]);
+/** The Line_Crops of lines without a Person_Row, each beside the statement that accounts for it (nyc-map Req 1.2). */
+function LineCrops({ segment, lines, alt, versions }: { segment: SegmentOut; lines: number[]; alt: (n: number) => string; versions: AssetVersions }) {
+  const sheet = sheetLabel(segment.header?.sheet_number, segment.image_index);
+  return (
+    <ul className={styles.crops}>
+      {lines.map((n) => (
+        <li key={n}>
+          <figure className={styles.crop}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- the route answers the final JPEG */}
+            <img
+              className={styles.cropImg}
+              src={lineCropSrc(segment.ed, segment.file, n, versions)}
+              alt={alt(n)}
+              width={800}
+              height={60}
+              loading="lazy"
+              decoding="async"
+            />
+            <figcaption className={`ref ${styles.cap}`}>
+              {detectedCaption(sheet, n)} &middot; DISTRICT {segment.ed}
+            </figcaption>
+          </figure>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /**
  * One Line_Match of the record (Req 8.4, 8.12, 8.14, 8.15): the street note above the households, the Written_Streets
- * as written, the Household_Groups with their people, then, per segment, the withheld-lines statement and the
- * No_Person_Lines. `match.segments[].persons` must already be filtered through `validPerson` by the caller, so the
+ * as written, the Household_Groups with their people, then, per segment, the Line_Accounting statements
+ * (nyc-map Req 1): Unread_Lines, withheld lines, No_Person_Lines and lines that cannot be shown. `match.segments[].persons` must already be filtered through `validPerson` by the caller, so the
  * counts and the screen agree.
  */
 export function MatchSection({
@@ -113,46 +142,32 @@ export function MatchSection({
       ))}
 
       {match.segments.map((s) => {
-        const sheet = sheetLabel(s.header?.sheet_number, s.image_index);
-        const empty = noPersonLines(s, s.unshown_lines);
-        const withheld = s.suppressed_lines.length;
-        const unread = UNREAD.has(s.status);
-        if (withheld === 0 && empty.length === 0 && !unread) return null;
+        // Line_Accounting (nyc-map Req 1.1, 1.4): every line of the segment is a Person_Row above, or one statement here.
+        const { unread, withheld, no_person: empty, cannot_show: unshown } = segmentAccounting(s, s.unshown_lines);
+        if (unread.lines.length + withheld.lines.length + empty.lines.length + unshown.lines.length === 0) return null;
         return (
           <div key={`${s.file}:${s.first_line}`} className={styles.segment} data-segment-extras="">
-            {unread && <p className={styles.line}>{SEGMENT_NOT_READ_TEXT(sheet, s.first_line, s.last_line)}</p>}
-            {withheld > 0 && (
+            {unread.lines.length > 0 && (
+              <div className={styles.empty} data-unread-lines="">
+                <p className={styles.line}>{unreadLinesText(unread.lines)}</p>
+                {unread.crops && <LineCrops segment={s} lines={unread.lines} alt={unreadAlt} versions={versions} />}
+              </div>
+            )}
+            {withheld.lines.length > 0 && (
               <p className={styles.line} data-withheld-lines="">
-                {withheldLinesText(withheld)}
+                {withheldLinesText(withheld.lines.length)}
               </p>
             )}
-            {empty.length > 0 && (
+            {empty.lines.length > 0 && (
               <div className={styles.empty} data-no-person-lines="">
-                <p className={styles.line}>{noPersonLinesText(empty)}</p>
-                {showNoPersonCrops(s) && (
-                  <ul className={styles.crops}>
-                    {empty.map((n) => (
-                      <li key={n}>
-                        <figure className={styles.crop}>
-                          {/* eslint-disable-next-line @next/next/no-img-element -- the route answers the final JPEG */}
-                          <img
-                            className={styles.cropImg}
-                            src={lineCropSrc(s.ed, s.file, n, versions)}
-                            alt={noPersonAlt(n)}
-                            width={800}
-                            height={60}
-                            loading="lazy"
-                            decoding="async"
-                          />
-                          <figcaption className={`ref ${styles.cap}`}>
-                            {detectedCaption(sheet, n)} &middot; DISTRICT {s.ed}
-                          </figcaption>
-                        </figure>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <p className={styles.line}>{noPersonLinesText(empty.lines)}</p>
+                {empty.crops && <LineCrops segment={s} lines={empty.lines} alt={noPersonAlt} versions={versions} />}
               </div>
+            )}
+            {unshown.lines.length > 0 && (
+              <p className={styles.line} data-cannot-show-lines="">
+                {cannotShowLinesText(unshown.lines.length)}
+              </p>
             )}
           </div>
         );

@@ -8,8 +8,8 @@ All code is TypeScript (Next.js 16, React 19, CSS Modules, `sharp`, MapLibre GL 
 
 Rules for every task:
 
-- No task calls the Anthropic API. The vitest `noAnthropic` guard stays on, and Fixture_Mode drops `ANTHROPIC_API_KEY`. The one paid step this feature touches (the San Juan Hill showcase pre-read, task 11.2) is flagged and must not run without the owner's approval.
-- No test, hook or checkpoint touches the network. The only networked steps are owner-run and flagged: the Tile_Recorder (task 4.4, a free download keyed with `NYC_API_KEY` from the NYC GeoServer) and, if needed, one free Census geocoder lookup for the post-1950 fixture address (task 8.6). Neither may run without the owner's approval.
+- No task calls the Anthropic API. The vitest `noAnthropic` guard stays on, and Fixture_Mode drops `ANTHROPIC_API_KEY`. The one paid step this feature touches (the San Juan Hill showcase pre-read, task 11.2) is not approved: the owner decides later, and the Map_Exhibition is built without markers.
+- No test, hook or checkpoint touches the network. The only networked steps are approved and run by the coordinator, never by the executing session: the Tile_Recorder (task 4.4, a free download keyed with `NYC_API_KEY` from the NYC GeoServer, run by the coordinator so the key never enters an agent session) and the one free Census geocoder lookup for the post-1950 fixture address (task 8.6). The executing session stops at task 4.4, after task 4.3's `--dry` plan, and reports; at task 8.6 it stops and reports if the geocode entry is missing.
 - `NYC_API_KEY` is read only from the environment. It goes into no file, fixture, log, response or client bundle.
 - Scratch output goes to `tests/results/tmp/`, never `/tmp`.
 - Each group ends with a checkpoint: `bash scripts/regression-check.sh` (at most 50 s, and at most 42 s from the end of group 1 on), `bash scripts/e2e.sh` (Budget_Check, Lighthouse_Check, E2E_Suite, screenshots), and a one-time review of that group's screenshots at 390×844 and 1440×900 in `tests/results/tmp/ui/`. Tests this feature adds after group 1 may add at most 5 s with `PROPERTY_QUICK=1`.
@@ -20,56 +20,56 @@ Property tests use `fast-check`, start with `// Feature: nyc-map, Property N: <t
 
 - [ ] 1. Carry-over from experience group 12
   - Requirements 1–6. The Washington St multi-place Boston fixture stays deferred (Assumption A9). No task in this group calls the Anthropic API
-  - [ ] 1.1 Implement Line_Accounting for shown segments and Nearby_Households
+  - [x] 1.1 Implement Line_Accounting for shown segments and Nearby_Households
     - New pure helper `app/src/lib/ui/lineAccounting.ts` `lineAccounting(input)`: for a Line_Match segment or a Nearby_Household (first/last line, Person_Records, suppressed lines, Line_Status, Geometry_Source, lines covered by the Household_Reading) return the partition into `person`, `withheld`, `no_person`, `unread` and `cannot_show`, each with its line numbers and whether Line_Crops are shown (`detected` only)
     - `components/answer/NearbyHouseholds.tsx`: render Person_Rows for read lines, "These lines weren't read: lines …" naming the line numbers with their crops, "No person recorded on line(s) …" for `no_persons`, "N line(s) withheld on request", "N line(s) couldn't be shown"; no Line_Crop without a Person_Row or a statement beside it
-    - `components/MatchSection` (Record_Page) uses the same helper, so lines 11, 13 and 14 of the `found` scenario (74 E 7th St, world `main`) appear as Unread_Lines with crops and line 12 as "1 line withheld on request". Add no "No one at home" text (Req 1.5)
+    - `components/MatchSection` (Record_Page) uses the same helper. For the `found` scenario (74 E 7th St, world `main`) line 12 is "1 line withheld on request", and each of lines 11, 13 and 14 gets, with its crop, the statement that the Household_Reading's coverage data supports: "No person recorded on lines …" for lines the reading covered with no Person_Record, "These lines weren't read: lines …" for lines it did not cover. Choose the statement from the coverage data, not a fixed rule; check the fixture and report which applies. Add no "No one at home" text (Req 1.5)
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5_
-  - [ ] 1.2 Write property test for Line_Accounting
+  - [x] 1.2 Write property test for Line_Accounting
     - **Property 1: Line_Accounting partitions every shown line exactly once** (required)
     - `app/tests/ui/lineAccounting.property.test.ts`: generated line ranges, Person_Records on some lines, suppressed lines, Line_Status and Geometry_Source values; every line in exactly one category, no crop without a Person_Row or statement
     - **Validates: Requirements 1.1, 1.2, 1.6**
-  - [ ] 1.3 Write the Line_Accounting fixture example test
-    - `app/tests/ui/lineAccounting.fixture.test.tsx`: render the `found` Fixture_Data record and assert lines 1–10 are Person_Rows, line 12 is "1 line withheld on request", lines 11, 13 and 14 sit under one statement with their crops, and none of 11–14 is dropped
+  - [x] 1.3 Write the Line_Accounting fixture example test
+    - `app/tests/ui/lineAccounting.fixture.test.tsx`: render the `found` Fixture_Data record and assert lines 1–10 are Person_Rows, line 12 is "1 line withheld on request", lines 11, 13 and 14 each sit with their crops under the statement the fixture's coverage data supports (assert the statement derived from the fixture, not a hard-coded category), no "No one at home" text appears, and none of 11–14 is dropped
     - _Requirements: 1.4, 1.6_
-  - [ ] 1.4 Count only written house numbers in `also_on`
+  - [x] 1.4 Count only written house numbers in `also_on`
     - `app/src/lib/reader/nearby.ts`: thread `EffectiveLine.written` onto `AddressLine`/`Run`; `selectNearby` pushes an `also_on` entry only when the run's first line has its number written on that line (no Carry_Forward from an earlier line or page)
     - `lib/ui/answer.ts` `ANSWER_TEXT.alsoOn`: one line per entry, "Also written in district {ED}, image {n}, line {line}", at most 5, then "and {k} more"; remove every "also appears on N other lines" text; update the existing `also_on` expectations only
     - _Requirements: 2.1, 2.2, 2.3, 2.5_
-  - [ ] 1.5 Write property and example tests for the `also_on` rule
+  - [x] 1.5 Write property and example tests for the `also_on` rule
     - **Property 2: `also_on` entries start at a written house number** (required), in `app/tests/reader/alsoOn.property.test.ts`
     - Example in the same file: a run carried over a page break adds no `also_on` entry; a grep test that no "also appears on" text remains in `app/src`
     - **Validates: Requirements 2.1, 2.3, 2.4**
-  - [ ] 1.6 Say each number once in the Partial_Answer
+  - [x] 1.6 Say each number once in the Partial_Answer
     - `components/answer/AnswerFrame.tsx`: for `partial`, the lead is `report.message` verbatim; drop the `ANSWER_TEXT.pagesRead(...)` line and any per-cause count that the message already states; keep the Pages_Read_List per ED, the budget statement and the Partial_Retry button
     - _Requirements: 3.1, 3.2_
-  - [ ] 1.7 Write the partial-figures example test
+  - [x] 1.7 Write the partial-figures example test
     - In `app/tests/ui/answer.test.tsx`: for the `partial` Fixture_Scenario, the answer text outside the Pages_Read_List contains `pages_read` and `total_pages` exactly once each
     - _Requirements: 3.3_
-  - [ ] 1.8 Split the ledger into a primary and a detail line
+  - [x] 1.8 Split the ledger into a primary and a detail line
     - `app/src/lib/ui/ledger.ts`: replace `ledgerText` with `ledgerLines(l): { primary, detail }` — primary "District {ED} · sheet {k} of {n}" or "District {ED} · {i} of {m} districts"; detail the Lookup_Page_Count with the total when several EDs, the Duration_Estimate when it exists, and "· {k} couldn't be read"; no Boundary_Text Sides while scanning; keep the experience Req 40.2–40.9 counter, estimate and cap rules
     - `components/LedgerLine` and `ProgressLine` render two lines (detail in the Data_Font, label size, `--smoke`); text changes only on an API response, with only the 300 ms opacity fade of a changed line, none under reduced motion
     - _Requirements: 4.1, 4.2, 4.3, 4.5_
-  - [ ] 1.9 Write the ledger length example test
+  - [x] 1.9 Write the ledger length example test
     - In `app/tests/ui/ledger.test.ts`: for every Fixture_Scenario, primary ≤ 40 characters and detail ≤ 48 characters
     - _Requirements: 4.4_
-  - [ ]* 1.10 Write property test for the ledger caps
+  - [x]* 1.10 Write property test for the ledger caps
     - **Property 3: The calm ledger fits its length caps**
     - **Validates: Requirements 4.1, 4.2, 4.4**
-  - [ ] 1.11 Load the answer and state screens only when reached
+  - [x] 1.11 Load the answer and state screens only when reached
     - In `SearchApp`/`PlacementScreen`, import the Not_Found_Answer, Partial_Answer, Not_Placed_Screen, not covered screen, Service_State screens, Reading_Screen and Page_Viewer with `next/dynamic`, each with a fixed-size placeholder so CLS stays unchanged; the Server_Rendered_Record keeps its markup and hydration rules (experience Req 33.2, 33.5)
     - _Requirements: 5.1, 5.4_
-  - [ ] 1.12 Make the Budget_Check list the Record_Page first-load chunks
+  - [x] 1.12 Make the Budget_Check list the Record_Page first-load chunks
     - `app/scripts/budget-check.mjs`: print the first-load chunks of `/record/[city]/[slug]` and fail when any contains the code of a component of task 1.11 (match by a stable marker string per component)
     - _Requirements: 5.2_
-  - [ ] 1.13 Seed Fixture_Mode geometry from a committed snapshot
+  - [x] 1.13 Seed Fixture_Mode geometry from a committed snapshot
     - Extend `app/scripts/geometry-snapshot.ts` (offline) to write `app/tests/fixtures/ui/geometry_31-533_7.json`; commit it
     - `app/src/lib/fixtures/bind.ts` (and `app/mcp/fixtureSeed.ts` if it decodes the same image): world `main` reads the snapshot instead of `computeGeometry(decodeGray(...))`; `calibrated` and `withheld` keep `calibratedGeometry()`
     - _Requirements: 6.1_
-  - [ ] 1.14 Write the snapshot equality test
+  - [x] 1.14 Write the snapshot equality test
     - `app/tests/ui/geometrySnapshot.test.ts`: compute the Page_Geometry from the Fixture_Page_Image and fail when it differs from the snapshot
     - _Requirements: 6.2_
-  - [ ] 1.15 Checkpoint: carry-over
+  - [x] 1.15 Checkpoint: carry-over (coordinator, 25 Nov: tests, e2e 92/92 and regression 42 s pass; the Record Lighthouse ≥ 96 gate is waived because the Record_Page becomes the Map_Record in group 7 and is measured in group 13; measured 94)
     - Run `.venv/bin/pytest -q`, `npm --prefix app run eval:reader` (Reader_Harness baseline, offline), `bash scripts/regression-check.sh` (at most 42 s from now on) and `bash scripts/e2e.sh`; confirm the cached `found` Record_Page Lighthouse performance is at least 96 before any map code. Review `scenario-not-found-nearby`, `scenario-partial`, `reading-scanning` and `record-found` at 390 and 1440 px once. Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 2.5, 5.3, 6.3, 36.1, 36.2, 36.3, 36.4_
 
@@ -78,10 +78,10 @@ Property tests use `fast-check`, start with `// Feature: nyc-map, Property N: <t
     - Download `https://data.cityofnewyork.us/resource/64uk-42ks.json` with the exact Socrata query of Req 19.1 to `data/pluto/pluto_manhattan.json`, skipped when the file exists (it already does locally); `data/pluto/` stays gitignored. No test runs the script
     - _Requirements: 19.1_
   - [ ] 2.2 Implement the Lot_Index lookup
-    - `app/src/lib/lot/lotIndex.ts`: `lotKey(house, street)` (house trimmed and upper-cased, Street_Key from the existing Street_Normalizer; null when unusable), `lotMatch(index, house, street, aliases)` (direct key, then the Alias_Table), `loadLotIndex()` server-only (reads `app/data/lot_index.json`, imported with `server-only` so it never reaches a client bundle)
+    - `app/src/lib/lot/lotIndex.ts`: `lotKey(house, street)` (house trimmed and upper-cased, Street_Key from the existing Street_Normalizer; null when unusable), `lotMatch(index, house, street, aliases)` (direct key, then the Alias_Table), `loadLotIndex()` server-only (reads the copy in `app/data/lot_index.json` that `copy-data.mjs` makes from the source of truth `data/ref/lot_index.json`, where the other loaders read their data; imported with `server-only` so it never reaches a client bundle)
     - _Requirements: 19.2, 19.8, 19.11_
   - [ ] 2.3 Implement the Lot_Index_Builder
-    - `app/scripts/build-lot-index.ts` (tsx, offline, no `fetch(`): reads only the PLUTO_Extract and committed files; pure core `buildLotIndex(records)` returns `{ index, report }`; range expansion per Req 19.4; duplicates keep the lowest BBL with a non-zero year and set `conflict` when years differ; `approximate` when the year is divisible by 5; writes only `bbl, year, approximate, conflict, lat, lon`
+    - `app/scripts/build-lot-index.ts` (tsx, offline, no `fetch(`): reads only the PLUTO_Extract and committed files; pure core `buildLotIndex(records)` returns `{ index, report }`; range expansion per Req 19.4; duplicates keep the lowest BBL with a non-zero year and set `conflict` when years differ; `approximate` only when the year is at or before 1950 and divisible by 5 (years after 1950 are exact); writes only `bbl, year, approximate, conflict, lat, lon`
     - Writes `data/ref/lot_index.json` with sorted keys and no timestamp, the report to `tests/results/tmp/lot-index-report.json` (input count, per-reason counts, Post_1950_Buildings, Approximate_Years); exits 1 and writes nothing above 4 MB. Add npm script `lot:build`, add the file to `app/scripts/copy-data.mjs`, commit the generated index
     - _Requirements: 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.9, 19.11_
   - [ ] 2.4 Write property test for Lot_Index totality
@@ -94,7 +94,7 @@ Property tests use `fast-check`, start with `// Feature: nyc-map, Property N: <t
     - **Property 13: Lot_Index round trip** (required), `app/tests/lot/roundTrip.property.test.ts`
     - **Validates: Requirements 19.8**
   - [ ] 2.7 Write the committed Lot_Index example test
-    - `app/tests/lot/committed.test.ts`: `74 EAST 7 STREET` → 1897, `92 EAST 7 STREET` → 2009, `331 EAST 6 STREET` → 2012; every entry has exactly the six fields; file ≤ 4 MB; no file under `app/src` imports `lot_index.json` outside `lib/lot`
+    - `app/tests/lot/committed.test.ts`: `74 EAST 7 STREET` → 1897, `92 EAST 7 STREET` → 2009, `331 EAST 6 STREET` → 2012; every entry has exactly the six fields; no entry with `approximate` true has a year after 1950; file ≤ 4 MB; no file under `app/src` imports `lot_index.json` outside `lib/lot`
     - _Requirements: 19.3, 19.9, 19.10, 19.11, 30.6_
   - [ ] 2.8 Implement the Manhattan_Tile_Bounds
     - `app/src/lib/tiles/bounds.ts`: `MANHATTAN_TILE_BOUNDS = [-74.028207, 40.693425, -73.895365, 40.886811]`, `PROXIED_ZOOM`, `tileExtent(z, x, y)`, `intersectsBounds(extent)`, and a pure `computeTileBounds(geojson)` (outline bbox grown 1,000 m per side)
@@ -139,13 +139,13 @@ Property tests use `fast-check`, start with `// Feature: nyc-map, Property N: <t
     - `app/src/lib/tiles/fallback.ts` (frozen transparent 256×256 PNG bytes, header builder per failure kind), `log.ts` (`logTile(code, { layer, z, status?, ms })` only), `fixtureTiles.ts` (reads `app/tests/fixtures/map-tiles/<layer>/<z>/<x>/<y>.jpg` and `manifest.json`, no network)
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.7, 11.1, 11.2_
   - [ ] 3.11 Implement the Tile_Proxy route
-    - `app/src/app/api/tiles/[layer]/[z]/[x]/[y]/route.ts`, `runtime = "nodejs"`: GET and HEAD, 405 otherwise; validate before any fetch or sharp; 404 `{"error":"not_found"}` on rejects; `fixtureMode(env)`: `refused` → 503 + `fixture_refused`, `on` → Fixture_Tile_Set only (missing → Fallback_Tile + `tile_fixture_missing`); key unset → Fallback_Tile `no-store` + `tiles_unconfigured`; otherwise fetch `upstreamUrl` with `Ocp-Apim-Subscription-Key` only, 8 s `AbortController`, 1 MB streamed cap, the Fallback_Tile table of the design; cache headers by `v` against `toneVersion()`; copy no upstream header; never an HTML page, stack trace or upstream body
+    - `app/src/app/api/tiles/[layer]/[z]/[x]/[y]/route.ts`, `runtime = "nodejs"`: GET and HEAD, 405 otherwise; validate before any fetch or sharp; 404 `{"error":"not_found"}` on rejects; `fixtureMode(env)`: `refused` → 503 + `fixture_refused`, `on` → Fixture_Tile_Set only (missing → Fallback_Tile + `tile_fixture_missing`); key unset → Fallback_Tile `no-store` + `tiles_unconfigured`; otherwise fetch `upstreamUrl` with `Ocp-Apim-Subscription-Key` only, 8 s `AbortController`, 1 MB streamed cap, the Fallback_Tile table of the design; cache headers by `v` against `toneVersion()`, each lifetime sent in `Cache-Control` `max-age` and `s-maxage` and in `CDN-Cache-Control` (Vercel caches at the CDN only with those); copy no upstream header; never an HTML page, stack trace or upstream body
     - _Requirements: 8.1, 8.2, 8.3, 8.5, 8.6, 9.6, 9.7, 9.9, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 11.1, 11.2, 11.3_
   - [ ] 3.12 Write property test for key secrecy
     - **Property 10: The key never leaves the server** (required), `app/tests/tiles/keySecrecy.property.test.ts`: mocked upstream (fail, 429, slow, oversize, throw, 200) that puts a generated key in its body, headers and error messages; no response header, body byte or captured log line contains the key
     - **Validates: Requirements 10.8**
   - [ ] 3.13 Write Tile_Proxy example tests
-    - `app/tests/tiles/route.test.ts` with a mocked upstream: each failure of Req 10.1–10.5 (status, `Cache-Control`, `X-Tile-Fallback`, log code), no retry on 429, 405, extra query key, fresh vs stale `v` headers, Fixture_Mode hit, miss and production refusal, no upstream header copied
+    - `app/tests/tiles/route.test.ts` with a mocked upstream: each failure of Req 10.1–10.5 (status, `Cache-Control` with `s-maxage`, `CDN-Cache-Control`, `X-Tile-Fallback`, log code), no retry on 429, 405, extra query key, fresh vs stale `v` headers (including `s-maxage` and `CDN-Cache-Control`), Fixture_Mode hit, miss and production refusal, no upstream header copied
     - _Requirements: 8.5, 9.6, 9.7, 9.9, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 11.1, 11.2, 11.3, 34.3_
   - [ ] 3.14 Add `NYC_API_KEY` to `.env.example` and the build-output secret scan
     - `.env.example` and `app/.env.example` (if present): `NYC_API_KEY=` with a comment; never read `.env` (the guard hook blocks it)
@@ -165,8 +165,8 @@ Property tests use `fast-check`, start with `// Feature: nyc-map, Property N: <t
   - [ ] 4.3 Implement the Tile_Recorder with a dry mode
     - `app/scripts/record-tiles.ts`: computes the set of Req 11.4 from `camera.ts` (Home_Camera; East Village around 74 E 7th St and 331 E 6th St; San Juan Hill Frame_Box; 200 W 63rd St) for `1951`/`today`, plus `1924` landing tiles; `--dry` writes the plan to `tests/results/tmp/tile-plan.json` with no network; real mode reads `NYC_API_KEY` from the environment only and writes raw JPEGs, `manifest.json` (addresses, sizes, SHA-256, sorted, no timestamp) and the CC BY 4.0 `README.md`; exits 1 and writes nothing above 900 tiles or 12 MB; never writes the key
     - _Requirements: 11.4, 11.5, 11.6_
-  - [ ] 4.4 OWNER APPROVAL REQUIRED: record the Fixture_Tile_Set
-    - Needs the owner's approval and runs only on the owner's machine: a free download from the NYC GeoServer keyed with `NYC_API_KEY` (`npx tsx app/scripts/record-tiles.ts`). The executing agent must not run it unapproved; if `app/tests/fixtures/map-tiles/manifest.json` is absent, stop and ask the owner. After the run, commit the tiles and check the dry plan matches the manifest. No test runs this script
+  - [ ] 4.4 COORDINATOR STEP (approved): record the Fixture_Tile_Set
+    - Approved, and run by the coordinator, not by the executing session, so that `NYC_API_KEY` never enters an agent session: a free download from the NYC GeoServer (`npx tsx app/scripts/record-tiles.ts`). The executing session stops here, after task 4.3's `--dry` plan, and reports the plan (tile count, estimated size). Once the coordinator has run it and committed the tiles, the next session checks the dry plan matches `app/tests/fixtures/map-tiles/manifest.json`. No test runs this script
     - _Requirements: 11.4, 11.5, 11.6, 36.4_
   - [ ] 4.5 Write the Fixture_Tile_Set hygiene test
     - `app/tests/tiles/fixtureSet.test.ts`: every file is in `manifest.json` with a matching SHA-256; ≤ 900 tiles and ≤ 12 MB; no file under `app/tests/fixtures/` contains `Ocp-Apim` or the value of `NYC_API_KEY` when set; the set covers every address of the dry plan
@@ -183,7 +183,7 @@ Property tests use `fast-check`, start with `// Feature: nyc-map, Property N: <t
 
 - [ ] 5. Map island, style and overlays
   - [ ] 5.1 Add MapLibre and the style builder
-    - Add `maplibre-gl` `5.8.0` (exact, no range) to `app/package.json` dependencies; confirm its gzip size fits the 300 KB Map_Chunk_Budget before accepting it
+    - Add `maplibre-gl` `6.18.0` (exact, no range) to `app/package.json` dependencies and write the code against the 6.18.0 typings in `node_modules`, not against memory of 5.x; confirm its gzip size fits the 300 KB Map_Chunk_Budget before accepting it. If 6.18.0 exceeds the budget or blocks a required feature, fall back to `5.24.1` (exact) and report why
     - `app/src/lib/map/style.ts` `buildStyle({ then, toneVersion })`: version 8, no `glyphs`, no `sprite`; raster sources `/api/tiles/<layer>/{z}/{x}/{y}?v=<Tone_Version>` with `minzoom 11`, `maxzoom 18`, `bounds` = Manhattan_Tile_Bounds; GeoJSON sources and line/fill/circle layers for outlines, pin halo and Vanished_Segment; no symbol layers
     - _Requirements: 7.1, 7.2, 7.3, 7.6, 7.7, 9.8_
   - [ ] 5.2 Implement the MapController and Map_Intent detection
@@ -265,13 +265,13 @@ Property tests use `fast-check`, start with `// Feature: nyc-map, Property N: <t
 
 - [ ] 8. Year built in the panel
   - [ ] 8.1 Implement the post-1950 decision and texts
-    - `app/src/lib/lot/postNotice.ts`: `isPost1950(m)` (year > 1950 and not conflict), `postNotice(m, kind, n, count)` ("in"/"around", record vs not-found follow-on), `factsYearLine(m)` ("built"/"about", only for 1–1950 without conflict)
+    - `app/src/lib/lot/postNotice.ts`: `isPost1950(m)` (year > 1950 and not conflict), `postNotice(m, kind, n, count)` (always the exact year, record vs not-found follow-on), `factsYearLine(m)` ("built"/"about", only for 1–1950 without conflict)
     - _Requirements: 20.3, 20.4, 20.5, 20.6_
   - [ ] 8.2 Write property test for the after-1950 rule
     - **Property 14: The Post_1950_Notice shows if and only if the building is after 1950** (required), `app/tests/lot/post1950.property.test.ts`, years including 1950, 1951, Approximate_Years and conflicts
     - **Validates: Requirements 20.3, 20.4**
   - [ ] 8.3 Write Post_1950_Notice example tests
-    - Exact and approximate, record and not-found texts; conflict and no match give no text; facts line for 1897 and an approximate 1910
+    - Record and not-found texts with the exact year (including a post-1950 year divisible by 5, e.g. 1965, which never reads "about" or "around"); conflict and no match give no text; facts line for 1897 and an approximate 1910
     - _Requirements: 20.3, 20.5, 20.6, 34.3_
   - [ ] 8.4 Implement the Lot_Route
     - `app/src/app/api/lot/route.ts` (Node): `GET ?house=&street=` → `{ year, approximate, conflict }` or `{ "lot": null }`, 400 for missing or overlong params (house > 12, street > 80), `Cache-Control: public, max-age=86400`, no network, no model, no person value; tests in `app/tests/lot/route.test.ts`
@@ -281,7 +281,7 @@ Property tests use `fast-check`, start with `// Feature: nyc-map, Property N: <t
     - _Requirements: 18.7, 20.2, 20.7, 20.8, 20.9, 27.1, 31.5_
   - [ ] 8.6 Add the `post_1950` Fixture_Scenario
     - `app/tests/fixtures/ui/scenarios.json`: `post_1950` for 331 E 6th St, Manhattan, resolving to ED 31-533 from committed resolver data and the recording, no invented Person_Record
-    - If `tests/fixtures/geocode_cache.json` has no entry for 331 E 6th St (it had none when this plan was written), adding it needs one free Census geocoder lookup through `app/scripts/refresh-geocode-cache.ts`. That is network use, so it needs the owner's approval and must not run without it; until then stop and ask
+    - If `tests/fixtures/geocode_cache.json` has no entry for 331 E 6th St (it had none when this plan was written), adding it needs one free Census geocoder lookup through `app/scripts/refresh-geocode-cache.ts`. That lookup is approved and the coordinator runs the refresh; the executing session does not run it, and stops and reports if the entry is still missing
     - Confirm the Fixture_Tile_Set covers its Landing_Camera (task 4.5's dry-plan check)
     - _Requirements: 35.8_
   - [ ] 8.7 Add the post-1950 flow and screenshot
@@ -340,7 +340,7 @@ Property tests use `fast-check`, start with `// Feature: nyc-map, Property N: <t
     - _Requirements: 24.1, 24.2, 24.3, 24.4, 24.7, 24.8_
   - [ ] 11.2 Draw Exhibition_Markers only from cached data
     - Markers for Street_Index entries with a Record_URL and a position from the Geocode_Cache or the offline Position_Estimate: house number only, links named "{house number} {street}, record", keyboard order = Street_Index order; while no cached Page_Scan exists for the Showcase_EDs, show the experience Req 18.6 statement and no marker
-    - PAID STEP, OWNER APPROVAL REQUIRED: markers appear only after the San Juan Hill pre-read (`app/scripts/preread-showcase.ts`, Anthropic API). The executing agent must not run it; build and test with the current cache (no markers) and a stubbed scan set in tests
+    - PAID STEP, NOT APPROVED (the owner decides later): markers appear only after the San Juan Hill pre-read (`app/scripts/preread-showcase.ts`, Anthropic API). The executing agent must not run it; build without markers on the current cache, and test the markers with a stubbed scan set
     - _Requirements: 24.4, 24.5, 24.6, 27.8_
   - [ ] 11.3 Write Map_Exhibition component tests
     - No markers and the Req 18.6 statement with no cached scans; markers in Street_Index order with a stubbed cache; no person value rendered
@@ -383,10 +383,10 @@ Property tests use `fast-check`, start with `// Feature: nyc-map, Property N: <t
     - **Property 17: The Hero_Image and the live map align** (required), `app/tests/map/heroAlign.property.test.ts`, generated viewport sizes at both breakpoints, within 2 px
     - **Validates: Requirements 29.4**
   - [ ] 13.3 Add the performance checks to the E2E_Suite
-    - `app/e2e/measurements.spec.ts`: the two reference points align within 2 px in the browser; Map_Home requests no `map-island` file before the first Map_Intent and the Map_Record only after LCP; no Tile_Proxy response is 404; Map_Home CLS exactly 0; first-Map_Intent-to-first-live-frame ≤ 1.5 s at 1440×900
+    - `app/e2e/measurements.spec.ts`: the two reference points align within 2 px in the browser; Map_Home requests no `map-island` file before the first Map_Intent and the Map_Record only after LCP; no Tile_Proxy response is 404; CLS exactly 0 on Map_Home, the Map_Record and the Map_Exhibition, measured as the sum of `layout-shift` entries from a `PerformanceObserver`, reporting the shifting element when above 0 (never loosen the floor); first-Map_Intent-to-first-live-frame ≤ 1.5 s at 1440×900
     - _Requirements: 29.4, 29.5, 29.12, 29.13, 35.5_
   - [ ] 13.4 Add the Map_Lighthouse_Pages to the Lighthouse_Check
-    - `app/scripts/lighthouse-check.mjs`: Map_Home (Req 29.8), cached `found` Map_Record (≥ 94 performance, ≥ 95 others, LCP < 3.2 s, CLS < 0.05), Map_Exhibition (≥ 90, ≥ 95, CLS < 0.05); print Total Blocking Time and Map_Chunk main-thread time per page; save the reports
+    - `app/scripts/lighthouse-check.mjs`: Map_Home (Req 29.8), cached `found` Map_Record (≥ 94 performance, ≥ 95 others, LCP < 3.2 s, CLS 0), Map_Exhibition (≥ 90, ≥ 95, CLS 0); print Total Blocking Time and Map_Chunk main-thread time per page; save the reports
     - _Requirements: 29.8, 29.9, 29.10, 29.11_
   - [ ] 13.5 Checkpoint: performance
     - Run `bash scripts/regression-check.sh` (at most 42 s) and `bash scripts/e2e.sh`; read the printed scores, TBT and Map_Chunk times; review `map-home-hero` against `map-home-live` at 390 and 1440 px once for alignment. Ensure all tests pass, ask the user if questions arise.
@@ -399,8 +399,8 @@ Property tests use `fast-check`, start with `// Feature: nyc-map, Property N: <t
   - [ ] 14.2 Write the `get_year_built` tests
     - `app/tests/mcp/getYearBuilt.test.ts`: 74 E 7th St → 1897, 92 E 7th St → 2009, 331 E 6th St → 2012, a no-lot address, field errors; `protocol.test.ts` and `registration.test.ts` list five Tools
     - _Requirements: 32.4_
-  - [ ] 14.3 Add `get_year_built` to the MCP auto-approve lists
-    - `.kiro/settings/mcp.json`: add `get_year_built` to each registration's `autoApprove`; leave the Evidence_Auditor agent's four tools unchanged (this edit belongs to the executing session, not to the planning run)
+  - [ ] 14.3 Add `get_year_built` to the MCP auto-approve lists (coordinator)
+    - `.kiro/settings/mcp.json`: add `get_year_built` to each registration's `autoApprove`; leave the Evidence_Auditor agent's four tools unchanged. The coordinator makes this edit; the executing session does not touch `.kiro/settings`
     - _Requirements: 32.3_
   - [ ] 14.4 Write the amendment notes in the other specs
     - `.kiro/specs/experience/requirements.md`: "Amended by nyc-map" notes at every point of Req 33.1, including the Choice_Control definition and Property 16 in `experience/design.md`; `.kiro/specs/census-mcp/requirements.md` Req 1.3 and 9.2 (fifth tool); `.kiro/specs/page-reader/requirements.md` Req 25 (`also_on`); run `validate_spec_format` on each edited file
@@ -426,10 +426,10 @@ Property tests use `fast-check`, start with `// Feature: nyc-map, Property N: <t
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. Required property tests: Properties 1, 2, 4, 5, 6, 10, 11, 12, 13, 14, 16, 17 and 18 (tasks 1.2, 1.5, 3.3, 3.4, 3.6, 3.12, 2.4, 2.5, 2.6, 8.2, 9.2, 13.2, 6.4). Required example tests: 1.3, 1.7, 1.9, 1.14, 2.7, 2.9, 3.13, 4.5, 6.7, 7.2, 8.3, 9.6, 10.3, 14.2, 15.3, and every E2E task.
-- Owner-gated steps, which the executing agent must not run without approval: task 4.4 (Tile_Recorder, free keyed NYC download), task 8.6 (one free Census geocoder lookup, only if the cache lacks 331 E 6th St) and task 11.2's showcase pre-read (paid Anthropic run). Everything else is offline.
-- The Lot_Index path follows the requirements: `data/ref/lot_index.json`, copied to `app/data/` by `copy-data.mjs` (the design's `data/lot_index.json` is the same file).
-- Design open points kept as decided: steering vs. mock (A1, owner to update `design-system.md`), `Surname, Given` order (A2), 331 E 6th St as the post-1950 fixture (A8/Q14). The Washington St multi-place Boston fixture stays deferred (A9).
-- Task 14.3 edits `.kiro/settings/mcp.json`; that is for the executing session. The planning run did not touch `.kiro/settings`, `.kiro/steering`, `.kiro/hooks` or `.kiro/agents`.
+- Gated steps: task 4.4 (Tile_Recorder, free keyed NYC download) and task 8.6 (one free Census geocoder lookup, only if the cache lacks 331 E 6th St) are approved and run by the coordinator, never by the executing session, which stops at 4.4 after the 4.3 `--dry` plan and reports. Task 11.2's showcase pre-read (paid Anthropic run) is not approved; the owner decides later, and the Map_Exhibition is built without markers. Everything else is offline.
+- The Lot_Index source of truth is `data/ref/lot_index.json`; `copy-data.mjs` copies it to `app/data/lot_index.json`, where the server loader reads it, as it does for the other reader data.
+- Coordinator decisions: the steering (`design-system.md`, `tech.md`, commit 1b12431) describes the map pages and the mock wins there (A1); `Surname, Given` order (A2); 331 E 6th St as the post-1950 fixture (A8/Q14); `maplibre-gl` `6.18.0` (fallback `5.24.1`). The Washington St multi-place Boston fixture stays deferred (A9).
+- Task 14.3 edits `.kiro/settings/mcp.json`; the coordinator makes that edit. The planning run did not touch `.kiro/settings`, `.kiro/steering`, `.kiro/hooks` or `.kiro/agents`.
 - Checkpoints before group 13 use the existing Lighthouse floors, with the Home floor of Req 29.8 set in task 6.8 and the map rules of the Budget_Check added in task 5.8.
 
 ## Task Dependency Graph

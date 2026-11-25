@@ -17,7 +17,8 @@ export default defineConfig({
           environment: "node",
           include: ["tests/**/*.test.ts", "tests/**/*.test.tsx", "src/**/*.test.ts"],
           exclude: ["tests/zz-tmp-leftovers.test.ts", "**/node_modules/**"],
-          setupFiles: ["tests/setup/noAnthropic.ts"],
+          // syncDynamic: `next/dynamic` renders the loaded component synchronously (nyc-map task 1.11).
+          setupFiles: ["tests/setup/noAnthropic.ts", "tests/setup/syncDynamic.ts"],
           sequence: { groupOrder: 0 },
         },
       },

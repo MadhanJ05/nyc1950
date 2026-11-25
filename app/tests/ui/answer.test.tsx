@@ -5,6 +5,8 @@
 //   Property 18: every displayed person carries ED, page and line      Validates: Requirements 37.3 to 37.7, 38.4
 //   Property 19: the progress counter is monotonic and equals pages read  Validates: Requirements 6.3, 6.4, 40.1 to 40.4, 40.8
 // Feature: experience, Property 16 to 19. No network, no model call.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { cleanup, render } from "@testing-library/react";
 import fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -13,7 +15,7 @@ import { NotPlaced } from "../../src/components/NotPlaced/NotPlaced";
 import type { EdProgress, LookupStarted, NearbyHousehold, PersonOut, Progress, SearchReport, UnreadCause } from "../../src/lib/reader/types";
 import { UNREAD_CAUSES } from "../../src/lib/reader/types";
 import { parseSearchReport } from "../../src/lib/reader/searchReport";
-import { ledgerOf, ledgerText } from "../../src/lib/ui/ledger";
+import { ledgerLines, ledgerOf } from "../../src/lib/ui/ledger";
 import { answerOf, compressRanges } from "../../src/lib/ui/answer";
 import { VERSIONS } from "./recordFixture";
 
@@ -207,7 +209,10 @@ describe("Property 19: the progress counter is monotonic and equals the pages ac
             expect(l.read).toBe(scanned.reduce((a, b) => a + b, 0));
             expect(l.read).toBeGreaterThanOrEqual(prev);
             prev = l.read;
-            expect(ledgerText(l)).toContain(`${l.scanned} of ${l.total}`);
+            // The counter shown is the Lookup_Page_Count (several EDs) or the current ED's sheets (one ED).
+            const lines = ledgerLines(l);
+            if (l.edCount > 1) expect(lines.detail).toContain(`${l.read} of ${Math.min(l.totalPages, 200)} pages`);
+            else expect(lines.primary).toContain(`sheet ${l.scanned} of ${l.total}`);
             // The estimate comes only from the counts and the two measured instants.
             const expectedEta = Math.max(0, ((now - 1000) / 1000 / l.read) * (Math.min(l.totalPages, 200) - l.read));
             expect(l.etaSeconds).toBeCloseTo(expectedEta, 6);
@@ -216,5 +221,40 @@ describe("Property 19: the progress counter is monotonic and equals the pages ac
       ),
       RUNS,
     );
+  });
+});
+
+// Feature: nyc-map, task 1.7. Validates: Requirements 3.3 (and 3.1, 3.2 on the real `partial` Fixture_Scenario).
+describe("the Partial_Answer says each number once", () => {
+  interface PartialScenario {
+    id: string;
+    address: string;
+    script: { lookup: { body: Omit<LookupStarted, "lookup_id"> }; scan: { body: { result?: { outcome: string; search_report?: unknown } } }[] };
+  }
+  const file = JSON.parse(readFileSync(join(__dirname, "..", "fixtures", "ui", "scenarios.json"), "utf8")) as { scenarios: PartialScenario[] };
+  const sc = file.scenarios.find((s) => s.id === "partial")!;
+  const result = sc.script.scan.map((s) => s.body.result).find((r) => r !== undefined)!;
+  const report = parseSearchReport(result.search_report)!;
+  const started: LookupStarted = { lookup_id: "L", ...sc.script.lookup.body };
+  const count = (text: string, n: number): number => (text.match(new RegExp(`(?<!\\d)${n}(?!\\d)`, "g")) ?? []).length;
+
+  it("outside the Pages_Read_List, pages_read and total_pages each appear exactly once, in the verbatim lead", () => {
+    expect(result.outcome).toBe("partial");
+    expect(report).not.toBeNull();
+    const { container } = render(
+      <AnswerFrame kind="partial" address={sc.address} report={report} started={started} resolve={null} versions={VERSIONS} recordPath="/record/x" onRetry={() => undefined} />,
+    );
+    expect(container.querySelector("[data-answer-message]")!.textContent).toBe(report.message);
+    const outside = container.cloneNode(true) as HTMLElement;
+    const list = outside.querySelector("[data-pages-read]")!;
+    expect(list).not.toBeNull();
+    list.remove();
+    const text = outside.textContent!;
+    expect(count(text, report.pages_read)).toBe(1);
+    expect(count(text, report.total_pages)).toBe(1);
+    // Req 3.2: the Pages_Read_List per ED, the budget statement and the Partial_Retry stay.
+    for (const d of report.districts) expect(list.textContent).toContain(`District ${d.ed}`);
+    expect(container.textContent).toContain("Today's reading limit was reached");
+    expect(container.querySelectorAll("[data-partial-retry]").length).toBe(1);
   });
 });

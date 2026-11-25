@@ -38,8 +38,9 @@ describe("record texts", () => {
 
   it("writes the No_Person_Lines statement", () => {
     expect(noPersonLinesText([5])).toBe("No person recorded on line 5");
-    expect(noPersonLinesText([4, 6])).toBe("No person recorded on lines 4, 6");
-    expect(noPersonLinesText([4, 5, 6, 8, 9, 12])).toBe("No person recorded on lines 4\u20136, 8\u20139, 12");
+    expect(noPersonLinesText([4, 6])).toBe("No person recorded on lines 4 and 6");
+    expect(noPersonLinesText([4, 5, 6, 8, 9, 12])).toBe("No person recorded on lines 4\u20136, 8, 9 and 12");
+    expect(noPersonLinesText([11, 13, 14])).toBe("No person recorded on lines 11, 13 and 14");
     expect(noPersonLinesText([])).toBe("");
   });
 

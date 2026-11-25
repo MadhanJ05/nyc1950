@@ -234,7 +234,16 @@ export interface SegmentOut extends LineSegment {
    * no Page_Geometry in the cache (or the Page is not in the read plan, so none was loaded).
    */
   geometry_source: PageGeometry["source"] | null;
+  /**
+   * Additive (nyc-map Req 1.2, 1.4): the lines the Page's Household_Reading covered, first to last inclusive, or null
+   * when the segment has no usable reading (`not_read`, `pending`, `read_failed`). A live reading covers the
+   * Household_Crop, lines 1 to 30; a Fixture_Mode Household_Fixture covers the lines it declares it transcribed.
+   * Absent on payloads built before the field existed: the UI then derives the coverage from the Line_Status.
+   */
+  covered_lines?: CoveredLines | null;
 }
+/** First and last line of a Household_Reading's coverage, inclusive, 1 <= first <= last <= 30. */
+export type CoveredLines = [number, number];
 export type StreetNote = "street not legible on the page" | "street read differently, matched to the nearest known street";
 export interface MatchOut extends Omit<LineMatch, "segments"> {
   /** Req 9.4: set for `street_unconfirmed` and `street_snapped` matches, never for `exact`. */
@@ -284,7 +293,10 @@ export interface NearbyHousehold {
   line_evidence: Evidence[];
   suppressed_lines: number[];
   header: PageHeader | null;
-  also_on: { ed: string; file: string; first_line: number }[];
+  /** The lines the Page's Household_Reading covered (see `SegmentOut.covered_lines`). */
+  covered_lines?: CoveredLines | null;
+  /** Other runs of this number that start at a line where it is written (nyc-map Req 2.1). */
+  also_on: { ed: string; file: string; image_index: number; first_line: number }[];
   label: typeof NEARBY_LABEL;
 }
 export interface SearchReport {

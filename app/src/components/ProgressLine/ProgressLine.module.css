@@ -4,15 +4,42 @@
   gap: 6px;
 }
 
+.lines {
+  display: grid;
+  gap: 2px;
+}
+
 .text {
   color: var(--surface-fg-strong);
   letter-spacing: .06em;
   text-transform: uppercase;
+  animation: line-in 300ms cubic-bezier(.2, .7, .1, 1);
 }
 
-.sides {
-  color: var(--surface-fg-2);
-  max-width: 70ch;
+/* The detail line: Data_Font (from .ref) at the size of the labels, in --smoke (nyc-map Req 4.2). */
+.detail {
+  font-size: var(--text-label);
+  color: var(--smoke);
+  letter-spacing: .04em;
+  animation: line-in 300ms cubic-bezier(.2, .7, .1, 1);
+}
+
+/* Only a changed line fades (it is keyed on its text); opacity only, no motion on the figures (nyc-map Req 4.5). */
+@keyframes line-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text,
+  .detail {
+    animation: none;
+  }
 }
 
 /* 44 px touch target; a quiet text button. */

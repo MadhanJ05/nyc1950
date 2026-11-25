@@ -141,8 +141,8 @@ describe("SegmentOut.geometry_source (Req 9.2)", () => {
     await r.cache.putReading(r.ref(1), { v: 1, persons: [] });
     await r.cache.putGeometry(r.ref(1), { ...calibratedGeometry(), source: "detected" });
     const { result } = await assembleResult(r.record, r.deps);
-    const { units: _u, geometry_source: _g, ...rest } = result.matches[0].segments[0];
-    expect(result.matches[0].segments[0]).toMatchObject({ status: "no_persons", geometry_source: "detected" });
+    const { units: _u, geometry_source: _g, covered_lines: _c, ...rest } = result.matches[0].segments[0];
+    expect(result.matches[0].segments[0]).toMatchObject({ status: "no_persons", geometry_source: "detected", covered_lines: [1, 30] });
     expect(Object.keys(rest).sort()).toEqual(
       ["ed", "file", "first_line", "header", "header_crop_url", "image_index", "last_line", "persons", "status", "suppressed_lines"].sort(),
     );

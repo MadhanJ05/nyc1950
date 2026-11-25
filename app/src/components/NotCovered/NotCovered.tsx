@@ -18,7 +18,7 @@ export function NotCovered({
   onAnother?: () => void;
 }) {
   return (
-    <PlacementScreen kind="not-covered" address={address} heading={NOT_COVERED_TEXT.heading}>
+    <PlacementScreen kind="not-covered" screen="not-covered-screen" address={address} heading={NOT_COVERED_TEXT.heading}>
       <TryChips onPick={onTry} />
       {onAnother && (
         <button type="button" className={styles.another} onClick={onAnother}>

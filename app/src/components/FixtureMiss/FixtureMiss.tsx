@@ -20,6 +20,7 @@ export function FixtureMiss({
   return (
     <PlacementScreen
       kind="fixture-miss"
+      screen="offline-demo-screen"
       address={address}
       heading={FIXTURE_MISS_TEXT.heading}
       lead={

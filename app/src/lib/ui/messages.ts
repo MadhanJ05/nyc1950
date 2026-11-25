@@ -115,25 +115,41 @@ export const foundUnconfirmedText = (house: string): string =>
 /** Req 8.14: "N line(s) withheld on request", with the right number form. Says nothing else about the lines. */
 export const withheldLinesText = (n: number): string => `${n} ${n === 1 ? "line" : "lines"} withheld on request`;
 
-/** Runs of consecutive lines collapse to a range: [5, 6, 7, 9] gives "5\u20137, 9". */
-function lineRanges(lines: readonly number[]): string {
+/**
+ * A list of line numbers as read aloud (nyc-map Req 1.4): runs of three or more consecutive lines collapse to a range,
+ * the last two parts are joined by "and". [11, 13, 14] gives "11, 13 and 14"; [5, 6, 7, 9] gives "5\u20137 and 9".
+ */
+export function lineList(lines: readonly number[]): string {
   const sorted = [...new Set(lines)].sort((a, b) => a - b);
   const parts: string[] = [];
   for (let i = 0; i < sorted.length; ) {
     let j = i;
     while (j + 1 < sorted.length && sorted[j + 1] === sorted[j]! + 1) j++;
-    parts.push(j === i ? `${sorted[i]}` : `${sorted[i]}\u2013${sorted[j]}`);
+    if (j - i >= 2) parts.push(`${sorted[i]}\u2013${sorted[j]}`);
+    else for (let k = i; k <= j; k++) parts.push(`${sorted[k]}`);
     i = j + 1;
   }
-  return parts.join(", ");
+  return parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 }
 
-/** Req 8.15: "No person recorded on line(s) …". Empty for no lines. */
+/** Req 8.15, nyc-map Req 1.3: "No person recorded on line(s) …". Empty for no lines. */
 export function noPersonLinesText(lines: readonly number[]): string {
   if (lines.length === 0) return "";
   const single = new Set(lines).size === 1;
-  return `No person recorded on ${single ? "line" : "lines"} ${lineRanges(lines)}`;
+  return `No person recorded on ${single ? "line" : "lines"} ${lineList(lines)}`;
 }
+
+/** nyc-map Req 1.2: the Unread_Line statement naming its lines. Empty for no lines. */
+export function unreadLinesText(lines: readonly number[]): string {
+  if (lines.length === 0) return "";
+  return new Set(lines).size === 1 ? `This line wasn't read: line ${lineList(lines)}` : `These lines weren't read: lines ${lineList(lines)}`;
+}
+
+/** Line_Accounting: "N line(s) couldn't be shown" for person lines the record cannot show (experience Req 8.10). */
+export const cannotShowLinesText = (n: number): string => `${n} ${n === 1 ? "line" : "lines"} couldn't be shown`;
+
+/** Alt text of the Line_Crop of an Unread_Line. */
+export const unreadAlt = (line: number): string => `Handwritten line ${line}, not read`;
 
 /** The sheet numbers of the Callback_Note, as written: "Sheet 71", "Sheets 71 and 72", "Sheets 71, 72 and 75". */
 export function callbackSheetsLabel(sheets: readonly string[]): string {
@@ -209,19 +225,25 @@ export function summaryText(c: { persons: number; households: number; sheets: nu
 }
 
 // ---------- Not-found and partial answers (Req 36 to 39; no choice, no district list) ----------
+/** At most this many `also_on` entries are listed (nyc-map Req 2.2). */
+export const ALSO_ON_SHOWN = 5;
 export const ANSWER_TEXT = {
   headingNotFound: "We didn't find this address on the pages we read",
   headingPartial: "We couldn't read every page for this address",
-  pagesRead: (read: number, total: number): string => `Read ${read} of ${total} pages`,
   pagesReadSummary: "Pages we read",
   districtLine: (ed: string, read: number, total: number, place: string | null): string =>
     `District ${ed}${place ? ` \u00b7 ${place}` : ""} \u00b7 ${read} of ${total} pages`,
   images: (ranges: string): string => (ranges.includes("\u2013") || ranges.includes(",") ? `images ${ranges}` : `image ${ranges}`),
   nearbyHeading: (street: string): string => `Nearby on ${street}`,
   nearbyLabel: "Nearby number, not the address you asked for",
-  notRead: "These lines weren't read.",
   withheld: (n: number): string => `${n} ${n === 1 ? "line" : "lines"} withheld on request`,
-  alsoOn: (n: number): string => `The same number also appears on ${n} other ${n === 1 ? "line" : "lines"}.`,
+  /** nyc-map Req 2.2: one line per `also_on` entry, in order, at most 5, then "and {k} more". No line count. */
+  alsoOn: (entries: readonly { ed: string; image_index: number; first_line: number }[]): string[] => {
+    const shown = entries
+      .slice(0, ALSO_ON_SHOWN)
+      .map((e) => `Also written in district ${e.ed}, image ${e.image_index}, line ${e.first_line}`);
+    return entries.length > ALSO_ON_SHOWN ? [...shown, `and ${entries.length - ALSO_ON_SHOWN} more`] : shown;
+  },
   reasonsHeading: "What the pages show",
   mapHeading: "Districts we searched",
   budgetStop: "Today's reading limit was reached. The pages already read are saved, so searching again tomorrow continues from here.",
@@ -316,9 +338,6 @@ export const NO_SHOWN_PERSONS = "No person can be shown for this address with th
 /** The heading of the unit column of a Household_Group whose unit was written: the unit follows as written. */
 export const UNIT_LABEL = "Unit as written";
 
-export const SEGMENT_NOT_READ_TEXT = (sheet: string, first: number, last: number): string =>
-  `Lines ${first}\u2013${last} of sheet ${sheet} were not read.`;
-
 export const STREET_AS_WRITTEN = "Street as written";
 
 export const SHOW_PERSON_REPORT = "Report this line";
@@ -335,9 +354,8 @@ export const PROGRESS_TEXT = {
   announceEnd: (found: string | null): string => (found === null ? "The scan has finished." : `The scan has finished. ${found}`),
   /** The found line shown for a moment in the lamp frame. */
   foundAlt: "The matching line, as written on the 1950 census page",
-  /** `District 31-533 \u00b7 3 of 27 sheets scanned`. */
-  scanning: (ed: string, scanned: number, total: number): string =>
-    `District ${ed} \u00b7 ${scanned} of ${total} sheets scanned`,
+  /** The primary ledger line of a one-ED Lookup (nyc-map Req 4.1): `District 31-533 \u00b7 sheet 3 of 27`. */
+  scanning: (ed: string, scanned: number, total: number): string => `District ${ed} \u00b7 sheet ${scanned} of ${total}`,
 } as const;
 
 /**

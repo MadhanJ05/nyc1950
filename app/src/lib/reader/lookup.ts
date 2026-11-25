@@ -34,6 +34,7 @@ import { LOOKUP_TTL_SEC, MAX_ATTEMPTS, lookupAttemptsKey } from "./pageOps";
 import { selectPersons } from "./read";
 import type { KnownStreetSet } from "./streets";
 import type {
+  CoveredLines,
   EdProgress,
   HouseholdReading,
   InterpretContext,
@@ -557,7 +558,21 @@ export interface PageRead {
   geometry?: PageGeometry | null;
   /** Two failed read attempts or two failed fetch attempts: the reading will not arrive in this lookup. */
   failed: boolean;
+  /**
+   * The lines the reading covered, when they differ from the Household_Crop (a Fixture_Mode Household_Fixture).
+   * Absent: a live reading, one call over the Household_Crop, lines 1 to 30.
+   */
+  covered?: CoveredLines;
 }
+
+/** The Household_Crop reads lines 1 to 30 of a Page (page-reader glossary, `BOX_TOP`). */
+export const HOUSEHOLD_CROP_COVERAGE: Readonly<CoveredLines> = [1, 30];
+
+/**
+ * Where the coverage of a cached Household_Reading comes from, when it is not the Household_Crop. Only Fixture_Mode
+ * binds one; `undefined` for a Page means the Household_Crop lines. Never consulted for a Page without a reading.
+ */
+export type ReadingCoverageSource = (page: PageRef) => Promise<CoveredLines | undefined>;
 
 export interface AssembleContext {
   suppressions: SuppressionSet;
@@ -621,11 +636,11 @@ export function buildSegment(
   const header: PageHeader | null = inPlan && !headerHidden ? (pr?.header ?? null) : null;
 
   if (!inPlan) {
-    return { ...base, status: "not_read", persons: [], suppressed_lines, header };
+    return { ...base, status: "not_read", persons: [], suppressed_lines, header, covered_lines: null };
   }
   if (pr === undefined || pr.reading === null) {
     const status: LineStatus = pr?.failed ? "read_failed" : "pending";
-    return { ...base, status, persons: [], suppressed_lines, header };
+    return { ...base, status, persons: [], suppressed_lines, header, covered_lines: null };
   }
 
   const selected = selectPersons(pr.reading, seg).filter((p) => !suppressed_lines.includes(p.line));
@@ -642,7 +657,10 @@ export function buildSegment(
   else if (selected.length > 0) status = "read_failed"; // every person lost its Evidence: show nothing
   else if (suppressed_lines.length > 0) status = "suppressed";
   else status = "no_persons";
-  return { ...base, status, persons, suppressed_lines, header };
+  // The coverage of the reading (nyc-map Req 1.2): what the reading behind this segment actually covered. A segment
+  // whose persons all lost their Evidence shows nothing, so it claims no coverage either.
+  const covered_lines: CoveredLines | null = status === "read_failed" ? null : [...(pr.covered ?? HOUSEHOLD_CROP_COVERAGE)];
+  return { ...base, status, persons, suppressed_lines, header, covered_lines };
 }
 
 /**
@@ -709,6 +727,8 @@ export interface AssembleDeps {
   /** Overrides the stop stored in the counters. */
   stop?: LookupStop | null;
   onEvidenceInvalid?: AssembleContext["onEvidenceInvalid"];
+  /** The coverage of a cached reading that is not the Household_Crop (Fixture_Mode). Absent: lines 1 to 30. */
+  readingCoverage?: ReadingCoverageSource;
 }
 
 export interface Assembled {
@@ -745,9 +765,12 @@ export async function assembleResult(
         // Cache only, never S3 (Req 19.12): a miss or an invalid value gives the Calibrated_Geometry in buildSegment.
         deps.cache.getGeometry({ ed: p.ed, file: p.file }),
       ]);
+      const covered = reading !== null && deps.readingCoverage ? await deps.readingCoverage({ ed: p.ed, file: p.file }) : undefined;
       const failed =
         toInt(inputs.attempts[`r:${p.file}`]) >= MAX_ATTEMPTS || toInt(inputs.attempts[`f:${p.file}`]) >= MAX_ATTEMPTS;
-      pages.set(pageId(p.ed, p.file), { page: deps.pageIndex.page(p.ed, p.file), reading, header, geometry, failed });
+      pages.set(pageId(p.ed, p.file), {
+        page: deps.pageIndex.page(p.ed, p.file), reading, header, geometry, failed, ...(covered !== undefined ? { covered } : {}),
+      });
     }),
   );
 

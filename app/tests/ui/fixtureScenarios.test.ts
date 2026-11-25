@@ -182,6 +182,8 @@ describe("scripted scenarios answer the reader routes from their script", () => 
     const match = run.result!.matches[0]!;
     expect(match).toMatchObject({ match_strength: "street_unconfirmed", house_number: "74", street_note: "street not legible on the page" });
     expect(match.segments.flatMap((g) => g.persons)).toHaveLength(10);
+    // The scripted segment states the coverage of the Household_Fixture it copies: lines 1 to 10 (nyc-map Req 1.2).
+    expect(match.segments.map((g) => g.covered_lines)).toEqual([[1, 10]]);
     expect(run.read!.remaining).toEqual([]);
   });
 

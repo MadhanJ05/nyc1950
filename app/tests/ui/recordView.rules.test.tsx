@@ -116,7 +116,7 @@ describe("Withheld-lines statement (Req 8.14)", () => {
     view(resultOf([segment({ first_line: 1, last_line: 6, persons: [personOut(1)], suppressed_lines: [4, 5] })]));
     const statement = document.querySelector("[data-withheld-lines]")!;
     expect(statement.textContent).toBe("2 lines withheld on request");
-    expect(emptyBlock()!.textContent).toContain("No person recorded on lines 2\u20133, 6");
+    expect(emptyBlock()!.textContent).toContain("No person recorded on lines 2, 3 and 6");
     const srcs = [...document.querySelectorAll("img")].map((i) => i.getAttribute("src") ?? "");
     expect(srcs.some((s) => /\/(4|5)\?/.test(s))).toBe(false);
     expect(srcs.filter((s) => s.includes("/api/reader/line/"))).toHaveLength(4); // line 1 and lines 2, 3, 6
@@ -135,7 +135,7 @@ describe("No_Person_Lines (Req 8.15)", () => {
   it("lists the lines and shows their Line_Crops when the Page has detected geometry", () => {
     view(resultOf([seg({ geometry_source: "detected" })]));
     const block = emptyBlock()!;
-    expect(block.textContent).toContain("No person recorded on lines 3\u20134");
+    expect(block.textContent).toContain("No person recorded on lines 3 and 4");
     const imgs = [...block.querySelectorAll("img")];
     expect(imgs.map((i) => i.getAttribute("src"))).toEqual([
       "/api/reader/line/31-533/43290879-New_York-009353-0008.jpg/3?g=geo-test",
@@ -148,7 +148,7 @@ describe("No_Person_Lines (Req 8.15)", () => {
   it.each(["calibrated", null] as const)("lists the lines and requests no crop when the geometry source is %s", (source) => {
     view(resultOf([seg({ geometry_source: source })]));
     const block = emptyBlock()!;
-    expect(block.textContent).toContain("No person recorded on lines 3\u20134");
+    expect(block.textContent).toContain("No person recorded on lines 3 and 4");
     expect(block.querySelector("img")).toBeNull();
     expect(block.querySelector("figure")).toBeNull();
   });
@@ -168,7 +168,7 @@ describe("No_Person_Lines (Req 8.15)", () => {
     view(resultOf([seg({ status, persons: [] })]));
     expect(emptyBlock()).toBeNull();
     expect(body()).not.toContain("No person recorded");
-    expect(body()).toContain("Lines 1\u20135 of sheet 7 were not read.");
+    expect(body()).toContain("These lines weren't read: lines 1\u20135");
   });
 });
 
@@ -181,7 +181,7 @@ describe("Persons that are not shown (Req 8.10 with 8.15)", () => {
     expect(rows()).toHaveLength(3);
     expect(body()).not.toContain("Hidden");
     // lines 5 and 6 really have no person; line 3 is neither listed as a person nor claimed empty
-    expect(emptyBlock()!.textContent).toContain("No person recorded on lines 5\u20136");
+    expect(emptyBlock()!.textContent).toContain("No person recorded on lines 5 and 6");
     const srcs = [...document.querySelectorAll("img")].map((i) => i.getAttribute("src") ?? "");
     expect(srcs.some((s) => /\/3\?/.test(s))).toBe(false);
     expect(document.querySelector('[data-line="3"]')).toBeNull();
@@ -203,7 +203,7 @@ describe("Persons that are not shown (Req 8.10 with 8.15)", () => {
   it("falls back to the evidence line of a dropped person whose record has none", () => {
     const odd = { person: { ...personOut(3).person, line: "x" }, evidence: { ...personOut(3).evidence, line: 3, ed: "" } } as unknown as PersonOut;
     view(resultOf([seg([personOut(1), odd])]));
-    expect(emptyBlock()!.textContent).toContain("No person recorded on lines 2, 4\u20136");
+    expect(emptyBlock()!.textContent).toContain("No person recorded on lines 2 and 4\u20136");
   });
 
   it("states no empty line when the only person is dropped, but still shows the honest `nothing to show` text", () => {

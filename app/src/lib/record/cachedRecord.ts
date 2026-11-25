@@ -9,7 +9,7 @@
 // fetch), and writes nothing: the lookup store it hands to the reader functions is empty and refuses writes.
 import type { KvStore, ReaderCache } from "../reader/cache";
 import type { SuppressionSet } from "../reader/evidence";
-import { assembleResult, buildLookupRecord, loadLookupInputs, scannedEds, type KnownStreetSets } from "../reader/lookup";
+import { assembleResult, buildLookupRecord, loadLookupInputs, scannedEds, type KnownStreetSets, type ReadingCoverageSource } from "../reader/lookup";
 import { cacheServed } from "../reader/lookupLimit";
 import type { AliasIndex } from "../reader/match";
 import type { PageIndex } from "../reader/pageIndex";
@@ -30,6 +30,8 @@ export interface CachedRecordDeps {
   suppressions: () => Promise<SuppressionSet>;
   cache: ReaderCache;
   now: () => number;
+  /** The coverage of a cached reading that is not the Household_Crop (Fixture_Mode). Absent: lines 1 to 30. */
+  readingCoverage?: ReadingCoverageSource;
 }
 
 export interface CachedRecord {
@@ -94,7 +96,7 @@ export async function cachedRecord(city: CoveredCity, address: string, deps: Cac
     const inputs = await loadLookupInputs(record, { cache: deps.cache, store: emptyStore });
     const assembled = await assembleResult(
       record,
-      { cache: deps.cache, store: emptyStore, pageIndex, aliases, known: await known(record, inputs), suppressions },
+      { cache: deps.cache, store: emptyStore, pageIndex, aliases, known: await known(record, inputs), suppressions, readingCoverage: deps.readingCoverage },
       { inputs },
     );
 

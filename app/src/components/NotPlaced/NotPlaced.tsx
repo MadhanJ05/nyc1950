@@ -20,6 +20,7 @@ export function NotPlaced({
   return (
     <PlacementScreen
       kind="not-placed"
+      screen="not-placed-screen"
       address={address}
       heading={NOT_PLACED_TEXT.heading}
       lead={

@@ -40,3 +40,8 @@
 .retry:hover {
   background: var(--surface-rule);
 }
+
+/* The place of the Service_State while its chunk loads (nyc-map Req 5.1): one line of text. */
+.stateReserve {
+  min-height: 1.5em;
+}

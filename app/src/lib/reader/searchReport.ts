@@ -131,7 +131,7 @@ function nearbyHousehold(c: NearbyChoice, planSet: ReadonlySet<string>, a: Repor
     relation: c.relation, house_number_as_written: c.house, numeric_distance: c.distance, same_parity: c.samePar,
     ed: c.ed, file: c.file, first_line: c.first_line, last_line: c.last_line, written_streets: c.written_streets,
     street_snapped_to: c.street_snapped_to, line_status: seg.status, persons: seg.persons, line_evidence,
-    suppressed_lines: seg.suppressed_lines, header: seg.header, also_on: c.also_on, label: NEARBY_LABEL,
+    suppressed_lines: seg.suppressed_lines, header: seg.header, covered_lines: seg.covered_lines ?? null, also_on: c.also_on, label: NEARBY_LABEL,
   };
 }
 

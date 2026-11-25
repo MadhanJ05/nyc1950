@@ -73,6 +73,8 @@ export interface BindOverrides {
   secret?: string | null;
   /** Replaces the address as the identity of the Client_Key (Fixture_Mode). */
   limitIdentity?: ReaderDeps["limitIdentity"];
+  /** The coverage of a cached reading that is not the Household_Crop (Fixture_Mode's Household_Fixture). */
+  readingCoverage?: ReaderDeps["readingCoverage"];
 }
 
 const MEMORY_KEY = Symbol.for("previous-occupants.reader.memoryKv");
@@ -197,6 +199,7 @@ function bindWith(env: ReaderEnv, overrides: BindOverrides): Binding {
       // The New_Lookup limit's key (experience Req 29.5). Trimmed; blank is unset. Never logged.
       secret: overrides.secret !== undefined ? overrides.secret : present(env.REMOVAL_HASH_SECRET) ? env.REMOVAL_HASH_SECRET.trim() : null,
       limitIdentity: overrides.limitIdentity,
+      readingCoverage: overrides.readingCoverage,
     },
   };
 }
