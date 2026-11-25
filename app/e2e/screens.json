@@ -1,0 +1,15 @@
+[
+  { "screen": "home", "state": "default", "path": "/" },
+  {
+    "screen": "home",
+    "state": "suggestions",
+    "path": "/",
+    "actions": [
+      { "do": "focus", "selector": "input[name=\"address\"]" },
+      { "do": "type", "selector": "input[name=\"address\"]", "text": "74 e 7" },
+      { "do": "wait", "selector": "[role=\"listbox\"] [role=\"option\"]:first-child" },
+      { "do": "wait", "ms": 400 }
+    ]
+  },
+  { "screen": "howitworks", "state": "stub", "path": "/how-it-works" }
+]

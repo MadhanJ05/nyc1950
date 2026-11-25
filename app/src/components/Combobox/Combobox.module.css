@@ -1,0 +1,107 @@
+/*
+ * The suggestion popup is always a paper slip, also on the dark Reading_Room: sepia text on --paper keeps the
+ * oxblood Vanished_Label legible (Req 4.6). It uses the tokens directly, not the surface variables, because
+ * the surface behind it can be dark.
+ */
+.root {
+  position: relative;
+}
+
+.popup {
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto 0;
+  z-index: 10;
+  max-height: min(26rem, 62svh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  color: var(--sepia);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--ink) 40%, transparent),
+    0 22px 48px -18px color-mix(in srgb, var(--ink) 70%, transparent);
+  transform-origin: top center;
+  animation: popup-in var(--dur-1) var(--ease) both;
+}
+
+.popup[hidden] {
+  display: none;
+}
+
+@keyframes popup-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+  row-gap: 3px;
+  align-items: baseline;
+  min-height: 52px;
+  padding: 11px 18px 11px 22px;
+  cursor: pointer;
+  background: var(--paper);
+  transition: background-color var(--dur-1) var(--ease);
+}
+
+.option + .option {
+  border-top: 1px solid var(--rule);
+}
+
+.option:hover {
+  background: color-mix(in srgb, var(--paper-2) 60%, var(--paper));
+}
+
+/*
+ * The active option is the combobox's visual focus (aria-activedescendant), so it carries the focus pair of
+ * Req 25.3 on paper: a lamp bar with a sepia edge.
+ */
+.current,
+.current:hover {
+  background: var(--paper-2);
+  box-shadow:
+    inset 4px 0 0 var(--lamp),
+    inset 5px 0 0 var(--sepia);
+}
+
+.address {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -.005em;
+}
+
+.house {
+  font-variant-numeric: tabular-nums;
+}
+
+.city {
+  font-family: var(--f-data);
+  font-size: var(--text-label);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.also {
+  grid-column: 1 / -1;
+  font-size: var(--text-small);
+  line-height: 1.35;
+}
+
+.vanishedLabel {
+  grid-column: 1 / -1;
+  font-family: var(--f-data);
+  font-size: var(--text-label);
+  letter-spacing: .08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--oxblood);
+}

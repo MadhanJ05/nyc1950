@@ -18,7 +18,9 @@
     "geocode:refresh": "tsx scripts/refresh-geocode-cache.ts",
     "record:nyc-boston": "tsx scripts/record-nyc-boston.ts",
     "paid:eval-reader": "tsx scripts/paid-eval-reader.ts",
-    "preread": "tsx scripts/preread-showcase.ts"
+    "preread": "tsx scripts/preread-showcase.ts",
+    "screens": "tsx scripts/screens.ts",
+    "suggest:build": "tsx scripts/suggest-build.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.13.0",
@@ -30,10 +32,15 @@
     "typescript": "7.0.2"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.13",
     "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "fast-check": "4.11.0",
+    "jsdom": "29.1.1",
     "tsx": "4.23.15",
     "vitest": "4.1.12"
   }

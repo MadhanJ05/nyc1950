@@ -1,0 +1,68 @@
+.footer {
+  margin-top: auto;
+  border-top: 1px solid var(--surface-rule);
+  color: var(--surface-fg-2);
+  font-size: var(--text-small);
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  padding-block: 36px 44px;
+}
+
+.credits {
+  display: grid;
+  gap: 14px;
+  max-width: 44rem;
+}
+
+.line {
+  font-family: var(--f-display);
+  font-size: var(--text-h3);
+  line-height: 1.15;
+  letter-spacing: -.005em;
+  color: var(--surface-fg-strong);
+  text-wrap: balance;
+}
+
+.sources {
+  display: grid;
+  gap: 6px;
+  /* Archival small-caps voice, with tighter tracking than .label because the credits are long. */
+  font-family: var(--f-data);
+  font-size: var(--text-label);
+  letter-spacing: .08em;
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  align-content: flex-start;
+}
+
+/* 44 px touch targets. */
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--surface-fg);
+}
+
+@media (min-width: 900px) {
+  .inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 48px;
+    align-items: start;
+  }
+
+  .links {
+    flex-direction: column;
+    gap: 0;
+    align-items: flex-end;
+  }
+}

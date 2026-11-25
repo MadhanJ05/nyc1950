@@ -1,0 +1,59 @@
+/* One focal point: the question, set large in the display serif under the lamp. */
+.hero {
+  display: grid;
+  align-content: center;
+  gap: clamp(20px, 3vw, 32px);
+  padding-block: clamp(40px, 11vh, 130px) clamp(56px, 10vh, 120px);
+}
+
+.eyebrow {
+  margin: 0;
+}
+
+.question {
+  max-width: 11ch;
+}
+
+.lede {
+  color: var(--surface-fg-2);
+  max-width: 30em;
+}
+
+/* Room for the suggestion popup to open downwards without being clipped by the page. */
+.search {
+  margin-top: clamp(8px, 2vw, 20px);
+}
+
+.explore {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+  padding-top: clamp(20px, 4vw, 36px);
+  border-top: 1px solid var(--surface-rule);
+  max-width: 62rem;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+}
+
+/* 44 px touch targets. */
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--surface-fg);
+}
+
+.links a:hover {
+  color: var(--surface-fg-strong);
+}
+
+@media (min-width: 900px) {
+  .question {
+    max-width: 12ch;
+  }
+}

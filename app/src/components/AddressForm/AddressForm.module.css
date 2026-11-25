@@ -1,0 +1,131 @@
+/* The one control of Home: two large fields and a lamp-coloured submit, set on the dark Reading_Room. */
+.form {
+  --field-bg: color-mix(in srgb, var(--paper) 6%, transparent);
+  --field-border: color-mix(in srgb, var(--paper) 26%, transparent);
+  --field-border-hover: color-mix(in srgb, var(--paper) 50%, transparent);
+  --label-h: calc(var(--text-label) * 1.4 + 10px);
+
+  display: grid;
+  gap: 22px;
+  width: 100%;
+  max-width: 62rem;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.field {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+}
+
+.label {
+  display: block;
+}
+
+.input {
+  width: 100%;
+  min-height: 60px;
+  padding: 0 20px;
+  background: var(--field-bg);
+  color: var(--surface-fg-strong);
+  border: 1px solid var(--field-border);
+  border-radius: 2px;
+  font-family: var(--f-text);
+  /* 18 px: never below 16 px, so phones do not zoom on focus. */
+  font-size: 1.125rem;
+  line-height: 1.2;
+  caret-color: var(--surface-fg-strong);
+  transition:
+    border-color var(--dur-1) var(--ease),
+    background-color var(--dur-1) var(--ease);
+}
+
+.input::placeholder {
+  color: var(--smoke);
+  opacity: 1;
+}
+
+.input:hover {
+  border-color: var(--field-border-hover);
+}
+
+.input:focus {
+  background: color-mix(in srgb, var(--paper) 9%, transparent);
+  border-color: var(--surface-fg-strong);
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--surface-fg-strong);
+}
+
+/* Not colour alone: a rule and the sentence. */
+.error {
+  padding-left: 12px;
+  border-left: 2px solid var(--surface-fg-strong);
+  color: var(--surface-fg-strong);
+  font-size: var(--text-small);
+  line-height: 1.4;
+}
+
+/* Primary action: the one lamp-coloured surface of the screen. */
+.submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 0 32px;
+  background: var(--lamp);
+  color: var(--ink);
+  border: 0;
+  border-radius: 2px;
+  font-family: var(--f-text);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    transform var(--dur-1) var(--ease);
+}
+
+.submit:hover {
+  background: color-mix(in srgb, var(--lamp) 86%, var(--paper));
+}
+
+.submit:active {
+  transform: translateY(1px);
+}
+
+.arrow {
+  display: inline-block;
+  transition: transform var(--dur-1) var(--ease);
+}
+
+.submit:hover .arrow {
+  transform: translateX(4px);
+}
+
+@media (min-width: 900px) {
+  .fields {
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) auto;
+    column-gap: 12px;
+  }
+
+  /* Lines the button up with the inputs, below the labels. */
+  .action {
+    padding-top: var(--label-h);
+  }
+
+  .submit {
+    width: auto;
+  }
+}

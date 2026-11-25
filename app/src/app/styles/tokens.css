@@ -1,0 +1,21 @@
+/*
+ * Design_Tokens. The only colour values in the app live here (.kiro/steering/design-system.md).
+ * Every other stylesheet and SVG refers to them with var(--name) or color-mix() of them.
+ *
+ *   --lamp      focus rings, the current Reel item, the Line_Outline, the 1950 district outline, the primary submit.
+ *   --oxblood   only for "no longer exists / erased".
+ *   --smoke     text on the Reading_Room surface only.
+ */
+:root {
+  --ink: #0E0D0B;
+  --paper: #F3EDE1;
+  --paper-2: #E9E1D2;
+  --sepia: #2E241B;
+  --smoke: #8C8478;
+  --lamp: #E8B45A;
+  --lamp-soft: rgba(232,180,90,.14);
+  --oxblood: #7A2E2A;
+  --rule: rgba(46,36,27,.16);
+
+  --ease: cubic-bezier(.2,.7,.1,1);
+}

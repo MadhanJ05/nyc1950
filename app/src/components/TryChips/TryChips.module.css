@@ -1,0 +1,46 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.lead {
+  flex: none;
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* 44 px touch target. Secondary text on the Reading_Room; the border brightens on hover. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  background: transparent;
+  color: var(--surface-fg);
+  border: 1px solid color-mix(in srgb, var(--surface-fg-strong) 24%, transparent);
+  border-radius: 999px;
+  font-family: var(--f-text);
+  font-size: var(--text-small);
+  letter-spacing: .005em;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-1) var(--ease),
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+.chip:hover {
+  border-color: color-mix(in srgb, var(--surface-fg-strong) 60%, transparent);
+  background: color-mix(in srgb, var(--surface-fg-strong) 7%, transparent);
+  color: var(--surface-fg-strong);
+}
+
+.chip:active {
+  background: color-mix(in srgb, var(--surface-fg-strong) 12%, transparent);
+}

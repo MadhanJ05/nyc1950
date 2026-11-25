@@ -16,26 +16,26 @@ Property tests are optional (`*`) except the four privacy properties (Properties
 ## Tasks
 
 - [ ] 1. Shell, tokens and fonts
-  - [ ] 1.1 Build the app shell, Design_Tokens and fonts
+  - [x] 1.1 Build the app shell, Design_Tokens and fonts
     - `app/src/app/styles/tokens.css`: the nine colours and `--ease`. `base.css`: focus ring (lamp ring, plus a sepia outer ring on paper), type scale, surfaces (`data-surface="room|paper"`), lamp vignette with the 4-step flicker (≤ 2.5% opacity change, at most 1 change per second), and `prefers-reduced-motion` overrides
     - `layout.tsx`: Instrument Serif, Inter Tight and IBM Plex Mono through `next/font/google` with CSS variables; `<html lang="en">`
     - Components `Shell` (skip link, header nav, `<main id="main">`), `Footer` (data credits, "Built with Kiro", `/report` link), `Grain` (inline SVG `feTurbulence`, opacity .04, `aria-hidden`), `Surface`
     - `page.tsx`: a Home skeleton on the Reading_Room surface with the `h1` "Who lived here before you?"; `how-it-works/page.tsx`: a stub on the Record_Surface, so both surfaces can be checked
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.7, 1.8, 25.1, 25.2, 25.3, 25.6, 26.1, 26.2, 26.3_
-  - [ ] 1.2 Write the colour-literal and imagery guard test
+  - [x] 1.2 Write the colour-literal and imagery guard test
     - `app/tests/ui/tokens.test.ts`: grep every `*.css`, `*.module.css` and `*.tsx` under `app/src` for `#hex`, `rgb(` and `hsl(` outside `tokens.css`, and fail on any hit; assert that `tokens.css` holds exactly the values in `.kiro/steering/design-system.md`
     - _Requirements: 1.1, 1.5, 1.6_
-  - [ ] 1.3 Add the light screenshot script
+  - [x] 1.3 Add the light screenshot script
     - Add `@playwright/test` as a dev dependency and install Chromium once (`npx playwright install chromium`, a free download)
     - `app/e2e/screens.json` lists `{ screen, state, path, world?, actions? }`. `app/scripts/screens.ts` opens each entry at 390×844 and 1440×900 and writes `tests/results/tmp/ui/<screen>-<state>-<width>.png`. It aborts every request whose host is not `127.0.0.1` or `localhost`
     - `scripts/screens.sh`: run `npm --prefix app run build` once, start `next start` on `127.0.0.1`, run the script, stop the server with a `trap`. It is not called by the regression check
     - Initial entries: `home-default`, `howitworks-stub`
     - _Requirements: 28.4, 28.6, 28.7_
-  - [ ] 1.4 Checkpoint: shell screenshots and regression check
+  - [x] 1.4 Checkpoint: shell screenshots and regression check
     - Run `bash scripts/screens.sh` and `bash scripts/regression-check.sh` (at most 50 s). Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 2. Home page and suggestions
-  - [ ] 2.1 Implement the Suggestion_Builder
+  - [x] 2.1 Implement the Suggestion_Builder
     - `app/scripts/suggest-build.ts` (tsx, offline, no `fetch(`). It reads `data/ref/street_names.json`, `data/ref/aliases.json`, `app/data/{manhattan,boston}.geojson` and, when present, `app/public/map/manifest.json` and its tiles
     - Classify each Street_1950_Name with the existing `normalize()`, `streetMatch`, `similarityRatio`, the Street_Snap threshold constant and `segmentToRingDistance`. With no tiles, every non-current, non-typo name is an Undecided_Street. The `in_1950_only` list is ignored
     - Write `app/public/suggest/index.<sha8>.json` and `current.json` with sorted keys and no timestamp, and delete old index files. Exit 1 and write nothing above 250 KB gzip. Write the report to `tests/results/tmp/suggest-report.json`, including the West End list
@@ -44,19 +44,19 @@ Property tests are optional (`*`) except the four privacy properties (Properties
   - [ ]* 2.2 Write property test for the Suggestion_Builder
     - **Property 8: Suggestion_Builder is deterministic and classifies consistently**
     - **Validates: Requirements 3.5, 3.6, 3.7, 3.8, 3.9, 3.12**
-  - [ ] 2.3 Write the committed-input builder test
+  - [x] 2.3 Write the committed-input builder test
     - `app/tests/ui/suggest-build.test.ts`: run the builder logic on the committed inputs (in memory, no file written) and assert that `Amsterdan Ave` is not a Suggestion street and that the report lists every West End `street` name with an outcome
     - _Requirements: 3.13, 28.2_
-  - [ ] 2.4 Implement the suggestion query
+  - [x] 2.4 Implement the suggestion query
     - `app/src/lib/ui/suggest.ts` `query(index, text, cityHint?)`: leading house number kept verbatim, `normalize()` with ordinals stripped, scores 0/1/2, ties by city hint then alphabet, at most 8 results. It is browser-safe (no Node imports)
     - _Requirements: 4.2, 4.3, 4.4, 4.5, 4.13_
-  - [ ] 2.5 Write example tests for the query rules
+  - [x] 2.5 Write example tests for the query rules
     - `7th` = `7`, `St` = `Street`, `Mt` = `Mount`, `7th St` returns `E 7th St` and `W 7th St`, exact key ranks before prefix, house number shown as typed (including `1/2` and a letter)
     - _Requirements: 4.3, 4.4, 4.5, 28.1_
   - [ ]* 2.6 Write property test for the suggestion query
     - **Property 7: Suggestions honour the matching rules**
     - **Validates: Requirements 4.2, 4.3, 4.4, 4.5**
-  - [ ] 2.7 Build the Combobox, Address_Form, Try_Chips and Home
+  - [x] 2.7 Build the Combobox, Address_Form, Try_Chips and Home
     - Add `@testing-library/react`, `@testing-library/dom`, `@testing-library/user-event` and `jsdom`; add `tests/**/*.test.tsx` to `vitest.config.ts`
     - `Combobox` (APG list autocomplete: roles, `aria-expanded`, `aria-controls`, `aria-activedescendant`, polite count, arrows wrap, Enter fills both fields and keeps focus, Escape closes). It loads `/suggest/current.json` and then the hashed file on first focus, falls back to a plain input on failure, and shows the Vanished_Label in `--oxblood` on a `--paper` popup
     - `AddressForm` (inline errors with `aria-describedby`, `cityParam()` ZIP/city mapping in `lib/ui/messages.ts`, city taken from the selected Suggestion), `TryChips` (fill both fields, focus submit), placeholder cycling every 4 s except under reduced motion
@@ -65,7 +65,7 @@ Property tests are optional (`*`) except the four privacy properties (Properties
   - [ ]* 2.8 Write component tests for the combobox and form
     - Keyboard (wrap, Enter, Escape), ARIA attributes, fetch called only with the two static paths, index-load failure, empty-street error, fixed placeholder under reduced motion
     - _Requirements: 2.4, 2.7, 4.1, 4.7, 4.8, 4.9, 4.10, 4.11_
-  - [ ] 2.9 Checkpoint: Home screenshots and regression check
+  - [x] 2.9 Checkpoint: Home screenshots and regression check
     - Add `home-default` and `home-suggestions` (actions: focus, type "74 e 7") to `screens.json`. Run `bash scripts/screens.sh` and `bash scripts/regression-check.sh`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 3. Record page in Fixture_Mode

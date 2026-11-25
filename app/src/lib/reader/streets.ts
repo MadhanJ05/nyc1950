@@ -147,6 +147,12 @@ export function similarityRatio(s: { m: number; t: number }): number {
   return s.t === 0 ? 1 : (2 * s.m) / s.t;
 }
 
+/**
+ * The Street_Snap threshold as a whole percent: a snap needs `similarity >= 0.88`, i.e. `200·m >= SNAP_THRESHOLD_PERCENT·t`.
+ * The Suggestion_Builder uses the same constant for its Typo_Name test (experience requirement 3, glossary Typo_Name).
+ */
+export const SNAP_THRESHOLD_PERCENT = 88;
+
 // ---------- Known_Street_Set ----------
 
 /**
@@ -236,7 +242,7 @@ function snapWith(
   if (!tied.every(related)) return ""; // a tie never snaps
 
   const bk = best.s.key;
-  if (200 * best.m < 88 * best.t) return "";
+  if (200 * best.m < SNAP_THRESHOLD_PERCENT * best.t) return "";
   if (ek.core[0] !== bk.core[0]) return "";
   if (/[0-9]/.test(ek.core) || /[0-9]/.test(bk.core)) return "";
   if (ek.dir !== "" && bk.dir !== "" && ek.dir !== bk.dir) return "";

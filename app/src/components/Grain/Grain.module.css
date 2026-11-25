@@ -1,0 +1,10 @@
+/* Fixed to the viewport, so the noise is rendered once at screen size and not for the whole page height. */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  opacity: .04;
+  pointer-events: none;
+}

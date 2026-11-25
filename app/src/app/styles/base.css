@@ -1,0 +1,288 @@
+/*
+ * Base styles: reset, type scale, surfaces, focus ring, lamp vignette and the reduced-motion overrides.
+ * Colours come only from tokens.css (var(--ink) etc. and color-mix() of them). Component styles are CSS Modules.
+ *
+ * Two surfaces, set with data-surface on the <Surface> element:
+ *   room   the Reading_Room: ink ground with the lamp vignette (Home, Reading).
+ *   paper  the Record_Surface: paper ground (Record, exhibitions, How it works, Removal request).
+ */
+
+/* ---------- Scales ---------- */
+
+:root {
+  /* Fonts. next/font sets --font-display, --font-text and --font-data on <html>. */
+  --f-display: var(--font-display), "Iowan Old Style", Georgia, serif;
+  --f-text: var(--font-text), "Helvetica Neue", Arial, sans-serif;
+  --f-data: var(--font-data), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Type scale: display 32-96 px, text 15-18 px, data 12-14 px (docs/design-direction.md). */
+  --text-label: .75rem;
+  --text-ref: .8125rem;
+  --text-small: .9375rem;
+  --text-body: clamp(1rem, .97rem + .15vw, 1.125rem);
+  --text-lede: clamp(1.1875rem, 1.05rem + .6vw, 1.5rem);
+  --text-h3: clamp(1.5rem, 1.35rem + .7vw, 2rem);
+  --text-h2: clamp(2rem, 1.5rem + 2.2vw, 3.5rem);
+  --text-display: clamp(3.25rem, 1.8rem + 7vw, 6rem);
+
+  /* Motion: transitions between 300 and 700 ms (requirement 26.1). */
+  --dur-1: 300ms;
+  --dur-2: 500ms;
+  --dur-3: 700ms;
+
+  /* Layout: 12 columns, wide margins. */
+  --wrap-max: 1320px;
+  --margin: clamp(20px, 5vw, 56px);
+  --gutter: clamp(12px, 2vw, 24px);
+}
+
+/* ---------- Surfaces ---------- */
+
+[data-surface] {
+  position: relative;
+  isolation: isolate;
+  background: var(--surface-bg);
+  color: var(--surface-fg);
+}
+
+[data-surface="room"] {
+  color-scheme: dark;
+  --surface-bg: var(--ink);
+  --surface-fg-strong: var(--paper);
+  --surface-fg: color-mix(in srgb, var(--paper) 88%, var(--ink));
+  --surface-fg-2: var(--smoke);
+  --surface-rule: color-mix(in srgb, var(--paper) 14%, transparent);
+  --surface-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 60%, transparent),
+    0 18px 40px -16px color-mix(in srgb, var(--ink) 80%, transparent);
+}
+
+[data-surface="paper"] {
+  color-scheme: light;
+  --surface-bg: var(--paper);
+  --surface-fg-strong: var(--ink);
+  --surface-fg: var(--sepia);
+  --surface-fg-2: var(--sepia);
+  --surface-rule: var(--rule);
+  --surface-shadow: 0 1px 2px color-mix(in srgb, var(--sepia) 14%, transparent),
+    0 14px 32px -14px color-mix(in srgb, var(--sepia) 30%, transparent);
+}
+
+/* Keeps the overscroll area and the first paint the colour of the surface. */
+html {
+  background: var(--ink);
+}
+
+html:has([data-surface="paper"]) {
+  background: var(--paper);
+}
+
+/* Lamp vignette: a radial glow from a lamp above the page, not a flat black. It sits behind the content. */
+[data-surface="room"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: -1;
+  height: min(100svh, 1000px);
+  pointer-events: none;
+  background: radial-gradient(ellipse 62% 78% at 50% -6%, var(--lamp-soft), transparent 72%);
+  animation: lamp-flicker 16s step-end infinite;
+}
+
+/*
+ * Lamp flicker: four steps, 4 s apart, never more than 2.5% of opacity between the lowest and the highest
+ * step (requirements 26.2 and 1.8: below 3% and at most one change per second).
+ */
+@keyframes lamp-flicker {
+  0% { opacity: 1; }
+  25% { opacity: .985; }
+  50% { opacity: .975; }
+  75% { opacity: .99; }
+}
+
+/* ---------- Reset ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--f-text);
+  font-size: var(--text-body);
+  line-height: 1.55;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+figure,
+dl,
+dd,
+ul,
+ol {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--f-display);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -.012em;
+  color: var(--surface-fg-strong);
+  text-wrap: balance;
+}
+
+h1 { font-size: var(--text-display); line-height: .98; letter-spacing: -.02em; }
+h2 { font-size: var(--text-h2); }
+h3 { font-size: var(--text-h3); }
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 38%, transparent);
+  text-underline-offset: .22em;
+  transition: text-decoration-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* ---------- Type roles ---------- */
+
+/* Small-caps style label of the archive voice: SHEET 7 · LINE 25 · DISTRICT 31-533. */
+.label {
+  font-family: var(--f-data);
+  font-size: var(--text-label);
+  line-height: 1.4;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--surface-fg-2);
+}
+
+/* District, sheet and line references and ages. */
+.ref {
+  font-family: var(--f-data);
+  font-size: var(--text-ref);
+  line-height: 1.5;
+  letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.lede {
+  font-size: var(--text-lede);
+  line-height: 1.45;
+  max-width: 34em;
+  text-wrap: pretty;
+}
+
+/* Italic emphasis in the display serif. Emphasis is never a colour. */
+em {
+  font-style: italic;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Layout ---------- */
+
+.wrap {
+  width: 100%;
+  max-width: var(--wrap-max);
+  margin-inline: auto;
+  padding-inline: max(var(--margin), env(safe-area-inset-left, 0px)) max(var(--margin), env(safe-area-inset-right, 0px));
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+}
+
+/* ---------- Focus ---------- */
+
+/* Reading_Room: a lamp ring. */
+:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 2px;
+}
+
+/*
+ * Record_Surface: lamp on paper is only 1.6:1, so the lamp ring sits inside a sepia outer ring.
+ * The lamp ring is a 2 px box-shadow and the sepia ring is the outline, which starts 2 px out.
+ * A component that sets its own box-shadow on :focus-visible must keep this pair.
+ */
+[data-surface="paper"] :focus-visible {
+  outline: 2px solid var(--sepia);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--lamp);
+}
+
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Reduced motion: no flicker, no fades, no cycling. Every element shows its final state. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
