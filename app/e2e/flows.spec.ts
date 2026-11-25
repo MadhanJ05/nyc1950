@@ -1,0 +1,101 @@
+// E2E_Suite, flows (experience spec task 10.2; Req 28.5 and 28.6). Keyboard only: no mouse call anywhere in this file.
+//   1. Search for 74 E 7th St (suggestion picked with Arrow Down + Enter, form submitted with Enter).
+//   2. The Page_Viewer opens from the line crop, closes with Escape, and focus returns to the opener.
+//   3. The Removal_Form is filled and submitted, and the real /api/removal route answers 202 (Fixture_Mode memory store).
+//   4. The route guard of e2e/fixtures.ts trips on a non-local request, without any traffic leaving the machine.
+import type { Page } from "@playwright/test";
+import { test, expect } from "./fixtures";
+
+/** Presses Tab until the focused element matches `selector` (at most `max` presses). Keyboard-only navigation. */
+async function tabTo(page: Page, selector: string, max = 80): Promise<void> {
+  for (let i = 0; i < max; i++) {
+    if (await page.evaluate((s) => document.activeElement?.matches(s) ?? false, selector)) return;
+    await page.keyboard.press("Tab");
+  }
+  throw new Error(`Tab never reached "${selector}" in ${max} presses`);
+}
+
+test("keyboard-only Search for 74 E 7th St ends on the record", { tag: "@world-main" }, async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+  await tabTo(page, 'input[name="address"]');
+  await page.keyboard.type("74 e 7");
+  await expect(page.locator('[role="listbox"] [role="option"]').first()).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter"); // picks the active option: fills both fields, focus stays in the street field
+  await expect(page.locator('input[name="address"]')).toHaveValue(/^74 E 7th St/i);
+  await expect(page.locator('input[name="city"]')).toHaveValue(/manhattan/i);
+  expect(await page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.name)).toBe("address");
+  await page.keyboard.press("Enter"); // no active option now: submits the form
+  await expect(page.locator('[data-person][data-line="1"]').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page).toHaveURL(/\/record\/manhattan\/74-E-7th-St$/);
+  await expect(page.locator("[data-person]").first()).toBeVisible();
+});
+
+test("the Page_Viewer opens from the keyboard, closes with Escape and returns focus", { tag: "@world-main" }, async ({ page }) => {
+  await page.goto("/record/manhattan/74-E-7th-St", { waitUntil: "load" });
+  await expect(page.locator('[data-person][data-line="1"]').first()).toBeVisible({ timeout: 30_000 });
+  const opener = '[data-evidence="line_crop"] button';
+  await tabTo(page, opener, 200);
+  const openerId = await page.evaluate(() => {
+    const el = document.activeElement as HTMLElement;
+    el.setAttribute("data-e2e-opener", "1");
+    return el.getAttribute("aria-label") ?? el.textContent ?? "";
+  });
+  await page.keyboard.press("Enter");
+  await expect(page.locator("dialog[open]")).toBeVisible();
+  await expect(page.locator('dialog[open] img[alt^="Census page"]')).toBeVisible();
+  expect(await page.evaluate(() => document.querySelector("dialog[open]")?.contains(document.activeElement) ?? false), "focus moves into the dialog").toBe(true);
+
+  // The viewer ignores keys while its 450 ms zoom runs (busy guard): wait for the opening animation to end first.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  const back = await page.evaluate(() => {
+    const a = document.activeElement as HTMLElement | null;
+    return { marked: a?.getAttribute("data-e2e-opener") ?? null, tag: a?.tagName ?? null };
+  });
+  expect(back, `focus must return to the opener ("${openerId}")`).toEqual({ marked: "1", tag: "BUTTON" });
+});
+
+test("the Removal_Form is completed and submitted with the keyboard", { tag: "@world-main" }, async ({ page }) => {
+  await page.goto("/report?url=%2Frecord%2Fmanhattan%2F74-E-7th-St&ed=31-533&file=43290879-New_York-009353-0008.jpg&line=3", {
+    waitUntil: "load",
+  });
+  await expect(page.locator("form")).toBeVisible();
+  const posted = page.waitForResponse((r) => r.url().endsWith("/api/removal") && r.request().method() === "POST");
+  await tabTo(page, 'input[name="type"]');
+  await page.keyboard.press("Space"); // selects the focused radio
+  await tabTo(page, 'textarea[name="message"]');
+  await page.keyboard.type("Please remove this person from the results.");
+  await tabTo(page, 'button[type="submit"]');
+  await page.keyboard.press("Enter");
+  expect((await posted).status(), "the removal route accepts the request").toBe(202);
+  await expect(page.locator('[role="status"]:not([data-fixture-badge])')).toContainText(/thank you/i);
+});
+
+test("the route guard fails a test that requests a non-local URL, and nothing leaves the machine", { tag: "@world-main" }, async ({ browser }) => {
+  // An inner context with the same guard as e2e/fixtures.ts, so the outcome can be inspected instead of failing this test.
+  const context = await browser.newContext();
+  const blocked: string[] = [];
+  const reachedNetwork: string[] = [];
+  await context.route("**/*", (route) => {
+    const url = route.request().url();
+    if (/^https?:\/\/(127\.0\.0\.1|localhost)[:/]/.test(url)) return route.fallback();
+    blocked.push(url);
+    return route.abort(); // the request is aborted in the browser: it never reaches the network
+  });
+  const page = await context.newPage();
+  page.on("response", (r) => {
+    if (!/^https?:\/\/(127\.0\.0\.1|localhost)[:/]/.test(r.url())) reachedNetwork.push(r.url());
+  });
+  await page.goto("/", { waitUntil: "load" });
+  // `.invalid` never resolves (RFC 6761), so even a leak could not reach a real host.
+  const outcome = await page.evaluate(() => fetch("https://leak-probe.invalid/x").then(() => "reached", () => "aborted"));
+  await context.close();
+
+  expect(outcome).toBe("aborted");
+  expect(blocked).toEqual(["https://leak-probe.invalid/x"]);
+  expect(reachedNetwork).toEqual([]);
+  // The real guard would turn `blocked` into a failing expectation; this is the same assertion, negated.
+  expect(() => expect(blocked, "requests that left the local server").toEqual([])).toThrow();
+});

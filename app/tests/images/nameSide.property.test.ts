@@ -80,10 +80,19 @@ describe("Property 1: Name_Side_Limit (strip and line crop)", () => {
             ? { v: 1, version: "x", source: "detected", bands: Array.from({ length: 30 }, (_, i) => ({ left: 0.06, right: 0.525, top: 0.1 + i * 0.02, bottom: 0.11 + i * 0.02 })) }
             : null;
           const out = await renderStrip(await splitPage(W, H), geo, masked ? [14, 15] : []);
-          const { data } = await sharp(out).raw().toBuffer({ resolveWithObject: true });
-          let max = 0;
-          for (const v of data) if (v > max) max = v;
-          expect(max).toBeLessThan(255); // mask pixels are paper-2 (about 226), never 255
+          const { data, info } = await sharp(out).raw().toBuffer({ resolveWithObject: true });
+          // The output is exactly the strip box scaled: a white column beyond the limit would widen it.
+          const box = pixelBox(W, H, BOX_STRIP);
+          const scale = info.height / (box.bottom - box.top);
+          expect(Math.abs(info.width - (box.right - box.left) * scale)).toBeLessThanOrEqual(1);
+          // Without masks the page is black inside the limit, so any 255 pixel is a leak. Masked pages: the mask is
+          // paper-2 (about 226) next to black, and Lanczos3 resampling plus JPEG ringing overshoot a mask edge row to 255
+          // (a whole row at a mask edge, never a column at the right edge), so only the width is checked there.
+          if (!masked) {
+            let max = 0;
+            for (const v of data) if (v > max) max = v;
+            expect(max).toBeLessThan(255);
+          }
         },
       ),
       { seed: SEED, numRuns: SHARP_RUNS },

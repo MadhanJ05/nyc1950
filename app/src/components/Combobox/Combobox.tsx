@@ -210,18 +210,26 @@ export function Combobox({
                 {s.house !== "" && <span className={styles.house}>{s.house} </span>}
                 {s.street}
               </span>
+              {/* Whitespace between the parts keeps the visible text the same as the accessible name (axe: label-content-name-mismatch). The grid ignores it. */}
+              {" "}
               <span className={styles.city} aria-hidden="true">
                 {s.cityLabel}
               </span>
               {s.also !== "" && (
-                <span className={styles.also} aria-hidden="true">
-                  {s.also}
-                </span>
+                <>
+                  {" "}
+                  <span className={styles.also} aria-hidden="true">
+                    {s.also}
+                  </span>
+                </>
               )}
               {s.vanished && (
-                <span className={styles.vanishedLabel} aria-hidden="true">
-                  {VANISHED_LABEL}
-                </span>
+                <>
+                  {" "}
+                  <span className={styles.vanishedLabel} aria-hidden="true">
+                    {VANISHED_LABEL}
+                  </span>
+                </>
               )}
             </li>
           ))}

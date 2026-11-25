@@ -24,7 +24,7 @@ export function HeaderBlock({ pages }: { pages: readonly HeaderPage[] }) {
   if (pages.length === 0) return null;
   return (
     <div className={styles.block}>
-      {pages.map((p) => {
+      {pages.map((p, i) => {
         const name = p.header?.enumerator_name;
         if (isWithheldPage(p)) {
           if (typeof name !== "string" || name.trim() === "") return null;
@@ -51,7 +51,8 @@ export function HeaderBlock({ pages }: { pages: readonly HeaderPage[] }) {
               alt={`Sheet header in ink. Enumerator's signature: ${name}`}
               width={CROP.width}
               height={CROP.height}
-              loading="lazy"
+              loading={i === 0 ? "eager" : "lazy"}
+              fetchPriority={i === 0 ? "high" : "auto"}
               decoding="async"
             />
             <figcaption className={styles.caption}>

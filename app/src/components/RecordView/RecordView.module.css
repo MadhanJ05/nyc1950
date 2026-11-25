@@ -14,12 +14,14 @@
   align-items: end;
 }
 
-/* Reserved: the facts and the signature take their place before the result arrives. */
+/* Reserved: the facts and the signature take their place before the result arrives. The height is that of a one-district,
+   one-sheet record at every width (measured 315 to 346 px from 390 to 1440 px wide); a shorter reserve moved the heading
+   (aligned to the end of this row) and the whole body down by about 190 px on arrival (layout shift 0.09, Req 27.5). */
 .meta {
   display: grid;
   gap: 18px;
   align-content: start;
-  min-height: 9.5rem;
+  min-height: 21.75rem;
 }
 
 /* Reserved: the household area keeps its height until the result fills it (Req 8.20). */

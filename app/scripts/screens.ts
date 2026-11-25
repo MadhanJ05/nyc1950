@@ -63,7 +63,7 @@ type Action =
   | { do: "respond"; url: string; status: number }
   | { do: "wait"; ms?: number; selector?: string; images?: boolean };
 
-interface Entry {
+export interface Entry {
   screen: string;
   state: string;
   path: string;
@@ -77,7 +77,7 @@ interface Entry {
   image?: boolean;
 }
 
-const VIEWPORTS = [
+export const VIEWPORTS = [
   { width: 390, height: 844 },
   { width: 1440, height: 900 },
 ] as const;
@@ -97,11 +97,11 @@ export function isLocalUrl(raw: string): boolean {
   }
 }
 
-function throw_if_bad(status: number, type: string): void {
+export function throw_if_bad(status: number, type: string): void {
   if (status !== 200 || !type.startsWith("image/png")) throw new Error(`HTTP ${status}, content-type "${type}"`);
 }
 
-async function runActions(page: Page, actions: Action[]): Promise<void> {
+export async function runActions(page: Page, actions: Action[]): Promise<void> {
   for (const a of actions) {
     switch (a.do) {
       case "focus":
@@ -207,7 +207,7 @@ async function waitForImagesAndFades(page: Page): Promise<void> {
 }
 
 // Fonts loaded, two frames painted, then a short settle. Animations are cancelled by the screenshot call itself.
-async function settle(page: Page): Promise<void> {
+export async function settle(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await document.fonts.ready;
     await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
@@ -283,7 +283,7 @@ async function main(): Promise<number> {
           if (e.reelInViewport) {
             const m = await page.evaluate(() => {
               const r = document.querySelector("[data-reel]")?.getBoundingClientRect();
-              const above = ["header", "form", "[data-reading] > :first-child"]
+              const above = ["header", "form", "[data-reading] > :nth-child(2)"]
                 .map((sel) => {
                   const x = document.querySelector(sel)?.getBoundingClientRect();
                   return `${sel.startsWith("[") ? "ledger" : sel} ${x ? `${Math.round(x.top)}-${Math.round(x.bottom)}` : "none"}`;

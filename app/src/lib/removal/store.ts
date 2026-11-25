@@ -4,6 +4,7 @@
 //   rm:v1:day:<YYYY-MM-DD>          accepted requests of that UTC day; also the sequence for <n>
 //   rm:v1:rl:<clientKey>:<bucket>   accepted requests of one Client_Key in a 600 s bucket; expires after 600 s (Req 21.6)
 //
+// Both counters are incremented first and compared afterwards (atomic), then given back when the request is refused.
 // The Client_Key appears only in the counter key. The request holds no IP, no key and no hash of either.
 import type { KvStore } from "../reader/cache";
 import type { RemovalFields } from "./validate";
@@ -33,29 +34,49 @@ export const requestKey = (day: string, n: number): string => `${REMOVAL_PREFIX}
 export const clientBucketKey = (key: string, nowMs: number): string =>
   `${REMOVAL_PREFIX}rl:${key}:${Math.floor(nowMs / 1000 / CLIENT_WINDOW_SEC)}`;
 
-const count = (v: string | null): number => {
-  const n = v === null ? 0 : Number(v);
-  return Number.isFinite(n) ? n : 0;
-};
-
-/** Reads both counters. Writes nothing. Throws when the store fails. */
-export async function checkLimits(kv: KvStore, key: string, nowMs: number): Promise<Admission> {
-  const [mine, today] = await kv.mget([clientBucketKey(key, nowMs), dayKey(utcDay(nowMs))]);
-  if (count(mine) >= CLIENT_LIMIT) return "client_limit";
-  if (count(today) >= DAY_LIMIT) return "day_limit";
-  return "ok";
+/**
+ * Admits a request atomically: count it first (INCR is atomic), then compare with the limit. Two simultaneous requests at
+ * the limit cannot both pass, because each compares a total that already includes its own increment. A refused request
+ * gives its counts back (best effort), so refusals neither use up the window nor leave gaps in the day's numbering.
+ * "ok" carries the number the request got that day. Throws when the store fails.
+ */
+export async function admitRemoval(
+  kv: KvStore,
+  key: string,
+  nowMs: number,
+): Promise<{ admission: "ok"; n: number } | { admission: "client_limit" | "day_limit" }> {
+  const refund = async (k: string, ttl: number): Promise<void> => {
+    try {
+      await kv.incrBy(k, -1, ttl);
+    } catch {
+      /* a counter left one too high errs on the side of the limit */
+    }
+  };
+  const clientKeyName = clientBucketKey(key, nowMs);
+  const mine = await kv.incrBy(clientKeyName, 1, CLIENT_WINDOW_SEC);
+  if (mine > CLIENT_LIMIT) {
+    await refund(clientKeyName, CLIENT_WINDOW_SEC);
+    return { admission: "client_limit" };
+  }
+  const day = dayKey(utcDay(nowMs));
+  let n: number;
+  try {
+    n = await kv.incrBy(day, 1, DAY_COUNTER_TTL_SEC);
+  } catch (e) {
+    await refund(clientKeyName, CLIENT_WINDOW_SEC);
+    throw e;
+  }
+  if (n > DAY_LIMIT) {
+    await refund(day, DAY_COUNTER_TTL_SEC);
+    await refund(clientKeyName, CLIENT_WINDOW_SEC);
+    return { admission: "day_limit" };
+  }
+  return { admission: "ok", n };
 }
 
-/**
- * Stores an accepted request and counts it against the day and against the Client_Key. Throws when the store fails.
- * Returns the number the request got that day.
- */
-export async function saveRemoval(kv: KvStore, key: string, request: RemovalRequest, nowMs: number): Promise<number> {
-  const day = utcDay(nowMs);
-  const n = await kv.incrBy(dayKey(day), 1, DAY_COUNTER_TTL_SEC);
-  await kv.set(requestKey(day, n), JSON.stringify(request), REMOVAL_TTL_SEC);
-  await kv.incrBy(clientBucketKey(key, nowMs), 1, CLIENT_WINDOW_SEC);
-  return n;
+/** Stores an admitted request under the number `admitRemoval` gave it. Throws when the store fails. */
+export async function saveRemoval(kv: KvStore, request: RemovalRequest, n: number, nowMs: number): Promise<void> {
+  await kv.set(requestKey(utcDay(nowMs), n), JSON.stringify(request), REMOVAL_TTL_SEC);
 }
 
 /** The request under a stored value, or null when it is empty (a deleted request) or not a version-1 request. */

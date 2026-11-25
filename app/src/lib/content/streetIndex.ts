@@ -70,9 +70,17 @@ export function boundedBy(description: string): string {
       .replace(/\b(?:from|to)\b.*$/i, "")
       .replace(/^[\s.]+|[\s.]+$/g, "")
       .replace(/^(?:and)\s+/i, "");
-    if (name !== "" && !/^\d+$/.test(name) && !names.includes(name)) names.push(name);
+    if (name === "" || /^\d+$/.test(name)) continue;
+    // Stray punctuation in the NARA text ("Amsterdam Ave.. W. 64th. West End Ave") separates streets that the text
+    // left unseparated: a doubled full stop, or a full stop right after an ordinal ("64th."). "W. 64th" stays whole.
+    const parts = name
+      .split(/\.{2,}\s*|(?<=\d(?:st|nd|rd|th))\.\s+(?=[A-Za-z])/)
+      .map((p) => p.replace(/^[\s.]+|[\s.]+$/g, ""))
+      .filter((p) => p !== "" && !/^\d+$/.test(p));
+    const joined = parts.map(titleCase).join(" · ");
+    if (joined !== "" && !names.includes(joined)) names.push(joined);
   }
-  return names.length > 0 ? `Bounded by ${names.map(titleCase).join(", ")}` : "";
+  return names.length > 0 ? `Bounded by ${names.join(", ")}` : "";
 }
 
 const houseOrder = (a: string, b: string): number => {

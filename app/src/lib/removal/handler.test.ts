@@ -176,6 +176,25 @@ describe("Removal_Route abuse limits (21.5)", () => {
     expect(await r.kv.get(requestKey(utcDay(T0), 101))).toBeNull();
   });
 
+  it("two simultaneous requests from one client at its limit do not both pass", async () => {
+    const r = rig();
+    for (let i = 0; i < 4; i++) expect((await handleRemoval(post(good), r.deps)).status).toBe(202);
+    const statuses = (await Promise.all([handleRemoval(post(good), r.deps), handleRemoval(post(good), r.deps)])).map((x) => x.status).sort();
+    expect(statuses).toEqual([202, 429]);
+    expect(await r.kv.get(dayKey(utcDay(T0)))).toBe("5");
+    expect(await r.kv.get(clientBucketKey(clientKey(IP, SECRET), T0))).toBe("5"); // the refused one was given back
+  });
+
+  it("two simultaneous requests at the day limit do not both pass, and the numbering has no gap", async () => {
+    const r = rig();
+    for (let i = 0; i < 99; i++) expect((await handleRemoval(post(good, `192.0.2.${i}`), r.deps)).status).toBe(202);
+    const statuses = (await Promise.all([handleRemoval(post(good, "192.0.2.201"), r.deps), handleRemoval(post(good, "192.0.2.202"), r.deps)])).map((x) => x.status).sort();
+    expect(statuses).toEqual([202, 429]);
+    expect(await r.kv.get(dayKey(utcDay(T0)))).toBe("100");
+    expect(await r.kv.get(requestKey(utcDay(T0), 100))).not.toBeNull();
+    expect(await r.kv.get(requestKey(utcDay(T0), 101))).toBeNull();
+  });
+
   it("the day limit starts over on the next UTC day", async () => {
     const r = rig();
     for (let i = 0; i < 100; i++) await handleRemoval(post(good, `192.0.2.${i}`), r.deps);
@@ -201,7 +220,7 @@ describe("Removal_Route without its secret (21.7)", () => {
 
   it("answers 503 when the store fails, without reporting why", async () => {
     const r = rig();
-    const broken = { ...r.deps, store: { ...r.kv, mget: async () => { throw new Error("secret-detail 203.0.113.77"); } } as never };
+    const broken = { ...r.deps, store: { ...r.kv, incrBy: async () => { throw new Error("secret-detail 203.0.113.77"); } } as never };
     const res = await handleRemoval(post(good), broken);
     expect(res.status).toBe(503);
     expect(JSON.stringify(await res.json())).not.toContain("secret-detail");

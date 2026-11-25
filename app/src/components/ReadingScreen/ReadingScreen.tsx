@@ -43,7 +43,11 @@ export function ReadingScreen({
   const spoken = useThrottledText(announce);
 
   return (
-    <section className={styles.screen} data-reading="" aria-label="Reading the district">
+    <section className={styles.screen} data-reading="" aria-labelledby="reading-title">
+      {/* The Home heading is collapsed and inert while a Search runs (HeroIntro), so this screen carries the page's h1. */}
+      <h1 id="reading-title" className="visually-hidden">
+        Reading the district
+      </h1>
       <LedgerLine state={state} found={found} />
       <div className={styles.gate}>
         <Reel

@@ -22,6 +22,9 @@ Where sources disagree, the text uses the figure two sources share and the notes
 [^gb]: Global Boston, Boston College, "The West End." https://globalboston.bc.edu/index.php/the-west-end/
 [^wem]: The West End Museum, "History." https://thewestendmuseum.org/history/
 
+### Further reading
+- The West End Museum, 150 Staniford Street, Boston. https://thewestendmuseum.org/
+
 ---
 
 ## San Juan Hill, Manhattan
@@ -42,12 +45,11 @@ Where sources disagree, the text uses the figure two sources share and the notes
 [^lw]: Landmark West, "Amsterdam Houses." https://landmarkwest.org/building/west-end-to-amsterdam-avenue-west-61st-street-to-64th-street-amsterdam-houses
 [^nycha]: NYCHA development data (Amsterdam Houses: 13 buildings, 1,080 apartments, completed 17 Dec 1948). https://www.nyc.gov/assets/nycha/downloads/pdf/Amsterdam.pdf
 
----
-
-## Further reading (linked from both pages)
+### Further reading
 - Center for Puerto Rican Studies (CENTRO), Hunter College: *Urban Renewal and the Displacement of Puerto Ricans in Lincoln Square* and *Afterlives of San Juan Hill*. https://centropr.hunter.cuny.edu/reports/urban-renewal-and-the-displacement-of-puerto-ricans-in-lincoln-square/
 - Lincoln Center, *Legacies of San Juan Hill* (2023, with CENTRO).
-- The West End Museum, 150 Staniford Street, Boston. https://thewestendmuseum.org/
+
+---
 
 ## Ideas for the showcase (for the owner, not page text)
 - **Amsterdam Houses** had opened 16 months before the census, so its 1,080 apartments should all be on the 1950 pages: a whole public-housing community recorded in its second year.

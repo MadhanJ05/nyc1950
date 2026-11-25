@@ -74,8 +74,8 @@ export const splitSentences = (paragraph: string): string[] => paragraph.split(S
 
 const URL_AT_END = /\s*(https?:\/\/\S+)\s*$/;
 
-function sectionOf(lines: string[], heading: string, startsWith = false): string[] | null {
-  const start = lines.findIndex((l) => (startsWith ? l.startsWith(`## ${heading}`) : l.trim() === `## ${heading}`));
+function sectionOf(lines: string[], heading: string): string[] | null {
+  const start = lines.findIndex((l) => l.trim() === `## ${heading}`);
   if (start < 0) return null;
   let end = lines.findIndex((l, i) => i > start && l.startsWith("## "));
   if (end < 0) end = lines.length;
@@ -130,8 +130,11 @@ export function parseExhibition(md: string, hood: Hood, flags: ContentFlags): Ex
   const lines = md.replace(/\r\n?/g, "\n").split("\n");
   const section = sectionOf(lines, info.heading);
   if (section === null) throw new Error(`exhibition: no section "${info.heading}"`);
-  const furtherSection = sectionOf(lines, "Further reading", true);
-  if (furtherSection === null) throw new Error('exhibition: no "Further reading" section');
+  // Each neighborhood has its own `### Further reading` subsection inside its `##` section.
+  const furtherStart = section.findIndex((l) => l.trim() === "### Further reading");
+  if (furtherStart < 0) throw new Error(`exhibition: no "Further reading" subsection under "${info.heading}"`);
+  const furtherEnd = section.findIndex((l, i) => i > furtherStart && /^#{1,3}\s/.test(l));
+  const furtherSection = section.slice(furtherStart + 1, furtherEnd < 0 ? section.length : furtherEnd);
 
   const defs = new Map<string, string>();
   for (const l of section) {

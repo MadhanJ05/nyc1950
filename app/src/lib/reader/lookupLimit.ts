@@ -87,13 +87,34 @@ export async function admitLookup(req: Request, v: LookupRequest, deps: AdmitDep
   const key = clientKey(identity, secret);
   const bucket = Math.floor(deps.now() / BUCKET_MS);
   const keys = Array.from({ length: BUCKET_COUNT }, (_, i) => lookupLimitKey(key, bucket - i));
-  const counts = await deps.store.mget(keys);
-  const used = counts.reduce((sum, c) => sum + (c !== null && Number.isInteger(Number(c)) ? Number(c) : 0), 0);
-  if (used >= NEW_LOOKUP_LIMIT) return "rate_limited";
+  // Atomic admission: count this New_Lookup first (INCR is atomic), then compare the total with the limit. Two requests at
+  // the limit cannot both pass, because each sees a total that already includes the other's increment or its own.
+  let mine: number;
   try {
-    await deps.store.incrBy(keys[0]!, 1, COUNTER_TTL_SEC);
+    mine = await deps.store.incrBy(keys[0]!, 1, COUNTER_TTL_SEC);
   } catch {
     return "unavailable"; // a counter that cannot be moved must not let a New_Lookup through
   }
+  let earlier: (string | null)[];
+  try {
+    earlier = await deps.store.mget(keys.slice(1));
+  } catch (e) {
+    await refund(deps.store, keys[0]!);
+    throw e;
+  }
+  const before = earlier.reduce((sum, c) => sum + (c !== null && Number.isInteger(Number(c)) ? Number(c) : 0), 0);
+  if (mine + before > NEW_LOOKUP_LIMIT) {
+    await refund(deps.store, keys[0]!); // a refused attempt does not count against the window
+    return "rate_limited";
+  }
   return "ok";
+}
+
+/** Takes back one count. Best effort: a failure leaves the counter one too high, which errs on the side of the limit. */
+async function refund(store: AdmitDeps["store"], key: string): Promise<void> {
+  try {
+    await store.incrBy(key, -1, COUNTER_TTL_SEC);
+  } catch {
+    /* see above */
+  }
 }

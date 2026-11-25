@@ -9,7 +9,7 @@ import { MAX_BODY_BYTES } from "../reader/handlers";
 import type { KvStore } from "../reader/cache";
 import type { PageIndex } from "../reader/pageIndex";
 import { clientIp, clientKey } from "./clientKey";
-import { checkLimits, saveRemoval, type RemovalRequest } from "./store";
+import { admitRemoval, saveRemoval, type RemovalRequest } from "./store";
 import { checkPage, validateRemoval, type RemovalFieldName } from "./validate";
 
 export type RemovalLogCode = "accepted" | "honeypot" | "invalid_request" | "rate_limited" | "removal_unavailable";
@@ -110,11 +110,12 @@ export async function handleRemoval(req: Request, deps: RemovalDeps | null): Pro
 
     const nowMs = deps.now();
     const key = clientKey(clientIp(req), deps.secret);
-    if ((await checkLimits(deps.store, key, nowMs)) !== "ok") {
+    const admitted = await admitRemoval(deps.store, key, nowMs);
+    if (admitted.admission !== "ok") {
       return done("rate_limited", json({ error: "rate_limited", message: MESSAGES.rate_limited }, 429));
     }
     const request: RemovalRequest = { v: 1, id: deps.randomId(), created: new Date(nowMs).toISOString(), ...v.fields };
-    await saveRemoval(deps.store, key, request, nowMs);
+    await saveRemoval(deps.store, request, admitted.n, nowMs);
     return done("accepted", accepted());
   } catch {
     return unavailable(); // store or Page_Index failure: nothing about it is reported

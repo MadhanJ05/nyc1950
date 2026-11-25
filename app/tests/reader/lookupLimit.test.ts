@@ -101,9 +101,27 @@ describe("New_Lookup limit through handleLookup", () => {
     const writes = [...r.kv.writes];
     const res = await newLookup(r, "203.0.113.1");
     expect(res.status).toBe(429);
-    expect(r.kv.writes).toEqual(writes);
+    // Only the counter moves (the attempt is counted, then refunded); nothing else is stored.
+    expect(r.kv.writes.slice(writes.length).every((w) => w.startsWith("incrBy rd:v1:rl:lookup:"))).toBe(true);
+    expect(r.kv.writes.filter((w) => w.startsWith("set "))).toEqual(writes.filter((w) => w.startsWith("set ")));
     expect(r.fetcher.calls).toBe(0);
     expect(r.model.calls).toHaveLength(0);
+  });
+
+  it("does not let two simultaneous requests at the limit both pass", async () => {
+    const r = await rig();
+    await use(r, "203.0.113.1", NEW_LOOKUP_LIMIT - 1); // one slot left
+    const statuses = (await Promise.all([newLookup(r, "203.0.113.1"), newLookup(r, "203.0.113.1")])).map((x) => x.status).sort();
+    expect(statuses).toEqual([200, 429]);
+    // The refused attempt was refunded: the next one is refused, not counted twice.
+    expect((await newLookup(r, "203.0.113.1")).status).toBe(429);
+  });
+
+  it("lets exactly the limit through when many requests arrive at once", async () => {
+    const r = await rig();
+    const res = await Promise.all(Array.from({ length: NEW_LOOKUP_LIMIT + 5 }, () => newLookup(r, "203.0.113.9")));
+    expect(res.filter((x) => x.status === 200)).toHaveLength(NEW_LOOKUP_LIMIT);
+    expect(res.filter((x) => x.status === 429)).toHaveLength(5);
   });
 
   it("still serves a Cache_Served_Lookup after the limit, without counting it", async () => {

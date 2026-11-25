@@ -42,7 +42,7 @@ describe("the slum-label flag", () => {
       "> A first sentence.[^a] " + SLUM_LABEL_SENTENCE.replace(/\.$/, ".[^b]") + " A last one.[^a]",
       "[^a]: Source A. https://example.org/a",
       "[^b]: Source B. https://example.org/b",
-      "## Further reading (x)",
+      "### Further reading",
       "- Item. https://example.org/f",
     ].join("\n");
     const hidden = parseExhibition(md, "west-end", { slum_label_verified: false });
@@ -57,9 +57,15 @@ describe("the slum-label flag", () => {
       const x = parseExhibition(MD, h, {});
       expect(x.footnotes.length).toBeGreaterThan(1);
       expect(x.footnotes.every((f) => /^https:\/\//.test(f.url))).toBe(true);
-      expect(x.further.length).toBeGreaterThan(1);
+      expect(x.further.length).toBeGreaterThan(0);
       expect(x.door.length).toBeGreaterThan(20);
     }
+    const flat = (h: (typeof HOODS)[number]): string => parseExhibition(MD, h, {}).further.map((f) => f.parts.map((p) => p.text).join("")).join("|");
+    expect(flat("west-end")).toContain("The West End Museum");
+    expect(flat("west-end")).not.toMatch(/CENTRO|Lincoln Center/);
+    expect(flat("san-juan-hill")).toMatch(/CENTRO/);
+    expect(flat("san-juan-hill")).toContain("Lincoln Center");
+    expect(flat("san-juan-hill")).not.toContain("West End Museum");
     const flags = JSON.parse(readFileSync(join(REPO, "data", "ref", "content_flags.json"), "utf8"));
     expect(flags.slum_label_verified).toBe(true);
   });
@@ -122,6 +128,12 @@ describe("the exhibition fallback rows and street list", () => {
     const project = "Manhattan borough - That part of Assembly District 3 (Tract 151 - part), comprising part of Amsterdam Housing Project. See boundaries shown on Map #23.; This Enumeration District consists of the following block: 1";
     expect(boundedBy(project)).toBe("Amsterdam Housing Project");
     expect(boundedBy("Manhattan borough - nothing useful")).toBe("");
+  });
+
+  it("normalises stray punctuation in the NARA text", () => {
+    const d = "Manhattan borough - That part of Assembly District 3 (Tract 149 - part) Bounded by Amsterdam Ave.. W. 64th. West End Ave; Broadway. This Enumeration District consists of the following block: 4";
+    expect(boundedBy(d)).toBe("Bounded by Amsterdam Ave · W. 64th · West End Ave, Broadway");
+    expect(boundedBy(d)).not.toMatch(/\.\.|th\./);
   });
 
   it("drops non-street sides with the Suggestion_Builder rules and shows title case", async () => {
