@@ -88,7 +88,7 @@ Property tests are optional (`*`) except Properties 4 and 5, which guard suppres
     - After "## Setup": one line on what it is and that it makes no paid call; Kiro (already registered by `.kiro/settings/mcp.json`); both registrations (`census-mcp` live, `census-mcp-fixtures` offline with recorded data for ED 31-533 sheet 7); Claude Code (`claude mcp add census-mcp -- npm --prefix app run mcp`, and the same with `-e READER_FIXTURES=1` for the fixtures); the four tools in one line each; a note that only `read_page_region` fetches page images (from the NARA bucket) and only `resolve_address` calls the Census geocoder
     - _Requirements: 9.3, 8.3_
 
-- [ ] 8. LAST: MCP crop audit, run by Kiro through the MCP server
+- [x] 8. LAST: MCP crop audit, run by Kiro through the MCP server
   - **Needs the servers registered and a restart or reconnect of the `census-mcp-fixtures` MCP server in Kiro** (tasks 1 to 7 must be finished first, and `.kiro/settings/mcp.json` only takes effect after reconnecting). Run the audit on `census-mcp-fixtures` (ED 31-533 sheet 7, 14 lines; fewer than 10 people is expected, so state the count); re-run it on live `census-mcp` once showcase pages are cached. If the four tools are not visible in Kiro, stop and report; do not work around it with a script
   - Use only the MCP tools: no script, no Claude call, no direct reading of cache files
   - Choose 10 people on pages that have a cached Household_Reading, a cached `detected` Page_Geometry and no suppressed line, using `list_district_pages` and `get_cached_reading`. For each person, call `read_page_region` with `{ line: N }` and `get_cached_reading` for the page, view the crop, and compare the surname in the crop with the cached surname as written

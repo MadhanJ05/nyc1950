@@ -235,3 +235,24 @@ Confirmed with `git status --short` and `git diff --stat` while writing this sec
 - No live Claude call and no network request was made (money guard active).
 - Scratch files are only under `tests/results/tmp/`.
 - Nothing was committed.
+
+## MCP crop audit
+
+I compared the name-side crop of each of the 10 cached people on sheet 7 of ED 31-533 (Manhattan) with the cached surname and given name, using only the `census-mcp-fixtures` tools (`list_district_pages`, `get_cached_reading`, `read_page_region` with `{ line: N }`). I looked at each crop once and made no corrections to the cached data.
+
+Only this page has cached people in the district, and it holds exactly 10, so all 10 were audited. `Geometry_Source` is a per-page value, `detected` for this page.
+
+| ED | file | line | Geometry_Source | cached surname | cached given name | verdict | note |
+|---|---|---|---|---|---|---|---|
+| 31-533 | 43290879-New_York-009353-0008.jpg | 1 | detected | Prostak | John | match | Surname and given name both legible. |
+| 31-533 | 43290879-New_York-009353-0008.jpg | 2 | detected | Prostak | Sylvia | match | Ditto dash stands for the surname, so the given name was judged: "Sylvia" matches. |
+| 31-533 | 43290879-New_York-009353-0008.jpg | 3 | detected | Fukman | John | match | Ink reads Fukman. The "u" is a little open but not ambiguous. |
+| 31-533 | 43290879-New_York-009353-0008.jpg | 4 | detected | Zuback | John | match | Clear. |
+| 31-533 | 43290879-New_York-009353-0008.jpg | 5 | detected | Pazineta | Michael | unclear | The last letter could be "a" or "s" (Pazineta / Pazinets). Rest of the surname matches. |
+| 31-533 | 43290879-New_York-009353-0008.jpg | 6 | detected | Liptak | Anna | match | Clear. |
+| 31-533 | 43290879-New_York-009353-0008.jpg | 7 | detected | Felix | Fanny | match | Clear. |
+| 31-533 | 43290879-New_York-009353-0008.jpg | 8 | detected | Fields | Betty | match | The "l" is tall and close to a "t" (Fields / Fietds). Read as Fields. |
+| 31-533 | 43290879-New_York-009353-0008.jpg | 9 | detected | Reeko | Joseph | match | Clear. |
+| 31-533 | 43290879-New_York-009353-0008.jpg | 10 | detected | Reeko | Julia | match | Ditto arrow stands for the surname, so the given name was judged: the initial is written like the "J" of Joseph on line 9. |
+
+Result: 9 match, 0 mismatch, 1 unclear. The two ditto lines (2 and 10) were judged on the given name.
