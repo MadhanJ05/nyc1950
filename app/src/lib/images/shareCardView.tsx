@@ -17,8 +17,18 @@ export { CARD_COLORS };
 
 const C = CARD_COLORS;
 
-/** The title of a Record_URL: "Who lived at ADDRESS in 1950?". */
+/** The title of a Record_URL: "Who lived at ADDRESS in 1950?". The page and metadata title keep ordinary spaces. */
 export const cardTitle = (address: string): string => `Who lived at ${address} in 1950?`;
+
+/** No-break space (U+00A0): Satori does not break a line at it. */
+export const NBSP = "\u00A0";
+
+/**
+ * The title as drawn on the card. The address, with the " in 1950?" that follows it, is joined with no-break spaces,
+ * so the title wraps only after "at": "Who lived at / 74 E 7th St in 1950?". The address never breaks inside itself;
+ * `titleSize` makes the unbroken line fit instead.
+ */
+export const cardDisplayTitle = (address: string): string => `Who lived at ${`${address.trim()} in 1950?`.replace(/\s+/g, NBSP)}`;
 
 /** Display copy of a title for the card: very long addresses are cut with an ellipsis (the page title keeps all of it). */
 export function displayTitle(title: string, max = 84): string {
@@ -26,11 +36,21 @@ export function displayTitle(title: string, max = 84): string {
   return chars.length <= max ? title : `${chars.slice(0, max - 1).join("").trimEnd()}\u2026`;
 }
 
-/** Font size by title length: the card never overflows and a short address stays large. */
+/** The average advance of Instrument Serif per em, rounded up (the face is condensed, about 0.38 in measured text). */
+export const AVG_ADVANCE_EM = 0.44;
+/** The text width, in px, of the title on the text-only card and in the left column of the found card. */
+export const TITLE_WIDTH = { wide: 960, narrow: 340 } as const;
+
+/**
+ * Font size by title: the tier by length keeps a short address large; the size then shrinks until the longest line
+ * that cannot break (a run with no ordinary space, which is the address) fits the width. Never below 24 px.
+ */
 export function titleSize(title: string, narrow: boolean): number {
   const n = Array.from(title).length;
-  if (narrow) return n <= 30 ? 64 : n <= 46 ? 54 : n <= 62 ? 46 : 40;
-  return n <= 30 ? 96 : n <= 46 ? 80 : n <= 62 ? 68 : 56;
+  const tier = narrow ? (n <= 30 ? 64 : n <= 46 ? 54 : n <= 62 ? 46 : 40) : n <= 30 ? 96 : n <= 46 ? 80 : n <= 62 ? 68 : 56;
+  const run = Math.max(1, ...title.split(" ").map((w) => Array.from(w).length));
+  const fit = Math.floor((narrow ? TITLE_WIDTH.narrow : TITLE_WIDTH.wide) / (AVG_ADVANCE_EM * run));
+  return Math.max(24, Math.min(tier, fit));
 }
 
 export interface CardCrop {

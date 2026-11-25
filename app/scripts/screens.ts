@@ -17,6 +17,8 @@
 //   { "do": "hold",  "url": "**/api/reader/scan", "ms": 15000 }  holds every matching request for `ms` before it goes on
 //                    (a local page.route delay, so a screen that is mid-request can be shot; a hold cut short by the
 //                    page closing is ignored). Put it before the action that makes the request.
+//   { "do": "respond", "url": "**/api/resolve", "status": 429 }  answers every matching request with that status and a
+//                    small JSON body, from a local page.route (the real limiter, Req 29, is a later task)
 //   { "do": "wait",  "ms": 300 }  or  { "do": "wait", "selector": "..." }  (waits until visible)
 //   { "do": "wait",  "images": true }  scrolls down the page (images are lazy), waits until every <img> has finished
 //                    (a failed one is warned about, not fatal), scrolls back to the top, then waits until every CSS animation
@@ -24,7 +26,7 @@
 //
 //   { "do": "hover", "selector": "..." }   moves the mouse onto the element (a dwell of 150 ms starts the viewer preload)
 //   { "do": "clickFreeze", "selector": "...", "atMs": 150 }  clicks, and `atMs` after the click event pauses every
-//                    animation on the page (the View Transition of the viewer's shared-element zoom included), so the
+//                    animation on the page (the viewer's FLIP zoom and its backdrop included), so the
 //                    next screenshot shows that instant, not a moving frame. Used by the viewer-opening entries.
 //
 // `viewports` (optional) is a list of widths (390, 1440) to shoot; the default is both.
@@ -58,6 +60,7 @@ type Action =
   | { do: "clickFreeze"; selector: string; atMs: number }
   | { do: "press"; key: string }
   | { do: "hold"; url: string; ms: number }
+  | { do: "respond"; url: string; status: number }
   | { do: "wait"; ms?: number; selector?: string; images?: boolean };
 
 interface Entry {
@@ -126,8 +129,8 @@ async function runActions(page: Page, actions: Action[]): Promise<void> {
                 "click",
                 () => {
                   const t0 = performance.now();
-                  // Timer, not requestAnimationFrame: rendering is held while a View Transition captures. Pauses at
-                  // `atMs`, or as soon as the transition's animations exist if it has not started by then.
+                  // Timer, not requestAnimationFrame. Pauses at `atMs`, or as soon as the zoom's animations exist if it has
+                  // not started by then.
                   const timer = setInterval(() => {
                     const elapsed = performance.now() - t0;
                     if (elapsed < atMs) return;
@@ -159,6 +162,11 @@ async function runActions(page: Page, actions: Action[]): Promise<void> {
           await new Promise((r) => setTimeout(r, a.ms));
           await route.continue().catch(() => undefined);
         });
+        break;
+      case "respond":
+        await page.route(a.url, (route) =>
+          route.fulfill({ status: a.status, contentType: "application/json", body: JSON.stringify({ error: "rate_limited" }) }),
+        );
         break;
       case "wait":
         if (a.images) await waitForImagesAndFades(page);

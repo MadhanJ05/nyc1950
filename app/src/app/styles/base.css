@@ -276,24 +276,6 @@ em {
   }
 }
 
-/* ---------- Page_Viewer shared-element transition (Req 11.7) ----------
- * The Line_Crop (or the thumbnail, or the "See it on the page" button) is named `pv-shared` for the frame in which
- * it is captured, and the Line_Outline (or the stage) carries the same name in the open dialog, so the crop travels
- * to its own place on the page. Without the API, PageViewer.module.css plays a 300 ms CSS enter and leave instead. */
-::view-transition-group(pv-shared) {
-  animation-duration: var(--dur-2);
-  animation-timing-function: var(--ease);
-}
-::view-transition-old(pv-shared),
-::view-transition-new(pv-shared) {
-  height: 100%;
-  object-fit: cover;
-}
-::view-transition-group(root) {
-  animation-duration: var(--dur-2);
-  animation-timing-function: var(--ease);
-}
-
 /* Reduced motion: no flicker, no fades, no cycling. Every element shows its final state. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -302,12 +284,5 @@ em {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
-  }
-
-  ::view-transition-old(*),
-  ::view-transition-new(*),
-  ::view-transition-group(*) {
-    animation-duration: 0s !important;
-    animation-delay: 0s !important;
   }
 }

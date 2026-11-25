@@ -1,24 +1,17 @@
 import type { Metadata } from "next";
+import { HowItWorksView } from "@/components/HowItWorks/HowItWorks";
 import { Shell } from "@/components/Shell/Shell";
-import styles from "./page.module.css";
+import { loadBaselineFigures } from "@/lib/content/baselines";
 
 export const metadata: Metadata = { title: "How it works" };
 
-// Stub on the Record_Surface, so both surfaces can be checked. The method, the measured accuracy numbers, the
-// data sources and the privacy notes arrive in a later group.
-export default function HowItWorks() {
+// Static. The accuracy figures are read from the Baseline_Files at build time (requirement 19.2); a missing figure throws, so
+// the build fails instead of printing a page without it.
+export default async function HowItWorks() {
+  const figures = await loadBaselineFigures();
   return (
     <Shell surface="paper" current="how-it-works" modeAt="build">
-      <article className={`wrap ${styles.page}`} aria-labelledby="title">
-        <p className="label">Method and sources</p>
-        <h1 id="title" className={styles.title}>
-          How it <em>works</em>
-        </h1>
-        <p className={`lede ${styles.lede}`}>
-          How each page is read, how accurate the readings are, where the data comes from, and how a person asks
-          to be removed.
-        </p>
-      </article>
+      <HowItWorksView figures={figures} />
     </Shell>
   );
 }

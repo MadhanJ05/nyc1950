@@ -35,38 +35,16 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   box-sizing: border-box;
   height: 100%;
-  background: var(--ink);
 }
 
-/* No View Transitions API: the frame grows from the opener in --dur-1 (300 ms). Reduced motion removes it (base.css). */
-.enter {
-  animation: enter var(--dur-1) var(--ease) both;
+/* Opening and closing are a FLIP zoom run from PageViewer.tsx (FLIP_MS, the --ease token). Until the preview is in, the
+   dialog is laid out but not shown, and its backdrop is clear. Reduced motion never sets this (no animation runs). */
+.dialog[data-pending]::backdrop {
+  opacity: 0;
 }
 
-.leave {
-  animation: leave var(--dur-1) var(--ease) both;
-}
-
-@keyframes enter {
-  from {
-    opacity: 0;
-    transform: translate(var(--dx, 0), var(--dy, 0)) scale(var(--sx, 1), var(--sy, 1));
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes leave {
-  from {
-    opacity: 1;
-    transform: none;
-  }
-  to {
-    opacity: 0;
-    transform: translate(var(--dx, 0), var(--dy, 0)) scale(var(--sx, 1), var(--sy, 1));
-  }
+.dialog[data-pending] .frame {
+  visibility: hidden;
 }
 
 .bar {
@@ -126,7 +104,7 @@
   overflow: hidden;
   touch-action: none;
   cursor: grab;
-  background: var(--ink);
+  transform-origin: 0 0;
 }
 
 .stage:active {
@@ -135,11 +113,6 @@
 
 .stage:focus-visible {
   outline-offset: -4px;
-}
-
-/* A calibrated page has no outline to land on: the stage is the shared element. */
-.stage[data-shared="stage"] {
-  view-transition-name: pv-shared;
 }
 
 .content {
@@ -171,7 +144,7 @@
   opacity: 1;
 }
 
-/* Req 11.2: the Line_Outline. Its border stays 2 px on screen at any zoom (--inv is 1 / zoom). The Line_Crop lands on it. */
+/* Req 11.2: the Line_Outline. Its border stays 2 px on screen at any zoom (--inv is 1 / zoom). The zoom starts with it over the clicked crop. */
 .lineOutline {
   position: absolute;
   box-sizing: border-box;
@@ -179,7 +152,6 @@
   border: calc(2px * var(--inv, 1)) solid var(--lamp);
   border-radius: calc(2px * var(--inv, 1));
   background: var(--lamp-soft);
-  view-transition-name: pv-shared;
 }
 
 .note {

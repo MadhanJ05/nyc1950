@@ -148,3 +148,29 @@ export interface ViewerOpen {
 export function openRequest(opener: HTMLElement, evidence: Evidence, sheet: string): ViewerOpen {
   return { evidence, sheet, opener, source: opener.querySelector("img") ?? opener };
 }
+
+/** Req 11.7: how long the page layer travels between the opener's crop and its place in the viewer. */
+export const FLIP_MS = 450;
+
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * The FLIP start of the page layer. `layer` is the layer's box in its final place, `band` the box of the line (the
+ * Line_Outline, or the top-left of the page when the line has no outline) in that final place, and `crop` the box of
+ * the opener's crop on screen. The result is the transform of the layer (with `transform-origin: 0 0`) that puts the
+ * centre of `band` on the centre of `crop`, scaled so that the band is as wide as the crop; the layer animates from it
+ * to `none`.
+ */
+export function flipFrom(crop: Box, band: Box, layer: Box): { tx: number; ty: number; scale: number; css: string } {
+  const scale = Math.min(Math.max(band.width > 0 ? crop.width / band.width : 1, 0.02), 8);
+  const bx = band.x + band.width / 2;
+  const by = band.y + band.height / 2;
+  const tx = crop.x + crop.width / 2 - layer.x - scale * (bx - layer.x);
+  const ty = crop.y + crop.height / 2 - layer.y - scale * (by - layer.y);
+  return { tx, ty, scale, css: `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${scale.toFixed(5)})` };
+}

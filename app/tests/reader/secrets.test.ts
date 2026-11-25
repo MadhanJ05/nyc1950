@@ -548,8 +548,12 @@ describe("static data reaches the runtime path (copy-data and file tracing)", ()
       "/api/reader/read",
       "/api/reader/line/[ed]/[file]/[line]",
       "/api/reader/header/[ed]/[file]",
+      "/api/reader/strip/[ed]/[file]",
+      "/api/reader/page/[ed]/[file]",
     ]) {
-      expect(inc[route], route).toEqual(
+      // Next matches the keys as picomatch globs, where `[ed]` is a character class: a dynamic segment is written `*`.
+      const key = route.replace(/\[[^\]]+\]/g, "*");
+      expect(inc[key], route).toEqual(
         expect.arrayContaining(["./data/page_index.json", "./data/aliases.json", "./data/suppressions.json"]),
       );
     }

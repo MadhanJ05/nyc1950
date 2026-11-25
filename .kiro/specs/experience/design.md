@@ -24,7 +24,7 @@ Sources for the visual system: `.kiro/steering/design-system.md` and `docs/desig
 | Cache-served test | Run the existing pure `progress()` and `readPlan()` over cached scans, then check the cached reading and header of each read-plan Page | Reuses the reader's own decision logic, so "cache-served" means the same thing as "the reader will make no model call" |
 | Share card data | A cache-only resolve (geocode cache and dataset, no geocoder fetch), then cached scans, `findLineMatches` and cached geometry | The share card needs the ED without a Lookup. See Open points |
 | Map and suggestion data | Static files under `app/public/` with hashed names | Free, served from the CDN, loaded on demand |
-| Motion | CSS only (keyframes, transitions, the View Transitions API with a fallback for the Page_Viewer) | Requirement 26.5; no Motion library |
+| Motion | CSS only, plus the Web Animations API for the Page_Viewer's FLIP zoom (keyframes, transitions) | Requirement 26.5; no Motion library |
 | New packages | `@playwright/test`, `@axe-core/playwright`, `@testing-library/react`, `@testing-library/dom`, `@testing-library/user-event`, `jsdom`, `lighthouse`, `chrome-launcher` | Requirement 28.11 list. `chrome-launcher` is Lighthouse's own peer |
 
 ### Open points for the coordinator (conflicts found, not resolved silently)
@@ -178,7 +178,7 @@ app/
   tests/fixtures/ui/                 scenarios.json, household_31-533_7.json, header_31-533_7.json, pages/*.jpg
   e2e/*.spec.ts, playwright.config.ts
 pipeline/build_map_tiles.py          Map_Builder (reuses tiger2.load / index_network)
-data/ref/content_flags.json          { "schema_version": 1, "slum_label_verified": false }
+data/ref/content_flags.json          { "schema_version": 1, "slum_label_verified": true }
 scripts/e2e.sh                       build once, start per world, Playwright, budgets, Lighthouse
 ```
 
@@ -450,7 +450,7 @@ export async function renderPage(bytes, size, rects): Promise<Uint8Array>
 - The accessible name comes from `aria-labelledby` pointing at "District ED · sheet S · line N".
 - It renders an `<img>` inside a transform container. Pan and zoom are custom (pointer events, wheel, pinch through two pointers, keys `+ - 0` and the arrows), with the scale clamped from 1 to 6. The `full` image is swapped in when `scale × fitWidth > 1600` (Req 11.1, 11.4, 11.5).
 - **Outline:** for `detected` evidence, an absolutely positioned `<div>` at `line_box_pct` with a 2 px `--lamp` border, and the view centred on it. For `calibrated`, no outline and the Calibrated_Caption instead (Req 11.2, 11.3).
-- **Transition:** `document.startViewTransition` with `view-transition-name` on the opener's image, 450 ms, where supported. Otherwise a 300 ms CSS scale and fade. Under reduced motion it is instant (Req 11.7). The screenshot script's `viewer-opening-{0,150,300}-1440` entries click an opener after a 900 ms hover and pause every document animation (the View Transition included) 0, 150 and 300 ms after the click event (Req 28.12).
+- **Transition (Req 11.7):** a FLIP zoom from the line into the page, with no View Transitions API and no crossfade. `open(req)` measures the crop's box (`req.source`), shows the dialog with `data-pending` (laid out, `visibility: hidden`, backdrop clear), waits for the `preview` (at most 700 ms), and measures the band's final box (the `[data-line-outline]` rect, or, for a page with no outline, the top-left 52.5% of the page at the crop's aspect). `flipFrom(crop, band, layer)` (`lib/ui/pageViewer.ts`) returns the layer's start transform: uniform scale = crop width / band width, translated so that the band's centre lies on the crop's centre (the layer is the stage, `transform-origin: 0 0`). Then it runs, with `element.animate` for `FLIP_MS` = 450 ms and the computed `--ease`: the stage from that transform to `none` (fill `backwards`), the dialog's `::backdrop` and the bar and footer from opacity 0 to 1. The stage's clip scales with it, so the page appears as a window around the crop that opens to the full stage. Close runs the same backwards with fill `forwards` to the crop's current box, then hides the dialog. Under `prefers-reduced-motion`, or when the crop has no box, nothing animates. The screenshot script's `viewer-opening-{0,120,240,450}-1440` entries click an opener after a 900 ms hover and pause every document animation 0, 120, 240 and 450 ms after the click (`clickFreeze`).
 - **Errors:** 502 shows the retry text and a button. 410 shows the Withheld_Note and no retry (Req 11.9, 11.10).
 - **Credit and link** to the Evidence `image_url` (Req 11.8).
 - **Preload (Req 11.11).** `usePageViewer` gives openers `onPreload(evidence | null)`: a mouse `pointerenter` or a `focus` passes the evidence, `pointerleave` or `blur` passes `null`. `lib/ui/dwellPreload.ts` (`createDwellPreloader`) starts the work only after 150 ms of dwell, cancels it when `null` arrives first, and runs at most one preload at a time (a dwell that ends while one is in flight is dropped; a preload that does not settle in 10 s is given up). The work is the viewer chunk and the `preview` image. A click loads what it needs by itself.
@@ -459,13 +459,13 @@ export async function renderPage(bytes, size, rects): Promise<Uint8Array>
 
 **`pipeline/build_map_tiles.py`** (Python, reuses `tiger2.load(county)`, which already parses the edges and featnames zips):
 
-- **Scope:** for each ED with a non-null outline in `data/outlines/*.geojson`, take the bbox of the outline expanded by 150 m.
+- **Scope:** for each ED with a non-null outline in `data/outlines/*.geojson`, take its **Frame_Box** (`frame_box`): the outline's bbox grown about its centre to at least 500 m across or 1.6 times its size when larger (each way), never less than 150 m beyond the outline on a side, then widened on the short side to keep height/width in [0.6, 1.2]. Lengths are in degrees of latitude (lon times cos of the middle latitude), the same arithmetic as `makeFrame` in `lib/ui/mapGeometry.ts`, so the browser's frame of one district is exactly the box its tile was clipped to (a test projects the tile's bbox through `makeFrame`).
 - **Edges kept:** those with MTFCC `S1100`–`S1740` (roads), `R1011` (rail) and `H*` (water edges as hairlines), clipped to the bbox.
-- **Simplification:** Douglas–Peucker at 2 m.
+- **Simplification:** Douglas–Peucker at 2 m. A tile still over 30 KB gzip is rebuilt with the tolerance raised in steps (2, 3, 4.5, 7, 10 … m), and from the second step on pieces shorter than the tolerance are dropped; only the largest districts need it (3 of 3103 tiles).
 - **Quantization:** to a 4096 grid over the bbox, delta-encoded.
 - **Output:** `app/public/map/<ed>.<sha8>.json` plus `manifest.json` (`{ "<ed>": "<file>" }`), written with sorted keys and fixed float formatting. It is deterministic (Req 13.3).
 - **Limits:** if any tile is over 30 KB gzip or the total is over 20 MB, exit 1 and print the 10 largest files (Req 13.2).
-- **Tests:** a pytest test in `tests/test_map_tiles.py` on a synthetic network.
+- **Tests:** `tests/test_map_tiles.py` on a synthetic network: the frame rule, one tile per outlined ED, byte-identical output across runs and input orders (Req 13.3), the tolerance step, the limits.
 
 **Tile format:**
 
@@ -483,21 +483,26 @@ export async function renderPage(bytes, size, rects): Promise<Uint8Array>
 - **Strokes:** `--sepia` at widths 1.2, 0.7, 0.5, 0.5 dashed and 0.6 by class (Req 13.5).
 - **Outline:** `Candidate.geometry` filled with `--lamp-soft`. The stroke is `--sepia` 1.5 px with a `--lamp` 3 px under-stroke. `--lamp` alone on paper is about 1.7:1, below 3:1, so the sepia edge carries the contrast and the lamp carries the meaning (Req 13.6, 1.6).
 - **Address:** a `map_position` point gets a dot and a label. A segment with `address_exists_today === false` is a dashed `--oxblood` path with the Vanished_Address_Label (Req 13.7–13.9).
-- **No geometry:** with a null geometry, a text block with the Sides and the fixed sentence replaces the SVG (Req 13.10).
+- **No geometry:** with a null geometry, a text block with the Sides and the fixed sentence replaces the SVG (Req 13.10). This block is the only place the Sides of that district appear: `RecordView` passes only districts with a geometry to `<SidesText>` below the map, so the Sides are never shown twice.
+- **Frame (Req 13.13):** `makeFrame(points)` of the outlines and the address uses the Frame_Box rule above, with a 1000-unit-wide viewBox.
+- **Street_Labels (Req 13.14):** `lib/ui/mapLabels.ts` (`placeLabels`, pure). Candidates are the road streets (class 0 to 2) of the loaded tiles with a name, merged by name. Order: the streets that match a Side of a shown district (`normalize` Street_Key: same core, and the same direction and type unless one is missing, so "E. 54th" matches "E 54th St"), in the order of the Sides; then by class, longer first, then by name. Each is set once, at the first of five positions along its longest line whose straight run is as long as the text (text width = characters × 0.72 em), whose bend stays within 0.6 em, which lies wholly inside the view (6 units in), and whose rotated box (separating-axis test, 4 units of gap) overlaps no placed label and no obstacle. The obstacles are boxes for the address mark with its label, a vanished segment's label and the ED labels. At most 10 labels. The text is an SVG `<text>` in IBM Plex Mono `all-small-caps`, `--sepia`, with a paper halo, `aria-hidden`; its font size is 11 CSS px divided by the plate's shown width times 1000, so it keeps its size on a phone (the map reads its width with a `ResizeObserver`).
+- **Legend:** "1950 district outline" (amber swatch), "Today's streets" (hairline), and "Address" when the address is marked (plus the vanished segment when drawn).
 - **Accessibility:** `role="img"`, `aria-label="1950 district ED, bounded by …"`, and a legend `<ul>` (Req 13.11, 13.12).
 
 ### 11. Other screens (Req 14, 15, 16, 18, 19)
 
 - **`<DistrictPicker>`:**
   - one map with all candidate outlines, each with a text label;
-  - a `<ul>` of buttons, each with the ED, its Sides and "Try reading again" when `unchecked_pages` names that ED;
+  - a `<ul>` of buttons, each with the ED, its Sides and "Try reading again" when `unchecked_pages` names that ED (a second button with the accessible name "Try reading again: district ED"; it calls `start({ …input, ed })`, and the orchestrator keeps only that ED among the Lookup's candidates);
+  - `pickerOf(state)` (`lib/ui/picker.ts`) decides whether it is shown: phase `done`, outcome `not_found` or `incomplete`, no match, 2 to 4 Candidates; `SearchApp` renders it in place of the hero (home) or of the Record (record mode);
+  - a Candidate with no outline is not drawn; its list item says "This district's outline couldn't be rebuilt…" and its Sides appear once, in the list;
   - `aria-pressed` on the selected item, and the matching outline gets `data-selected` (a thicker sepia stroke);
   - the why-sentence from `messages.ts` (Req 14).
 - **`<NotPlaced>`, `<NotCovered>`, `<Disambiguate>`:** follow Req 15 texts from `messages.ts`. `Disambiguate` buttons start a new Search with `{ address, zip: match.zip }`.
 - **`<ServiceState kind>`:** one component and one message table. `budget_exhausted` computes the next UTC midnight with `Intl.DateTimeFormat` in the visitor's zone. It renders above any partial result (Req 16).
 - **Exhibition_Page** (`erased/[hood]/page.tsx`, a server component):
   - **Text:** `lib/content/exhibition.ts` parses `data/erased-neighborhoods.md`, copied by copy-data, into `{ intro: Para[], footnotes: { n, text, url }[], further: Link[], door: string }`. Footnote markers `[^n]` become `<sup><a href="#fn-n">`.
-  - **Slum label:** when `content_flags.json` has `slum_label_verified !== true`, the parser drops the paragraph sentence that equals the Slum_Label_Sentence and any footnote referenced only by it (Req 18.10, 18.11).
+  - **Slum label:** when `content_flags.json` has `slum_label_verified !== true`, the parser drops the paragraph sentence that equals the Slum_Label_Sentence and any footnote referenced only by it (Req 18.10, 18.11). The Slum_Label_Sentence is an attributed statement with no quotation marks, so the parser splits sentences on the full stop and the footnote markers only and does no quotation handling. The committed flag is `true`; the parser takes the flag as an argument (`parseExhibition(md, hood, flags)`), so tests set it without editing the file. Footnotes are numbered by first reference in the kept text. The door sentence is the last sentence of the first paragraph that carries a footnote marker, shown without its markers.
   - **Street_Index:** the streets are the union of the Sides of the hood's Showcase_EDs (`data/ref/showcases.json`), sorted. House numbers come from `bindReader(process.env)` → `cache.getScans` for every page of those EDs → the existing `interpretPages` with context → for each line with a written house, `streetMatch(effective, street)` → sorted unique house numbers → links `recordUrl(city, "N Street")`. With no cached scan, the fixed sentence and the ED list are shown (Req 18.4–18.8).
   - **Caching:** `export const revalidate = 3600`. In Fixture_Mode the fixture cache serves it.
   - **Display:** no motion classes; the component test asserts the absence of `animation` and `transition` declarations in its module CSS (Req 18.3). It shows no persons.
@@ -519,11 +524,11 @@ export async function renderPage(bytes, size, rects): Promise<Uint8Array>
 
 1. Decode the slug and run `handleResolve` with the geocode cache and a `fetchGeocode` that rejects (cache-only). Anything other than `confident` or `candidates` gives `null`.
 2. Look up the cached scans of the candidate EDs' pages (`cache.getScans`), then run `interpretPages` and `findLineMatches` (existing) for the house and street. No match gives `null`.
-3. Take the first `exact` match segment whose page has a cached geometry with source `detected`. The crop rectangle runs from the band top of `first_line` to the band bottom of `last_line` (at most 6 lines), x 6%–52.5%.
+3. Take the first `exact` match segment whose page has a cached geometry with source `detected`. The crop rectangle runs from the band top of `first_line` to the band bottom of `last_line` (at most 6 lines), x 6%–36% (`SHARE_CROP_LIMIT`, the Share_Crop_Limit; strict: `right = floor(W × 0.36)`). The card travels without its context, so the crop ends before the race column. The Line_Crop, strip and thumbnail keep the Name_Side_Limit because the Record_Page shows them beside context, under the owner's rule that race appears only inside the original page image.
 4. If any line in that y-range is suppressed, or the page's header is suppressed and the crop overlaps `BOX_HEADER`, return `null` (Req 17.5).
 5. Run `fetchPage` (8 s, one attempt), extract, grayscale and resize to 1200 wide. Any failure gives `null`.
 
-A `null` result renders the text-only card on `--ink` (Req 17.5). The card's JSX holds only the title, the product name and the image. No typed name appears (Req 17.3). It makes no model call and starts no Lookup (Req 17.6).
+A `null` result renders the text-only card on `--ink` (Req 17.5). The title is drawn from `cardDisplayTitle(address)`: the address and " in 1950?" are joined with U+00A0, so the line wraps only after "at". `titleSize` takes the tier by length and then shrinks the size until the longest unbreakable run fits the text width (960 px on the text-only card, 340 px beside the print; average advance 0.44 em, minimum 24 px). The page and metadata titles keep ordinary spaces. The card's JSX holds only the title, the product name and the image. No typed name appears (Req 17.3). It makes no model call and starts no Lookup (Req 17.6).
 
 ### 13. Removal flow (Req 20–22) and lookup limit (Req 29)
 
@@ -644,7 +649,9 @@ The resolver route's `buildDeps` and `/api/removal` apply the same `fixtureMode`
 
 - `resolve` is canned when present. Otherwise the real resolver runs against the geocode cache.
 - `script` makes the fixture layer answer the reader routes with the listed responses for lookups whose request matches the scenario's house and street. It is used only for `found_unconfirmed`, `incomplete`, `budget_exhausted`, `reader_unavailable` and `source_unavailable`, where recorded data with a null model can't produce the state honestly.
+- `lib/fixtures/script.ts` `scriptedReaderResponse(route, req)` is called by the lookup, scan and read route files only while Fixture_Mode is on. A lookup of a scripted house and street gets `script.lookup` and the Lookup_Id `scripted-<scenario id>`; scan and read requests with such an id get the next step of `script.scan` or `script.read` (the last step repeats). Anything else returns `null` and the real reader answers. Scripted evidence is generated from the real fixture flow and a test keeps its Geometry_Version current.
 - `not_covered`, `not_placed`, `needs_disambiguation` and `geocoder_unavailable` use canned resolve responses.
+- `not_found` (2 to 4 and 1 Candidate) and the address that no longer exists use the real resolver (committed geocode cache) and the real reader over pages seeded as scanned with no entries. `rate_limited` is an unscripted entry that the real limiter reaches (Req 29).
 - `rate_limited` uses the real limiter (see 13).
 - The list covers every scenario of Req 24.6. A test checks this.
 
@@ -665,7 +672,7 @@ The resolver route's `buildDeps` and `/api/removal` apply the same `fixtureMode`
 | `SegmentOut.units`, `SegmentOut.geometry_source` | reader `types.ts` | Req 9, additive |
 | `public/suggest/index.<sha8>.json` | Suggestion_Builder | ≤ 250 KB gzip, deterministic |
 | `public/map/<ed>.<sha8>.json`, `manifest.json` | Map_Builder | ≤ 30 KB gzip each, ≤ 20 MB total |
-| `data/ref/content_flags.json` | coordinator | `{ "schema_version": 1, "slum_label_verified": false }` |
+| `data/ref/content_flags.json` | coordinator | `{ "schema_version": 1, "slum_label_verified": true }` |
 | `tests/fixtures/ui/household_31-533_7.json` | fixture | `{ "source": "…", "reading": HouseholdReading }` lines 1–10 |
 | `tests/fixtures/ui/header_31-533_7.json` | fixture | `{ "source": "…", "header": { "v": 1, "date_started": "April 27", "sheet_number": "7", "enumerator_name": "Sidney Kluger" } }` |
 | `tests/fixtures/ui/scenarios.json` | fixture | see 15 |
@@ -695,7 +702,7 @@ The privacy properties (1–4) are required. The others guard the pure logic whe
 
 ### Property 1: No page-derived image outside the viewer crosses the Name_Side_Limit
 
-*For any* page size W × H (W, H from 200 to 6000 px), any PageGeometry (detected or calibrated, bands with fractions in [0, 1]) and any line 1–30, the source pixel boxes used by the Strip render (`BOX_STRIP`), the `thumb` render, the Share_Card crop and the Line_Crop (`lineCropPixelBox`, strictly: no one-pixel overshoot at any width) all have `right ≤ floor(W × 0.525)`. Rendering any of the first three from a synthetic image whose pixels right of `0.525 × W` are pure white and left of it pure black yields no pixel of value 255 in the output, apart from mask pixels.
+*For any* page size W × H (W, H from 200 to 6000 px), any PageGeometry (detected or calibrated, bands with fractions in [0, 1]) and any line 1–30, the source pixel boxes used by the Strip render (`BOX_STRIP`), the `thumb` render and the Line_Crop (`lineCropPixelBox`, strictly: no one-pixel overshoot at any width) all have `right ≤ floor(W × 0.525)`, and the Share_Card crop has `right ≤ floor(W × 0.36)` (Share_Crop_Limit), which is also within the Name_Side_Limit. Rendering the strip or the `thumb` from a synthetic image whose pixels right of `0.525 × W` are pure white and left of it pure black, or the share crop from one whose pixels right of `0.36 × W` are pure white and left of it pure black, yields no pixel of value 255 in the output, apart from mask pixels. `renderShareCrop` refuses a box past the Share_Crop_Limit.
 
 **Validates: Requirements 7.6, 12.3, 17.4, 23.1, 23.2**
 
@@ -839,7 +846,7 @@ Every displayed error text comes from `lib/ui/messages.ts`. API `message` bodies
    - keyboard-only Search for 74 E 7th St, Page_Viewer open/close with focus return, Removal_Form submit (Req 28.5);
    - suggestion latency under 4× CPU throttling (Req 4.12);
    - the layout shift observer from result arrival to the last develop animation end, < 0.01 (Req 27.5);
-   - the Name_Side_Limit ratios of every strip, thumbnail and share crop in `found`, from image natural sizes against the page width (Req 23.4);
+   - the Name_Side_Limit ratios of every strip and thumbnail, and the Share_Crop_Limit ratio of the share crop, in `found`, from image natural sizes against the page width (Req 23.4);
    - `page.route("**/*")` aborts and records any request whose host is not `127.0.0.1` or `localhost`, and the run fails on any (Req 28.6).
 4. `node app/scripts/budget-check.mjs`, then `node app/scripts/lighthouse-check.mjs` against the `main` server.
 5. The servers are stopped by a `trap`.

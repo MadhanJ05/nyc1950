@@ -11,7 +11,7 @@ import { RecordView } from "../../src/components/RecordView/RecordView";
 import type { ResolveResponse } from "../../src/lib/resolver/types";
 import { foundResult, VERSIONS } from "./recordFixture";
 import { ThenAndNowMap, type MapDistrict } from "../../src/components/ThenAndNowMap/ThenAndNowMap";
-import { decodeLine, makeFrame, parseTile, positionPoints, type MapTile } from "../../src/lib/ui/mapGeometry";
+import { decodeLine, framePoints, makeFrame, parseTile, positionPoints, type MapTile } from "../../src/lib/ui/mapGeometry";
 import { MAP_TEXT, VANISHED_ADDRESS_LABEL } from "../../src/lib/ui/messages";
 import type { MapPosition } from "../../src/lib/resolver/types";
 
@@ -77,6 +77,32 @@ describe("tile decoding and projection", () => {
     expect(f.w).toBe(1000);
   });
 
+  it("frames the district in its neighbourhood: 500 m across at least, or 1.6 times its size", () => {
+    const widthM = (pts: [number, number][]) => {
+      const f = makeFrame(pts)!;
+      const lat = pts[0]![1];
+      const d = 0.001;
+      const [x0] = f.project([-74, lat]);
+      const [x1] = f.project([-74 + d, lat]);
+      return f.w * ((d * Math.cos((lat * Math.PI) / 180) * 111000) / (x1 - x0));
+    };
+    expect(widthM([[-74, 40.72], [-74.0005, 40.7204]])).toBeCloseTo(500, 0); // a 40 m district
+    const big = 0.04; // degrees of longitude, about 3.4 km
+    expect(widthM([[-74, 40.72], [-74 + big, 40.74]])).toBeCloseTo(1.6 * big * Math.cos((40.73 * Math.PI) / 180) * 111000, -1);
+  });
+
+  it("frames 31-533 on the box its committed tile was clipped to (Req 13.13)", () => {
+    const hood = JSON.parse(readFileSync(join(__dirname, "..", "..", "data", "manhattan.geojson"), "utf8")) as {
+      features: { properties: { ed: string }; geometry: MapDistrict["geometry"] }[];
+    };
+    const g = hood.features.find((f) => f.properties.ed === "31-533")!.geometry;
+    const f = makeFrame(framePoints([g], null))!;
+    const [x0, y0] = f.project([tile.bbox[0], tile.bbox[3]]);
+    const [x1, y1] = f.project([tile.bbox[2], tile.bbox[1]]);
+    for (const [got, want] of [[x0, 0], [y0, 0], [x1, f.w], [y1, f.h]] as const) expect(Math.abs(got - want)).toBeLessThan(2);
+    expect(tile.bbox[2] - tile.bbox[0]).toBeGreaterThan(500 / 111000 / Math.cos((40.72 * Math.PI) / 180) - 1e-4);
+  });
+
   it("rejects a tile that is not a tile", () => {
     expect(parseTile({ v: 2 })).toBeNull();
     expect(parseTile({ ...tile, bbox: [1, 1, 0, 0] })).toBeNull();
@@ -100,7 +126,19 @@ describe("ThenAndNowMap", () => {
     expect(img.getAttribute("aria-label")).toContain("31-533");
     for (const s of SIDES) expect(img.getAttribute("aria-label")).toContain(s);
     const items = [...container.querySelectorAll("li")].map((li) => li.textContent);
-    expect(items).toEqual([MAP_TEXT.legendOutline, MAP_TEXT.legendAddress]);
+    expect(items).toEqual(["1950 district outline", "Today's streets", "Address"]);
+    expect(items).toEqual([MAP_TEXT.legendOutline, MAP_TEXT.legendStreets, MAP_TEXT.legendAddress]);
+  });
+
+  it("labels up to 10 streets of the tile with their TIGER names, the Sides first", async () => {
+    const { container } = draw();
+    await waitFor(() => expect(container.querySelector("[data-street-label]")).not.toBeNull());
+    const labels = [...container.querySelectorAll("[data-street-label]")];
+    expect(labels.length).toBeGreaterThan(0);
+    expect(labels.length).toBeLessThanOrEqual(10);
+    const names = new Set(tile.streets.map((s) => s.n));
+    for (const l of labels) expect(names.has(l.textContent ?? "")).toBe(true);
+    expect(container.querySelector("[data-street-labels]")?.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("draws a vanished segment dashed with the label and a legend item", () => {
@@ -115,7 +153,7 @@ describe("ThenAndNowMap", () => {
     expect(screen.getByText(VANISHED_ADDRESS_LABEL)).toBeTruthy();
     expect(container.querySelector("[data-vanished-segment]")).toBeNull();
     expect(container.querySelector('[data-ed="31-533"]')).not.toBeNull();
-    expect([...container.querySelectorAll("li")].map((li) => li.textContent)).toEqual([MAP_TEXT.legendOutline]);
+    expect([...container.querySelectorAll("li")].map((li) => li.textContent)).toEqual([MAP_TEXT.legendOutline, MAP_TEXT.legendStreets]);
   });
 
   it("replaces the SVG with the Sides and the fixed sentence for a null geometry", () => {
@@ -154,5 +192,22 @@ describe("RecordView with the map", () => {
     );
     expect(container.querySelector("[data-sides]")?.textContent).toContain("E 7th St \u00b7 Avenue A \u00b7 E 4th St");
     expect(await screen.findByRole("img", { name: /31-533/ })).toBeTruthy();
+  });
+
+  it("shows the Sides once, inside the map block, for a district with no geometry", () => {
+    const resolve = {
+      status: "confident",
+      city: "manhattan",
+      candidates: [{ ed: "31-533", sides: SIDES, geometry: null }],
+      address_exists_today: true,
+      map_position: POINT,
+      message: "",
+    } as unknown as ResolveResponse;
+    const { container } = render(
+      <RecordView address="74 E 7th St" city="manhattan" result={foundResult()} resolve={resolve} notices={[]} service={null} versions={VERSIONS} />,
+    );
+    const all = container.querySelectorAll("[data-sides]");
+    expect(all).toHaveLength(1);
+    expect(all[0]!.closest("[data-map-null]")).not.toBeNull();
   });
 });

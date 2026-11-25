@@ -1,0 +1,124 @@
+import { sharePercent, type BaselineFigure } from "@/lib/content/baselines";
+import styles from "./HowItWorks.module.css";
+
+// The How_It_Works_Page body (requirement 19). Every accuracy figure comes in through `figures`, read from the Baseline_Files;
+// the prose below carries no accuracy figure. Server component.
+
+const STEPS: { name: string; text: string }[] = [
+  { name: "Address", text: "You type a Boston or Manhattan address. The U.S. Census Geocoder turns it into a point on the map. Any other address gets a plain message that it is not covered yet." },
+  { name: "District", text: "The point is matched to a 1950 enumeration district, the small area one census taker walked. The district outlines were rebuilt from the National Archives boundary descriptions and Census TIGER/Line street files, so they work for streets that no longer exist." },
+  { name: "Pages", text: "A district has many sheets. A model looks only at the printed address column of each sheet and reports which sheets list your house number. Where a census taker came back for part of an address, the later sheet is included." },
+  { name: "Reading", text: "A stronger model reads the household lines on those sheets. It spells every name as the census taker wrote it. When it cannot read a word it says so, and it never replaces a word with a guess." },
+  { name: "Record", text: "You get the household with the handwritten line beside it. Every person shows the district, the sheet and the line number they were read from, and you can open the original page. When the address cannot be placed with confidence, the site says so and offers the district map instead of a family." },
+];
+
+const CREDITS: { name: string; url: string; text: string }[] = [
+  { name: "National Archives, 1950 census", url: "https://1950census.archives.gov/", text: "the page images, the enumeration district descriptions and the metadata." },
+  { name: "AWS Open Data bucket nara-1950-census", url: "https://registry.opendata.aws/nara-1950-census/", text: "where the page images are fetched from." },
+  { name: "U.S. Census Geocoder", url: "https://geocoding.geo.census.gov/geocoder/", text: "address to point." },
+  { name: "Census TIGER/Line 2024", url: "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html", text: "streets, railroads and water, used to rebuild the 1950 district outlines." },
+  { name: "Anthropic Claude", url: "https://www.anthropic.com/claude", text: "finds the right sheets and reads the handwritten households." },
+];
+
+export function HowItWorksView({ figures }: { figures: readonly BaselineFigure[] }) {
+  return (
+    <article className={`wrap ${styles.page}`} aria-labelledby="title">
+      <header className={styles.head}>
+        <p className="label">Method and sources</p>
+        <h1 id="title" className={styles.title}>
+          How it <em>works</em>
+        </h1>
+        <p className={`lede ${styles.lede}`}>
+          How each page is read, how accurate the readings are, where the data comes from, and how a person asks to be removed.
+        </p>
+      </header>
+
+      <section className={styles.block} aria-labelledby="steps">
+        <h2 id="steps" className={styles.heading}>
+          Five steps
+        </h2>
+        <ol className={styles.steps}>
+          {STEPS.map((s) => (
+            <li key={s.name}>
+              <strong>{s.name}.</strong> {s.text}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className={styles.block} aria-labelledby="accuracy">
+        <h2 id="accuracy" className={styles.heading}>
+          How accurate it is
+        </h2>
+        <p className={styles.text}>
+          These figures were measured against answer keys written by hand from the original pages. Each is shown with its count, its total and the file it was measured in. Names are counted as a close match, which allows a small difference in spelling.
+        </p>
+        <table className={styles.figures}>
+          <caption className="label">Measured accuracy</caption>
+          <thead>
+            <tr>
+              <th scope="col">Measure</th>
+              <th scope="col">Count</th>
+              <th scope="col">Share</th>
+              <th scope="col">Measured in</th>
+            </tr>
+          </thead>
+          <tbody>
+            {figures.map((f) => (
+              <tr key={f.label}>
+                <th scope="row">{f.label}</th>
+                <td className="ref">
+                  {f.count} of {f.total}
+                </td>
+                <td className="ref">{sharePercent(f)}</td>
+                <td className="ref">
+                  <code>{f.source}</code>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className={styles.text}>
+          A reading can still be wrong. That is why every person comes with the handwritten line to check it against.
+        </p>
+      </section>
+
+      <section className={styles.block} aria-labelledby="credits">
+        <h2 id="credits" className={styles.heading}>
+          Sources and credits
+        </h2>
+        <ul className={styles.list}>
+          {CREDITS.map((c) => (
+            <li key={c.name}>
+              <a href={c.url}>{c.name}</a>: {c.text}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className={styles.block} aria-labelledby="kiro">
+        <h2 id="kiro" className={styles.heading}>
+          Built with Kiro
+        </h2>
+        <p className={styles.text}>
+          The site was built with <a href="https://kiro.dev/">Kiro</a>. Specs (requirements, design and tasks) describe each part before it is built. Steering files fix the stack, the accuracy floors and the evidence and privacy rules. Hooks guard the work: one blocks risky commands, paid model calls and edits to the answer keys, and one runs the regression checks when a turn ends.
+        </p>
+      </section>
+
+      <section className={styles.block} aria-labelledby="privacy">
+        <h2 id="privacy" className={styles.heading}>
+          Privacy and removal
+        </h2>
+        <ul className={styles.list}>
+          <li>The 1950 census is a public record. It was opened to the public under the 72-year rule.</li>
+          <li>Race is never read out, stored or shown as text. It appears only inside the original page image.</li>
+          <li>The address you type is used to find the page. It is not stored with any person.</li>
+          <li>
+            Anyone who may still be alive, or their family, can ask for a removal with the <a href="/report">report an error or request removal</a> form. No account is needed.
+          </li>
+          <li>A removal hides the person on this site only. The original page image stays public at the U.S. National Archives.</li>
+        </ul>
+      </section>
+    </article>
+  );
+}

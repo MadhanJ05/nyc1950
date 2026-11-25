@@ -39,30 +39,28 @@
 }
 
 .explore {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 20px;
+  display: grid;
+  gap: 16px;
   padding-top: clamp(20px, 4vw, 36px);
   border-top: 1px solid var(--surface-rule);
   max-width: 62rem;
 }
 
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 28px;
+.doors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--gutter);
 }
 
-/* 44 px touch targets. */
-.links a {
+/* 44 px touch target. */
+.more a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   color: var(--surface-fg);
 }
 
-.links a:hover {
+.more a:hover {
   color: var(--surface-fg-strong);
 }
 

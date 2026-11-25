@@ -38,6 +38,8 @@ describe("scaffold", () => {
     const dest = tempDir("copy-data-dest-");
     mkdirSync(path.join(src, "data", "outlines"), { recursive: true });
     mkdirSync(path.join(src, "data", "ref"), { recursive: true });
+    mkdirSync(path.join(src, "docs", "content"), { recursive: true });
+    mkdirSync(path.join(src, "tests", "baselines"), { recursive: true });
     const files = DATA_FILES.filter((f: { required: boolean }) => f.required);
     expect(() => copyData({ repoRoot: src, destDir: dest, files })).toThrow(/required file missing/);
 

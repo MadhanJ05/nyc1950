@@ -195,7 +195,8 @@ export function RecordView({
                   mapPosition={resolve.map_position}
                   addressExistsToday={resolve.address_exists_today}
                 />
-                <SidesText districts={districts} />
+                {/* A district with no geometry already shows its Sides inside the map block (Req 13.10); not twice. */}
+                <SidesText districts={districts.filter((d) => d.geometry !== null)} />
               </section>
             )}
             <p className={styles.report}>

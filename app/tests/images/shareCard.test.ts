@@ -11,9 +11,9 @@ import { suppressionKey } from "../../src/lib/reader/evidence";
 import { BOX_HEADER } from "../../src/lib/reader/images";
 import { NAME_SIDE_LIMIT, calibratedGeometry, gridBands, type PageGeometry } from "../../src/lib/reader/lineGeometry";
 import { FONT_FILE, SHARE_CARD_CACHE_CONTROL, renderShareCard } from "../../src/lib/images/shareCardResponse";
-import { SHARE_MAX_LINES, cropBlocked, cropLines, shareCrop, shareCropBox, type ShareCropDeps } from "../../src/lib/images/shareCard";
+import { SHARE_CROP_LIMIT, SHARE_MAX_LINES, cropBlocked, cropLines, shareCrop, shareCropBox, type ShareCropDeps } from "../../src/lib/images/shareCard";
 import { bindShareDeps } from "../../src/lib/images/shareDeps";
-import { CARD_COLORS, cardTitle, displayTitle, plateCaption } from "../../src/lib/images/shareCardView";
+import { AVG_ADVANCE_EM, CARD_COLORS, NBSP, TITLE_WIDTH, cardDisplayTitle, cardTitle, displayTitle, plateCaption, titleSize } from "../../src/lib/images/shareCardView";
 
 
 const APP = join(__dirname, "..", "..");
@@ -38,7 +38,7 @@ function counted(world: "main" | "calibrated" | "withheld", sup?: Set<string>): 
 const detected = (): PageGeometry => ({ v: 1, version: "t", source: "detected", bands: gridBands(0.2, 0.03, 0.013) });
 
 describe("crop geometry", () => {
-  it("covers at most six lines and keeps the right edge within the strict Name_Side_Limit", () => {
+  it("covers at most six lines and keeps the right edge within the strict Share_Crop_Limit (0.36)", () => {
     expect(cropLines({ first_line: 3, last_line: 4 })).toEqual({ first: 3, last: 4 });
     expect(cropLines({ first_line: 3, last_line: 20 })).toEqual({ first: 3, last: 3 + SHARE_MAX_LINES - 1 });
     fc.assert(
@@ -47,7 +47,7 @@ describe("crop geometry", () => {
         const last = Math.min(Math.max(a, b), first + SHARE_MAX_LINES - 1);
         const box = shareCropBox(detected(), first, last, W, H);
         if (box === null) return true;
-        return box.right <= Math.floor(W * NAME_SIDE_LIMIT) && box.left === Math.floor(W * 0.06) && box.left < box.right;
+        return box.right <= Math.floor(W * SHARE_CROP_LIMIT) && box.right <= Math.floor(W * NAME_SIDE_LIMIT) && box.left === Math.floor(W * 0.06) && box.left < box.right;
       }),
       { numRuns: 100 },
     );
@@ -150,6 +150,21 @@ describe("card copy and assets", () => {
     expect(Array.from(displayTitle("x".repeat(300))).length).toBe(84);
     expect(plateCaption("31-533", 1, 6)).toEqual(["1950 census, enumeration district 31-533", "Lines 1\u20136, as written"]);
     expect(plateCaption("31-533", 4, 4)[1]).toBe("Line 4, as written");
+  });
+
+  it("never breaks the address inside itself: no-break spaces, and a smaller font for a long address", () => {
+    const shown = cardDisplayTitle(ADDRESS);
+    expect(shown).toBe(`Who lived at 74${NBSP}E${NBSP}7th${NBSP}St${NBSP}in${NBSP}1950?`);
+    expect(shown.replaceAll(NBSP, " ")).toBe(cardTitle(ADDRESS));
+    // The only ordinary spaces are those of "Who lived at": the line can break there and nowhere else.
+    expect(shown.split(" ")).toHaveLength(4); // "Who", "lived", "at", then the address and "in 1950?" as one run
+    const long = cardDisplayTitle("1234 West 125th Street Apartment Building");
+    for (const narrow of [false, true]) {
+      expect(titleSize(long, narrow)).toBeLessThan(titleSize(shown, narrow));
+      const run = Math.max(...long.split(" ").map((w) => Array.from(w).length));
+      const size = titleSize(long, narrow);
+      expect(size === 24 || size * AVG_ADVANCE_EM * run <= (narrow ? TITLE_WIDTH.narrow : TITLE_WIDTH.wide)).toBe(true);
+    }
   });
 
   it("copies the palette tokens exactly from tokens.css", () => {

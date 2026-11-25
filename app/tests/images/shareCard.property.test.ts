@@ -1,11 +1,11 @@
 // Feature: experience, Properties 1 and 2 extended to the Share_Card crop (task 8.2)
-// Property 1: No page-derived image outside the viewer crosses the Name_Side_Limit
+// Property 1: No page-derived image outside the viewer crosses the Name_Side_Limit (the share crop: Share_Crop_Limit, 0.36)
 // Property 2: Suppressed lines are masked or the page is withheld
 // **Validates: Requirements 17.4, 17.5, 17.6, 23.1**
 //
 // Property 1 subject: `shareCropBox` on every page size (odd and tiny widths included), `renderShareCrop` (it must
-// refuse a box past the limit) and `shareCrop` end to end on synthetic pages that are black left of floor(W x 0.525)
-// and pure white (the sentinel) right of it: no sentinel pixel may reach the output, and the output is exactly the
+// refuse a box past the limit) and `shareCrop` end to end on synthetic pages that are black left of floor(W x 0.36)
+// (the Share_Crop_Limit) and pure white (the sentinel) right of it: no sentinel pixel may reach the output, and the output is exactly the
 // box wide.
 // Property 2 subject: random suppression sets over the lines in range, the lines overlapping the crop and the header:
 // any suppressed line in range gives `null` and zero page fetches; any overlap gives `null`; the Withheld_Page and
@@ -16,7 +16,7 @@
 import fc from "fast-check";
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { SHARE_MAX_LINES, cropBlocked, renderShareCrop, shareCrop, shareCropBox, type ShareCropDeps } from "../../src/lib/images/shareCard";
+import { SHARE_CROP_LIMIT, SHARE_MAX_LINES, cropBlocked, renderShareCrop, shareCrop, shareCropBox, type ShareCropDeps } from "../../src/lib/images/shareCard";
 import { bindShareDeps } from "../../src/lib/images/shareDeps";
 import { headerSuppressionKey, suppressionKey } from "../../src/lib/reader/evidence";
 import { BOX_HEADER } from "../../src/lib/reader/images";
@@ -41,7 +41,7 @@ console.info(`Properties 1 and 2 (shareCard.property.test.ts): fast-check seed =
 const BOX_RUNS = QUICK ? 100 : 500;
 const SHARP_RUNS = QUICK ? 8 : 20; // the sharp part is capped at 20 runs
 const DEPS_RUNS = QUICK ? 25 : 100; // full shareCrop runs on the fixture world
-const edge = (W: number): number => Math.floor(W * NAME_SIDE_LIMIT);
+const edge = (W: number): number => Math.floor(W * SHARE_CROP_LIMIT); // the Share_Crop_Limit (0.36), inside the Name_Side_Limit
 
 const PAGE = { ed: "31-533", file: "43290879-New_York-009353-0008.jpg" };
 const ADDRESS = "74 E 7th St";
@@ -91,7 +91,7 @@ const size = fc.integer({ min: 1, max: 8000 });
 const detected = (): PageGeometry => ({ v: 1, version: "t", source: "detected", bands: gridBands(0.2, 0.03, 0.013) });
 
 describe("Property 1: Name_Side_Limit (share crop)", () => {
-  it("the share crop box ends at or before floor(W x 0.525) for every size, odd and tiny widths included", () => {
+  it("the share crop box ends at or before floor(W x 0.36), and so inside the Name_Side_Limit for every size, odd and tiny widths included", () => {
     fc.assert(
       fc.property(
         fc.oneof(size, fc.constantFrom(1, 2, 3, 7, 15, 16, 17, 19, 21, 39, 41, 199, 201, 999, 1001, 2001)),
@@ -103,6 +103,7 @@ describe("Property 1: Name_Side_Limit (share crop)", () => {
           const box = shareCropBox(detected(), first, last, W, H);
           if (box === null) return; // no box means no crop
           expect(box.right).toBeLessThanOrEqual(edge(W));
+          expect(box.right).toBeLessThanOrEqual(Math.floor(W * NAME_SIDE_LIMIT));
           expect(box.left).toBeGreaterThanOrEqual(0);
           expect(box.right).toBeGreaterThan(box.left);
           expect(box.bottom).toBeLessThanOrEqual(H);
@@ -112,10 +113,10 @@ describe("Property 1: Name_Side_Limit (share crop)", () => {
     );
   });
 
-  it("renderShareCrop refuses any box that reaches past floor(W x 0.525)", { timeout: 120_000 }, async () => {
+  it("renderShareCrop refuses any box that reaches past floor(W x 0.36)", { timeout: 120_000 }, async () => {
     await fc.assert(
       fc.asyncProperty(fc.integer({ min: 50, max: 400 }), fc.integer({ min: 50, max: 400 }), fc.integer({ min: 1, max: 40 }), async (W, H, over) => {
-        const bytes = await splitPage(W, H);
+        const bytes = await splitPage(W, H, SHARE_CROP_LIMIT);
         const past: PixelBox = { left: 0, top: 0, right: Math.min(W, edge(W) + over), bottom: H };
         if (past.right > edge(W)) await expect(renderShareCrop(bytes, past)).rejects.toThrow(RangeError);
         const ok = await renderShareCrop(bytes, { ...past, right: edge(W) });
@@ -134,7 +135,7 @@ describe("Property 1: Name_Side_Limit (share crop)", () => {
         async (W, H, first) => {
           const box = shareCropBox(detected(), first, first + SHARE_MAX_LINES - 1, W, H);
           if (box === null) return;
-          const out = await renderShareCrop(await splitPage(W, H), box);
+          const out = await renderShareCrop(await splitPage(W, H, SHARE_CROP_LIMIT), box);
           expect(out.width).toBe(Math.min(1200, box.right - box.left)); // a leaked column would widen it
           const { data } = await sharp(out.jpeg).raw().toBuffer({ resolveWithObject: true });
           let max = 0;
@@ -152,7 +153,7 @@ describe("Property 1: Name_Side_Limit (share crop)", () => {
         fc.oneof(fc.integer({ min: 200, max: 1400 }), fc.constantFrom(201, 999, 1001)),
         fc.integer({ min: 400, max: 1800 }),
         async (W, H) => {
-          const c = counted("main", new Set(), await splitPage(W, H));
+          const c = counted("main", new Set(), await splitPage(W, H, SHARE_CROP_LIMIT));
           const crop = await shareCrop("manhattan", ADDRESS, c.deps);
           expect(crop).not.toBeNull();
           expect(c.fetches()).toBe(1);

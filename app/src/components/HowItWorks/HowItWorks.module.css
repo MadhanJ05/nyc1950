@@ -1,0 +1,98 @@
+/* The How_It_Works_Page: plain text and one table. No animation, no transition. */
+.page {
+  display: grid;
+  gap: clamp(28px, 4vw, 48px);
+  padding-block: clamp(40px, 9vh, 104px) clamp(56px, 10vh, 120px);
+  max-width: 46rem;
+}
+
+.head {
+  display: grid;
+  gap: 16px;
+}
+
+.title {
+  font-size: var(--text-h2);
+  max-width: 14ch;
+}
+
+.lede {
+  max-width: 34em;
+}
+
+.block {
+  display: grid;
+  gap: 14px;
+  padding-top: clamp(20px, 3vw, 32px);
+  border-top: 1px solid var(--surface-rule);
+}
+
+.heading {
+  font-family: var(--f-display);
+  font-size: var(--text-h3);
+  font-weight: 400;
+}
+
+.text,
+.steps,
+.list {
+  font-size: var(--text-body);
+  line-height: 1.6;
+  max-width: 38em;
+}
+
+.steps,
+.list {
+  display: grid;
+  gap: 12px;
+  padding-left: 1.6em;
+  overflow-wrap: anywhere;
+}
+
+.figures {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+.figures caption {
+  text-align: left;
+  padding-bottom: 8px;
+}
+
+.figures th,
+.figures td {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--surface-rule);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+/* Count and Share stay on one line; only the file name (last column) may break anywhere. */
+.figures th,
+.figures td {
+  overflow-wrap: break-word;
+}
+
+.figures th:nth-child(2),
+.figures td:nth-child(2),
+.figures th:nth-child(3),
+.figures td:nth-child(3) {
+  white-space: nowrap;
+}
+
+.figures th:nth-child(4),
+.figures td:nth-child(4) {
+  overflow-wrap: anywhere;
+}
+
+.figures thead th {
+  font-family: var(--f-data);
+  font-size: var(--text-label);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--surface-fg-2);
+}

@@ -59,6 +59,24 @@
 .c3 { stroke-width: .5px; stroke-dasharray: 5 3; }
 .c4 { stroke-width: .6px; }
 
+/* ---------- street labels (Req 13.14): TIGER names along the street, small caps, sepia ---------- */
+
+.streetLabel {
+  fill: var(--sepia);
+  font-family: var(--f-data);
+  font-variant-caps: all-small-caps;
+  letter-spacing: .08em;
+  stroke: var(--paper-2);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+
+.streetLabels {
+  opacity: 1;
+}
+
 /* ---------- the 1950 outline (Req 13.6, 1.6) ---------- */
 
 /* Amber carries the meaning; the sepia edge carries the contrast (amber alone on paper is about 1.7:1). */
@@ -216,6 +234,7 @@
 }
 
 .swatchDistrictOutline,
+.swatchStreets,
 .swatchDot,
 .swatchVanished {
   flex: none;
@@ -228,6 +247,11 @@
   background: var(--lamp-soft);
   border: 1.5px solid var(--sepia);
   box-shadow: 0 0 0 1.5px var(--lamp);
+}
+
+.swatchStreets {
+  width: 26px;
+  border-top: .7px solid var(--sepia);
 }
 
 .swatchDot {

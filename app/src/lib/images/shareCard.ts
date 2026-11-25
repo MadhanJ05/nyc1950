@@ -14,7 +14,7 @@ import sharp from "sharp";
 import type { ReaderCache } from "../reader/cache";
 import { suppressionKey, type SuppressionSet } from "../reader/evidence";
 import { BOX_HEADER, decodeSemaphore, fetchPage, type FetchLike } from "../reader/images";
-import { NAME_SIDE_LIMIT, bandPixelBox, type PixelBox } from "../reader/lineGeometry";
+import { bandPixelBox, type PixelBox } from "../reader/lineGeometry";
 import { findLineMatches, interpretPages, type AliasIndex, type PageSlot } from "../reader/match";
 import type { PageIndex } from "../reader/pageIndex";
 import type { CoveredCity, LineMatch, LineSegment, PageGeometry, PageScan } from "../reader/types";
@@ -27,8 +27,14 @@ import { headerSuppressed, pixelBox, suppressedLinesOf } from "./pageImage";
 export const SHARE_FETCH_TIMEOUT_MS = 8_000;
 /** The crop covers at most this many lines (design section 12, step 3). */
 export const SHARE_MAX_LINES = 6;
-/** The crop starts at 6% of the page width and ends at the Name_Side_Limit. */
+/** The crop starts at 6% of the page width. */
 export const SHARE_LEFT = 0.06;
+/**
+ * The Share_Crop_Limit: the crop ends at x <= 36% of the page width (address, name and relationship columns only).
+ * The card travels without its context, so its crop stops before the race column; it is stricter than the
+ * Name_Side_Limit (0.525), which the in-app Line_Crop, strip and thumbnail keep.
+ */
+export const SHARE_CROP_LIMIT = 0.36;
 /** The width of the crop image: the crop is never enlarged. */
 export const SHARE_CROP_WIDTH = 1200;
 export const SHARE_CROP_QUALITY = 80;
@@ -62,7 +68,7 @@ export function cropLines(segment: Pick<LineSegment, "first_line" | "last_line">
 }
 
 /**
- * The source pixel box of the crop on a W x H page: x from 6% to `floor(W x 0.525)` (strict), y from the top of the
+ * The source pixel box of the crop on a W x H page: x from 6% to `floor(W x 0.36)` (Share_Crop_Limit, strict), y from the top of the
  * first line's band to the bottom of the last line's band. `null` when the geometry has no band for a line or the box
  * is empty.
  */
@@ -72,7 +78,7 @@ export function shareCropBox(geo: PageGeometry, first: number, last: number, W: 
   if (a === undefined || b === undefined || last < first) return null;
   const top = bandPixelBox(a, W, H).top;
   const bottom = bandPixelBox(b, W, H).bottom;
-  const box: PixelBox = { left: Math.floor(W * SHARE_LEFT), top, right: Math.floor(W * NAME_SIDE_LIMIT), bottom };
+  const box: PixelBox = { left: Math.floor(W * SHARE_LEFT), top, right: Math.floor(W * SHARE_CROP_LIMIT), bottom };
   return box.right > box.left && box.bottom > box.top ? box : null;
 }
 
@@ -140,7 +146,7 @@ export async function renderShareCrop(bytes: Uint8Array, box: PixelBox): Promise
   return decodeSemaphore.run(async () => {
     const meta = await sharp(bytes).metadata();
     if (!meta.width || !meta.height) throw new Error("no image size");
-    if (box.right > Math.floor(meta.width * NAME_SIDE_LIMIT)) throw new RangeError("share crop crosses the Name_Side_Limit");
+    if (box.right > Math.floor(meta.width * SHARE_CROP_LIMIT)) throw new RangeError("share crop crosses the Share_Crop_Limit");
     if (box.left < 0 || box.top < 0 || box.bottom > meta.height || box.right <= box.left || box.bottom <= box.top) throw new RangeError("share crop box");
     const out = await sharp(bytes)
       .extract({ left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top })

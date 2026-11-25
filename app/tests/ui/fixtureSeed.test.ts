@@ -51,7 +51,9 @@ describe("scenarios.json", () => {
     const found = file.scenarios.find((s) => s.id === "found")!;
     expect(found).toMatchObject({ world: "main", address: "74 E 7th St", eds: [ED] });
     expect(file.scenarios.find((s) => s.id === "suppressed")).toMatchObject({ world: "main", house_number: "74", suppressed_line: 12 });
-    expect(scenarioEds(file)).toEqual([ED]);
+    // Every scenario ED is seeded (task 7.1 added the other EDs): the sheet-7 ED is among them, with no repeat.
+    expect(scenarioEds(file)).toContain(ED);
+    expect(new Set(scenarioEds(file)).size).toBe(scenarioEds(file).length);
   });
 
   it("suppresses a line of house 74 outside lines 1 to 10 in main, a line inside 1 to 10 in withheld, none in calibrated", async () => {

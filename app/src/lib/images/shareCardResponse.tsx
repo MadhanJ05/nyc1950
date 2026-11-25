@@ -5,7 +5,7 @@ import path from "node:path";
 import { ImageResponse } from "next/og";
 import type { ShareCrop, ShareCropDeps } from "./shareCard";
 import { shareCrop } from "./shareCard";
-import { CARD_SIZE, FONT_NAME, ShareCardView, cardTitle, plateCaption, type CardCrop } from "./shareCardView";
+import { CARD_SIZE, FONT_NAME, ShareCardView, cardDisplayTitle, plateCaption, type CardCrop } from "./shareCardView";
 import { decodeSlug } from "../ui/recordUrl";
 import type { CoveredCity } from "../reader/types";
 
@@ -36,7 +36,7 @@ const toCard = (c: ShareCrop): CardCrop => ({
 export async function renderShareCard(city: CoveredCity, slug: string, deps: ShareCropDeps | null): Promise<Response> {
   const address = decodeSlug(slug);
   const crop = deps === null || address.trim() === "" ? null : await shareCrop(city, address, deps);
-  return new ImageResponse(<ShareCardView title={cardTitle(address)} crop={crop === null ? null : toCard(crop)} />, {
+  return new ImageResponse(<ShareCardView title={cardDisplayTitle(address)} crop={crop === null ? null : toCard(crop)} />, {
     ...CARD_SIZE,
     fonts: [{ name: FONT_NAME, data: await displayFont(), style: "normal", weight: 400 }],
     headers: { "cache-control": SHARE_CARD_CACHE_CONTROL },

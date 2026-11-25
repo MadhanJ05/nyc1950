@@ -58,9 +58,19 @@
   },
   {
     "screen": "howitworks",
-    "state": "stub",
+    "state": "page",
     "path": "/how-it-works",
-    "world": "main"
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "h1"
+      },
+      {
+        "do": "wait",
+        "images": true
+      }
+    ]
   },
   {
     "screen": "record",
@@ -111,7 +121,7 @@
     "absent": [
       "[data-line=\"12\"]",
       "[src*=\"/12?\"]",
-      "[src*=\"/12\"]"
+      "[src*=\"/line/\"][src$=\"/12\"]"
     ]
   },
   {
@@ -357,11 +367,11 @@
         "atMs": 0
       }
     ],
-    "note": "The viewer's shared-element zoom, animations paused 0 ms after the click (after a 900 ms hover, so the preview is preloaded, as for a real visitor)."
+    "note": "The viewer's zoom from the line into the page (FLIP, 450 ms), animations paused 0 ms after the click (after a 900 ms hover, so the preview is preloaded, as for a real visitor)."
   },
   {
     "screen": "viewer",
-    "state": "opening-150",
+    "state": "opening-120",
     "path": "/record/manhattan/74-E-7th-St",
     "world": "main",
     "viewports": [
@@ -388,14 +398,14 @@
       {
         "do": "clickFreeze",
         "selector": "[data-evidence=\"line_crop\"] button >> nth=0",
-        "atMs": 150
+        "atMs": 120
       }
     ],
-    "note": "The viewer's shared-element zoom, animations paused 150 ms after the click (after a 900 ms hover, so the preview is preloaded, as for a real visitor)."
+    "note": "The viewer's zoom from the line into the page (FLIP, 450 ms), animations paused 120 ms after the click (after a 900 ms hover, so the preview is preloaded, as for a real visitor)."
   },
   {
     "screen": "viewer",
-    "state": "opening-300",
+    "state": "opening-240",
     "path": "/record/manhattan/74-E-7th-St",
     "world": "main",
     "viewports": [
@@ -422,10 +432,44 @@
       {
         "do": "clickFreeze",
         "selector": "[data-evidence=\"line_crop\"] button >> nth=0",
-        "atMs": 300
+        "atMs": 240
       }
     ],
-    "note": "The viewer's shared-element zoom, animations paused 300 ms after the click (after a 900 ms hover, so the preview is preloaded, as for a real visitor)."
+    "note": "The viewer's zoom from the line into the page (FLIP, 450 ms), animations paused 240 ms after the click (after a 900 ms hover, so the preview is preloaded, as for a real visitor)."
+  },
+  {
+    "screen": "viewer",
+    "state": "opening-450",
+    "path": "/record/manhattan/74-E-7th-St",
+    "world": "main",
+    "viewports": [
+      1440
+    ],
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-person][data-line=\"1\"]"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "hover",
+        "selector": "[data-evidence=\"line_crop\"] button >> nth=0"
+      },
+      {
+        "do": "wait",
+        "ms": 900
+      },
+      {
+        "do": "clickFreeze",
+        "selector": "[data-evidence=\"line_crop\"] button >> nth=0",
+        "atMs": 450
+      }
+    ],
+    "note": "The viewer's zoom from the line into the page (FLIP, 450 ms), animations paused 450 ms after the click (after a 900 ms hover, so the preview is preloaded, as for a real visitor)."
   },
   {
     "screen": "sharecard",
@@ -442,5 +486,601 @@
     "world": "withheld",
     "image": true,
     "note": "Same URL in the withheld world: the text-only card."
+  },
+  {
+    "screen": "scenario",
+    "state": "found-unconfirmed",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "74 E 8th St"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Manhattan"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "Fixture_Scenario found_unconfirmed: Lookup_Outcome found_unconfirmed: house 74 is on sheet 7 but the street is not confirmed; the banner of Req 8.13 shows above the ten persons read."
+  },
+  {
+    "screen": "scenario",
+    "state": "incomplete",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "73 E 7th St"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Manhattan"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "Fixture_Scenario incomplete: Lookup_Outcome incomplete: two pages of ED 31-533 could not be fetched, no."
+  },
+  {
+    "screen": "scenario",
+    "state": "budget-exhausted",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "71 E 7th St"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Manhattan"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "Fixture_Scenario budget_exhausted: Service_State budget_exhausted: the daily budget is spent before any page is."
+  },
+  {
+    "screen": "scenario",
+    "state": "reader-unavailable",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "69 E 7th St"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Manhattan"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "Fixture_Scenario reader_unavailable: Service_State reader_unavailable: the lookup answers HTTP."
+  },
+  {
+    "screen": "scenario",
+    "state": "source-unavailable",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "67 E 7th St"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Manhattan"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "Fixture_Scenario source_unavailable: Service_State source_unavailable: the first scan answers HTTP."
+  },
+  {
+    "screen": "scenario",
+    "state": "rate-limited",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "respond",
+        "url": "**/api/resolve",
+        "status": 429
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "74 E 7th St"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Manhattan"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "Fixture_Scenario rate_limited: Service_State rate_limited: no script. Reached through the real limiter (Req 29): the 11th New_Lookup of one client within 60 minutes answers HTTP. The 429 is a local page.route on /api/resolve because the real limiter (Req 29) is a later task."
+  },
+  {
+    "screen": "scenario",
+    "state": "not-found-candidates",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "1 Arden St"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Manhattan"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "Fixture_Scenario not_found_candidates: Lookup_Outcome not_found with 2 Candidates (31-2165, 31-2164): every page is scanned with no entries, so the District_Picker is."
+  },
+  {
+    "screen": "scenario",
+    "state": "not-found-one-candidate",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "140 W 116th St"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Manhattan"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "Fixture_Scenario not_found_one_candidate: Lookup_Outcome not_found with 1 Candidate."
+  },
+  {
+    "screen": "scenario",
+    "state": "not-placed",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "300 Blank St"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Manhattan"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "Fixture_Scenario not_placed: Resolve status not_placed (canned): no Candidate, no."
+  },
+  {
+    "screen": "scenario",
+    "state": "not-covered",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "1153 W Superior St"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Chicago, IL"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "Fixture_Scenario not_covered: Resolve status not_covered (canned): Chicago is outside Manhattan and."
+  },
+  {
+    "screen": "scenario",
+    "state": "needs-disambiguation",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "110 Warren St"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Boston"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "Fixture_Scenario needs_disambiguation: Resolve status needs_disambiguation (canned from the committed geocode cache): 4 places to choose."
+  },
+  {
+    "screen": "scenario",
+    "state": "geocoder-unavailable",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "12 Gone Pl"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Manhattan"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "Fixture_Scenario geocoder_unavailable: Service_State geocoder_unavailable (canned): the resolver answers HTTP 503 with no."
+  },
+  {
+    "screen": "scenario",
+    "state": "address-not-on-map",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "233 E 100th St"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Manhattan"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "Fixture_Scenario address_not_on_map: Resolve address_exists_today false: the address no longer exists; 4 Candidates, so Lookup_Outcome not_found shows the District_Picker with the."
+  },
+  {
+    "screen": "exhibition",
+    "state": "west-end",
+    "path": "/erased/west-end",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-street-index]"
+      },
+      {
+        "do": "wait",
+        "images": true
+      }
+    ]
+  },
+  {
+    "screen": "exhibition",
+    "state": "san-juan-hill",
+    "path": "/erased/san-juan-hill",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-street-index]"
+      },
+      {
+        "do": "wait",
+        "images": true
+      }
+    ]
   }
 ]

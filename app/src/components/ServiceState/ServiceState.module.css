@@ -1,0 +1,46 @@
+.state {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.line {
+  max-width: 62ch;
+}
+
+.unchecked {
+  display: grid;
+  gap: 2px;
+  color: var(--surface-fg);
+}
+
+.files {
+  max-width: 62ch;
+  color: var(--surface-fg);
+}
+
+.files summary {
+  cursor: pointer;
+  min-height: 24px;
+}
+
+.files ul {
+  display: grid;
+  gap: 2px;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+
+.retry {
+  min-height: 44px;
+  padding: 0 18px;
+  background: transparent;
+  border: 1px solid var(--surface-fg-2);
+  border-radius: 2px;
+  color: var(--surface-fg-strong);
+  cursor: pointer;
+}
+
+.retry:hover {
+  background: var(--surface-rule);
+}

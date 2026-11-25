@@ -1,0 +1,33 @@
+/* A paper card on the Reading_Room: oxblood on ink would fail contrast, so the heading sits on --paper. */
+.door {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: clamp(18px, 2.4vw, 28px);
+  background: var(--paper);
+  color: var(--sepia);
+  text-decoration: none;
+  box-shadow: var(--surface-shadow);
+}
+
+.door :global(.label) {
+  color: var(--sepia);
+}
+
+.doorName {
+  font-family: var(--f-display);
+  font-size: var(--text-h3);
+  line-height: 1.1;
+  color: var(--oxblood);
+}
+
+.sentence {
+  font-size: var(--text-small);
+  line-height: 1.5;
+  color: var(--sepia);
+}
+
+.door:hover .doorName {
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}

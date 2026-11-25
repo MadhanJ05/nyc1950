@@ -193,33 +193,33 @@ Property tests are optional (`*`) except the four privacy properties (Properties
   - [x] 6.6 Checkpoint: map screenshots and regression check
     - Add `home-suggestions-vanished` and `record-found` (now with the map) to `screens.json`. Run `bash scripts/screens.sh` and `bash scripts/regression-check.sh`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 7. Remaining screens and states
-  - [ ] 7.1 Complete the Fixture_Scenarios
+- [x] 7. Remaining screens and states
+  - [x] 7.1 Complete the Fixture_Scenarios
     - Add every scenario of Req 24.6 to `scenarios.json`; `lib/fixtures/script.ts` answers the reader routes from `script` for `found_unconfirmed`, `incomplete`, `budget_exhausted`, `reader_unavailable` and `source_unavailable`; canned resolve responses for `not_covered`, `not_placed`, `needs_disambiguation`, `geocoder_unavailable`. A test checks that the list covers Req 24.6
     - _Requirements: 24.6_
-  - [ ] 7.2 Build the District_Picker
+  - [x] 7.2 Build the District_Picker
     - One map with all outlines labelled by ED, a list of buttons with Sides and "Try reading again" for EDs with unchecked pages, `aria-pressed` and highlighted outline, the why-sentence for `not_found` and `incomplete`, no persons. Wire into `SearchApp`
     - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.5, 14.6_
-  - [ ] 7.3 Build Not_Placed, Not_Covered and Disambiguate
+  - [x] 7.3 Build Not_Placed, Not_Covered and Disambiguate
     - Texts from `messages.ts`; `not_covered` starts no reader request; disambiguation buttons start a new Search with the ZIP; `invalid_request` maps to the form's inline errors and keeps input; no persons. Wire into `SearchApp`
     - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 15.6_
-  - [ ] 7.4 Build the Service_State component
+  - [x] 7.4 Build the Service_State component
     - One component and message table for the six states, next UTC midnight in local time, cap notices with unchecked pages, `incomplete` "Try again", `fetch_failed` statement, partial results kept below, API messages only as fallback. Wire into `SearchApp` and `StatusBanner`
     - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.9_
-  - [ ] 7.5 Write Service_State message tests
+  - [x] 7.5 Write Service_State message tests
     - One test per Service_State text and per notice
     - _Requirements: 16.1, 16.2, 16.4, 16.5, 16.6, 16.7, 28.1_
-  - [ ] 7.6 Build the Exhibition_Pages and Home doors
+  - [x] 7.6 Build the Exhibition_Pages and Home doors
     - `data/ref/content_flags.json` (`slum_label_verified: false`); `copy-data.mjs` copies it and `erased-neighborhoods.md`; `lib/content/exhibition.ts` parses intro, footnotes, further reading and door sentence, and drops the Slum_Label_Sentence and its sole footnotes while the flag is not `true`
     - `erased/[hood]/page.tsx` (`generateStaticParams`, `revalidate = 3600`, no motion CSS, Street_Index from cached scans through `interpretPages` and `streetMatch`, the fixed sentence and ED list when nothing is cached, no persons). `Door` components on Home with oxblood headings on paper cards
     - _Requirements: 2.1, 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8, 18.9, 18.10, 18.11_
   - [ ]* 7.7 Write exhibition tests
     - Slum flag false and true, no `animation`/`transition` in the module CSS, empty-cache statement
     - _Requirements: 18.3, 18.6, 18.10, 18.11_
-  - [ ] 7.8 Build the How_It_Works_Page
+  - [x] 7.8 Build the How_It_Works_Page
     - `lib/content/baselines.ts` reads the two baseline files (copied by `copy-data.mjs`) and fails the build on a missing figure; static prose for the five steps, credits, Kiro usage, privacy and the removal scope. Replaces the group 1 stub
     - _Requirements: 19.1, 19.2, 19.3, 19.4, 19.5_
-  - [ ] 7.9 Checkpoint: all-state screenshots and regression check
+  - [x] 7.9 Checkpoint: all-state screenshots and regression check
     - Add one `screens.json` entry per Fixture_Scenario plus `exhibition-west-end`, `exhibition-san-juan-hill` and `howitworks`. Run `bash scripts/screens.sh` and `bash scripts/regression-check.sh`. Ensure all tests pass, ask the user if questions arise.
 
 - [x] 8. Share card

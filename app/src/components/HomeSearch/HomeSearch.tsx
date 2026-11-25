@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { StatusBanner } from "@/components/StatusBanner/StatusBanner";
 import { useSearch } from "@/components/SearchApp/SearchApp";
 import { effectiveService } from "@/lib/ui/notices";
+import { placementOf } from "@/lib/ui/placement";
 import styles from "./HomeSearch.module.css";
 
 // The Reading_Screen is loaded on demand (Req 27.6) and warmed the first time the form gets focus.
@@ -19,10 +20,13 @@ const ReadingScreen = dynamic(loadReading, { ssr: false, loading: () => <div cla
  */
 export function HomeSearch() {
   const { state, running, start, cancel, retry, versions, standIns, moment } = useSearch();
+  // Req 15: a placement screen or the form's inline errors say what the API message says; the message is not repeated.
+  const placement = placementOf(state);
+  const invalid = placement?.kind === "invalid" && placement.fields.length > 0 ? placement.fields : undefined;
   const ended = !running && state !== null && (state.phase === "done" || state.phase === "failed");
   return (
     <div className={styles.search} data-running={running ? "" : undefined} onFocusCapture={() => void loadReading()}>
-      <AddressForm onSubmit={start} />
+      <AddressForm onSubmit={start} invalidFields={invalid} />
       {running && state && (
         <ReadingScreen state={state} moment={moment} onCancel={cancel} versions={versions} standIns={standIns} />
       )}
@@ -32,7 +36,7 @@ export function HomeSearch() {
             result={state.result}
             notices={state.notices}
             service={effectiveService(state)}
-            fallbackMessage={state.result?.message ?? state.resolve?.message}
+            fallbackMessage={placement !== null && (placement.kind !== "invalid" || invalid) ? undefined : (state.result?.message ?? state.resolve?.message)}
             onRetry={retry}
           />
         </div>

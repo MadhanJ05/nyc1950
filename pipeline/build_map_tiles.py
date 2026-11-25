@@ -3,8 +3,11 @@
 usage: .venv/bin/python pipeline/build_map_tiles.py [--tiger-dir data/tiger] [--outlines data/outlines] [--out app/public/map]
 
 Offline: reads only the local TIGER edges/featnames zips (data/fetch_data.sh) and the committed outlines, no network.
-For each ED the tile holds today's road (MTFCC S1100-S1740), railroad (R1011) and water (H*) edges, clipped to the bbox of
-the outline plus 150 m, simplified (Douglas-Peucker, 2 m), quantized to a 4096 grid over that bbox and delta-encoded.
+For each ED the tile holds today's road (MTFCC S1100-S1740), railroad (R1011) and water (H*) edges, clipped to the Frame_Box
+of the outline (see frame_box: the outline's bbox grown to at least 500 m across, or 1.6x its size when larger, and
+never less than 150 m beyond the outline on a side, with the
+aspect kept between 0.6 and 1.2; the web map frames its view with the same rule), simplified (Douglas-Peucker, 2 m; for a tile that is
+still over the gzip limit the tolerance is raised and pieces shorter than it are dropped), quantized to a 4096 grid over that box and delta-encoded.
 
 Tile (`<ed>.<sha8>.json`, compact JSON, sorted keys, no timestamp):
   {"bbox": [minlon, minlat, maxlon, maxlat], "ed": "31-533", "q": 4096, "streets": [{"c": 1, "l": [[x0, y0, dx1, dy1, ...]], "n": "E 7th St"}], "v": 1}
@@ -23,8 +26,15 @@ from lib import DATA, REPO, RESULTS, TIGER_DIR
 from tiger_test import read_shp, read_dbf
 
 COUNTIES = {"manhattan": "36061", "boston": "25025"}
-MARGIN_M = 150.0
+# The map frame rule (mirrored in app/src/lib/ui/mapGeometry.ts, makeFrame): metres per degree, and the least extent.
+FRAME_M_PER_DEG = 111000.0
+FRAME_MIN_M = 500.0
+FRAME_MARGIN_M = 150.0  # never less than this beyond the outline: the Vanished_Street test reads streets 150 m out
+FRAME_SCALE = 1.6
+FRAME_MIN_ASPECT = 0.6
+FRAME_MAX_ASPECT = 1.2
 SIMPLIFY_M = 2.0
+SIMPLIFY_STEPS = (1.0, 1.5, 2.25, 3.4, 5.0, 7.5, 11.0, 17.0, 25.0, 40.0)  # multipliers of SIMPLIFY_M, tried in order
 Q = 4096
 MAX_TILE_GZIP = 30 * 1024
 MAX_TOTAL = 20 * 1024 * 1024
@@ -97,13 +107,23 @@ def geometry_bbox(geometry):
     return (min(xs), min(ys), max(xs), max(ys))
 
 
-def expand_bbox(bbox, meters=MARGIN_M):
-    """Bbox grown by `meters` on every side, rounded to 6 dp (the tile stores this rounded box)."""
+def frame_box(bbox):
+    """The Frame_Box of an outline bbox: grown (about its centre) to at least FRAME_MIN_M across, or FRAME_SCALE times
+    its size when that is larger, each way; then the height/width ratio is kept within 0.6 and 1.2 by widening the
+    short side. Lengths are in degrees of latitude (lon scaled by cos of the middle latitude), as in the web map, so
+    that the browser frames exactly this box. Rounded to 6 dp (the tile stores this rounded box)."""
     x0, y0, x1, y1 = bbox
-    lat0 = (y0 + y1) / 2
-    dy = meters / M_PER_DEG_LAT
-    dx = meters / (M_PER_DEG_LON_EQ * math.cos(math.radians(lat0)))
-    return (round(x0 - dx, 6), round(y0 - dy, 6), round(x1 + dx, 6), round(y1 + dy, 6))
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    k = math.cos(math.radians(cy))
+    min_deg = FRAME_MIN_M / FRAME_M_PER_DEG
+    pad = 2 * FRAME_MARGIN_M / FRAME_M_PER_DEG
+    w = max(FRAME_SCALE * (x1 - x0) * k, (x1 - x0) * k + pad, min_deg)
+    h = max(FRAME_SCALE * (y1 - y0), (y1 - y0) + pad, min_deg)
+    if h / w < FRAME_MIN_ASPECT:
+        h = FRAME_MIN_ASPECT * w
+    elif h / w > FRAME_MAX_ASPECT:
+        w = h / FRAME_MAX_ASPECT
+    return (round(cx - w / 2 / k, 6), round(cy - h / 2, 6), round(cx + w / 2 / k, 6), round(cy + h / 2, 6))
 
 
 def clip_segment(p, q, box):
@@ -190,6 +210,11 @@ def simplify(piece, lat0, tol=SIMPLIFY_M):
     return out
 
 
+def path_length_m(piece, lat0):
+    kx = M_PER_DEG_LON_EQ * math.cos(math.radians(lat0))
+    return sum(math.hypot((b[0] - a[0]) * kx, (b[1] - a[1]) * M_PER_DEG_LAT) for a, b in zip(piece, piece[1:]))
+
+
 def quantize(piece, box):
     """Grid points of a piece with consecutive duplicates removed."""
     x0, y0, x1, y1 = box
@@ -231,13 +256,16 @@ def chain(lines):
     return out
 
 
-def make_tile(ed, box, edges):
-    """Tile dict of one ED from the edges that reach `box`."""
+def make_tile(ed, box, edges, tol=SIMPLIFY_M):
+    """Tile dict of one ED from the edges that reach `box`, simplified at `tol` metres."""
     lat0 = (box[1] + box[3]) / 2
     groups = defaultdict(list)
     for e in edges:
         for piece in clip_polyline(e.pts, box):
-            grid = quantize(simplify(piece, lat0), box)
+            kept = simplify(piece, lat0, tol)
+            if tol > SIMPLIFY_M and path_length_m(kept, lat0) < tol:
+                continue  # dust at this tolerance: the lines of the largest districts, where a stub is not a street
+            grid = quantize(kept, box)
             if len(grid) >= 2:
                 groups[(e.cls, e.name)].append(tuple(grid))
     streets = [{"c": c, "l": [delta_encode(g) for g in chain(ls)], "n": n} for (c, n), ls in sorted(groups.items())]
@@ -283,8 +311,14 @@ def build(features_by_city, edges_by_city):
                 continue
             if ed in tiles:
                 raise ValueError(f"ED {ed} appears twice")
-            box = expand_bbox(geometry_bbox(f["geometry"]))
-            tiles[ed] = tile_bytes(make_tile(ed, box, index.query(box)))
+            box = frame_box(geometry_bbox(f["geometry"]))
+            edges = index.query(box)
+            # The tolerance rises only for a tile that is still over the gzip limit (the largest districts).
+            for step in SIMPLIFY_STEPS:
+                data = tile_bytes(make_tile(ed, box, edges, SIMPLIFY_M * step))
+                if gzip_size(data) <= MAX_TILE_GZIP:
+                    break
+            tiles[ed] = data
     return tiles, skipped
 
 
@@ -363,6 +397,7 @@ def main(argv=None):
         "tiles": len(tiles), "skipped_null_outline": len(skipped), "total_bytes": total,
         "total_gzip_bytes": sum(s[0] for s in sizes),
         "largest": [{"ed": ed, "gzip": g, "bytes": n} for g, n, ed in largest],
+        "largest_raw": [{"ed": ed, "gzip": g, "bytes": n} for g, n, ed in sorted(sizes, key=lambda s: (-s[1], s[2]))[:3]],
         "problems": problems,
     }
     write_report(report, a.report)

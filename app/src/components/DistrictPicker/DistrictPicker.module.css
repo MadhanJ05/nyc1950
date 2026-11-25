@@ -1,0 +1,135 @@
+/* Choose a district: the candidate outlines on the etched map beside a list of districts. Paper surface, tokens only. */
+.picker {
+  display: grid;
+  gap: 0;
+  padding-block: 8px 72px;
+}
+
+.head {
+  display: grid;
+  gap: 12px;
+  padding-block: 28px 32px;
+  border-bottom: 1px solid var(--surface-rule);
+  max-width: 52rem;
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 3.2rem);
+  line-height: 1.1;
+  color: var(--surface-fg-strong);
+}
+
+.why {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: clamp(1.2rem, 1.05rem + .8vw, 1.55rem);
+  line-height: 1.35;
+  color: var(--surface-fg-strong);
+  max-width: 44ch;
+}
+
+.intro {
+  margin: 0;
+  color: var(--surface-fg);
+  max-width: 52ch;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px 40px;
+  padding-top: 32px;
+  align-items: start;
+}
+
+.mapReserve {
+  width: 100%;
+  max-width: 720px;
+  aspect-ratio: 4 / 3;
+}
+
+.list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  gap: 8px;
+}
+
+.choose {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 14px;
+  text-align: left;
+  font: inherit;
+  color: var(--surface-fg);
+  background: var(--paper);
+  border: 1px solid var(--surface-rule);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease);
+}
+
+.choose:hover {
+  border-color: var(--sepia);
+}
+
+.choose[aria-pressed="true"] {
+  border-color: var(--sepia);
+  border-width: 2px;
+  padding: 11px 13px;
+  background: var(--lamp-soft);
+}
+
+.ed {
+  color: var(--surface-fg-strong);
+}
+
+.sides {
+  font-size: var(--text-small);
+  line-height: 1.4;
+}
+
+.nogeo {
+  font-size: var(--text-small);
+  color: var(--surface-fg-2);
+}
+
+.reread {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: var(--text-small);
+  color: var(--surface-fg-strong);
+  background: transparent;
+  border: 1px solid var(--sepia);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.reread:hover {
+  background: var(--paper-2);
+}
+
+@media (min-width: 860px) {
+  .body {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choose {
+    transition: none;
+  }
+}

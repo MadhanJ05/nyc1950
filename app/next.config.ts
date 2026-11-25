@@ -8,6 +8,19 @@ import type { NextConfig } from "next";
 // in the scan and read routes, which interpret pages. The other routes do not need them.
 const RESOLVER_DATA = ["./data/**"];
 const READER_DATA = ["./data/page_index.json", "./data/aliases.json", "./data/suppressions.json"];
+// The Exhibition_Pages (revalidated hourly): the page text, Content_Flags, Showcase_EDs, outlines (Sides) and the reader's
+// Page_Index, Alias_Table and Street_Name_List for the Street_Index. Home reads the text at build time only.
+const EXHIBITION_DATA = [
+  "./data/erased-neighborhoods.md",
+  "./data/content_flags.json",
+  "./data/showcases.json",
+  "./data/manhattan.geojson",
+  "./data/boston.geojson",
+  "./data/page_index.json",
+  "./data/aliases.json",
+  "./data/street_names.json",
+];
+const VERSION_DATA = ["./data/suppressions.json"];
 const READER_STREET_DATA = [...READER_DATA, "./data/manhattan.geojson", "./data/boston.geojson", "./data/street_names.json"];
 
 // Static data files of the Web_App (experience design, "Caching headers"). Hashed names never change, so they are
@@ -30,10 +43,19 @@ const nextConfig: NextConfig = {
     "/api/reader/lookup": READER_DATA,
     "/api/reader/scan": READER_STREET_DATA,
     "/api/reader/read": READER_STREET_DATA,
-    "/api/reader/line/[ed]/[file]/[line]": READER_DATA,
-    "/api/reader/header/[ed]/[file]": READER_DATA,
+    "/api/reader/line/*/*/*": READER_DATA,
+    "/api/reader/header/*/*": READER_DATA,
+    // The Strip and Page_Image routes: Page_Index and Suppression_List (the page to fetch, the lines to mask), and
+    // suppressions.json again for `assetVersions()`, which stamps the image URLs.
+    "/api/reader/strip/*/*": READER_DATA,
+    "/api/reader/page/*/*": READER_DATA,
+    // The Record_Page calls `assetVersions()` (it reads suppressions.json for the `s` version of image URLs). Home is
+    // prerendered, so it needs no entry. Keys are picomatch globs: a literal `[ed]` is a character class there and never
+    // matches the route `/api/.../[ed]/...`, so dynamic segments are written `*`.
+    "/record/*/*": VERSION_DATA,
+    "/erased/*": EXHIBITION_DATA,
     // The Share_Card route: the resolver's data (geocode cache, outlines), the reader's data and the Display_Font.
-    "/record/[city]/[slug]/opengraph-image": [...RESOLVER_DATA, "./src/assets/fonts/InstrumentSerif-Regular.ttf"],
+    "/record/*/*/opengraph-image": [...RESOLVER_DATA, "./src/assets/fonts/InstrumentSerif-Regular.ttf"],
   },
 };
 

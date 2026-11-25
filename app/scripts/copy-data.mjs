@@ -18,6 +18,13 @@ export const DATA_FILES = [
   { src: "data/ref/page_index.json", required: true },
   // Street_Snap (page-reader task 27.4): the Street_Name_List from pipeline/build_street_names.py.
   { src: "data/ref/street_names.json", required: true },
+  // Exhibition_Pages and Home doors (experience task 7.6): the page text, the content flag and the Showcase_EDs.
+  { src: "docs/content/erased-neighborhoods.md", required: true },
+  { src: "data/ref/content_flags.json", required: true },
+  { src: "data/ref/showcases.json", required: true },
+  // How_It_Works_Page (experience task 7.8): the measured accuracy figures, read at build time by lib/content/baselines.ts.
+  { src: "tests/baselines/reader_baseline.json", required: true },
+  { src: "tests/baselines/resolver_tiger_nyc_boston.json", required: true },
   // Fixture_Mode (experience task 3.4): the committed geocode cache, read only by /api/resolve when READER_FIXTURES=1.
   // Optional: only Fixture_Mode reads it, so a build without it still works.
   { src: "tests/fixtures/geocode_cache.json", required: false },

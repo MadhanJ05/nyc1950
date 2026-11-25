@@ -370,6 +370,104 @@
         "chatSessionId": "sess_5813f454-ff82-4e9d-8328-73f095899fdd",
         "timestamp": 1795594194214
       }
+    ],
+    "7.1 Complete the Fixture_Scenarios": [
+      {
+        "executionId": "3eda166c-709d-4fef-823c-26d7c81cbf45",
+        "chatSessionId": "sess_b7949fdd-daac-4cea-bcc5-13cd4be5d740",
+        "timestamp": 1795594416704
+      },
+      {
+        "executionId": "3eda166c-709d-4fef-823c-26d7c81cbf45",
+        "chatSessionId": "sess_b7949fdd-daac-4cea-bcc5-13cd4be5d740",
+        "timestamp": 1795595254518
+      }
+    ],
+    "7.2 Build the District_Picker": [
+      {
+        "executionId": "3eda166c-709d-4fef-823c-26d7c81cbf45",
+        "chatSessionId": "sess_b7949fdd-daac-4cea-bcc5-13cd4be5d740",
+        "timestamp": 1795595255945
+      },
+      {
+        "executionId": "3eda166c-709d-4fef-823c-26d7c81cbf45",
+        "chatSessionId": "sess_b7949fdd-daac-4cea-bcc5-13cd4be5d740",
+        "timestamp": 1795596180710
+      }
+    ],
+    "7.3 Build Not_Placed, Not_Covered and Disambiguate": [
+      {
+        "executionId": "3eda166c-709d-4fef-823c-26d7c81cbf45",
+        "chatSessionId": "sess_b7949fdd-daac-4cea-bcc5-13cd4be5d740",
+        "timestamp": 1795596180715
+      },
+      {
+        "executionId": "3eda166c-709d-4fef-823c-26d7c81cbf45",
+        "chatSessionId": "sess_b7949fdd-daac-4cea-bcc5-13cd4be5d740",
+        "timestamp": 1795596425263
+      }
+    ],
+    "7.4 Build the Service_State component": [
+      {
+        "executionId": "3eda166c-709d-4fef-823c-26d7c81cbf45",
+        "chatSessionId": "sess_b7949fdd-daac-4cea-bcc5-13cd4be5d740",
+        "timestamp": 1795596428454
+      },
+      {
+        "executionId": "3eda166c-709d-4fef-823c-26d7c81cbf45",
+        "chatSessionId": "sess_b7949fdd-daac-4cea-bcc5-13cd4be5d740",
+        "timestamp": 1795596598976
+      }
+    ],
+    "7.5 Write Service_State message tests": [
+      {
+        "executionId": "3eda166c-709d-4fef-823c-26d7c81cbf45",
+        "chatSessionId": "sess_b7949fdd-daac-4cea-bcc5-13cd4be5d740",
+        "timestamp": 1795596599123
+      }
+    ],
+    "7.6 Build the Exhibition_Pages and Home doors": [
+      {
+        "executionId": "3eda166c-709d-4fef-823c-26d7c81cbf45",
+        "chatSessionId": "sess_b7949fdd-daac-4cea-bcc5-13cd4be5d740",
+        "timestamp": 1795596600557
+      },
+      {
+        "executionId": "3eda166c-709d-4fef-823c-26d7c81cbf45",
+        "chatSessionId": "sess_b7949fdd-daac-4cea-bcc5-13cd4be5d740",
+        "timestamp": 1795596991767
+      }
+    ],
+    "7.8 Build the How_It_Works_Page": [
+      {
+        "executionId": "3eda166c-709d-4fef-823c-26d7c81cbf45",
+        "chatSessionId": "sess_b7949fdd-daac-4cea-bcc5-13cd4be5d740",
+        "timestamp": 1795596993168
+      },
+      {
+        "executionId": "3eda166c-709d-4fef-823c-26d7c81cbf45",
+        "chatSessionId": "sess_b7949fdd-daac-4cea-bcc5-13cd4be5d740",
+        "timestamp": 1795597267120
+      }
+    ],
+    "7.9 Checkpoint: all-state screenshots and regression check": [
+      {
+        "executionId": "3eda166c-709d-4fef-823c-26d7c81cbf45",
+        "chatSessionId": "sess_b7949fdd-daac-4cea-bcc5-13cd4be5d740",
+        "timestamp": 1795597268564
+      },
+      {
+        "executionId": "3eda166c-709d-4fef-823c-26d7c81cbf45",
+        "chatSessionId": "sess_b7949fdd-daac-4cea-bcc5-13cd4be5d740",
+        "timestamp": 1795597885773
+      }
+    ],
+    "7. Remaining screens and states": [
+      {
+        "executionId": "3eda166c-709d-4fef-823c-26d7c81cbf45",
+        "chatSessionId": "sess_b7949fdd-daac-4cea-bcc5-13cd4be5d740",
+        "timestamp": 1795597885775
+      }
     ]
   }
 }

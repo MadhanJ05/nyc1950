@@ -56,8 +56,12 @@ export function decodeLine(line: readonly number[], bbox: MapTile["bbox"], q: nu
 export const VIEW_W = 1000;
 const MIN_ASPECT = 0.6;
 const MAX_ASPECT = 1.2;
-/** The least margin around the extent, in degrees (about 44 m). */
-const MIN_PAD_DEG = 0.0004;
+/** The frame rule, the same as `frame_box` in pipeline/build_map_tiles.py (which clips each tile to it). */
+const M_PER_DEG = 111000;
+export const FRAME_MIN_M = 500;
+export const FRAME_SCALE = 1.6;
+/** The frame never reaches less than this beyond the outline: the Vanished_Street test reads streets 150 m out. */
+export const FRAME_MARGIN_M = 150;
 
 export interface Frame {
   w: number;
@@ -67,9 +71,11 @@ export interface Frame {
 }
 
 /**
- * The frame of a map: an equirectangular projection (lon scaled by cos of the middle latitude) that fits `points`
- * with a margin, in a viewBox `VIEW_W` wide whose height keeps the aspect between 0.6 and 1.2. It depends only on the
- * outlines and the address, never on the tile, so the SVG has its final size before any street has arrived.
+ * The frame of a map: an equirectangular projection (lon scaled by cos of the middle latitude) of the district in its
+ * neighbourhood. The box of `points` is grown, about its centre, to at least 500 m across or 1.6 times its size when
+ * that is larger (each way) and never less than 150 m beyond it on a side, then widened on its short side to keep the aspect between 0.6 and 1.2. The viewBox is
+ * `VIEW_W` wide. The frame depends only on the outlines and the address, never on the tile, so the SVG has its final
+ * size before any street has arrived; and for one district it is the box its Map_Tile was clipped to.
  */
 export function makeFrame(points: readonly LonLat[]): Frame | null {
   if (points.length === 0) return null;
@@ -86,11 +92,10 @@ export function makeFrame(points: readonly LonLat[]): Frame | null {
   const cLon = (minLon + maxLon) / 2;
   const cLat = (minLat + maxLat) / 2;
   const k = Math.cos((cLat * Math.PI) / 180);
-  const dx = (maxLon - minLon) * k;
-  const dy = maxLat - minLat;
-  const pad = Math.max(0.1 * Math.max(dx, dy), MIN_PAD_DEG);
-  let wDeg = dx + 2 * pad;
-  let hDeg = dy + 2 * pad;
+  const minDeg = FRAME_MIN_M / M_PER_DEG;
+  const pad = (2 * FRAME_MARGIN_M) / M_PER_DEG;
+  let wDeg = Math.max(FRAME_SCALE * (maxLon - minLon) * k, (maxLon - minLon) * k + pad, minDeg);
+  let hDeg = Math.max(FRAME_SCALE * (maxLat - minLat), maxLat - minLat + pad, minDeg);
   if (hDeg / wDeg < MIN_ASPECT) hDeg = MIN_ASPECT * wDeg;
   else if (hDeg / wDeg > MAX_ASPECT) wDeg = hDeg / MAX_ASPECT;
   const scale = VIEW_W / wDeg;

@@ -1,0 +1,135 @@
+/* Couldn't place it, not covered, which address: one plain paper page, one sentence of focus, tokens only. */
+.screen {
+  display: grid;
+  gap: 0;
+  padding-block: 8px 72px;
+}
+
+.head {
+  display: grid;
+  gap: 12px;
+  padding-block: 28px 28px;
+  border-bottom: 1px solid var(--surface-rule);
+  max-width: 52rem;
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 3.2rem);
+  line-height: 1.1;
+  color: var(--surface-fg-strong);
+}
+
+.lead {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: clamp(1.2rem, 1.05rem + .8vw, 1.55rem);
+  line-height: 1.35;
+  color: var(--surface-fg-strong);
+  max-width: 44ch;
+}
+
+.body {
+  display: grid;
+  gap: 24px;
+  padding-top: 28px;
+  max-width: 52rem;
+  justify-items: start;
+}
+
+.text {
+  margin: 0;
+  color: var(--surface-fg);
+  max-width: 52ch;
+}
+
+.sides {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  font-size: var(--text-small);
+  line-height: 1.4;
+  color: var(--surface-fg);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  color: var(--surface-fg-strong);
+  border: 1px solid var(--sepia);
+  border-radius: 2px;
+  text-decoration: none;
+}
+
+.link:hover {
+  background: var(--paper-2);
+}
+
+.list {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choose {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 14px;
+  text-align: left;
+  font: inherit;
+  color: var(--surface-fg);
+  background: var(--paper);
+  border: 1px solid var(--surface-rule);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease);
+}
+
+.choose:hover {
+  border-color: var(--sepia);
+  background: var(--lamp-soft);
+}
+
+.matched {
+  color: var(--surface-fg-strong);
+}
+
+.another {
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: var(--text-small);
+  color: var(--surface-fg-strong);
+  background: transparent;
+  border: 1px solid var(--sepia);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.another:hover {
+  background: var(--paper-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choose {
+    transition: none;
+  }
+}

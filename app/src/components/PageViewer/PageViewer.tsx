@@ -17,8 +17,10 @@ import { calibratedCaption, type AssetVersions } from "@/lib/ui/evidence";
 import { EVIDENCE_TEXT, VIEWER_TEXT } from "@/lib/ui/messages";
 import {
   DEFAULT_PAGE_ASPECT,
+  FLIP_MS,
   ZOOM_STEP,
   fitPage,
+  flipFrom,
   hasLineBox,
   initialView,
   keyAction,
@@ -29,17 +31,16 @@ import {
   viewerTitle,
   wantsFull,
   zoomTo,
+  type Box,
   type View,
   type ViewerOpen,
 } from "@/lib/ui/pageViewer";
 import styles from "./PageViewer.module.css";
 
-/** The `view-transition-name` that the opener and the dialog's matching element share (see base.css). */
-const SHARED = "pv-shared";
 /** The longest the open waits for the preview before it starts without it. */
 const SETTLE_MS = 700;
-/** The CSS fallback runs for `--dur-1`; this is how long the leave waits for it. */
-const FALLBACK_MS = 320;
+/** The page of a line with no outline lands on this much of its width at the crop (the Name_Side_Limit, 52.5%). */
+const NAME_SIDE = 0.525;
 
 type Status = "loading" | "ok" | "unavailable" | "withheld";
 
@@ -55,10 +56,10 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
  * The full-page viewer (experience Req 11; signature moment 4, "Ink to type").
  *
  * - A native modal `<dialog>`: `showModal()` traps focus, Escape closes it, and focus returns to the opener.
- * - Opening: the Line_Crop (or the thumbnail, or the "See it on the page" button) travels into the page as a
- *   shared element, landing on the Line_Outline of a `detected` line; the stage itself is the target for a
- *   `calibrated` page. Without the View Transitions API the frame grows from the opener in 300 ms by CSS, and
- *   under `prefers-reduced-motion` it opens and closes instantly.
+ * - Opening is a zoom from the line into the page (FLIP, `FLIP_MS`): the page layer starts with the line band exactly
+ *   over the crop that was clicked (the Line_Crop, the thumbnail or the "See it on the page" button) and animates to its
+ *   place, while the backdrop darkens and the bar and footer fade in. Closing runs it backwards. Under
+ *   `prefers-reduced-motion` it opens and closes instantly.
  * - The `preview` image shows first; the `full` image is laid over it once the zoom shows more pixels than the
  *   preview has. A `detected` line opens zoomed and centred on its outline, a `calibrated` page on the whole page
  *   with the Calibrated_Caption and no outline.
@@ -67,7 +68,9 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 export function PageViewer({ versions, ref }: { versions: AssetVersions; ref?: Ref<ViewerHandle> }) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const frameRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLElement>(null);
+  const footRef = useRef<HTMLElement>(null);
+  const anims = useRef<Animation[]>([]);
   const stageRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLImageElement>(null);
 
@@ -81,7 +84,6 @@ export function PageViewer({ versions, ref }: { versions: AssetVersions; ref?: R
   const [attempt, setAttempt] = useState(0);
   const [wantFull, setWantFull] = useState(false);
   const [fullReady, setFullReady] = useState(false);
-  const [motion, setMotion] = useState<"enter" | "leave" | null>(null);
 
   const reqRef = useRef<ViewerOpen | null>(null);
   const touched = useRef(false);
@@ -164,19 +166,7 @@ export function PageViewer({ versions, ref }: { versions: AssetVersions; ref?: R
     else dlg.removeAttribute("open");
   }
 
-  /** Puts the frame at the opener's place and size, for the CSS fallback to animate from. */
-  function frameVars(from: DOMRect): void {
-    const f = frameRef.current;
-    if (!f) return;
-    const vw = window.innerWidth || 1;
-    const vh = window.innerHeight || 1;
-    f.style.setProperty("--dx", `${from.left + from.width / 2 - vw / 2}px`);
-    f.style.setProperty("--dy", `${from.top + from.height / 2 - vh / 2}px`);
-    f.style.setProperty("--sx", String(Math.max(from.width / vw, 0.01)));
-    f.style.setProperty("--sy", String(Math.max(from.height / vh, 0.01)));
-  }
-
-  function commitOpen(next: ViewerOpen, enter: boolean): void {
+  function commitOpen(next: ViewerOpen): void {
     touched.current = false;
     reqRef.current = next;
     showDialog(); // before the render, so that the stage has a size when the layout effects measure it
@@ -191,9 +181,7 @@ export function PageViewer({ versions, ref }: { versions: AssetVersions; ref?: R
       setAttempt(0);
       setWantFull(false);
       setFullReady(false);
-      setMotion(enter ? "enter" : null);
     });
-    stageRef.current?.focus({ preventScroll: true });
   }
 
   /** Waits for the preview (it is usually preloaded), but never longer than SETTLE_MS, so the zoom starts with ink on it. */
@@ -210,28 +198,67 @@ export function PageViewer({ versions, ref }: { versions: AssetVersions; ref?: R
     await sleep(0); // lets React apply the aspect the image reported
   }
 
+  /** The line band in its place on screen: the Line_Outline, or the top-left of the page when the line has none. */
+  function bandBox(crop: Box): Box | null {
+    const outline = stageRef.current?.querySelector("[data-line-outline]")?.getBoundingClientRect();
+    if (outline && outline.width > 0) return outline;
+    const page = stageRef.current?.querySelector("img")?.getBoundingClientRect();
+    if (!page || page.width === 0) return null;
+    const width = page.width * NAME_SIDE;
+    return { x: page.x, y: page.y, width, height: crop.width > 0 ? (width * crop.height) / crop.width : width };
+  }
+
+  /**
+   * The zoom, in (`dir` "in") or out: the page layer (the stage) between the crop's box and its place, the backdrop's
+   * opacity, and the bar and the footer. Resolves when it has finished; the animations stay (an "out" holds its last
+   * frame) until `clearAnims`.
+   */
+  async function zoom(dir: "in" | "out", crop: Box): Promise<boolean> {
+    const stage = stageRef.current;
+    const dlg = dialogRef.current;
+    const band = bandBox(crop);
+    if (!stage || !dlg || !band || crop.width <= 0 || crop.height <= 0 || typeof stage.animate !== "function") return false;
+    const layer = stage.getBoundingClientRect();
+    const from = flipFrom(crop, band, layer).css;
+    const ease = getComputedStyle(document.documentElement).getPropertyValue("--ease").trim() || "cubic-bezier(.2,.7,.1,1)";
+    const opts: KeyframeAnimationOptions = { duration: FLIP_MS, easing: ease, fill: dir === "in" ? "backwards" : "forwards" };
+    const fade = dir === "in" ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }];
+    const run: Animation[] = [stage.animate(dir === "in" ? [{ transform: from }, { transform: "none" }] : [{ transform: "none" }, { transform: from }], opts)];
+    for (const el of [barRef.current, footRef.current]) if (el) run.push(el.animate(fade, opts));
+    try {
+      run.push(dlg.animate(fade, { ...opts, pseudoElement: "::backdrop" }));
+    } catch {
+      // a browser without animated ::backdrop shows it at once
+    }
+    anims.current = run;
+    dlg.removeAttribute("data-pending");
+    await Promise.all(run.map((a) => a.finished.catch(() => undefined)));
+    return true;
+  }
+
+  function clearAnims(): void {
+    for (const a of anims.current) a.cancel();
+    anims.current = [];
+  }
+
   async function open(next: ViewerOpen): Promise<void> {
     if (busy.current || reqRef.current) return;
     busy.current = true;
     try {
-      if (reducedMotion()) {
-        commitOpen(next, false);
-      } else if (typeof document.startViewTransition === "function") {
-        const source = next.source;
-        source.style.viewTransitionName = SHARED;
-        const vt = document.startViewTransition(async () => {
-          source.style.viewTransitionName = "";
-          commitOpen(next, false);
-          await settle();
-        });
-        await vt.finished.catch(() => undefined);
-        source.style.viewTransitionName = "";
-      } else {
-        frameVars(next.source.getBoundingClientRect());
-        commitOpen(next, true);
-        await sleep(FALLBACK_MS);
-        flushSync(() => setMotion(null));
+      const crop = next.source.getBoundingClientRect();
+      if (reducedMotion() || crop.width <= 0 || crop.height <= 0) {
+        commitOpen(next);
+        stageRef.current?.focus({ preventScroll: true });
+        return;
       }
+      // Hidden (but laid out) until the preview is in, so that the zoom starts with ink on it.
+      dialogRef.current?.setAttribute("data-pending", "");
+      commitOpen(next);
+      await settle();
+      const played = await zoom("in", crop);
+      if (!played) dialogRef.current?.removeAttribute("data-pending");
+      clearAnims();
+      stageRef.current?.focus({ preventScroll: true });
     } finally {
       busy.current = false;
     }
@@ -242,29 +269,20 @@ export function PageViewer({ versions, ref }: { versions: AssetVersions; ref?: R
     if (!cur || busy.current) return;
     busy.current = true;
     const finish = () => {
+      clearAnims();
       hideDialog();
       reqRef.current = null;
       flushSync(() => {
         setReq(null);
-        setMotion(null);
       });
       if (cur.opener.isConnected) cur.opener.focus({ preventScroll: true });
     };
     try {
-      if (reducedMotion()) {
+      const crop = cur.source.isConnected ? cur.source.getBoundingClientRect() : null;
+      if (reducedMotion() || crop === null) {
         finish();
-      } else if (typeof document.startViewTransition === "function") {
-        const source = cur.source;
-        const vt = document.startViewTransition(() => {
-          finish();
-          if (source.isConnected) source.style.viewTransitionName = SHARED;
-        });
-        await vt.finished.catch(() => undefined);
-        source.style.viewTransitionName = "";
       } else {
-        frameVars(cur.source.getBoundingClientRect());
-        flushSync(() => setMotion("leave"));
-        await sleep(FALLBACK_MS);
+        await zoom("out", crop);
         finish();
       }
     } finally {
@@ -357,8 +375,8 @@ export function PageViewer({ versions, ref }: { versions: AssetVersions; ref?: R
         void close();
       }}
     >
-      <div ref={frameRef} className={`${styles.frame} ${motion === "enter" ? styles.enter : motion === "leave" ? styles.leave : ""}`}>
-        <header className={styles.bar}>
+      <div className={styles.frame}>
+        <header ref={barRef} className={styles.bar}>
           <h2 id={titleId} className={`ref ${styles.title}`}>
             {req ? viewerTitle(req.evidence.ed, req.sheet, req.evidence.line) : ""}
           </h2>
@@ -387,7 +405,6 @@ export function PageViewer({ versions, ref }: { versions: AssetVersions; ref?: R
           tabIndex={0}
           role="group"
           aria-label={VIEWER_TEXT.stageLabel}
-          data-shared={req && !detected ? "stage" : undefined}
           data-status={status}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -463,7 +480,7 @@ export function PageViewer({ versions, ref }: { versions: AssetVersions; ref?: R
           )}
         </div>
 
-        <footer className={styles.foot}>
+        <footer ref={footRef} className={styles.foot}>
           {req && !detected && status !== "withheld" && (
             <p className={`ref ${styles.caption}`} data-calibrated-caption="">
               {calibratedCaption(req.sheet, req.evidence.line)}

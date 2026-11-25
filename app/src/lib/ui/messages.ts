@@ -208,6 +208,68 @@ export function summaryText(c: { persons: number; households: number; sheets: nu
   return `${plural(c.persons, "person", "people")} in ${plural(c.households, "household", "households")}, read from ${plural(c.sheets, "sheet", "sheets")}. Every name below is set as the enumerator wrote it.`;
 }
 
+// ---------- Choose a district (Req 14) ----------
+export const PICKER_TEXT = {
+  heading: "Choose a district",
+  intro: "The address belongs to one of these 1950 districts. Select one to see where it lay on the map.",
+  listLabel: "Candidate districts",
+  reread: "Try reading again",
+  /** The accessible name of a "Try reading again" button: it starts with the visible text, and names its district. */
+  rereadFor: (ed: string): string => `Try reading again: district ${ed}`,
+  /**
+   * Req 14.3, `not_found`: every page was read. When the Search read one district only (a "Try reading again"), the
+   * sentence names it instead of saying "these districts", since only that district was read in this Search.
+   */
+  notFound: (house: string, street: string, eds: readonly string[]): string =>
+    `We read every page of ${eds.length === 1 ? `district ${eds[0]}` : "these districts"} and didn't find house number ${house} on street ${street}.`,
+  /** Req 14.3, `incomplete`: the number of pages that could not be checked. */
+  incomplete: (unchecked: number): string =>
+    unchecked > 0
+      ? `${plural(unchecked, "page", "pages")} couldn't be checked, so the address may be on a page we haven't read.`
+      : "The reading didn't finish, so the address may be on a page we haven't read.",
+} as const;
+
+// ---------- Couldn't place it, not covered, disambiguation, invalid input (Req 15) ----------
+
+/** The two Exhibition_Pages, offered where a visitor may want a street that is read in full (Req 15.1). */
+export const EXHIBITION_LINKS = [
+  { href: "/erased/west-end", label: "West End, Boston" },
+  { href: "/erased/san-juan-hill", label: "San Juan Hill, Manhattan" },
+] as const;
+
+export const NOT_PLACED_TEXT = {
+  /** Req 15.1. */
+  heading: "We couldn't place this address in 1950",
+  /** Said under every not-placed message: an honest miss is better than a wrong family (no person is ever shown here). */
+  kind: "We would rather tell you so than show you a family that did not live there.",
+  exhibitionsLead: "Two neighborhoods are read street by street. You can browse them:",
+  /** Req 15.2: one Candidate, and its pages did not hold the address. */
+  notFoundInEd: (address: string, ed: string): string => `${address} was not found on the pages of district ${ed}.`,
+  anotherAddress: "Try another address",
+} as const;
+
+export const NOT_COVERED_TEXT = {
+  /** Req 15.3. */
+  heading: "We only cover Manhattan and Boston for now",
+  chipsLead: "Try one of these:",
+  anotherAddress: "Try another address",
+} as const;
+
+export const DISAMBIGUATE_TEXT = {
+  heading: "Which address did you mean?",
+  intro: "This address exists in more than one place. Select the one you mean.",
+  listLabel: "Matching addresses",
+  zip: (zip: string): string => `ZIP ${zip}`,
+  anotherAddress: "Try another address",
+} as const;
+
+/** Req 15.4: the inline error of each field that the resolver named in `invalid_fields`. */
+export const INVALID_TEXT = {
+  address: "That street address could not be read. Check it and try again.",
+  city: "That city or neighborhood could not be read. Check it and try again.",
+  zip: "That ZIP code could not be read. Use five digits, for example 10003.",
+} as const;
+
 /** Shown when a result has matches but no person that can be shown with its source line (Req 8.10). */
 export const NO_SHOWN_PERSONS = "No person can be shown for this address with the line they were read from.";
 
@@ -239,8 +301,8 @@ export const PROGRESS_TEXT = {
 } as const;
 
 /**
- * The text of each Service_State (Req 16). The Service_State component of task 7.4 owns the final table (next UTC
- * midnight, unchecked Pages). Until then these are the fixed sentences of the requirements and plain fallbacks.
+ * The fixed text of each Service_State (Req 16). `budget_exhausted` is completed with the next UTC midnight by
+ * lib/ui/serviceState.ts; the Service_State component shows the table.
  */
 export const SERVICE_TEXT: Record<
   "budget_exhausted" | "rate_limited" | "reader_unavailable" | "source_unavailable" | "geocoder_unavailable" | "network_error",
@@ -253,6 +315,19 @@ export const SERVICE_TEXT: Record<
   geocoder_unavailable: "The Census address service isn't answering right now",
   network_error: "The search could not be completed. Please check your connection and try again.",
 };
+
+/** Said under the budget text when a result was already returned (Req 16.1). */
+export const RESULTS_BELOW = "What was already read is shown below.";
+
+/**
+ * Req 16.1: the fixed budget text, then when reading starts again (the next UTC midnight in the visitor's local
+ * time, e.g. "8:00 PM EDT tomorrow") and, when there is a result, that it is kept.
+ */
+export const budgetResetText = (fixed: string, localTime: string, kept: string | null): string =>
+  `${fixed}. Reading starts again at ${localTime} (midnight UTC).${kept === null ? "" : ` ${kept}`}`;
+
+/** Req 16.2: the heading over the file names of the Pages a capped search left unchecked. */
+export const UNCHECKED_LIST_HEADING = "Pages left unchecked";
 
 export const TRY_AGAIN = "Try again";
 
@@ -269,6 +344,7 @@ export const MAP_TEXT = {
   nullGeometry: "This district's outline couldn't be rebuilt from its 1950 description",
   /** Req 13.12: the legend items. */
   legendOutline: "1950 district outline",
+  legendStreets: "Today's streets",
   legendAddress: "Address",
   legendVanished: "Street segment where the address stood, no longer on the map",
   /** The tile could not be loaded (no manifest entry, a network error or a bad file). The outline is still drawn. */

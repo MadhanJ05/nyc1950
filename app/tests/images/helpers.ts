@@ -68,9 +68,9 @@ export async function makeRig(o: RigOptions): Promise<StripRig> {
   return { deps, kv, fetchUrls };
 }
 
-/** A W x H page: black on the name side (x < 52.5%), pure white beyond it. */
-export async function splitPage(W: number, H: number): Promise<Uint8Array> {
-  const edge = Math.floor(W * 0.525);
+/** A W x H page: black left of `limit` (default the Name_Side_Limit, 52.5%), pure white beyond it. */
+export async function splitPage(W: number, H: number, limit = 0.525): Promise<Uint8Array> {
+  const edge = Math.floor(W * limit);
   const raw = Buffer.alloc(W * H * 3, 255);
   for (let y = 0; y < H; y++) raw.fill(0, y * W * 3, (y * W + edge) * 3);
   return new Uint8Array(await sharp(raw, { raw: { width: W, height: H, channels: 3 } }).png().toBuffer());

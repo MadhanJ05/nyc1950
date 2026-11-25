@@ -1,0 +1,5 @@
+{
+ "schema_version": 1,
+ "slum_label_verified": true,
+ "note": "slum_label_verified: the coordinator verified on 2026-11-24 that the San Juan Hill sentence 'In the 1940s the New York City Housing Authority labelled it a slum.' is an attributed statement with no quotation (see docs/content/erased-neighborhoods.md, Notes). While this is not true, the Exhibition_Pages and the Home door leave that sentence out."
+}

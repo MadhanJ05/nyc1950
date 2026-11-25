@@ -189,7 +189,7 @@ describe("route module", () => {
     };
     walk(srcDir);
     const readers = files.filter((f) => /process\s*\.\s*env|import\s*\.\s*meta\s*\.\s*env/.test(readFileSync(f, "utf8")));
-    // Allowlist: the resolver route, and the 7 reader route files (page-reader task 9.2, the Strip route of experience task 4.1 and the Page_Image route of task 5.1), plus the Share_Card route (experience task 8.1: it passes the environment to `bindShareDeps`) and the one file that
+    // Allowlist: the resolver route, and the 7 reader route files (page-reader task 9.2, the Strip route of experience task 4.1 and the Page_Image route of task 5.1), plus the root layout (it passes the environment to `siteBase` for `metadataBase`), the Share_Card route (experience task 8.1: it passes the environment to `bindShareDeps`) and the one file that
     // tells the Shell whether Fixture_Mode is on at request time (experience task 3.3, Req 24.7). Nothing else, in
     // particular no other file of `lib/`: the reader's `bind.ts` takes the environment as an argument.
     const apiDir = (...p: string[]): string => path.join("app", "api", ...p);
@@ -205,6 +205,8 @@ describe("route module", () => {
         apiDir("reader", "page", "[ed]", "[file]", "route.ts"),
         path.join("lib", "fixtures", "serverMode.ts"),
         path.join("app", "record", "[city]", "[slug]", "opengraph-image.tsx"),
+        path.join("app", "erased", "[hood]", "page.tsx"), // Exhibition_Page (task 7.6): passes the environment to `loadStreetIndex`, which binds the Reader_Cache read-only
+        path.join("app", "layout.tsx"), // metadataBase: passes the environment to `siteBase` (experience task 8.x review)
       ].sort(),
     );
   });

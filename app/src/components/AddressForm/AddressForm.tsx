@@ -9,10 +9,12 @@ import {
   COVERAGE_ALIASES,
   exampleText,
   FORM_TEXT,
+  INVALID_TEXT,
   suggestionAddress,
   TRY_EXAMPLES,
   type TryExample,
 } from "@/lib/ui/messages";
+import type { InvalidField } from "@/lib/ui/placement";
 import type { Suggestion } from "@/lib/ui/suggest";
 import styles from "./AddressForm.module.css";
 
@@ -24,16 +26,25 @@ export interface AddressInput {
 }
 
 const PLACEHOLDER_MS = 4000;
+const NONE: readonly InvalidField[] = [];
 
 /**
  * The Address_Form: street address (the Combobox), city or neighborhood, "Read 1950" and the Try_Chips.
  * Inline errors are linked with `aria-describedby`; a submit with no street starts nothing.
  */
-export function AddressForm({ onSubmit }: { onSubmit: (input: AddressInput) => void }) {
+export function AddressForm({
+  onSubmit,
+  invalidFields = NONE,
+}: {
+  onSubmit: (input: AddressInput) => void;
+  /** Req 15.4: the fields that the resolver named in `invalid_fields`. Each gets an inline error; the input stays. */
+  invalidFields?: readonly InvalidField[];
+}) {
   const uid = useId();
   const streetId = `${uid}-street`;
   const cityId = `${uid}-city`;
   const errorId = `${uid}-street-error`;
+  const cityErrorId = `${uid}-city-error`;
   const listId = `${uid}-places`;
 
   const [street, setStreet] = useState("");
@@ -42,9 +53,22 @@ export function AddressForm({ onSubmit }: { onSubmit: (input: AddressInput) => v
   const [picked, setPicked] = useState<Suggestion | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [exampleIndex, setExampleIndex] = useState(0);
+  // The resolver's invalid fields, until the visitor edits that field. A ZIP is typed into the city field.
+  const [serverStreet, setServerStreet] = useState(false);
+  const [serverCity, setServerCity] = useState<InvalidField | null>(null);
 
   const streetRef = useRef<HTMLInputElement | null>(null);
   const submitRef = useRef<HTMLButtonElement | null>(null);
+  const cityRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const street = invalidFields.includes("address");
+    const cityField = invalidFields.includes("zip") ? "zip" : invalidFields.includes("city") ? "city" : null;
+    setServerStreet(street);
+    setServerCity(cityField);
+    if (street) streetRef.current?.focus();
+    else if (cityField !== null) cityRef.current?.focus();
+  }, [invalidFields]);
 
   // Placeholder cycling (Req 2.7): every 4 s, never under reduced motion.
   useEffect(() => {
@@ -67,11 +91,15 @@ export function AddressForm({ onSubmit }: { onSubmit: (input: AddressInput) => v
     };
   }, []);
 
+  const streetError = error ?? (serverStreet ? INVALID_TEXT.address : null);
+
   function fillFromSuggestion(s: Suggestion) {
     setStreet(suggestionAddress(s));
     setCity(s.cityLabel);
     setPicked(s);
     setError(null);
+    setServerStreet(false);
+    setServerCity(null);
   }
 
   function fillFromExample(e: TryExample) {
@@ -79,6 +107,8 @@ export function AddressForm({ onSubmit }: { onSubmit: (input: AddressInput) => v
     setCity(e.city);
     setPicked(null);
     setError(null);
+    setServerStreet(false);
+    setServerCity(null);
     submitRef.current?.focus();
   }
 
@@ -93,6 +123,8 @@ export function AddressForm({ onSubmit }: { onSubmit: (input: AddressInput) => v
     let param = cityParam(city);
     if (param.city === undefined && param.zip === undefined && picked !== null) param = { city: picked.cityLabel };
     setError(null);
+    setServerStreet(false);
+    setServerCity(null);
     onSubmit({ address, ...param });
   }
 
@@ -111,18 +143,19 @@ export function AddressForm({ onSubmit }: { onSubmit: (input: AddressInput) => v
               setStreet(text);
               setPicked(null);
               setError(null);
+              setServerStreet(false);
             }}
             onPick={fillFromSuggestion}
             cityHint={cityHintOf(city)}
             placeholder={exampleText(TRY_EXAMPLES[exampleIndex])}
             inputRef={streetRef}
             className={styles.input}
-            describedBy={error ? errorId : undefined}
-            invalid={error !== null}
+            describedBy={streetError ? errorId : undefined}
+            invalid={streetError !== null}
           />
-          {error && (
+          {streetError && (
             <p id={errorId} className={styles.error}>
-              {error}
+              {streetError}
             </p>
           )}
         </div>
@@ -142,8 +175,19 @@ export function AddressForm({ onSubmit }: { onSubmit: (input: AddressInput) => v
             autoCapitalize="words"
             spellCheck={false}
             enterKeyHint="search"
-            onChange={(e) => setCity(e.target.value)}
+            ref={cityRef}
+            aria-invalid={serverCity !== null ? true : undefined}
+            aria-describedby={serverCity !== null ? cityErrorId : undefined}
+            onChange={(e) => {
+              setCity(e.target.value);
+              setServerCity(null);
+            }}
           />
+          {serverCity !== null && (
+            <p id={cityErrorId} className={styles.error}>
+              {INVALID_TEXT[serverCity]}
+            </p>
+          )}
           <datalist id={listId}>
             {COVERAGE_ALIASES.map((a) => (
               <option key={a} value={a} />

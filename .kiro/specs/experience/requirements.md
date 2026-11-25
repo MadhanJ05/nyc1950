@@ -78,23 +78,26 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 - **Withheld_Page**: A Page that has at least one line on the Suppression_List and whose Page_Geometry has Geometry_Source `calibrated` or does not exist. The position of a mask is not reliable on such a Page, so the Web_App's routes serve no image derived from it, the Header_Crop included.
 - **Withheld_Note**: The text "This page is withheld at the request of a person on it."
 - **Line_Outline**: The rectangle drawn in the Page_Viewer at an Evidence's `line_box_pct`.
-- **Name_Side_Limit**: The horizontal limit x ≤ 52.5% of the page width (the right edge of the Line_Crop). Every page-derived image except the Page_Viewer's `preview` and `full` images stays within it, so the race column is never shown outside the full page. The limit is strict in pixels: the right edge of every such image's source box is at most `floor(W × 0.525)` for a page W pixels wide, at every width, the Line_Crop included (a Line_Band that ends at 52.5% is not rounded outward past it).
+- **Name_Side_Limit**: The horizontal limit x ≤ 52.5% of the page width (the right edge of the Line_Crop). Every page-derived image except the Page_Viewer's `preview` and `full` images stays within it, so the race column is never shown outside the full page. Under the owner's rule that race appears only inside the original page image, the Line_Crop, the Strip_Image and the Name_Side_Thumbnail may include the race column's left part only as pixels of the original page image that the Record_Page shows beside its context. The Share_Card, which has no such context, uses the stricter Share_Crop_Limit. The limit is strict in pixels: the right edge of every such image's source box is at most `floor(W × 0.525)` for a page W pixels wide, at every width, the Line_Crop included (a Line_Band that ends at 52.5% is not rounded outward past it).
 - **Callback_Note**: The note on a Record_Page that the enumerator recorded part of this address on a Callback_Sheet. It is shown only when a Line_Match segment lies on a Page whose Header_Reading `sheet_number` is a whole number of 71 or more.
 - **No_Person_Lines**: The lines of a Line_Match segment that have no Person_Record and are not suppressed.
 - **Then_And_Now_Map**: The SVG map on the Record_Page and on Choose a district: today's TIGER streets in an etched style, the 1950 district outline and the address position.
 - **Map_Builder**: The offline script that writes one Map_Tile file per ED from the TIGER files in `data/tiger/` and the committed outlines.
-- **Map_Tile**: The committed static file of one ED: simplified, quantized street lines (with name and street class) inside the ED Outline's bounding box plus a 150 m margin.
+- **Map_Tile**: The committed static file of one ED: simplified, quantized street lines (with name and street class) inside the ED's Frame_Box.
+- **Frame_Box**: The map view of one district in its neighbourhood: the Outline's bounding box grown about its centre to at least 500 m across, or to 1.6 times its size when that is larger (each way), and never less than 150 m beyond the Outline on a side (the Vanished_Street test reads streets up to 150 m out), and then widened on its short side so that height/width is between 0.6 and 1.2. The Map_Builder clips each Map_Tile to it and the Then_And_Now_Map frames its view on it, with the same rule.
+- **Street_Label**: A TIGER street name set along its street on the Then_And_Now_Map, in IBM Plex Mono small caps in `--sepia`.
 - **Vanished_Segment**: The `map_position` segment of a Resolve_Response whose `address_exists_today` is false, drawn dashed in `--oxblood`.
 - **Vanished_Address_Label**: The label "not on today's map" in `--oxblood`, shown for an address whose Resolve_Response `address_exists_today` is false, with or without a Vanished_Segment.
 - **District_Picker**: The Choose a district screen: 2 to 4 Candidates on the Then_And_Now_Map, each with its Boundary_Text Sides and actions.
 - **Not_Placed_Screen**: The Couldn't place it screen.
 - **Service_State**: One of the designed non-result states: `budget_exhausted`, `rate_limited`, `reader_unavailable`, `source_unavailable`, `geocoder_unavailable`, `network_error`.
+- **Share_Crop_Limit**: The horizontal limit x ≤ 36% of the page width, applied to the Share_Card's page crop only. The card travels without its context, so its crop shows the address, name and relationship columns and ends before the race column. The limit is strict in pixels: the right edge of the crop's source box is at most `floor(W × 0.36)` at every width W. It lies inside the Name_Side_Limit.
 - **Share_Card**: The 1200 × 630 Open Graph image of a Record_URL, produced with `next/og`.
 - **Share_Card route**: The route that renders the Share_Card. It makes no model call, starts no Lookup and makes no network geocoding request; it reads only the Reader_Cache, the Suppression_List and the resolver's Geocode_Cache, and fetches at most one page image from the NARA S3 source.
 - **Exhibition_Page**: One of the two pages `/erased/west-end` and `/erased/san-juan-hill`.
 - **Exhibition_Text**: The cited page text and footnotes of `docs/content/erased-neighborhoods.md` for one Exhibition_Page.
-- **Slum_Label_Sentence**: The sentence of the San Juan Hill Exhibition_Text "In the 1940s the New York City Housing Authority labelled it a slum." with its footnote markers.
-- **Content_Flags**: A committed content file that the Exhibition_Pages read at build time. It holds the flag `slum_label_verified`, which is `false` unless the coordinator has verified the wording of the Slum_Label_Sentence.
+- **Slum_Label_Sentence**: The sentence of the San Juan Hill Exhibition_Text "In the 1940s the New York City Housing Authority labelled it a slum." with its footnote markers. It is an attributed statement: it names the Housing Authority as the source of the label, contains no quotation marks and no quoted wording, and the page never uses the word in its own voice.
+- **Content_Flags**: A committed content file that the Exhibition_Pages read at build time. It holds the flag `slum_label_verified`, which is `true` only when the coordinator has verified the Slum_Label_Sentence. The coordinator verified it on 24 Nov 2026 (secondary sources agree on the attribution, no primary document was found, so the sentence quotes none), and the committed value is `true`. The flag stays so that the sentence can be withdrawn by changing one value.
 - **Street_Index**: The list on an Exhibition_Page of the streets named in the Boundary_Text of that neighborhood's Showcase_EDs and, under each street, the 1950 house numbers found in cached Page_Scans of those EDs.
 - **How_It_Works_Page**: The page `/how-it-works`.
 - **Baseline_Files**: The committed measured results in `tests/baselines/` of the resolver Evaluation_Harness and the Reader_Harness.
@@ -312,7 +315,7 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 4. THE Page_Viewer SHALL support pan by pointer drag, touch drag and arrow keys, and zoom by pinch, wheel, the `+` and `-` keys and on-screen buttons, between 1× (whole page fits) and 6×.
 5. WHEN the visitor presses `0`, THE Page_Viewer SHALL reset to the whole page.
 6. THE Page_Viewer SHALL be a modal dialog with an accessible name naming the ED, sheet and line, SHALL trap focus while open, SHALL close on Escape and on its close button, and SHALL return focus to the Evidence_Figure that opened it.
-7. WHEN the Page_Viewer opens or closes, THE Page_Viewer SHALL animate from and to the Evidence_Figure's position in 300 to 700 ms, and SHALL open and close instantly when `prefers-reduced-motion: reduce` is set.
+7. WHEN the Page_Viewer opens, THE Page_Viewer SHALL read as a zoom from the line into the page: its page layer SHALL start with the line band exactly over the crop that was activated (the Line_Crop, the thumbnail or the "See it on the page" button; for a page with no Line_Outline, the top-left of the page, 52.5% wide) and SHALL animate to its final place with a scale-and-translate transform in 450 ms with the design easing token, while the backdrop darkens and the bar and footer fade in; it SHALL NOT be a crossfade of the page. WHEN it closes, THE Page_Viewer SHALL run the same zoom backwards to the crop. THE Page_Viewer SHALL open and close instantly when `prefers-reduced-motion: reduce` is set.
 8. THE Page_Viewer SHALL show the text "Original page: U.S. National Archives, 1950 census" and a link to the Evidence `image_url`.
 9. IF the Page_Image route returns HTTP 502, THEN THE Page_Viewer SHALL show "The page image couldn't be loaded right now" and a retry button.
 10. IF the Page_Image route returns HTTP 410 `withheld`, THEN THE Page_Viewer SHALL show the Withheld_Note and no image, and SHALL offer no retry.
@@ -351,9 +354,11 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 7. WHEN the Resolve_Response `map_position` is a point, THE Then_And_Now_Map SHALL mark the address with a dot and label it with the address as submitted.
 8. WHERE a Vanished_Segment exists, THE Then_And_Now_Map SHALL draw it dashed in `--oxblood` with the Vanished_Address_Label.
 9. WHERE the Resolve_Response `address_exists_today` is false and no Vanished_Segment exists, THE Then_And_Now_Map SHALL show the Vanished_Address_Label with no dashed line, and SHALL still draw the 1950 district outline when the Candidate `geometry` is not null.
-10. WHEN the Candidate `geometry` is null, THE Then_And_Now_Map SHALL show the Boundary_Text Sides as text with the statement "This district's outline couldn't be rebuilt from its 1950 description" and SHALL draw no outline.
+10. WHEN the Candidate `geometry` is null, THE Then_And_Now_Map SHALL show the Boundary_Text Sides as text (once: the Record_Page SHALL NOT repeat them for that district below the map) with the statement "This district's outline couldn't be rebuilt from its 1950 description" and SHALL draw no outline.
 11. THE Then_And_Now_Map SHALL have role `img` and an accessible name naming the ED and the streets of its Sides, and the Record_Page SHALL show the Sides as text next to the map.
-12. THE Then_And_Now_Map SHALL show a legend for the district outline, the address mark and, when drawn, the Vanished_Segment.
+12. THE Then_And_Now_Map SHALL show a legend with the items "1950 district outline" (the amber outline), "Today's streets" (a hairline) and, when the address is marked, "Address", and, when drawn, the Vanished_Segment.
+13. THE Then_And_Now_Map SHALL frame its view on the Frame_Box of the drawn districts (with the address), so that the district shows in its neighbourhood, and the Map_Tile of a single district SHALL cover that whole view.
+14. THE Then_And_Now_Map SHALL label at most 10 of today's roads in view with their TIGER names as Street_Labels, rotated along the street, placed greedily in this order: the streets of the shown districts' Sides first, then main roads, then longer streets; SHALL place no label over another label, over the address mark or over an ED label, nor partly outside the view; and SHALL label no rail line or water edge. The Street_Labels are decoration for sighted users and SHALL be hidden from assistive technology (the map's accessible name already names the streets of the Sides).
 
 ### Requirement 14: Choose a district
 
@@ -363,8 +368,8 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 
 1. WHEN a Search ends with Lookup_Outcome `not_found` or `incomplete` and the Resolve_Response has 2 to 4 Candidates, THE Web_App SHALL show the District_Picker.
 2. THE District_Picker SHALL draw all Candidate outlines on one Then_And_Now_Map, each labelled with its ED ID, and SHALL list each Candidate with its ED ID and its Sides as written.
-3. THE District_Picker SHALL state why it is shown: for `not_found`, "We read every page of these districts and didn't find house number N on street S"; for `incomplete`, the number of pages that couldn't be checked.
-4. WHERE a Candidate's ED has unchecked Pages in the result, THE District_Picker SHALL offer "Try reading again", which starts a Search over that ED only.
+3. THE District_Picker SHALL state why it is shown: for `not_found`, "We read every page of these districts and didn't find house number N on street S" ("of district ED" instead of "of these districts" when the Search read one district only); for `incomplete`, the number of pages that couldn't be checked.
+4. WHERE a Candidate's ED has unchecked Pages in the result, THE District_Picker SHALL offer "Try reading again" (its accessible name adds the district), which starts a Search over that ED only: the same Resolve step, then a Lookup whose candidate list is that ED.
 5. THE District_Picker SHALL show no person, household or name.
 6. THE District_Picker SHALL make each Candidate selectable by keyboard from the list, and selecting a list item SHALL highlight the matching outline on the map.
 
@@ -405,10 +410,10 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 
 1. THE Record_Page SHALL have a Record_URL that contains only the Covered_City and a slug of the address as submitted, and no Lookup_Id or person value.
 2. THE Record_Page SHALL set Open Graph and Twitter card metadata with the title "Who lived at ADDRESS in 1950?" and the Share_Card image URL.
-3. THE Share_Card route SHALL render the title "Who lived at ADDRESS in 1950?" in the Display_Font over a crop of handwriting, with the product name, and SHALL show no typed person name.
-4. THE Share_Card route SHALL take the handwriting crop only from a Page with a cached Page_Geometry of Geometry_Source `detected`, only from the Line_Bands of the matched lines, and only within the Name_Side_Limit.
+3. THE Share_Card route SHALL render the title "Who lived at ADDRESS in 1950?" in the Display_Font over a crop of handwriting, with the product name, and SHALL show no typed person name. THE title SHALL never break inside the address: the address and the text "in 1950?" that follows it are joined with no-break spaces (U+00A0) so the title wraps only after "at" ("Who lived at / 74 E 7th St in 1950?"), and the font size SHALL shrink for a long address rather than let the address break.
+4. THE Share_Card route SHALL take the handwriting crop only from a Page with a cached Page_Geometry of Geometry_Source `detected`, only from the Line_Bands of the matched lines, and only within the Share_Crop_Limit (x from 6% to 36% of the page width).
 5. IF any line within the crop area is on the Suppression_List, or no cached Page_Scan, Household_Reading and detected Page_Geometry exist for the address, THEN THE Share_Card route SHALL render the title on the Reading_Room surface with no page-derived image.
-6. THE Share_Card route SHALL make no model call, start no Lookup and make no network geocoding request, and SHALL read only the Reader_Cache, the Suppression_List, the resolver's Geocode_Cache and at most one page image fetched from the NARA S3 source, using no pixel of that page image from beyond the Name_Side_Limit.
+6. THE Share_Card route SHALL make no model call, start no Lookup and make no network geocoding request, and SHALL read only the Reader_Cache, the Suppression_List, the resolver's Geocode_Cache and at most one page image fetched from the NARA S3 source, using no pixel of that page image from beyond the Share_Crop_Limit.
 7. THE Share_Card route SHALL return the image with `Cache-Control: public, max-age=86400`.
 
 ### Requirement 18: Erased neighborhood pages
@@ -488,10 +493,10 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 
 #### Acceptance Criteria
 
-1. FOR ALL images produced by the Strip route, the Page_Image route with size `thumb`, the Share_Card route and the Line_Crop route, THE Web_App SHALL include no pixel from beyond the Name_Side_Limit, and THE right edge of the source box of each of them SHALL be at most `floor(W × 0.525)` at every page width W, with no overshoot of one pixel for the Line_Crop.
+1. FOR ALL images produced by the Strip route, the Page_Image route with size `thumb` and the Line_Crop route, THE Web_App SHALL include no pixel from beyond the Name_Side_Limit, and THE right edge of the source box of each of them SHALL be at most `floor(W × 0.525)` at every page width W, with no overshoot of one pixel for the Line_Crop. FOR ALL images produced by the Share_Card route, THE Web_App SHALL include no pixel from beyond the Share_Crop_Limit, and THE right edge of the source box SHALL be at most `floor(W × 0.36)` at every page width W.
 2. THE Web_App SHALL show page content beyond the Name_Side_Limit only in the Page_Viewer's `preview` and `full` images.
 3. THE Web_App SHALL contain no text, `alt` text, `aria-label`, metadata or log field that states a person's race.
-4. THE E2E_Suite SHALL verify for the `found` Fixture_Scenario that the width-to-page ratio of every Strip_Image, Name_Side_Thumbnail and Share_Card crop stays within the Name_Side_Limit.
+4. THE E2E_Suite SHALL verify for the `found` Fixture_Scenario that the width-to-page ratio of every Strip_Image and Name_Side_Thumbnail stays within the Name_Side_Limit and every Share_Card crop stays within the Share_Crop_Limit.
 
 ### Requirement 24: Fixture mode
 
@@ -567,7 +572,7 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 9. THE Component_Tests added by this feature SHALL add at most 10 seconds to the Regression_Check run time, and its property tests SHALL use the reduced iteration count WHILE `PROPERTY_QUICK=1` is set.
 10. THE Component_Tests, the E2E_Suite, the Budget_Check and the Lighthouse_Check SHALL make no call to the Anthropic API and SHALL need no API key.
 11. THE Web_App SHALL add packages only from the npm registry, and only Playwright, `@axe-core/playwright`, `@testing-library/react`, its peer packages, a DOM environment for vitest and Lighthouse beyond the current dependencies, unless a design document states why another is needed.
-12. THE Screenshot_Set SHALL include, at 1440 px only, three frames of the Page_Viewer opening, `viewer-opening-0-1440.png`, `viewer-opening-150-1440.png` and `viewer-opening-300-1440.png`, taken with the animations paused 0, 150 and 300 ms after the click on an opener, so that the shared-element zoom can be reviewed.
+12. THE Screenshot_Set SHALL include, at 1440 px only, four frames of the Page_Viewer opening, `viewer-opening-0-1440.png`, `viewer-opening-120-1440.png`, `viewer-opening-240-1440.png` and `viewer-opening-450-1440.png`, taken with the animations paused 0, 120, 240 and 450 ms after the click on an opener, so that the zoom from the line into the page can be reviewed.
 
 ### Requirement 29: Per-client limit on new lookups
 

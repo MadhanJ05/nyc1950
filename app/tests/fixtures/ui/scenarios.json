@@ -8,13 +8,39 @@
     "A scenario with `resolve` is answered by /api/resolve with that response and no geocode lookup. Without it the real resolver runs on tests/fixtures/geocode_cache.json (read only, no network)."
   ],
   "pages": [
-    { "ed": "31-533", "file": "43290879-New_York-009353-0008.jpg", "sheet": 7 },
-    { "ed": "15-1029", "file": "43290879-Massachusetts-170358-0011.jpg", "image_index": 10 }
+    {
+      "ed": "31-533",
+      "file": "43290879-New_York-009353-0008.jpg",
+      "sheet": 7
+    },
+    {
+      "ed": "15-1029",
+      "file": "43290879-Massachusetts-170358-0011.jpg",
+      "image_index": 10
+    }
   ],
   "worlds": {
-    "main": { "suppress": [{ "ed": "31-533", "file": "43290879-New_York-009353-0008.jpg", "line": 12 }] },
-    "calibrated": { "suppress": [] },
-    "withheld": { "suppress": [{ "ed": "31-533", "file": "43290879-New_York-009353-0008.jpg", "line": 6 }] }
+    "main": {
+      "suppress": [
+        {
+          "ed": "31-533",
+          "file": "43290879-New_York-009353-0008.jpg",
+          "line": 12
+        }
+      ]
+    },
+    "calibrated": {
+      "suppress": []
+    },
+    "withheld": {
+      "suppress": [
+        {
+          "ed": "31-533",
+          "file": "43290879-New_York-009353-0008.jpg",
+          "line": 6
+        }
+      ]
+    }
   },
   "scenarios": [
     {
@@ -24,7 +50,9 @@
       "city": "New York, NY",
       "house_number": "74",
       "street": "E 7th St",
-      "eds": ["31-533"],
+      "eds": [
+        "31-533"
+      ],
       "expect": "Lookup_Outcome found; ten persons on sheet 7 lines 1 to 10 read from the Household_Fixture."
     },
     {
@@ -34,9 +62,1969 @@
       "city": "New York, NY",
       "house_number": "74",
       "street": "E 7th St",
-      "eds": ["31-533"],
+      "eds": [
+        "31-533"
+      ],
       "suppressed_line": 12,
       "expect": "Lookup_Outcome found; line 12 of sheet 7 is on suppressed_lines and has no unit; its page keeps geometry_source detected."
+    },
+    {
+      "id": "found_unconfirmed",
+      "world": "main",
+      "address": "74 E 8th St",
+      "city": "Manhattan",
+      "house_number": "74",
+      "street": "E 8th St",
+      "eds": [
+        "31-533"
+      ],
+      "resolve": {
+        "status": "confident",
+        "city": "manhattan",
+        "candidates": [
+          {
+            "ed": "31-533",
+            "quality": "exact",
+            "reason": null,
+            "basis": "contains",
+            "confidence": "high",
+            "distance_m": 0,
+            "sides": [
+              "E. 7th",
+              "1st Ave",
+              "E. 6th"
+            ],
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -73.985753,
+                    40.726988
+                  ],
+                  [
+                    -73.987308,
+                    40.727578
+                  ],
+                  [
+                    -73.988026,
+                    40.727252
+                  ],
+                  [
+                    -73.986176,
+                    40.726409
+                  ],
+                  [
+                    -73.985753,
+                    40.726988
+                  ]
+                ]
+              ]
+            },
+            "notes": []
+          }
+        ],
+        "candidate_total": 2,
+        "side_point": {
+          "lat": 40.727197,
+          "lon": -73.987148,
+          "tiger_side": "R",
+          "tiger_line_id": "59654050"
+        },
+        "tie_break": "side_point",
+        "address_exists_today": true,
+        "map_position": {
+          "kind": "point",
+          "lat": 40.727296,
+          "lon": -73.986638
+        },
+        "message": "Found the 1950 district for this address."
+      },
+      "script": {
+        "lookup": {
+          "status": 200,
+          "body": {
+            "eds": [
+              {
+                "ed": "31-533",
+                "page_count": 34,
+                "pages": [
+                  "43290879-New_York-009353-0002.jpg",
+                  "43290879-New_York-009353-0003.jpg",
+                  "43290879-New_York-009353-0004.jpg",
+                  "43290879-New_York-009353-0005.jpg",
+                  "43290879-New_York-009353-0006.jpg",
+                  "43290879-New_York-009353-0007.jpg",
+                  "43290879-New_York-009353-0008.jpg",
+                  "43290879-New_York-009353-0009.jpg",
+                  "43290879-New_York-009353-0010.jpg",
+                  "43290879-New_York-009353-0011.jpg",
+                  "43290879-New_York-009353-0012.jpg",
+                  "43290879-New_York-009353-0013.jpg",
+                  "43290879-New_York-009353-0014.jpg",
+                  "43290879-New_York-009353-0015.jpg",
+                  "43290879-New_York-009353-0016.jpg",
+                  "43290879-New_York-009353-0017.jpg",
+                  "43290879-New_York-009353-0018.jpg",
+                  "43290879-New_York-009353-0019.jpg",
+                  "43290879-New_York-009353-0020.jpg",
+                  "43290879-New_York-009353-0021.jpg",
+                  "43290879-New_York-009353-0022.jpg",
+                  "43290879-New_York-009353-0023.jpg",
+                  "43290879-New_York-009353-0024.jpg",
+                  "43290879-New_York-009353-0025.jpg",
+                  "43290879-New_York-009353-0026.jpg",
+                  "43290879-New_York-009353-0027.jpg",
+                  "43290879-New_York-009353-0028.jpg",
+                  "43290879-New_York-009353-0029.jpg",
+                  "43290879-New_York-009353-0030.jpg",
+                  "43290879-New_York-009353-0031.jpg",
+                  "43290879-New_York-009353-0032.jpg",
+                  "43290879-New_York-009353-0033.jpg",
+                  "43290879-New_York-009353-0034.jpg",
+                  "43290879-New_York-009353-0035.jpg"
+                ]
+              }
+            ],
+            "next": {
+              "ed": "31-533",
+              "pages": [
+                "43290879-New_York-009353-0002.jpg",
+                "43290879-New_York-009353-0003.jpg",
+                "43290879-New_York-009353-0004.jpg",
+                "43290879-New_York-009353-0005.jpg",
+                "43290879-New_York-009353-0006.jpg",
+                "43290879-New_York-009353-0007.jpg",
+                "43290879-New_York-009353-0008.jpg",
+                "43290879-New_York-009353-0009.jpg",
+                "43290879-New_York-009353-0010.jpg",
+                "43290879-New_York-009353-0011.jpg",
+                "43290879-New_York-009353-0012.jpg",
+                "43290879-New_York-009353-0013.jpg",
+                "43290879-New_York-009353-0014.jpg",
+                "43290879-New_York-009353-0015.jpg",
+                "43290879-New_York-009353-0016.jpg",
+                "43290879-New_York-009353-0017.jpg"
+              ]
+            }
+          }
+        },
+        "scan": [
+          {
+            "status": 200,
+            "body": {
+              "progress": {
+                "eds": [
+                  {
+                    "ed": "31-533",
+                    "page_total": 34,
+                    "scanned": 34,
+                    "complete": true,
+                    "failed": []
+                  }
+                ],
+                "matches_found": 1,
+                "current_ed": null,
+                "finished": true
+              },
+              "next": null,
+              "notices": [
+                "reader_unavailable"
+              ],
+              "read_plan": [
+                "43290879-New_York-009353-0008.jpg"
+              ],
+              "result": {
+                "outcome": "found_unconfirmed",
+                "message": "Possible match: the house number appears on the census page, but the street name could not be read on the page.",
+                "candidate_eds": [
+                  "31-533"
+                ],
+                "matches": [
+                  {
+                    "ed": "31-533",
+                    "match_strength": "street_unconfirmed",
+                    "low_confidence": true,
+                    "house_number": "74",
+                    "written_streets": [],
+                    "street_basis": "none",
+                    "street_snapped_to": "",
+                    "segments": [
+                      {
+                        "ed": "31-533",
+                        "file": "43290879-New_York-009353-0008.jpg",
+                        "image_index": 7,
+                        "first_line": 1,
+                        "last_line": 14,
+                        "header_crop_url": "/api/reader/header/31-533/43290879-New_York-009353-0008.jpg",
+                        "units": [
+                          {
+                            "line": 1,
+                            "unit": "1F"
+                          },
+                          {
+                            "line": 3,
+                            "unit": "2F"
+                          },
+                          {
+                            "line": 4,
+                            "unit": "3F"
+                          },
+                          {
+                            "line": 6,
+                            "unit": "4E"
+                          },
+                          {
+                            "line": 7,
+                            "unit": "4B"
+                          },
+                          {
+                            "line": 9,
+                            "unit": "1B"
+                          },
+                          {
+                            "line": 11,
+                            "unit": "2B"
+                          },
+                          {
+                            "line": 13,
+                            "unit": "1A"
+                          },
+                          {
+                            "line": 14,
+                            "unit": "2D"
+                          }
+                        ],
+                        "geometry_source": "detected",
+                        "status": "read",
+                        "persons": [
+                          {
+                            "person": {
+                              "line": 1,
+                              "surname": "Prostak",
+                              "given_name": "John",
+                              "surname_from_ditto": false,
+                              "relationship": "Head",
+                              "sex": "",
+                              "age_as_written": "45",
+                              "birthplace": "Poland",
+                              "occupation": "General helper",
+                              "industry": "restaurant",
+                              "legibility": "clear"
+                            },
+                            "evidence": {
+                              "ed": "31-533",
+                              "file": "43290879-New_York-009353-0008.jpg",
+                              "image_url": "https://nara-1950-census.s3.us-east-2.amazonaws.com/1950census/43290879-New_York/43290879-New_York-009353/43290879-New_York-009353-0008.jpg",
+                              "image_index": 7,
+                              "line": 1,
+                              "line_crop_url": "/api/reader/line/31-533/43290879-New_York-009353-0008.jpg/1?g=geo-2026-11-25b",
+                              "line_box_pct": {
+                                "x": 6,
+                                "y": 27.6281,
+                                "w": 46.5,
+                                "h": 1.5547
+                              },
+                              "geometry_source": "detected"
+                            }
+                          },
+                          {
+                            "person": {
+                              "line": 2,
+                              "surname": "Prostak",
+                              "given_name": "Sylvia",
+                              "surname_from_ditto": true,
+                              "relationship": "Wife",
+                              "sex": "",
+                              "age_as_written": "50",
+                              "birthplace": "Michigan",
+                              "occupation": "",
+                              "industry": "",
+                              "legibility": "clear"
+                            },
+                            "evidence": {
+                              "ed": "31-533",
+                              "file": "43290879-New_York-009353-0008.jpg",
+                              "image_url": "https://nara-1950-census.s3.us-east-2.amazonaws.com/1950census/43290879-New_York/43290879-New_York-009353/43290879-New_York-009353-0008.jpg",
+                              "image_index": 7,
+                              "line": 2,
+                              "line_crop_url": "/api/reader/line/31-533/43290879-New_York-009353-0008.jpg/2?g=geo-2026-11-25b",
+                              "line_box_pct": {
+                                "x": 6,
+                                "y": 28.9067,
+                                "w": 46.5,
+                                "h": 1.5547
+                              },
+                              "geometry_source": "detected"
+                            }
+                          },
+                          {
+                            "person": {
+                              "line": 3,
+                              "surname": "Fukman",
+                              "given_name": "John",
+                              "surname_from_ditto": false,
+                              "relationship": "Head",
+                              "sex": "",
+                              "age_as_written": "57",
+                              "birthplace": "Russia",
+                              "occupation": "Presser",
+                              "industry": "ladies’ cloak manufacturer",
+                              "legibility": "clear"
+                            },
+                            "evidence": {
+                              "ed": "31-533",
+                              "file": "43290879-New_York-009353-0008.jpg",
+                              "image_url": "https://nara-1950-census.s3.us-east-2.amazonaws.com/1950census/43290879-New_York/43290879-New_York-009353/43290879-New_York-009353-0008.jpg",
+                              "image_index": 7,
+                              "line": 3,
+                              "line_crop_url": "/api/reader/line/31-533/43290879-New_York-009353-0008.jpg/3?g=geo-2026-11-25b",
+                              "line_box_pct": {
+                                "x": 6,
+                                "y": 30.1852,
+                                "w": 46.5,
+                                "h": 1.5547
+                              },
+                              "geometry_source": "detected"
+                            }
+                          },
+                          {
+                            "person": {
+                              "line": 4,
+                              "surname": "Zuback",
+                              "given_name": "John",
+                              "surname_from_ditto": false,
+                              "relationship": "Head",
+                              "sex": "",
+                              "age_as_written": "38",
+                              "birthplace": "New Jersey",
+                              "occupation": "Cook",
+                              "industry": "restaurant",
+                              "legibility": "clear"
+                            },
+                            "evidence": {
+                              "ed": "31-533",
+                              "file": "43290879-New_York-009353-0008.jpg",
+                              "image_url": "https://nara-1950-census.s3.us-east-2.amazonaws.com/1950census/43290879-New_York/43290879-New_York-009353/43290879-New_York-009353-0008.jpg",
+                              "image_index": 7,
+                              "line": 4,
+                              "line_crop_url": "/api/reader/line/31-533/43290879-New_York-009353-0008.jpg/4?g=geo-2026-11-25b",
+                              "line_box_pct": {
+                                "x": 6,
+                                "y": 31.4637,
+                                "w": 46.5,
+                                "h": 1.5547
+                              },
+                              "geometry_source": "detected"
+                            }
+                          },
+                          {
+                            "person": {
+                              "line": 5,
+                              "surname": "Pazineta",
+                              "given_name": "Michael",
+                              "surname_from_ditto": false,
+                              "relationship": "Lodger",
+                              "sex": "",
+                              "age_as_written": "36",
+                              "birthplace": "Pennsylvania",
+                              "occupation": "Presser",
+                              "industry": "tailor shop",
+                              "legibility": "clear"
+                            },
+                            "evidence": {
+                              "ed": "31-533",
+                              "file": "43290879-New_York-009353-0008.jpg",
+                              "image_url": "https://nara-1950-census.s3.us-east-2.amazonaws.com/1950census/43290879-New_York/43290879-New_York-009353/43290879-New_York-009353-0008.jpg",
+                              "image_index": 7,
+                              "line": 5,
+                              "line_crop_url": "/api/reader/line/31-533/43290879-New_York-009353-0008.jpg/5?g=geo-2026-11-25b",
+                              "line_box_pct": {
+                                "x": 6,
+                                "y": 32.7422,
+                                "w": 46.5,
+                                "h": 1.5547
+                              },
+                              "geometry_source": "detected"
+                            }
+                          },
+                          {
+                            "person": {
+                              "line": 6,
+                              "surname": "Liptak",
+                              "given_name": "Anna",
+                              "surname_from_ditto": false,
+                              "relationship": "Head",
+                              "sex": "",
+                              "age_as_written": "30",
+                              "birthplace": "Czechoslovakia",
+                              "occupation": "Elevator operator",
+                              "industry": "office building",
+                              "legibility": "clear"
+                            },
+                            "evidence": {
+                              "ed": "31-533",
+                              "file": "43290879-New_York-009353-0008.jpg",
+                              "image_url": "https://nara-1950-census.s3.us-east-2.amazonaws.com/1950census/43290879-New_York/43290879-New_York-009353/43290879-New_York-009353-0008.jpg",
+                              "image_index": 7,
+                              "line": 6,
+                              "line_crop_url": "/api/reader/line/31-533/43290879-New_York-009353-0008.jpg/6?g=geo-2026-11-25b",
+                              "line_box_pct": {
+                                "x": 6,
+                                "y": 34.0207,
+                                "w": 46.5,
+                                "h": 1.5547
+                              },
+                              "geometry_source": "detected"
+                            }
+                          },
+                          {
+                            "person": {
+                              "line": 7,
+                              "surname": "Felix",
+                              "given_name": "Fanny",
+                              "surname_from_ditto": false,
+                              "relationship": "Head",
+                              "sex": "",
+                              "age_as_written": "55",
+                              "birthplace": "Russia",
+                              "occupation": "",
+                              "industry": "",
+                              "legibility": "clear"
+                            },
+                            "evidence": {
+                              "ed": "31-533",
+                              "file": "43290879-New_York-009353-0008.jpg",
+                              "image_url": "https://nara-1950-census.s3.us-east-2.amazonaws.com/1950census/43290879-New_York/43290879-New_York-009353/43290879-New_York-009353-0008.jpg",
+                              "image_index": 7,
+                              "line": 7,
+                              "line_crop_url": "/api/reader/line/31-533/43290879-New_York-009353-0008.jpg/7?g=geo-2026-11-25b",
+                              "line_box_pct": {
+                                "x": 6,
+                                "y": 35.2992,
+                                "w": 46.5,
+                                "h": 1.5547
+                              },
+                              "geometry_source": "detected"
+                            }
+                          },
+                          {
+                            "person": {
+                              "line": 8,
+                              "surname": "Fields",
+                              "given_name": "Betty",
+                              "surname_from_ditto": false,
+                              "relationship": "Sister",
+                              "sex": "",
+                              "age_as_written": "50",
+                              "birthplace": "Russia",
+                              "occupation": "",
+                              "industry": "",
+                              "legibility": "clear"
+                            },
+                            "evidence": {
+                              "ed": "31-533",
+                              "file": "43290879-New_York-009353-0008.jpg",
+                              "image_url": "https://nara-1950-census.s3.us-east-2.amazonaws.com/1950census/43290879-New_York/43290879-New_York-009353/43290879-New_York-009353-0008.jpg",
+                              "image_index": 7,
+                              "line": 8,
+                              "line_crop_url": "/api/reader/line/31-533/43290879-New_York-009353-0008.jpg/8?g=geo-2026-11-25b",
+                              "line_box_pct": {
+                                "x": 6,
+                                "y": 36.5778,
+                                "w": 46.5,
+                                "h": 1.5547
+                              },
+                              "geometry_source": "detected"
+                            }
+                          },
+                          {
+                            "person": {
+                              "line": 9,
+                              "surname": "Reeko",
+                              "given_name": "Joseph",
+                              "surname_from_ditto": false,
+                              "relationship": "Head",
+                              "sex": "",
+                              "age_as_written": "57",
+                              "birthplace": "Czechoslovakia",
+                              "occupation": "",
+                              "industry": "",
+                              "legibility": "clear"
+                            },
+                            "evidence": {
+                              "ed": "31-533",
+                              "file": "43290879-New_York-009353-0008.jpg",
+                              "image_url": "https://nara-1950-census.s3.us-east-2.amazonaws.com/1950census/43290879-New_York/43290879-New_York-009353/43290879-New_York-009353-0008.jpg",
+                              "image_index": 7,
+                              "line": 9,
+                              "line_crop_url": "/api/reader/line/31-533/43290879-New_York-009353-0008.jpg/9?g=geo-2026-11-25b",
+                              "line_box_pct": {
+                                "x": 6,
+                                "y": 37.8563,
+                                "w": 46.5,
+                                "h": 1.5547
+                              },
+                              "geometry_source": "detected"
+                            }
+                          },
+                          {
+                            "person": {
+                              "line": 10,
+                              "surname": "Reeko",
+                              "given_name": "Julia",
+                              "surname_from_ditto": true,
+                              "relationship": "Wife",
+                              "sex": "",
+                              "age_as_written": "52",
+                              "birthplace": "Pennsylvania",
+                              "occupation": "",
+                              "industry": "",
+                              "legibility": "clear"
+                            },
+                            "evidence": {
+                              "ed": "31-533",
+                              "file": "43290879-New_York-009353-0008.jpg",
+                              "image_url": "https://nara-1950-census.s3.us-east-2.amazonaws.com/1950census/43290879-New_York/43290879-New_York-009353/43290879-New_York-009353-0008.jpg",
+                              "image_index": 7,
+                              "line": 10,
+                              "line_crop_url": "/api/reader/line/31-533/43290879-New_York-009353-0008.jpg/10?g=geo-2026-11-25b",
+                              "line_box_pct": {
+                                "x": 6,
+                                "y": 39.1348,
+                                "w": 46.5,
+                                "h": 1.5547
+                              },
+                              "geometry_source": "detected"
+                            }
+                          }
+                        ],
+                        "suppressed_lines": [
+                          12
+                        ],
+                        "header": {
+                          "v": 1,
+                          "date_started": "April 27",
+                          "sheet_number": "7",
+                          "enumerator_name": "Sidney Kluger"
+                        }
+                      }
+                    ],
+                    "street_note": "street not legible on the page"
+                  }
+                ],
+                "unchecked_pages": [],
+                "report_link": "/report"
+              }
+            }
+          }
+        ],
+        "read": [
+          {
+            "status": 200,
+            "body": {
+              "remaining": [],
+              "notices": [
+                "reader_unavailable"
+              ],
+              "result": {
+                "outcome": "found_unconfirmed",
+                "message": "Possible match: the house number appears on the census page, but the street name could not be read on the page.",
+                "candidate_eds": [
+                  "31-533"
+                ],
+                "matches": [
+                  {
+                    "ed": "31-533",
+                    "match_strength": "street_unconfirmed",
+                    "low_confidence": true,
+                    "house_number": "74",
+                    "written_streets": [],
+                    "street_basis": "none",
+                    "street_snapped_to": "",
+                    "segments": [
+                      {
+                        "ed": "31-533",
+                        "file": "43290879-New_York-009353-0008.jpg",
+                        "image_index": 7,
+                        "first_line": 1,
+                        "last_line": 14,
+                        "header_crop_url": "/api/reader/header/31-533/43290879-New_York-009353-0008.jpg",
+                        "units": [
+                          {
+                            "line": 1,
+                            "unit": "1F"
+                          },
+                          {
+                            "line": 3,
+                            "unit": "2F"
+                          },
+                          {
+                            "line": 4,
+                            "unit": "3F"
+                          },
+                          {
+                            "line": 6,
+                            "unit": "4E"
+                          },
+                          {
+                            "line": 7,
+                            "unit": "4B"
+                          },
+                          {
+                            "line": 9,
+                            "unit": "1B"
+                          },
+                          {
+                            "line": 11,
+                            "unit": "2B"
+                          },
+                          {
+                            "line": 13,
+                            "unit": "1A"
+                          },
+                          {
+                            "line": 14,
+                            "unit": "2D"
+                          }
+                        ],
+                        "geometry_source": "detected",
+                        "status": "read",
+                        "persons": [
+                          {
+                            "person": {
+                              "line": 1,
+                              "surname": "Prostak",
+                              "given_name": "John",
+                              "surname_from_ditto": false,
+                              "relationship": "Head",
+                              "sex": "",
+                              "age_as_written": "45",
+                              "birthplace": "Poland",
+                              "occupation": "General helper",
+                              "industry": "restaurant",
+                              "legibility": "clear"
+                            },
+                            "evidence": {
+                              "ed": "31-533",
+                              "file": "43290879-New_York-009353-0008.jpg",
+                              "image_url": "https://nara-1950-census.s3.us-east-2.amazonaws.com/1950census/43290879-New_York/43290879-New_York-009353/43290879-New_York-009353-0008.jpg",
+                              "image_index": 7,
+                              "line": 1,
+                              "line_crop_url": "/api/reader/line/31-533/43290879-New_York-009353-0008.jpg/1?g=geo-2026-11-25b",
+                              "line_box_pct": {
+                                "x": 6,
+                                "y": 27.6281,
+                                "w": 46.5,
+                                "h": 1.5547
+                              },
+                              "geometry_source": "detected"
+                            }
+                          },
+                          {
+                            "person": {
+                              "line": 2,
+                              "surname": "Prostak",
+                              "given_name": "Sylvia",
+                              "surname_from_ditto": true,
+                              "relationship": "Wife",
+                              "sex": "",
+                              "age_as_written": "50",
+                              "birthplace": "Michigan",
+                              "occupation": "",
+                              "industry": "",
+                              "legibility": "clear"
+                            },
+                            "evidence": {
+                              "ed": "31-533",
+                              "file": "43290879-New_York-009353-0008.jpg",
+                              "image_url": "https://nara-1950-census.s3.us-east-2.amazonaws.com/1950census/43290879-New_York/43290879-New_York-009353/43290879-New_York-009353-0008.jpg",
+                              "image_index": 7,
+                              "line": 2,
+                              "line_crop_url": "/api/reader/line/31-533/43290879-New_York-009353-0008.jpg/2?g=geo-2026-11-25b",
+                              "line_box_pct": {
+                                "x": 6,
+                                "y": 28.9067,
+                                "w": 46.5,
+                                "h": 1.5547
+                              },
+                              "geometry_source": "detected"
+                            }
+                          },
+                          {
+                            "person": {
+                              "line": 3,
+                              "surname": "Fukman",
+                              "given_name": "John",
+                              "surname_from_ditto": false,
+                              "relationship": "Head",
+                              "sex": "",
+                              "age_as_written": "57",
+                              "birthplace": "Russia",
+                              "occupation": "Presser",
+                              "industry": "ladies’ cloak manufacturer",
+                              "legibility": "clear"
+                            },
+                            "evidence": {
+                              "ed": "31-533",
+                              "file": "43290879-New_York-009353-0008.jpg",
+                              "image_url": "https://nara-1950-census.s3.us-east-2.amazonaws.com/1950census/43290879-New_York/43290879-New_York-009353/43290879-New_York-009353-0008.jpg",
+                              "image_index": 7,
+                              "line": 3,
+                              "line_crop_url": "/api/reader/line/31-533/43290879-New_York-009353-0008.jpg/3?g=geo-2026-11-25b",
+                              "line_box_pct": {
+                                "x": 6,
+                                "y": 30.1852,
+                                "w": 46.5,
+                                "h": 1.5547
+                              },
+                              "geometry_source": "detected"
+                            }
+                          },
+                          {
+                            "person": {
+                              "line": 4,
+                              "surname": "Zuback",
+                              "given_name": "John",
+                              "surname_from_ditto": false,
+                              "relationship": "Head",
+                              "sex": "",
+                              "age_as_written": "38",
+                              "birthplace": "New Jersey",
+                              "occupation": "Cook",
+                              "industry": "restaurant",
+                              "legibility": "clear"
+                            },
+                            "evidence": {
+                              "ed": "31-533",
+                              "file": "43290879-New_York-009353-0008.jpg",
+                              "image_url": "https://nara-1950-census.s3.us-east-2.amazonaws.com/1950census/43290879-New_York/43290879-New_York-009353/43290879-New_York-009353-0008.jpg",
+                              "image_index": 7,
+                              "line": 4,
+                              "line_crop_url": "/api/reader/line/31-533/43290879-New_York-009353-0008.jpg/4?g=geo-2026-11-25b",
+                              "line_box_pct": {
+                                "x": 6,
+                                "y": 31.4637,
+                                "w": 46.5,
+                                "h": 1.5547
+                              },
+                              "geometry_source": "detected"
+                            }
+                          },
+                          {
+                            "person": {
+                              "line": 5,
+                              "surname": "Pazineta",
+                              "given_name": "Michael",
+                              "surname_from_ditto": false,
+                              "relationship": "Lodger",
+                              "sex": "",
+                              "age_as_written": "36",
+                              "birthplace": "Pennsylvania",
+                              "occupation": "Presser",
+                              "industry": "tailor shop",
+                              "legibility": "clear"
+                            },
+                            "evidence": {
+                              "ed": "31-533",
+                              "file": "43290879-New_York-009353-0008.jpg",
+                              "image_url": "https://nara-1950-census.s3.us-east-2.amazonaws.com/1950census/43290879-New_York/43290879-New_York-009353/43290879-New_York-009353-0008.jpg",
+                              "image_index": 7,
+                              "line": 5,
+                              "line_crop_url": "/api/reader/line/31-533/43290879-New_York-009353-0008.jpg/5?g=geo-2026-11-25b",
+                              "line_box_pct": {
+                                "x": 6,
+                                "y": 32.7422,
+                                "w": 46.5,
+                                "h": 1.5547
+                              },
+                              "geometry_source": "detected"
+                            }
+                          },
+                          {
+                            "person": {
+                              "line": 6,
+                              "surname": "Liptak",
+                              "given_name": "Anna",
+                              "surname_from_ditto": false,
+                              "relationship": "Head",
+                              "sex": "",
+                              "age_as_written": "30",
+                              "birthplace": "Czechoslovakia",
+                              "occupation": "Elevator operator",
+                              "industry": "office building",
+                              "legibility": "clear"
+                            },
+                            "evidence": {
+                              "ed": "31-533",
+                              "file": "43290879-New_York-009353-0008.jpg",
+                              "image_url": "https://nara-1950-census.s3.us-east-2.amazonaws.com/1950census/43290879-New_York/43290879-New_York-009353/43290879-New_York-009353-0008.jpg",
+                              "image_index": 7,
+                              "line": 6,
+                              "line_crop_url": "/api/reader/line/31-533/43290879-New_York-009353-0008.jpg/6?g=geo-2026-11-25b",
+                              "line_box_pct": {
+                                "x": 6,
+                                "y": 34.0207,
+                                "w": 46.5,
+                                "h": 1.5547
+                              },
+                              "geometry_source": "detected"
+                            }
+                          },
+                          {
+                            "person": {
+                              "line": 7,
+                              "surname": "Felix",
+                              "given_name": "Fanny",
+                              "surname_from_ditto": false,
+                              "relationship": "Head",
+                              "sex": "",
+                              "age_as_written": "55",
+                              "birthplace": "Russia",
+                              "occupation": "",
+                              "industry": "",
+                              "legibility": "clear"
+                            },
+                            "evidence": {
+                              "ed": "31-533",
+                              "file": "43290879-New_York-009353-0008.jpg",
+                              "image_url": "https://nara-1950-census.s3.us-east-2.amazonaws.com/1950census/43290879-New_York/43290879-New_York-009353/43290879-New_York-009353-0008.jpg",
+                              "image_index": 7,
+                              "line": 7,
+                              "line_crop_url": "/api/reader/line/31-533/43290879-New_York-009353-0008.jpg/7?g=geo-2026-11-25b",
+                              "line_box_pct": {
+                                "x": 6,
+                                "y": 35.2992,
+                                "w": 46.5,
+                                "h": 1.5547
+                              },
+                              "geometry_source": "detected"
+                            }
+                          },
+                          {
+                            "person": {
+                              "line": 8,
+                              "surname": "Fields",
+                              "given_name": "Betty",
+                              "surname_from_ditto": false,
+                              "relationship": "Sister",
+                              "sex": "",
+                              "age_as_written": "50",
+                              "birthplace": "Russia",
+                              "occupation": "",
+                              "industry": "",
+                              "legibility": "clear"
+                            },
+                            "evidence": {
+                              "ed": "31-533",
+                              "file": "43290879-New_York-009353-0008.jpg",
+                              "image_url": "https://nara-1950-census.s3.us-east-2.amazonaws.com/1950census/43290879-New_York/43290879-New_York-009353/43290879-New_York-009353-0008.jpg",
+                              "image_index": 7,
+                              "line": 8,
+                              "line_crop_url": "/api/reader/line/31-533/43290879-New_York-009353-0008.jpg/8?g=geo-2026-11-25b",
+                              "line_box_pct": {
+                                "x": 6,
+                                "y": 36.5778,
+                                "w": 46.5,
+                                "h": 1.5547
+                              },
+                              "geometry_source": "detected"
+                            }
+                          },
+                          {
+                            "person": {
+                              "line": 9,
+                              "surname": "Reeko",
+                              "given_name": "Joseph",
+                              "surname_from_ditto": false,
+                              "relationship": "Head",
+                              "sex": "",
+                              "age_as_written": "57",
+                              "birthplace": "Czechoslovakia",
+                              "occupation": "",
+                              "industry": "",
+                              "legibility": "clear"
+                            },
+                            "evidence": {
+                              "ed": "31-533",
+                              "file": "43290879-New_York-009353-0008.jpg",
+                              "image_url": "https://nara-1950-census.s3.us-east-2.amazonaws.com/1950census/43290879-New_York/43290879-New_York-009353/43290879-New_York-009353-0008.jpg",
+                              "image_index": 7,
+                              "line": 9,
+                              "line_crop_url": "/api/reader/line/31-533/43290879-New_York-009353-0008.jpg/9?g=geo-2026-11-25b",
+                              "line_box_pct": {
+                                "x": 6,
+                                "y": 37.8563,
+                                "w": 46.5,
+                                "h": 1.5547
+                              },
+                              "geometry_source": "detected"
+                            }
+                          },
+                          {
+                            "person": {
+                              "line": 10,
+                              "surname": "Reeko",
+                              "given_name": "Julia",
+                              "surname_from_ditto": true,
+                              "relationship": "Wife",
+                              "sex": "",
+                              "age_as_written": "52",
+                              "birthplace": "Pennsylvania",
+                              "occupation": "",
+                              "industry": "",
+                              "legibility": "clear"
+                            },
+                            "evidence": {
+                              "ed": "31-533",
+                              "file": "43290879-New_York-009353-0008.jpg",
+                              "image_url": "https://nara-1950-census.s3.us-east-2.amazonaws.com/1950census/43290879-New_York/43290879-New_York-009353/43290879-New_York-009353-0008.jpg",
+                              "image_index": 7,
+                              "line": 10,
+                              "line_crop_url": "/api/reader/line/31-533/43290879-New_York-009353-0008.jpg/10?g=geo-2026-11-25b",
+                              "line_box_pct": {
+                                "x": 6,
+                                "y": 39.1348,
+                                "w": 46.5,
+                                "h": 1.5547
+                              },
+                              "geometry_source": "detected"
+                            }
+                          }
+                        ],
+                        "suppressed_lines": [
+                          12
+                        ],
+                        "header": {
+                          "v": 1,
+                          "date_started": "April 27",
+                          "sheet_number": "7",
+                          "enumerator_name": "Sidney Kluger"
+                        }
+                      }
+                    ],
+                    "street_note": "street not legible on the page"
+                  }
+                ],
+                "unchecked_pages": [],
+                "report_link": "/report"
+              }
+            }
+          }
+        ]
+      },
+      "expect": "Lookup_Outcome found_unconfirmed: house 74 is on sheet 7 but the street is not confirmed; the banner of Req 8.13 shows above the ten persons read from the Household_Fixture."
+    },
+    {
+      "id": "incomplete",
+      "world": "main",
+      "address": "73 E 7th St",
+      "city": "Manhattan",
+      "house_number": "73",
+      "street": "E 7th St",
+      "eds": [
+        "31-533"
+      ],
+      "resolve": {
+        "status": "confident",
+        "city": "manhattan",
+        "candidates": [
+          {
+            "ed": "31-533",
+            "quality": "exact",
+            "reason": null,
+            "basis": "contains",
+            "confidence": "high",
+            "distance_m": 0,
+            "sides": [
+              "E. 7th",
+              "1st Ave",
+              "E. 6th"
+            ],
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -73.985753,
+                    40.726988
+                  ],
+                  [
+                    -73.987308,
+                    40.727578
+                  ],
+                  [
+                    -73.988026,
+                    40.727252
+                  ],
+                  [
+                    -73.986176,
+                    40.726409
+                  ],
+                  [
+                    -73.985753,
+                    40.726988
+                  ]
+                ]
+              ]
+            },
+            "notes": []
+          }
+        ],
+        "candidate_total": 2,
+        "side_point": {
+          "lat": 40.727197,
+          "lon": -73.987148,
+          "tiger_side": "R",
+          "tiger_line_id": "59654050"
+        },
+        "tie_break": "side_point",
+        "address_exists_today": true,
+        "map_position": {
+          "kind": "point",
+          "lat": 40.727296,
+          "lon": -73.986638
+        },
+        "message": "Found the 1950 district for this address."
+      },
+      "script": {
+        "lookup": {
+          "status": 200,
+          "body": {
+            "eds": [
+              {
+                "ed": "31-533",
+                "page_count": 34,
+                "pages": [
+                  "43290879-New_York-009353-0002.jpg",
+                  "43290879-New_York-009353-0003.jpg",
+                  "43290879-New_York-009353-0004.jpg",
+                  "43290879-New_York-009353-0005.jpg",
+                  "43290879-New_York-009353-0006.jpg",
+                  "43290879-New_York-009353-0007.jpg",
+                  "43290879-New_York-009353-0008.jpg",
+                  "43290879-New_York-009353-0009.jpg",
+                  "43290879-New_York-009353-0010.jpg",
+                  "43290879-New_York-009353-0011.jpg",
+                  "43290879-New_York-009353-0012.jpg",
+                  "43290879-New_York-009353-0013.jpg",
+                  "43290879-New_York-009353-0014.jpg",
+                  "43290879-New_York-009353-0015.jpg",
+                  "43290879-New_York-009353-0016.jpg",
+                  "43290879-New_York-009353-0017.jpg",
+                  "43290879-New_York-009353-0018.jpg",
+                  "43290879-New_York-009353-0019.jpg",
+                  "43290879-New_York-009353-0020.jpg",
+                  "43290879-New_York-009353-0021.jpg",
+                  "43290879-New_York-009353-0022.jpg",
+                  "43290879-New_York-009353-0023.jpg",
+                  "43290879-New_York-009353-0024.jpg",
+                  "43290879-New_York-009353-0025.jpg",
+                  "43290879-New_York-009353-0026.jpg",
+                  "43290879-New_York-009353-0027.jpg",
+                  "43290879-New_York-009353-0028.jpg",
+                  "43290879-New_York-009353-0029.jpg",
+                  "43290879-New_York-009353-0030.jpg",
+                  "43290879-New_York-009353-0031.jpg",
+                  "43290879-New_York-009353-0032.jpg",
+                  "43290879-New_York-009353-0033.jpg",
+                  "43290879-New_York-009353-0034.jpg",
+                  "43290879-New_York-009353-0035.jpg"
+                ]
+              }
+            ],
+            "next": {
+              "ed": "31-533",
+              "pages": [
+                "43290879-New_York-009353-0002.jpg",
+                "43290879-New_York-009353-0003.jpg",
+                "43290879-New_York-009353-0004.jpg",
+                "43290879-New_York-009353-0005.jpg",
+                "43290879-New_York-009353-0006.jpg",
+                "43290879-New_York-009353-0007.jpg",
+                "43290879-New_York-009353-0008.jpg",
+                "43290879-New_York-009353-0009.jpg",
+                "43290879-New_York-009353-0010.jpg",
+                "43290879-New_York-009353-0011.jpg",
+                "43290879-New_York-009353-0012.jpg",
+                "43290879-New_York-009353-0013.jpg",
+                "43290879-New_York-009353-0014.jpg",
+                "43290879-New_York-009353-0015.jpg",
+                "43290879-New_York-009353-0016.jpg",
+                "43290879-New_York-009353-0017.jpg"
+              ]
+            }
+          }
+        },
+        "scan": [
+          {
+            "status": 200,
+            "body": {
+              "progress": {
+                "eds": [
+                  {
+                    "ed": "31-533",
+                    "page_total": 34,
+                    "scanned": 32,
+                    "complete": false,
+                    "failed": [
+                      {
+                        "file": "43290879-New_York-009353-0034.jpg",
+                        "status": "fetch_failed"
+                      },
+                      {
+                        "file": "43290879-New_York-009353-0035.jpg",
+                        "status": "fetch_failed"
+                      }
+                    ]
+                  }
+                ],
+                "matches_found": 0,
+                "current_ed": "31-533",
+                "finished": true
+              },
+              "next": null,
+              "notices": [
+                "reader_unavailable"
+              ],
+              "result": {
+                "outcome": "incomplete",
+                "message": "Not every census page could be checked, so this search is incomplete. The address may be listed on a page that was not checked.",
+                "candidate_eds": [
+                  "31-533"
+                ],
+                "matches": [],
+                "unchecked_pages": [
+                  {
+                    "ed": "31-533",
+                    "file": "43290879-New_York-009353-0034.jpg",
+                    "status": "fetch_failed"
+                  },
+                  {
+                    "ed": "31-533",
+                    "file": "43290879-New_York-009353-0035.jpg",
+                    "status": "fetch_failed"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "expect": "Lookup_Outcome incomplete: two pages of ED 31-533 could not be fetched, no match."
+    },
+    {
+      "id": "budget_exhausted",
+      "world": "main",
+      "address": "71 E 7th St",
+      "city": "Manhattan",
+      "house_number": "71",
+      "street": "E 7th St",
+      "eds": [
+        "31-533"
+      ],
+      "resolve": {
+        "status": "confident",
+        "city": "manhattan",
+        "candidates": [
+          {
+            "ed": "31-533",
+            "quality": "exact",
+            "reason": null,
+            "basis": "contains",
+            "confidence": "high",
+            "distance_m": 0,
+            "sides": [
+              "E. 7th",
+              "1st Ave",
+              "E. 6th"
+            ],
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -73.985753,
+                    40.726988
+                  ],
+                  [
+                    -73.987308,
+                    40.727578
+                  ],
+                  [
+                    -73.988026,
+                    40.727252
+                  ],
+                  [
+                    -73.986176,
+                    40.726409
+                  ],
+                  [
+                    -73.985753,
+                    40.726988
+                  ]
+                ]
+              ]
+            },
+            "notes": []
+          }
+        ],
+        "candidate_total": 2,
+        "side_point": {
+          "lat": 40.727197,
+          "lon": -73.987148,
+          "tiger_side": "R",
+          "tiger_line_id": "59654050"
+        },
+        "tie_break": "side_point",
+        "address_exists_today": true,
+        "map_position": {
+          "kind": "point",
+          "lat": 40.727296,
+          "lon": -73.986638
+        },
+        "message": "Found the 1950 district for this address."
+      },
+      "script": {
+        "lookup": {
+          "status": 200,
+          "body": {
+            "eds": [
+              {
+                "ed": "31-533",
+                "page_count": 34,
+                "pages": [
+                  "43290879-New_York-009353-0002.jpg",
+                  "43290879-New_York-009353-0003.jpg",
+                  "43290879-New_York-009353-0004.jpg",
+                  "43290879-New_York-009353-0005.jpg",
+                  "43290879-New_York-009353-0006.jpg",
+                  "43290879-New_York-009353-0007.jpg",
+                  "43290879-New_York-009353-0008.jpg",
+                  "43290879-New_York-009353-0009.jpg",
+                  "43290879-New_York-009353-0010.jpg",
+                  "43290879-New_York-009353-0011.jpg",
+                  "43290879-New_York-009353-0012.jpg",
+                  "43290879-New_York-009353-0013.jpg",
+                  "43290879-New_York-009353-0014.jpg",
+                  "43290879-New_York-009353-0015.jpg",
+                  "43290879-New_York-009353-0016.jpg",
+                  "43290879-New_York-009353-0017.jpg",
+                  "43290879-New_York-009353-0018.jpg",
+                  "43290879-New_York-009353-0019.jpg",
+                  "43290879-New_York-009353-0020.jpg",
+                  "43290879-New_York-009353-0021.jpg",
+                  "43290879-New_York-009353-0022.jpg",
+                  "43290879-New_York-009353-0023.jpg",
+                  "43290879-New_York-009353-0024.jpg",
+                  "43290879-New_York-009353-0025.jpg",
+                  "43290879-New_York-009353-0026.jpg",
+                  "43290879-New_York-009353-0027.jpg",
+                  "43290879-New_York-009353-0028.jpg",
+                  "43290879-New_York-009353-0029.jpg",
+                  "43290879-New_York-009353-0030.jpg",
+                  "43290879-New_York-009353-0031.jpg",
+                  "43290879-New_York-009353-0032.jpg",
+                  "43290879-New_York-009353-0033.jpg",
+                  "43290879-New_York-009353-0034.jpg",
+                  "43290879-New_York-009353-0035.jpg"
+                ]
+              }
+            ],
+            "next": {
+              "ed": "31-533",
+              "pages": [
+                "43290879-New_York-009353-0002.jpg",
+                "43290879-New_York-009353-0003.jpg",
+                "43290879-New_York-009353-0004.jpg",
+                "43290879-New_York-009353-0005.jpg",
+                "43290879-New_York-009353-0006.jpg",
+                "43290879-New_York-009353-0007.jpg",
+                "43290879-New_York-009353-0008.jpg",
+                "43290879-New_York-009353-0009.jpg",
+                "43290879-New_York-009353-0010.jpg",
+                "43290879-New_York-009353-0011.jpg",
+                "43290879-New_York-009353-0012.jpg",
+                "43290879-New_York-009353-0013.jpg",
+                "43290879-New_York-009353-0014.jpg",
+                "43290879-New_York-009353-0015.jpg",
+                "43290879-New_York-009353-0016.jpg",
+                "43290879-New_York-009353-0017.jpg"
+              ]
+            }
+          }
+        },
+        "scan": [
+          {
+            "status": 200,
+            "body": {
+              "progress": {
+                "eds": [
+                  {
+                    "ed": "31-533",
+                    "page_total": 34,
+                    "scanned": 0,
+                    "complete": false,
+                    "failed": []
+                  }
+                ],
+                "matches_found": 0,
+                "current_ed": "31-533",
+                "finished": true
+              },
+              "next": null,
+              "notices": [
+                "budget_exhausted"
+              ],
+              "result": {
+                "outcome": "budget_exhausted",
+                "message": "Today's reading limit has been reached, so no census pages were checked. Please try again tomorrow.",
+                "candidate_eds": [
+                  "31-533"
+                ],
+                "matches": [],
+                "unchecked_pages": []
+              }
+            }
+          }
+        ]
+      },
+      "expect": "Service_State budget_exhausted: the daily budget is spent before any page is checked."
+    },
+    {
+      "id": "reader_unavailable",
+      "world": "main",
+      "address": "69 E 7th St",
+      "city": "Manhattan",
+      "house_number": "69",
+      "street": "E 7th St",
+      "eds": [
+        "31-533"
+      ],
+      "resolve": {
+        "status": "confident",
+        "city": "manhattan",
+        "candidates": [
+          {
+            "ed": "31-533",
+            "quality": "exact",
+            "reason": null,
+            "basis": "contains",
+            "confidence": "high",
+            "distance_m": 0,
+            "sides": [
+              "E. 7th",
+              "1st Ave",
+              "E. 6th"
+            ],
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -73.985753,
+                    40.726988
+                  ],
+                  [
+                    -73.987308,
+                    40.727578
+                  ],
+                  [
+                    -73.988026,
+                    40.727252
+                  ],
+                  [
+                    -73.986176,
+                    40.726409
+                  ],
+                  [
+                    -73.985753,
+                    40.726988
+                  ]
+                ]
+              ]
+            },
+            "notes": []
+          }
+        ],
+        "candidate_total": 2,
+        "side_point": {
+          "lat": 40.727197,
+          "lon": -73.987148,
+          "tiger_side": "R",
+          "tiger_line_id": "59654050"
+        },
+        "tie_break": "side_point",
+        "address_exists_today": true,
+        "map_position": {
+          "kind": "point",
+          "lat": 40.727296,
+          "lon": -73.986638
+        },
+        "message": "Found the 1950 district for this address."
+      },
+      "script": {
+        "lookup": {
+          "status": 503,
+          "body": {
+            "error": "reader_unavailable",
+            "message": "The page reader is not available right now. Please try again later."
+          }
+        }
+      },
+      "expect": "Service_State reader_unavailable: the lookup answers HTTP 503."
+    },
+    {
+      "id": "source_unavailable",
+      "world": "main",
+      "address": "67 E 7th St",
+      "city": "Manhattan",
+      "house_number": "67",
+      "street": "E 7th St",
+      "eds": [
+        "31-533"
+      ],
+      "resolve": {
+        "status": "confident",
+        "city": "manhattan",
+        "candidates": [
+          {
+            "ed": "31-533",
+            "quality": "exact",
+            "reason": null,
+            "basis": "contains",
+            "confidence": "high",
+            "distance_m": 0,
+            "sides": [
+              "E. 7th",
+              "1st Ave",
+              "E. 6th"
+            ],
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -73.985753,
+                    40.726988
+                  ],
+                  [
+                    -73.987308,
+                    40.727578
+                  ],
+                  [
+                    -73.988026,
+                    40.727252
+                  ],
+                  [
+                    -73.986176,
+                    40.726409
+                  ],
+                  [
+                    -73.985753,
+                    40.726988
+                  ]
+                ]
+              ]
+            },
+            "notes": []
+          }
+        ],
+        "candidate_total": 2,
+        "side_point": {
+          "lat": 40.727197,
+          "lon": -73.987148,
+          "tiger_side": "R",
+          "tiger_line_id": "59654050"
+        },
+        "tie_break": "side_point",
+        "address_exists_today": true,
+        "map_position": {
+          "kind": "point",
+          "lat": 40.727296,
+          "lon": -73.986638
+        },
+        "message": "Found the 1950 district for this address."
+      },
+      "script": {
+        "lookup": {
+          "status": 200,
+          "body": {
+            "eds": [
+              {
+                "ed": "31-533",
+                "page_count": 34,
+                "pages": [
+                  "43290879-New_York-009353-0002.jpg",
+                  "43290879-New_York-009353-0003.jpg",
+                  "43290879-New_York-009353-0004.jpg",
+                  "43290879-New_York-009353-0005.jpg",
+                  "43290879-New_York-009353-0006.jpg",
+                  "43290879-New_York-009353-0007.jpg",
+                  "43290879-New_York-009353-0008.jpg",
+                  "43290879-New_York-009353-0009.jpg",
+                  "43290879-New_York-009353-0010.jpg",
+                  "43290879-New_York-009353-0011.jpg",
+                  "43290879-New_York-009353-0012.jpg",
+                  "43290879-New_York-009353-0013.jpg",
+                  "43290879-New_York-009353-0014.jpg",
+                  "43290879-New_York-009353-0015.jpg",
+                  "43290879-New_York-009353-0016.jpg",
+                  "43290879-New_York-009353-0017.jpg",
+                  "43290879-New_York-009353-0018.jpg",
+                  "43290879-New_York-009353-0019.jpg",
+                  "43290879-New_York-009353-0020.jpg",
+                  "43290879-New_York-009353-0021.jpg",
+                  "43290879-New_York-009353-0022.jpg",
+                  "43290879-New_York-009353-0023.jpg",
+                  "43290879-New_York-009353-0024.jpg",
+                  "43290879-New_York-009353-0025.jpg",
+                  "43290879-New_York-009353-0026.jpg",
+                  "43290879-New_York-009353-0027.jpg",
+                  "43290879-New_York-009353-0028.jpg",
+                  "43290879-New_York-009353-0029.jpg",
+                  "43290879-New_York-009353-0030.jpg",
+                  "43290879-New_York-009353-0031.jpg",
+                  "43290879-New_York-009353-0032.jpg",
+                  "43290879-New_York-009353-0033.jpg",
+                  "43290879-New_York-009353-0034.jpg",
+                  "43290879-New_York-009353-0035.jpg"
+                ]
+              }
+            ],
+            "next": {
+              "ed": "31-533",
+              "pages": [
+                "43290879-New_York-009353-0002.jpg",
+                "43290879-New_York-009353-0003.jpg",
+                "43290879-New_York-009353-0004.jpg",
+                "43290879-New_York-009353-0005.jpg",
+                "43290879-New_York-009353-0006.jpg",
+                "43290879-New_York-009353-0007.jpg",
+                "43290879-New_York-009353-0008.jpg",
+                "43290879-New_York-009353-0009.jpg",
+                "43290879-New_York-009353-0010.jpg",
+                "43290879-New_York-009353-0011.jpg",
+                "43290879-New_York-009353-0012.jpg",
+                "43290879-New_York-009353-0013.jpg",
+                "43290879-New_York-009353-0014.jpg",
+                "43290879-New_York-009353-0015.jpg",
+                "43290879-New_York-009353-0016.jpg",
+                "43290879-New_York-009353-0017.jpg"
+              ]
+            }
+          }
+        },
+        "scan": [
+          {
+            "status": 502,
+            "body": {
+              "error": "source_unavailable",
+              "message": "The census page image could not be loaded right now. Please try again later."
+            }
+          }
+        ]
+      },
+      "expect": "Service_State source_unavailable: the first scan answers HTTP 502."
+    },
+    {
+      "id": "rate_limited",
+      "world": "main",
+      "address": "74 E 7th St",
+      "city": "Manhattan",
+      "house_number": "74",
+      "street": "E 7th St",
+      "eds": [
+        "31-533"
+      ],
+      "expect": "Service_State rate_limited: no script. Reached through the real limiter (Req 29): the 11th New_Lookup of one client within 60 minutes answers HTTP 429."
+    },
+    {
+      "id": "not_found_candidates",
+      "world": "main",
+      "address": "1 Arden St",
+      "city": "Manhattan",
+      "house_number": "1",
+      "street": "Arden St",
+      "eds": [
+        "31-2165",
+        "31-2164"
+      ],
+      "expect": "Lookup_Outcome not_found with 2 Candidates (31-2165, 31-2164): every page is scanned with no entries, so the District_Picker is shown."
+    },
+    {
+      "id": "not_found_one_candidate",
+      "world": "main",
+      "address": "140 W 116th St",
+      "city": "Manhattan",
+      "house_number": "140",
+      "street": "W 116th St",
+      "eds": [
+        "31-1995"
+      ],
+      "expect": "Lookup_Outcome not_found with 1 Candidate (31-1995)."
+    },
+    {
+      "id": "not_placed",
+      "world": "main",
+      "address": "300 Blank St",
+      "city": "Manhattan",
+      "house_number": "300",
+      "street": "Blank St",
+      "eds": [],
+      "resolve": {
+        "status": "not_placed",
+        "city": "manhattan",
+        "candidates": [],
+        "candidate_total": 0,
+        "side_point": null,
+        "tie_break": "none",
+        "address_exists_today": true,
+        "map_position": {
+          "kind": "point",
+          "lat": 40.727296,
+          "lon": -73.986638
+        },
+        "message": "We couldn't place this address."
+      },
+      "expect": "Resolve status not_placed (canned): no Candidate, no Lookup."
+    },
+    {
+      "id": "not_covered",
+      "world": "main",
+      "address": "1153 W Superior St",
+      "city": "Chicago, IL",
+      "house_number": "1153",
+      "street": "W Superior St",
+      "eds": [],
+      "resolve": {
+        "status": "not_covered",
+        "city": null,
+        "candidates": [],
+        "candidate_total": 0,
+        "side_point": null,
+        "tie_break": "none",
+        "address_exists_today": null,
+        "map_position": null,
+        "message": "This address isn't covered yet. We cover Manhattan and Boston."
+      },
+      "expect": "Resolve status not_covered (canned): Chicago is outside Manhattan and Boston."
+    },
+    {
+      "id": "needs_disambiguation",
+      "world": "main",
+      "address": "110 Warren St",
+      "city": "Boston",
+      "house_number": "110",
+      "street": "Warren St",
+      "eds": [
+        "15-1227",
+        "15-124",
+        "15-671",
+        "15-98"
+      ],
+      "resolve": {
+        "status": "needs_disambiguation",
+        "city": "boston",
+        "candidates": [
+          {
+            "ed": "15-124",
+            "quality": "exact",
+            "reason": null,
+            "basis": "contains",
+            "confidence": "medium",
+            "distance_m": 0,
+            "sides": [
+              "High",
+              "Pleasant",
+              "Warren",
+              "Monument Ave",
+              "Main",
+              "Warren",
+              "Cordis"
+            ],
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -71.061873,
+                    42.375951
+                  ],
+                  [
+                    -71.062388,
+                    42.376117
+                  ],
+                  [
+                    -71.063092,
+                    42.374689
+                  ],
+                  [
+                    -71.06446,
+                    42.375546
+                  ],
+                  [
+                    -71.062628,
+                    42.373648
+                  ],
+                  [
+                    -71.062251,
+                    42.374107
+                  ],
+                  [
+                    -71.062786,
+                    42.374493
+                  ],
+                  [
+                    -71.061873,
+                    42.375951
+                  ]
+                ]
+              ]
+            },
+            "notes": []
+          },
+          {
+            "ed": "15-671",
+            "quality": "exact",
+            "reason": null,
+            "basis": "contains",
+            "confidence": "medium",
+            "distance_m": 0,
+            "sides": [
+              "Winthrop",
+              "Fairland",
+              "Moreland",
+              "Warren"
+            ],
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -71.078654,
+                    42.324867
+                  ],
+                  [
+                    -71.083184,
+                    42.326607
+                  ],
+                  [
+                    -71.083308,
+                    42.325959
+                  ],
+                  [
+                    -71.0796,
+                    42.324161
+                  ],
+                  [
+                    -71.078654,
+                    42.324867
+                  ]
+                ]
+              ]
+            },
+            "notes": []
+          },
+          {
+            "ed": "15-98",
+            "quality": "exact",
+            "reason": null,
+            "basis": "within_tolerance",
+            "confidence": "medium",
+            "distance_m": 3,
+            "sides": [
+              "Bartlett",
+              "Monument Sq",
+              "High",
+              "Cordis",
+              "Warren",
+              "Green",
+              "High",
+              "Cross"
+            ],
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -71.061235,
+                    42.377154
+                  ],
+                  [
+                    -71.062165,
+                    42.377427
+                  ],
+                  [
+                    -71.062906,
+                    42.376318
+                  ],
+                  [
+                    -71.0635,
+                    42.376525
+                  ],
+                  [
+                    -71.06446,
+                    42.375546
+                  ],
+                  [
+                    -71.063092,
+                    42.374689
+                  ],
+                  [
+                    -71.062388,
+                    42.376117
+                  ],
+                  [
+                    -71.061873,
+                    42.375951
+                  ],
+                  [
+                    -71.061235,
+                    42.377154
+                  ]
+                ]
+              ]
+            },
+            "notes": []
+          },
+          {
+            "ed": "15-1227",
+            "quality": "approximate",
+            "reason": "corner_near_miss",
+            "basis": "contains",
+            "confidence": "low",
+            "distance_m": 0,
+            "sides": [
+              "Cambridge",
+              "Gordon",
+              "Colon",
+              "Warren",
+              "Commonwealth Ave",
+              "Washington"
+            ],
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -71.150364,
+                    42.34897
+                  ],
+                  [
+                    -71.143109,
+                    42.343878
+                  ],
+                  [
+                    -71.140049,
+                    42.348832
+                  ],
+                  [
+                    -71.140266,
+                    42.352543
+                  ],
+                  [
+                    -71.150364,
+                    42.34897
+                  ]
+                ]
+              ]
+            },
+            "notes": []
+          }
+        ],
+        "candidate_total": 8,
+        "matches": [
+          {
+            "id": "m_2850b6678c",
+            "matched": "110 WARREN ST, BOSTON, MA, 02119",
+            "zip": "02119",
+            "lat": 42.326543,
+            "lon": -71.083117
+          },
+          {
+            "id": "m_6d9217d73f",
+            "matched": "110 WARREN ST, BOSTON, MA, 02129",
+            "zip": "02129",
+            "lat": 42.374826,
+            "lon": -71.06337
+          },
+          {
+            "id": "m_e0962e984e",
+            "matched": "110 WARREN ST, BOSTON, MA, 02135",
+            "zip": "02135",
+            "lat": 42.349196,
+            "lon": -71.141266
+          }
+        ],
+        "match_total": 3,
+        "side_point": null,
+        "tie_break": "none",
+        "address_exists_today": true,
+        "map_position": null,
+        "message": "This address exists in more than one place. Please choose the one you mean."
+      },
+      "expect": "Resolve status needs_disambiguation (canned from the committed geocode cache): 4 places to choose from."
+    },
+    {
+      "id": "geocoder_unavailable",
+      "world": "main",
+      "address": "12 Gone Pl",
+      "city": "Manhattan",
+      "house_number": "12",
+      "street": "Gone Pl",
+      "eds": [],
+      "resolve": {
+        "status": "geocoder_unavailable",
+        "city": "manhattan",
+        "candidates": [],
+        "candidate_total": 0,
+        "side_point": null,
+        "tie_break": "none",
+        "address_exists_today": null,
+        "map_position": null,
+        "message": "The address service could not be reached. Please try again."
+      },
+      "expect": "Service_State geocoder_unavailable (canned): the resolver answers HTTP 503 with no Candidate."
+    },
+    {
+      "id": "address_not_on_map",
+      "world": "main",
+      "address": "233 E 100th St",
+      "city": "Manhattan",
+      "house_number": "233",
+      "street": "E 100th St",
+      "eds": [
+        "31-1427",
+        "31-1428",
+        "31-1429",
+        "31-1430"
+      ],
+      "expect": "Resolve address_exists_today false: the address no longer exists; 4 Candidates, so Lookup_Outcome not_found shows the District_Picker with the Vanished_Address_Label."
+    },
+    {
+      "id": "calibrated",
+      "world": "calibrated",
+      "address": "74 E 7th St",
+      "city": "New York, NY",
+      "house_number": "74",
+      "street": "E 7th St",
+      "eds": [
+        "31-533"
+      ],
+      "expect": "World calibrated: sheet 7 has Geometry_Source calibrated, so the persons show text references and the Name_Side_Thumbnail instead of Line_Crops."
+    },
+    {
+      "id": "withheld",
+      "world": "withheld",
+      "address": "74 E 7th St",
+      "city": "New York, NY",
+      "house_number": "74",
+      "street": "E 7th St",
+      "eds": [
+        "31-533"
+      ],
+      "expect": "World withheld: a suppressed line (6) inside lines 1 to 10 of a calibrated page makes sheet 7 a Withheld_Page."
     }
   ]
 }

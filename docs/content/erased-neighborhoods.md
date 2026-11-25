@@ -1,6 +1,6 @@
 # Erased neighborhoods: page text (draft, 24 Nov 2026)
 
-Source text for the two exhibition pages (design-direction screen 6). Every sentence carries a source. Tone: plain, respectful, no adjectives the sources don't support. "Slum" appears only as the label officials used, in quotation marks. The census date is 1 April 1950.
+Source text for the two exhibition pages (design-direction screen 6). Every sentence carries a source. Tone: plain, respectful, no adjectives the sources don't support. "Slum" appears only as a label officials used, attributed to them and never in the page's own voice (see the San Juan Hill notes). The census date is 1 April 1950.
 
 Where sources disagree, the text uses the figure two sources share and the notes say why.
 

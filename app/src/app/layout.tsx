@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Inter_Tight, Instrument_Serif } from "next/font/google";
 import type { ReactNode } from "react";
+import { siteBase } from "../lib/ui/siteBase";
 import "./styles/tokens.css";
 import "./styles/base.css";
 
@@ -27,6 +28,7 @@ const data = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: siteBase(process.env),
   title: {
     default: "The Previous Occupants",
     template: "%s · The Previous Occupants",

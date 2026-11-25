@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { SidesText } from "@/components/SidesText/SidesText";
 import type { Candidate, MapPosition } from "@/lib/resolver/types";
 import {
@@ -9,11 +9,13 @@ import {
   outlinePath,
   positionPoints,
   streetPaths,
+  VIEW_W,
   type Frame,
   type LonLat,
   type MapTile,
   type StreetClass,
 } from "@/lib/ui/mapGeometry";
+import { placeLabels, type Obstacle } from "@/lib/ui/mapLabels";
 import { loadTile } from "@/lib/ui/mapTiles";
 import { MAP_TEXT, VANISHED_ADDRESS_LABEL, mapLabel } from "@/lib/ui/messages";
 import styles from "./ThenAndNowMap.module.css";
@@ -119,11 +121,36 @@ export function ThenAndNowMap({
   const point = mapPosition?.kind === "point" ? mapPosition : null;
   const mapped = point !== null || segment !== null;
 
+  // The shown width of the plate, so that the street labels keep their size on screen (a phone shows the plate smaller).
+  const plateRef = useRef<HTMLDivElement>(null);
+  const [plateW, setPlateW] = useState(DISPLAY_W);
+  const hasFrame = frame !== null;
+  useEffect(() => {
+    const el = plateRef.current;
+    if (el === null || typeof ResizeObserver === "undefined") return;
+    const read = () => {
+      const w = el.clientWidth;
+      if (w > 0) setPlateW((prev) => (Math.abs(prev - w) > 6 ? w : prev));
+    };
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hasFrame]);
+
+  const sidesKey = drawn.flatMap((d) => d.sides).join("\n");
+  const labels = useMemo(() => {
+    if (frame === null || current === null) return [];
+    const obstacles = markObstacles(frame, plateW, { point, segment, showLabels, drawn });
+    return placeLabels(current.tiles, frame, { sides: sidesKey === "" ? [] : sidesKey.split("\n"), plateWidthPx: plateW, obstacles });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [frame, current, plateW, sidesKey, point, segment, showLabels, drawn]);
+
   return (
     <div className={styles.root} data-map-root="">
       {frame !== null && (
         <figure className={styles.map} data-map="" aria-busy={current === null}>
-          <div className={styles.plate} style={{ aspectRatio: `${frame.w} / ${frame.h}` }}>
+          <div ref={plateRef} className={styles.plate} style={{ aspectRatio: `${frame.w} / ${frame.h}` }}>
             <svg
               className={styles.svg}
               role="img"
@@ -150,6 +177,22 @@ export function ThenAndNowMap({
               {segment !== null && (
                 <path className={styles.vanishedSegment} data-vanished-segment="" d={segmentPath(segment, frame)} />
               )}
+              <g className={styles.streetLabels} aria-hidden="true" data-street-labels="">
+                {labels.map((l) => (
+                  <text
+                    key={l.text}
+                    className={styles.streetLabel}
+                    data-street-label=""
+                    data-bounding={l.bounding ? "" : undefined}
+                    transform={`translate(${l.x.toFixed(1)} ${l.y.toFixed(1)}) rotate(${l.angle.toFixed(1)})`}
+                    fontSize={l.fontSize.toFixed(2)}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                  >
+                    {l.text}
+                  </text>
+                ))}
+              </g>
             </svg>
             <div className={styles.marks} aria-hidden="true">
               {showLabels &&
@@ -188,6 +231,10 @@ export function ThenAndNowMap({
               <span className={styles.swatchDistrictOutline} aria-hidden="true" />
               {MAP_TEXT.legendOutline}
             </li>
+            <li>
+              <span className={styles.swatchStreets} aria-hidden="true" />
+              {MAP_TEXT.legendStreets}
+            </li>
             {mapped && (
               <li>
                 <span className={styles.swatchDot} aria-hidden="true" />
@@ -216,6 +263,42 @@ export function ThenAndNowMap({
       )}
     </div>
   );
+}
+
+/**
+ * Boxes (viewBox units) that street labels must stay clear of: the address mark with its label (the label is HTML,
+ * so its size is in CSS pixels) and the ED labels of the District_Picker.
+ */
+function markObstacles(
+  frame: Frame,
+  plateW: number,
+  m: {
+    point: Extract<MapPosition, { kind: "point" }> | null;
+    segment: Extract<MapPosition, { kind: "segment" }> | null;
+    showLabels: boolean;
+    drawn: readonly MapDistrict[];
+  },
+): Obstacle[] {
+  const u = VIEW_W / Math.max(plateW, 1);
+  const out: Obstacle[] = [];
+  if (m.point !== null) {
+    const [x, y] = frame.project([m.point.lon, m.point.lat]);
+    const end = alignOf((x / frame.w) * 100) === "end";
+    const w = 250 * u;
+    out.push({ x: end ? x - 14 * u - w : x - 8 * u, y: y - 30 * u, w: w + 22 * u, h: 60 * u });
+  }
+  if (m.segment !== null) {
+    const [x, y] = frame.project(midpoint(positionPoints(m.segment)));
+    out.push({ x: x - 130 * u, y: y - 60 * u, w: 260 * u, h: 70 * u });
+  }
+  if (m.showLabels) {
+    for (const d of m.drawn) {
+      const c = centre(d.geometry, frame);
+      if (c === null) continue;
+      out.push({ x: (c[0] / 100) * frame.w - 36 * u, y: (c[1] / 100) * frame.h - 12 * u, w: 72 * u, h: 24 * u });
+    }
+  }
+  return out;
 }
 
 function AddressLabel({ address, vanished }: { address: string; vanished: boolean }) {

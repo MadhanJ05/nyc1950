@@ -47,6 +47,8 @@ export interface SearchInput {
   address: string;
   city?: string;
   zip?: string;
+  /** Req 14.4: read this ED only ("Try reading again"). The other Candidates are left out of the Lookup. */
+  ed?: string;
 }
 
 /** What the Ledger_Line shows (Req 6.3): the current ED, the pages scanned, the page total and the Sides of its Candidate. */
@@ -287,7 +289,10 @@ export function createSearch(input: SearchInput, deps: SearchDeps, onState: (s: 
 
     // 2. lookup (Req 5.2)
     const parsed = parseAddress(input.address);
-    const eds = resolved.candidates.slice(0, MAX_EDS).map((c) => c.ed);
+    const eds = resolved.candidates
+      .slice(0, MAX_EDS)
+      .map((c) => c.ed)
+      .filter((ed) => input.ed === undefined || ed === input.ed);
     if (parsed === null || resolved.city === null || eds.length === 0) return end("done", { resolve: resolved });
     emit({ phase: "starting", resolve: resolved });
     const lookupBody: LookupRequest = { house_number: parsed.house, street: parsed.street, city: resolved.city, eds };
