@@ -84,4 +84,6 @@ export interface ResolveResponse {
   map_position: MapPosition;
   message: string;
   invalid_fields?: ("address" | "city" | "zip")[];
+  /** Fixture_Mode only (experience Req 24.7): the address is not in the recorded geocode cache. Never set outside Fixture_Mode. */
+  fixture_miss?: true;
 }

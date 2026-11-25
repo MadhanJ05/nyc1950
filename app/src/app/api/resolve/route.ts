@@ -15,13 +15,15 @@
 //
 // Fixture_Mode (experience Req 24): READER_FIXTURES=1 serves recorded data only. The geocode cache is then the
 // read-only, committed `data/geocode_cache.json`, the geocoder rejects every call (no network), and a scenario with a
-// canned response is answered from the scenario list. With VERCEL_ENV=production the route refuses (503).
+// canned response is answered from the scenario list. An address that is not in the cache comes back as
+// `geocoder_unavailable` with `fixture_miss: true` (Req 24.7). With VERCEL_ENV=production the route refuses (503).
 //
 // Only the names Next.js allows are exported from a route file.
 import { fixtureMode } from "../../../lib/fixtures/mode";
 import {
   fixtureGeocodeCache,
   fixtureResolveResponse,
+  markFixtureMiss,
   refusedResolveResponse,
   rejectingGeocode,
 } from "../../../lib/fixtures/resolve";
@@ -94,7 +96,8 @@ export async function POST(req: Request): Promise<Response> {
     const canned = await fixtureResolveResponse(req);
     if (canned !== null) return canned;
   }
-  return handleResolve(req, buildDeps(mode === "on"));
+  const res = await handleResolve(req, buildDeps(mode === "on"));
+  return mode === "on" ? markFixtureMiss(res) : res; // Req 24.7
 }
 
 const notAllowed = (): Response => methodNotAllowed();

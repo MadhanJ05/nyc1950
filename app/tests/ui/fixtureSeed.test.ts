@@ -260,6 +260,7 @@ describe("the resolver route in Fixture_Mode", () => {
     });
     const res = await resolvePost(body("74 E 7th St"));
     expect(res.status).toBe(503);
+    expect(((await res.json()) as { fixture_miss?: boolean }).fixture_miss).toBeUndefined(); // live path unchanged
     expect(fetchSpy).toHaveBeenCalled();
   });
 
@@ -267,7 +268,9 @@ describe("the resolver route in Fixture_Mode", () => {
     process.env.READER_FIXTURES = "1";
     delete process.env.VERCEL_ENV;
     expect((await resolvePost(body("74 E 7th St"))).status).toBe(200);
-    expect((await resolvePost(body("12 Unknown Pl"))).status).toBe(503);
+    const miss = await resolvePost(body("12 Unknown Pl"));
+    expect(miss.status).toBe(503);
+    expect(((await miss.json()) as { fixture_miss?: boolean }).fixture_miss).toBe(true);
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(connectSpy).not.toHaveBeenCalled();
   });

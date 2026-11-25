@@ -284,6 +284,8 @@ export function createSearch(input: SearchInput, deps: SearchDeps, onState: (s: 
         ? (rr.body as unknown as ResolveResponse)
         : null;
     if (resolved === null) return fail(serviceOf(rr, "resolver") ?? "network_error");
+    // Fixture_Mode (Req 24.7): the address is not recorded. This is the Offline_Demo screen, not a Service_State.
+    if (resolved.fixture_miss === true) return end("done", { resolve: resolved });
     if (resolved.status === "geocoder_unavailable") return end("failed", { resolve: resolved, service: "geocoder_unavailable" });
     if (resolved.status !== "confident" && resolved.status !== "candidates") return end("done", { resolve: resolved });
 

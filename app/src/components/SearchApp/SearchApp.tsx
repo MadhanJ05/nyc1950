@@ -7,6 +7,7 @@ import type { StandIn } from "@/lib/ui/reel";
 import { useFoundMoment } from "@/lib/ui/useReading";
 import { DistrictPicker } from "@/components/DistrictPicker/DistrictPicker";
 import { Disambiguate } from "@/components/Disambiguate/Disambiguate";
+import { FixtureMiss } from "@/components/FixtureMiss/FixtureMiss";
 import { NotCovered } from "@/components/NotCovered/NotCovered";
 import { NotPlaced } from "@/components/NotPlaced/NotPlaced";
 import { hasRecord, RecordView } from "@/components/RecordView/RecordView";
@@ -168,6 +169,8 @@ export function SearchApp({
   const placementView = (p: Exclude<PlacementScreen, { kind: "invalid" }>, address: string): ReactNode =>
     p.kind === "not_placed" ? (
       <NotPlaced address={address} message={p.message} district={p.district} onAnother={another} />
+    ) : p.kind === "fixture_miss" ? (
+      <FixtureMiss address={address} onTry={(e) => start({ address: e.address, city: e.city })} onAnother={another} />
     ) : p.kind === "not_covered" ? (
       <NotCovered address={address} onTry={(e) => start({ address: e.address, city: e.city })} onAnother={another} />
     ) : (

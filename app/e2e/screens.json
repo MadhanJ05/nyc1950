@@ -1033,6 +1033,49 @@
   },
   {
     "screen": "scenario",
+    "state": "fixture-miss",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "1 Nowhere Ave"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Manhattan"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-placement=\"fixture-miss\"]"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "Fixture_Mode, an address that is not recorded (Req 24.7): the Offline demo screen, with the example search and the way back."
+  },
+  {
+    "screen": "scenario",
     "state": "address-not-on-map",
     "path": "/",
     "world": "main",

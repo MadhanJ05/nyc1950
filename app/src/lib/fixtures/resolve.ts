@@ -6,6 +6,8 @@
 //     `tests/fixtures/geocode_cache.json` copied to `<cwd>/data/geocode_cache.json` by `scripts/copy-data.mjs`;
 //   - never makes a geocoder request: `rejectingGeocode` fails every call, which the resolver reports as
 //     `geocoder_unavailable` for an address that is not in the cache;
+//   - answers a cache miss as `geocoder_unavailable` with `fixture_miss: true` (`markFixtureMiss`), so the UI can say
+//     that this is an offline demo and not that the Census service is down (Req 24.7);
 //   - in production (`READER_FIXTURES=1` with `VERCEL_ENV=production`) refuses: `refusedResolveResponse`.
 import path from "node:path";
 import { FileGeocodeCache } from "../resolver/cache/file";
@@ -68,6 +70,23 @@ export async function fixtureResolveResponse(req: Request): Promise<Response | n
   if (scenario?.resolve === undefined) return null;
   const response = orderResponse(scenario.resolve);
   return new Response(JSON.stringify(response), { status: httpFor(response.status), headers: JSON_HEADERS });
+}
+
+/**
+ * Req 24.7: in Fixture_Mode the geocoder never answers, so a `geocoder_unavailable` from the resolver means one thing:
+ * the address is not in the recorded cache. The same 503 body then carries `fixture_miss: true`. Any other response is
+ * returned as it is. Never called outside Fixture_Mode.
+ */
+export async function markFixtureMiss(res: Response): Promise<Response> {
+  if (res.status !== 503) return res;
+  let body: unknown;
+  try {
+    body = JSON.parse(await res.clone().text()) as unknown;
+  } catch {
+    return res;
+  }
+  if (typeof body !== "object" || body === null || (body as { status?: unknown }).status !== "geocoder_unavailable") return res;
+  return new Response(JSON.stringify({ ...body, fixture_miss: true }), { status: 503, headers: res.headers });
 }
 
 /** What every route answers when Fixture_Mode is requested in production (Req 24.2): 503, a fixed code, no data. */

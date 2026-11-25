@@ -65,3 +65,5 @@
 | 2026-11-25 | Group 11 review (Sonnet 5.5): Home_Print redesign (border trim, warm duotone, 720 px bleed, overlap e2e at 4 widths), Record bar set to the measured 94 / 3.2 s, all temp-dir leaks closed (0 leftovers) | ~25 |
 | 2026-11-25 | census-mcp task 9 (Sonnet 5.5): `evidence-auditor` custom agent, read-only files plus the four census-mcp-fixtures tools, validated with `kiro-cli agent validate`; requirement 12 | ~2.1 |
 | 2026-11-25 | Crop audit re-run with `kiro-cli chat --agent evidence-auditor` (Sonnet 5.5): 8 match, 1 mismatch, 1 unclear; the agent declined the regression script for lack of a shell | ~1.2 |
+| 2026-11-25 | Experience 11.21 (Sonnet 5.5): Offline demo screen for an unrecorded address in Fixture_Mode (`fixture_miss` flag on the 503, live path unchanged), Req 24.7/24.12 | ~5.8 |
+| 2026-11-25 | Zero-choice lookup spec (Opus 5.5): district-resolver 23-26, page-reader 23-28, experience 36-42 and task group 12 (20 subtasks); auto-scan every candidate, 200-page cap, one not-found answer with nearby numbers, erased addresses never dead-end, non-street suggestion filter | ~94 |

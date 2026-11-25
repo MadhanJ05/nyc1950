@@ -151,7 +151,26 @@ describe("world main: found and suppressed (74 E 7th St)", () => {
   it("answers an address that is not in the geocode cache with geocoder_unavailable and makes no request", async () => {
     const res = await resolvePost(post("/api/resolve", { address: "1 Nowhere Ave", city: "New York, NY" }));
     expect(res.status).toBe(503);
-    expect(((await res.json()) as ResolveResponse).status).toBe("geocoder_unavailable");
+    const body = (await res.json()) as ResolveResponse;
+    expect(body.status).toBe("geocoder_unavailable");
+    expect(body.fixture_miss).toBe(true); // Req 24.7: the UI shows the Offline demo screen
+    expectNoNetwork();
+  });
+
+  it("an unrecorded Manhattan address, searched as the UI does, is a fixture_miss with no request (Req 24.7)", async () => {
+    const res = await resolvePost(post("/api/resolve", { address: "1 Nowhere Ave", city: "Manhattan" }));
+    expect(res.status).toBe(503);
+    expect(((await res.json()) as ResolveResponse).fixture_miss).toBe(true);
+    expectNoNetwork();
+  });
+
+  it("74 E 7th St, Manhattan (the offered example) still resolves to 31-533, with no fixture_miss flag (Req 24.7)", async () => {
+    const res = await resolvePost(post("/api/resolve", { address: "74 E 7th St", city: "Manhattan" }));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as ResolveResponse;
+    expect(body.status).toBe("confident");
+    expect(body.candidates[0]!.ed).toBe(ED);
+    expect(body.fixture_miss).toBeUndefined();
     expectNoNetwork();
   });
 

@@ -269,6 +269,14 @@ export const NOT_COVERED_TEXT = {
   anotherAddress: "Try another address",
 } as const;
 
+/** Fixture_Mode only (Req 24.7): an address that is not among the recorded ones. The example is TRY_EXAMPLES[0]. */
+export const FIXTURE_MISS_TEXT = {
+  heading: "Offline demo",
+  body: `This copy of the app runs on recorded data, so it only knows the addresses recorded for the demo. Try ${exampleText(TRY_EXAMPLES[0])}.`,
+  trySearch: `Search ${exampleText(TRY_EXAMPLES[0])}`,
+  anotherAddress: "Try another address",
+} as const;
+
 export const DISAMBIGUATE_TEXT = {
   heading: "Which address did you mean?",
   intro: "This address exists in more than one place. Select the one you mean.",

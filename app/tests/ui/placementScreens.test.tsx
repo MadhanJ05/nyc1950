@@ -14,7 +14,7 @@ import { HomeSearch } from "../../src/components/HomeSearch/HomeSearch";
 import { SearchApp } from "../../src/components/SearchApp/SearchApp";
 import type { LookupResult, LookupStarted, ScanResponse } from "../../src/lib/reader/types";
 import type { ResolveResponse } from "../../src/lib/resolver/types";
-import { DISAMBIGUATE_TEXT, EXHIBITION_LINKS, INVALID_TEXT, NOT_COVERED_TEXT, NOT_PLACED_TEXT, TRY_EXAMPLES, exampleText, notPlacedLead } from "../../src/lib/ui/messages";
+import { DISAMBIGUATE_TEXT, EXHIBITION_LINKS, FIXTURE_MISS_TEXT, INVALID_TEXT, NOT_COVERED_TEXT, NOT_PLACED_TEXT, TRY_EXAMPLES, exampleText, notPlacedLead } from "../../src/lib/ui/messages";
 import { placementFor, placementOf } from "../../src/lib/ui/placement";
 import { VERSIONS } from "./recordFixture";
 
@@ -212,6 +212,41 @@ describe("not_covered (Req 15.3)", () => {
     await waitFor(() => expect(resolveBodies).toHaveLength(2));
     expect(resolveBodies[1]).toEqual({ address: TRY_EXAMPLES[0].address, city: TRY_EXAMPLES[0].city });
     await screen.findByRole("heading", { name: NOT_PLACED_TEXT.heading });
+  });
+});
+
+describe("fixture_miss (Req 24.7)", () => {
+  const missResponse = (): ResolveResponse => ({ ...scenario("geocoder_unavailable").resolve, fixture_miss: true });
+
+  it("placementFor gives the fixture_miss screen only when the flag is set", () => {
+    expect(placementFor(null, false, missResponse())).toEqual({ kind: "fixture_miss" });
+    expect(placementFor(null, false, scenario("geocoder_unavailable").resolve)).toBeNull();
+  });
+
+  it("shows the Offline demo text, one example search and the way back, with no reader request and no service banner", async () => {
+    answerWith(missResponse(), 503);
+    home();
+    await submit("1 Nowhere Ave", "Manhattan");
+    await screen.findByRole("heading", { name: "Offline demo" });
+    expect(FIXTURE_MISS_TEXT.body).toBe(
+      "This copy of the app runs on recorded data, so it only knows the addresses recorded for the demo. Try 74 E 7th St, Manhattan.",
+    );
+    expect(document.querySelector("[data-fixture-miss]")?.textContent).toBe(FIXTURE_MISS_TEXT.body);
+    expect(screen.getByRole("button", { name: FIXTURE_MISS_TEXT.trySearch })).toBeTruthy();
+    expect(screen.getByRole("button", { name: FIXTURE_MISS_TEXT.anotherAddress })).toBeTruthy();
+    expect(document.querySelector("[data-service-state]")).toBeNull();
+    expect(document.body.textContent).not.toContain("isn't answering");
+    expect(readerCalls).toEqual([]);
+    noPerson();
+  });
+
+  it("the example button starts a Search for 74 E 7th St, Manhattan", async () => {
+    resolveAnswer = (b) => (b.address === "74 E 7th St" ? json({ ...scenario("not_placed").resolve }) : json(missResponse(), 503));
+    home();
+    const user = await submit("1 Nowhere Ave", "Manhattan");
+    await user.click(await screen.findByRole("button", { name: FIXTURE_MISS_TEXT.trySearch }));
+    await waitFor(() => expect(resolveBodies).toHaveLength(2));
+    expect(resolveBodies[1]).toEqual({ address: "74 E 7th St", city: "Manhattan" });
   });
 });
 

@@ -3,6 +3,7 @@
 //   2. The Page_Viewer opens from the line crop, closes with Escape, and focus returns to the opener.
 //   3. The Removal_Form is filled and submitted, and the real /api/removal route answers 202 (Fixture_Mode memory store).
 //   4. The route guard of e2e/fixtures.ts trips on a non-local request, without any traffic leaving the machine.
+//   5. An address that is not recorded shows the Offline demo screen (Req 24.7); its example search ends on the record.
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 
@@ -55,6 +56,20 @@ test("the Page_Viewer opens from the keyboard, closes with Escape and returns fo
     return { marked: a?.getAttribute("data-e2e-opener") ?? null, tag: a?.tagName ?? null };
   });
   expect(back, `focus must return to the opener ("${openerId}")`).toEqual({ marked: "1", tag: "BUTTON" });
+});
+
+test("an unrecorded address shows the Offline demo screen, and its example search ends on the record (Req 24.7)", { tag: "@world-main" }, async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+  await page.locator('input[name="address"]').fill("1 Nowhere Ave");
+  await page.locator('input[name="city"]').fill("Manhattan");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Offline demo" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("[data-fixture-miss]")).toContainText("Try 74 E 7th St, Manhattan.");
+  await expect(page.locator("[data-service-state]")).toHaveCount(0);
+  await tabTo(page, "main button, section button"); // the first button of the screen is the example search
+  await expect(page.locator(":focus")).toHaveText("Search 74 E 7th St, Manhattan");
+  await page.keyboard.press("Enter");
+  await expect(page.locator('[data-person][data-line="1"]').first()).toBeVisible({ timeout: 30_000 });
 });
 
 test("the Removal_Form is completed and submitted with the keyboard", { tag: "@world-main" }, async ({ page }) => {

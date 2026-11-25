@@ -9,6 +9,8 @@ export type PlacementScreen =
   | { kind: "not_placed"; message: string; district: { ed: string; sides: string[] } | null }
   /** Req 15.3. */
   | { kind: "not_covered" }
+  /** Req 24.7: Fixture_Mode only, the address is not among the recorded ones. */
+  | { kind: "fixture_miss" }
   /** Req 15.5. */
   | { kind: "disambiguate"; matches: Match[] }
   /** Req 15.4: not a screen. The Address_Form shows an inline error on each field and keeps its input. */
@@ -21,6 +23,7 @@ export function placementOf(state: Pick<SearchState, "phase" | "result" | "resol
 }
 
 export function placementFor(outcome: string | null, hasMatches: boolean, resolve: ResolveResponse): PlacementScreen | null {
+  if (resolve.fixture_miss === true) return { kind: "fixture_miss" };
   switch (resolve.status) {
     case "not_placed":
       return { kind: "not_placed", message: resolve.message, district: null };
