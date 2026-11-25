@@ -294,3 +294,78 @@ describe("command line", () => {
     expect(p.stdout).toContain("tests/fixtures/house_numbers_key.json");
   }, 60_000);
 });
+
+describe("gated floors with the amended Apartment_Rule and the whole current interpretation (task 25.4; requirements 5.18, 5.19, 14.6, 14.7, 14.30)", () => {
+  const BASELINE_FILE = path.join(REPO, "tests/baselines/reader_baseline.json");
+  const NYC_FILES = ["tests/fixtures/house_numbers_key_nyc_boston.json", "tests/baselines/pages_haiku_nyc_boston.json"];
+  // Committed Reader_Baseline ratios (Req 5.18) and the project floors (Req 14.6), as exact fractions.
+  const EXPECTED: Record<string, { ok: number; of: number; floor: [number, number] }> = {
+    sonnet_house: { ok: 367, of: 369, floor: [99, 100] },
+    haiku_house: { ok: 357, of: 367, floor: [97, 100] },
+    sonnet_surname_close: { ok: 67, of: 70, floor: [95, 100] },
+    sonnet_given_close: { ok: 72, of: 75, floor: [95, 100] },
+  };
+
+  it("keeps every gated measure at or above its floor and the committed ratio, and leaves reader_baseline.json byte-identical", async () => {
+    for (const f of NYC_FILES) copyFileSync(path.join(REPO, f), path.join(root, f));
+    // The temp inputs are byte copies of the committed ones, so this run scores the committed files.
+    for (const f of INPUTS) expect(sha(path.join(root, f))).toBe(sha(path.join(REPO, f)));
+    const committedBefore = sha(BASELINE_FILE);
+    const paths = { ...defaultPaths(root), dataRoot: path.join(REPO, "data") }; // the whole interpretation, streets included
+    const r = await run(root, { paths });
+    expect(r.exitCode).toBe(0);
+    expect(r.failures).toEqual([]);
+    expect(r.baselineWritten).toBe(false);
+
+    const measured: Record<string, { ok: number; of: number }> = {};
+    for (const g of GATED) {
+      const m = new RegExp(`GATED {2}${g.label.replace(/[()]/g, "\\$&")}: (\\d+)/(\\d+) = .*\\| baseline (\\d+)/(\\d+)`).exec(r.out);
+      expect(m, `no GATED line for ${g.label}`).not.toBeNull();
+      measured[g.id] = { ok: Number(m![1]), of: Number(m![2]) };
+      // The baseline printed by the run is the committed one.
+      expect([Number(m![3]), Number(m![4])]).toEqual([EXPECTED[g.id].ok, EXPECTED[g.id].of]);
+    }
+    for (const [id, e] of Object.entries(EXPECTED)) {
+      const got = measured[id];
+      // Exact fraction comparisons (no rounding): got >= floor and got >= committed ratio.
+      expect(got.ok * e.floor[1], `${id} below its floor`).toBeGreaterThanOrEqual(e.floor[0] * got.of);
+      expect(got.ok * e.of, `${id} fell below the committed baseline ${e.ok}/${e.of}`).toBeGreaterThanOrEqual(e.ok * got.of);
+    }
+    // A measure that rose is only reported. Nothing here writes it back.
+    for (const [id, e] of Object.entries(EXPECTED)) {
+      if (measured[id].ok * e.of > e.ok * measured[id].of) console.log(`reported only: ${id} rose to ${measured[id].ok}/${measured[id].of}`);
+    }
+    expect(sha(BASELINE_FILE)).toBe(committedBefore);
+    expect(sha(baselinePath)).toBe(committedBefore);
+  });
+});
+
+describe("NYC_Boston_Key measures on the committed recording (task 28.2; requirements 14.19, 14.20, 14.24, 14.25)", () => {
+  const NYC_FILES = ["tests/fixtures/house_numbers_key_nyc_boston.json", "tests/baselines/pages_haiku_nyc_boston.json"];
+
+  it("prints four measure lines with floor and baseline `none`, and neither gates nor changes the baseline", async () => {
+    for (const f of NYC_FILES) copyFileSync(path.join(REPO, f), path.join(root, f));
+    const baselineBefore = sha(baselinePath);
+    const paths = { ...defaultPaths(root), dataRoot: path.join(REPO, "data") };
+    const r = await run(root, { paths });
+    expect(r.exitCode).toBe(0);
+    expect(r.out).toContain("       NYC_Boston house numbers: 27/27 = 1 | floor none | baseline none");
+    expect(r.out).toMatch(/NYC_Boston units: \d+\/27 = [0-9.]+ \| floor none \| baseline none/);
+    expect(r.out).toMatch(/NYC_Boston streets as written: \d+\/27 = [0-9.]+ \| floor none \| baseline none/);
+    expect(r.out).toMatch(/NYC_Boston streets effective: \d+\/27 = [0-9.]+ \| floor none \| baseline none/);
+    expect(r.out).not.toMatch(/NYC_Boston streets: /); // the single `streets` line of the three-measure harness is gone
+    expect(r.out).toContain("RESULT: PASS");
+    expect(sha(baselinePath)).toBe(baselineBefore);
+    for (const f of NYC_FILES) expect(sha(path.join(root, f))).toBe(sha(path.join(REPO, f)));
+    // The gated measures are still exactly the four of Req 14.6; no NYC measure joined them.
+    expect(GATED.map((g) => g.id)).toEqual(["sonnet_house", "haiku_house", "sonnet_surname_close", "sonnet_given_close"]);
+  });
+
+  it("stops with exit 1 naming the file when the Known_Street_Set cannot be built (no data root), before scoring", async () => {
+    for (const f of NYC_FILES) copyFileSync(path.join(REPO, f), path.join(root, f));
+    const r = await run(root); // the temp root has no data/ directory
+    expect(r.exitCode).toBe(1);
+    expect(r.out).toMatch(/FAILED: cannot load the Alias_Table/);
+    expect(r.out).not.toMatch(/NYC_Boston house numbers/);
+  });
+});

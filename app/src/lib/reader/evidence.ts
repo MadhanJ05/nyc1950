@@ -1,32 +1,29 @@
-// Evidence builder, Line_Crop geometry and Line_Crop rendering.
-// Spec: .kiro/specs/page-reader/design.md section 9; requirements 8.1, 8.2 and 8.4.
+// Evidence builder and Line_Crop rendering.
+// Spec: .kiro/specs/page-reader/design.md sections 9 and 22.4; requirements 8.1, 8.2, 8.4 and 19.1.
 //
-// Also holds the Suppression_List loader (task 10.1). Not in this file: the Line_Crop route.
+// Also holds the Suppression_List loader (task 10.1). Not in this file: the Line_Crop route. A line's position comes
+// from the Line_Geometry (lineGeometry.ts) and from nothing else: this file holds no row or column percentage.
 // Reads no environment variable and makes no model call.
 
 import { readFile as fsReadFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
-import { ImageDecodeError, decodeSemaphore, pageUrl } from "./images";
+import { decodeGray } from "./geometryOps";
+import { ImageDecodeError, pageUrl } from "./images";
+import { GEOMETRY_VERSION, bandPixelBox, computeGeometry, lineBoxPct, type PixelBox } from "./lineGeometry";
 import { ReaderUnavailableError, type Page } from "./pageIndex";
-import type { Evidence } from "./types";
+import type { Evidence, PageGeometry } from "./types";
 
 // ---------- constants ----------
 
 export const LINE_COUNT = 30;
-/** Household_Crop rows (percent of page height): line 1 starts at 17 %, line 30 ends at 69 %. */
-export const ROWS_TOP_PCT = 17;
-export const ROWS_BOTTOM_PCT = 69;
-/** Household_Crop horizontal extent (percent of page width). */
-export const X_LEFT_PCT = 5;
-export const X_RIGHT_PCT = 93;
-/** Vertical margin on each side of a line's centre, in line pitches. */
-export const MARGIN_PITCHES = 1.25;
 export const LINE_CROP_WIDTH = 1600;
 export const LINE_CROP_QUALITY = 80;
 
 const ED_RE = /^\d{1,3}-\d{1,4}[A-Za-z]?$/;
-const LINE_CROP_PATH_RE = /^\/api\/reader\/line\/([^/]+)\/([^/]+)\/(\d+)$/;
+const LINE_CROP_URL_PREFIX = "/api/reader/line/";
+/** `/api/reader/line/<ed>/<file>/<line>?g=<token>`; the token must be the current Geometry_Version (Req 19.13). */
+const LINE_CROP_PATH_RE = /^\/api\/reader\/line\/([^/?]+)\/([^/?]+)\/(\d+)\?g=([^&#?]*)$/;
 
 // ---------- Suppression_List ----------
 
@@ -121,28 +118,18 @@ export const loadSuppressions = createSuppressionLoader();
 
 // ---------- Evidence ----------
 
-/** Percent geometry of line `n` (its own band, one pitch tall) for the full-page zoom outline. */
-function lineBoxPct(n: number): Evidence["line_box_pct"] {
-  const pitch = (ROWS_BOTTOM_PCT - ROWS_TOP_PCT) / LINE_COUNT;
-  const round = (v: number) => Math.round(v * 1000) / 1000;
-  return {
-    x: X_LEFT_PCT,
-    y: round(ROWS_TOP_PCT + (n - 1) * pitch),
-    w: X_RIGHT_PCT - X_LEFT_PCT,
-    h: round(pitch),
-  };
-}
-
 /** Evidence for one person read from `line` of `page`. Does not validate; see `validEvidence`. */
-export function buildEvidence(page: Page, line: number): Evidence {
+export function buildEvidence(page: Page, line: number, geometry: PageGeometry): Evidence {
+  const band = Number.isInteger(line) && line >= 1 && line <= LINE_COUNT ? geometry.bands[line - 1] : undefined;
   return {
     ed: page.ed,
     file: page.file,
     image_url: pageUrl(page.folder, page.file),
     image_index: page.image_index,
     line,
-    line_crop_url: `/api/reader/line/${encodeURIComponent(page.ed)}/${encodeURIComponent(page.file)}/${line}`,
-    line_box_pct: Number.isInteger(line) && line >= 1 && line <= LINE_COUNT ? lineBoxPct(line) : { x: 0, y: 0, w: 0, h: 0 },
+    line_crop_url: `${LINE_CROP_URL_PREFIX}${encodeURIComponent(page.ed)}/${encodeURIComponent(page.file)}/${line}?g=${encodeURIComponent(GEOMETRY_VERSION)}`,
+    line_box_pct: band ? lineBoxPct(band) : { x: 0, y: 0, w: 0, h: 0 },
+    geometry_source: geometry.source,
   };
 }
 
@@ -179,6 +166,7 @@ export function validEvidence(e: unknown): e is Evidence {
   if (typeof box !== "object" || box === null) return false;
   if (![box.x, box.y, box.w, box.h].every(isFiniteNumber)) return false;
   if ((box.w as number) <= 0 || (box.h as number) <= 0) return false;
+  if (r.geometry_source !== "detected" && r.geometry_source !== "calibrated") return false;
 
   // image_url: the S3 URL of the same file (last path segment).
   let url: URL;
@@ -190,96 +178,56 @@ export function validEvidence(e: unknown): e is Evidence {
   const lastSegment = url.pathname.split("/").pop() ?? "";
   if (safeDecode(lastSegment) !== r.file) return false;
 
-  // line_crop_url: /api/reader/line/<ed>/<file>/<line> for the same ED, file and line.
+  // line_crop_url: /api/reader/line/<ed>/<file>/<line>?g=<current Geometry_Version> for the same ED, file and line.
   const m = LINE_CROP_PATH_RE.exec(r.line_crop_url);
   if (!m) return false;
+  if (m[4] !== encodeURIComponent(GEOMETRY_VERSION)) return false;
   return safeDecode(m[1]) === r.ed && safeDecode(m[2]) === r.file && m[3] === String(r.line);
-}
-
-// ---------- Line_Crop geometry ----------
-
-export interface LineCropBox {
-  left: number;
-  top: number;
-  /** Exclusive right and bottom edges, like `CropGeometry` in images.ts. */
-  right: number;
-  bottom: number;
-  /** Output size after the resize to width 1600. */
-  width: number;
-  height: number;
-}
-
-const floorDiv = (a: number, b: number): number => Math.floor(a / b);
-const ceilDiv = (a: number, b: number): number => Math.ceil(a / b);
-
-/**
- * Crop box of line `n` (1..30) on a page of W x H pixels. A pure function of its three inputs.
- *
- *   T = trunc(H*17/100), B = trunc(H*69/100), L = trunc(W*5/100), R = trunc(W*93/100)
- *   p = (B - T) / 30,  c(n) = T + (n - 0.5) p
- *   top = max(0, floor(c - 1.25 p)),  bottom = min(H, ceil(c + 1.25 p))
- *
- * The vertical edges are evaluated in exact integer arithmetic. With D = B - T:
- *   c - 1.25 p = T + (4n - 7) D / 120,  c + 1.25 p = T + (4n + 3) D / 120.
- */
-export function lineCropBox(W: number, H: number, n: number): LineCropBox {
-  if (!Number.isInteger(W) || !Number.isInteger(H) || W < 1 || H < 1) {
-    throw new RangeError("page size must be positive integers");
-  }
-  if (!Number.isInteger(n) || n < 1 || n > LINE_COUNT) {
-    throw new RangeError("line must be an integer from 1 to 30");
-  }
-  const T = Math.trunc((H * ROWS_TOP_PCT) / 100);
-  const B = Math.trunc((H * ROWS_BOTTOM_PCT) / 100);
-  const L = Math.trunc((W * X_LEFT_PCT) / 100);
-  const R = Math.trunc((W * X_RIGHT_PCT) / 100);
-  const D = B - T;
-  const top = Math.max(0, T + floorDiv((4 * n - 7) * D, 120));
-  const bottom = Math.min(H, T + ceilDiv((4 * n + 3) * D, 120));
-  const cropW = R - L;
-  const cropH = bottom - top;
-  if (cropW < 1 || cropH < 1) throw new RangeError("page too small for a line crop");
-  return {
-    left: L,
-    top,
-    right: R,
-    bottom,
-    width: LINE_CROP_WIDTH,
-    height: Math.max(1, Math.round((cropH * LINE_CROP_WIDTH) / cropW)),
-  };
 }
 
 // ---------- Line_Crop rendering ----------
 
+export interface LineCropRender {
+  /** Grayscale JPEG, width 1600, quality 80, one channel, no metadata. */
+  jpeg: Uint8Array;
+  /** The Page_Geometry computed from the decoded image this crop was cut from. Never read from the cache (Req 19.9). */
+  geometry: PageGeometry;
+  /** The integer pixel box that was cut, on the decoded image. */
+  box: PixelBox;
+  /** Printed rules the Line_Geometry located (0 for a Calibrated_Geometry that found none). */
+  rules: number;
+}
+
 /**
- * JPEG of line `line` of the page image `bytes`: grayscale, width 1600 (lanczos3), quality 80,
- * single channel, no metadata. Deterministic: same bytes and line give the same output bytes.
- * Throws RangeError for a bad line and ImageDecodeError for an undecodable image.
+ * The Line_Crop of line `line` of the page image `bytes` (design 22.4): decodes the image once to a grayscale
+ * raster, computes the Page_Geometry from that raster, takes the Line_Band of the line, converts it with
+ * `bandPixelBox`, cuts that box from the same raster, resizes it to width 1600 (lanczos3) and encodes a
+ * single-channel JPEG at quality 80 without metadata. A pure function of the bytes, the line and the
+ * Geometry_Version, so repeated renders are byte-identical. Never reads the Page_Geometry cache.
+ * Throws RangeError for a bad line and ImageDecodeError for an undecodable image or an empty band box.
  */
-export async function renderLineCrop(bytes: Uint8Array, line: number): Promise<Uint8Array> {
+export async function renderLineCrop(bytes: Uint8Array, line: number): Promise<LineCropRender> {
   if (!Number.isInteger(line) || line < 1 || line > LINE_COUNT) {
     throw new RangeError("line must be an integer from 1 to 30");
   }
-  return decodeSemaphore.run(async () => {
-    let box: LineCropBox;
-    try {
-      const meta = await sharp(bytes).metadata();
-      if (!meta.width || !meta.height) throw new Error("no image size");
-      box = lineCropBox(meta.width, meta.height, line);
-    } catch (err) {
-      throw new ImageDecodeError(err instanceof Error ? err.message : "undecodable image");
-    }
-    try {
-      const out = await sharp(bytes)
-        .extract({ left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top })
-        .grayscale()
-        .resize(box.width, box.height, { kernel: "lanczos3", fit: "fill" })
-        .toColourspace("b-w")
-        .jpeg({ quality: LINE_CROP_QUALITY }) // sharp drops EXIF/ICC unless withMetadata() is called
-        .toBuffer();
-      return new Uint8Array(out);
-    } catch (err) {
-      throw new ImageDecodeError(err instanceof Error ? err.message : "undecodable image");
-    }
-  });
+  const gray = await decodeGray(bytes);
+  const { geometry, rules } = computeGeometry(gray);
+  const band = geometry.bands[line - 1];
+  if (!band) throw new ImageDecodeError("no band for the line");
+  const box = bandPixelBox(band, gray.width, gray.height);
+  const cutW = box.right - box.left;
+  const cutH = box.bottom - box.top;
+  if (cutW < 1 || cutH < 1) throw new ImageDecodeError("empty line band");
+  try {
+    // The raster is already decoded (inside the decode semaphore, by decodeGray); cutting and encoding it needs no second decode.
+    const out = await sharp(gray.data, { raw: { width: gray.width, height: gray.height, channels: 1 } })
+      .extract({ left: box.left, top: box.top, width: cutW, height: cutH })
+      .resize(LINE_CROP_WIDTH, Math.max(1, Math.round((cutH * LINE_CROP_WIDTH) / cutW)), { kernel: "lanczos3", fit: "fill" })
+      .toColourspace("b-w")
+      .jpeg({ quality: LINE_CROP_QUALITY }) // no withMetadata(): nothing is carried over
+      .toBuffer();
+    return { jpeg: new Uint8Array(out), geometry, box, rules };
+  } catch (err) {
+    throw new ImageDecodeError(err instanceof Error ? err.message : "undecodable image");
+  }
 }

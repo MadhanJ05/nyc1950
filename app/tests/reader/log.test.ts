@@ -52,7 +52,12 @@ describe("formatLogEvent", () => {
   it("takes on the two cache codes and no code that could name a person or the address", () => {
     expect(LOG_CODES).toContain("cache_write_failed");
     expect(LOG_CODES).toContain("cache_value_rejected");
-    for (const c of LOG_CODES) expect(c).not.toMatch(/person|name|address|street|house|race|color/i);
+    // `street_names_unavailable` (Req 22.10) is the one code with those words: it names a missing file, and its event
+    // can hold only the ED (LogEvent has no street field).
+    for (const c of LOG_CODES.filter((x) => x !== "street_names_unavailable")) {
+      expect(c).not.toMatch(/person|name|address|street|house|race|color/i);
+    }
+    expect(LOG_CODES).toContain("street_names_unavailable");
   });
 });
 

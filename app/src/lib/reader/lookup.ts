@@ -27,12 +27,15 @@ import {
   type SuppressionSet,
 } from "./evidence";
 import { EMPTY_ALIASES, carryForward, findLineMatches, type AliasIndex, type PageSlot } from "./match";
+import { calibratedGeometry } from "./lineGeometry";
 import type { Page, PageIndex } from "./pageIndex";
 import { LOOKUP_TTL_SEC, MAX_ATTEMPTS, lookupAttemptsKey } from "./pageOps";
 import { selectPersons } from "./read";
+import type { KnownStreetSet } from "./streets";
 import type {
   EdProgress,
   HouseholdReading,
+  InterpretContext,
   LineMatch,
   LineSegment,
   LineStatus,
@@ -44,6 +47,7 @@ import type {
   MatchOut,
   Notice,
   PageHeader,
+  PageGeometry,
   PageScan,
   PersonOut,
   Progress,
@@ -319,15 +323,21 @@ function slotState(ed: string, file: string, inputs: LookupInputs): "scanned" | 
  *   - when every ED is complete the scan is finished.
  * `next` therefore never names a Page of a later ED before the current ED is complete (Req 1.4).
  * `opts.stop` overrides the stop stored in the counters (a handler passes the stop it just saw).
+ * `opts.known` holds the Known_Street_Set of each ED in scope (`null` or absent: no Street_Snap for that ED, requirement
+ * 22.10). A snap moves a matching line to `street_snapped` and so can end the scan earlier, which is why every caller
+ * of `progress` in one request passes the same sets.
  */
 export function progress(
   record: LookupRecord,
   inputs: LookupInputs,
   aliases: AliasIndex = EMPTY_ALIASES,
-  opts: { stop?: LookupStop | null } = {},
+  opts: { stop?: LookupStop | null; known?: KnownStreetSets } = {},
 ): ProgressState {
   const stop = opts.stop !== undefined ? opts.stop : stopFromCounters(inputs.counters);
   const request = record.request;
+  // Steps 5 and 6 (Street_Continuity, Street_Snap) run at read time on a copy of the cached scan (design 19.3). The
+  // Known_Street_Set is per ED; an ED without one is not snapped.
+  const ctxOf = (ed: string): InterpretContext => ({ city: request.city, aliases, known: opts.known?.get(ed) ?? null });
 
   const eds = record.eds.map((e) => {
     const slots: PageSlot[] = e.pages.map((p) => {
@@ -361,7 +371,7 @@ export function progress(
 
   for (const { ed, slots } of eds) {
     scope.push(ed);
-    const found = findLineMatches(ed, carryForward(slots), request, aliases);
+    const found = findLineMatches(ed, carryForward(slots, ctxOf(ed)), request, aliases);
     matches.push(...found);
     for (const s of slots) {
       if (s.state !== "scanned") unchecked.push({ ed, file: s.file, status: s.state });
@@ -397,6 +407,18 @@ export function progress(
 }
 
 // ---------- outcome ----------
+
+/**
+ * The EDs of the Lookup that have at least one scanned Page, in request order: the EDs whose lines can be interpreted,
+ * hence the EDs whose Known_Street_Set `progress` can use. An ED with no scanned Page needs no set (and no load, and no
+ * `street_names_unavailable` log).
+ */
+export function scannedEds(record: LookupRecord, inputs: Pick<LookupInputs, "scans">): string[] {
+  return record.eds.filter((e) => e.pages.some((p) => inputs.scans.has(pageId(e.ed, p.file)))).map((e) => e.ed);
+}
+
+/** The Known_Street_Set of each ED in scope, by ED id. `null`: the set could not be loaded (no snap). */
+export type KnownStreetSets = ReadonlyMap<string, KnownStreetSet | null>;
 
 export interface OutcomeFacts {
   matches: readonly Pick<LineMatch, "match_strength">[];
@@ -480,6 +502,11 @@ export interface PageRead {
   reading: HouseholdReading | null;
   /** The cached header of the Page, or null (not read, failed or refused). */
   header?: PageHeader | null;
+  /**
+   * The cached Page_Geometry of the Page (no S3 request), or null/absent when it is missing or invalid. The Evidence
+   * of the Page's people then uses the Calibrated_Geometry and says `calibrated` (Req 19.12).
+   */
+  geometry?: PageGeometry | null;
   /** Two failed read attempts or two failed fetch attempts: the reading will not arrive in this lookup. */
   failed: boolean;
 }
@@ -519,10 +546,11 @@ function buildSegment(ed: string, seg: LineSegment, plan: ReadonlySet<string>, p
   }
 
   const selected = selectPersons(pr.reading, seg).filter((p) => !suppressed_lines.includes(p.line));
+  const geometry = pr.geometry ?? calibratedGeometry();
   const persons: PersonOut[] = [];
   for (const person of selected) {
     // A person without valid Evidence is dropped, the others stay (Req 8.2).
-    const evidence = pr.page ? buildEvidence(pr.page, person.line) : null;
+    const evidence = pr.page ? buildEvidence(pr.page, person.line, geometry) : null;
     if (evidence !== null && validEvidence(evidence)) persons.push({ person, evidence });
     else ctx.onEvidenceInvalid?.({ ed, file: seg.file, line: person.line });
   }
@@ -537,8 +565,8 @@ function buildSegment(ed: string, seg: LineSegment, plan: ReadonlySet<string>, p
 /**
  * Builds the LookupResult from already-loaded data. Pure.
  *
- * - `match_strength` and `low_confidence` come from the matcher; a `street_unconfirmed` match carries
- *   `street_note` (Req 9.4).
+ * - `match_strength` and `low_confidence` come from the matcher; a `street_unconfirmed` or `street_snapped` match
+ *   carries `street_note` (Req 9.4). A snapped match keeps its Written_Streets and adds `street_snapped_to` (Req 22.4, 22.6).
  * - Each segment gets a Line_Status: `read`, `no_persons`, `read_failed` (read or fetch failed twice),
  *   `not_read` (beyond the 8-Page read plan), `suppressed` (only suppressed lines hold a person) or
  *   `pending` (in the plan, not read yet).
@@ -562,6 +590,9 @@ export function buildResult(
       segments: segments.map((s) => buildSegment(m.ed, s, plan, pages.get(pageId(m.ed, s.file)), ctx)),
     };
     if (m.match_strength === "street_unconfirmed") out.street_note = "street not legible on the page";
+    else if (m.match_strength === "street_snapped") {
+      out.street_note = "street read differently, matched to the nearest known street";
+    }
     return out;
   });
 
@@ -588,6 +619,8 @@ export interface AssembleDeps {
   store: KvStore;
   pageIndex: PageIndex;
   aliases?: AliasIndex;
+  /** The Known_Street_Set of each ED in scope (see `progress`). Absent: no Street_Snap. */
+  known?: KnownStreetSets;
   /** Defaults to empty (tests). The routes bind `loadSuppressions` through `ReaderDeps.suppressions`. */
   suppressions?: SuppressionSet;
   /** Overrides the stop stored in the counters. */
@@ -614,19 +647,24 @@ export async function assembleResult(
   prior?: { inputs: LookupInputs },
 ): Promise<Assembled> {
   const inputs = prior?.inputs ?? (await loadLookupInputs(record, deps));
-  const state = progress(record, inputs, deps.aliases ?? EMPTY_ALIASES, deps.stop !== undefined ? { stop: deps.stop } : {});
+  const state = progress(record, inputs, deps.aliases ?? EMPTY_ALIASES, {
+    ...(deps.stop !== undefined ? { stop: deps.stop } : {}),
+    ...(deps.known !== undefined ? { known: deps.known } : {}),
+  });
   const plan = readPlan(state.matches, record.request.eds);
 
   const pages = new Map<string, PageRead>();
   await Promise.all(
     plan.map(async (p) => {
-      const [reading, header] = await Promise.all([
+      const [reading, header, geometry] = await Promise.all([
         deps.cache.getReading({ ed: p.ed, file: p.file }),
         deps.cache.getHeader({ ed: p.ed, file: p.file }),
+        // Cache only, never S3 (Req 19.12): a miss or an invalid value gives the Calibrated_Geometry in buildSegment.
+        deps.cache.getGeometry({ ed: p.ed, file: p.file }),
       ]);
       const failed =
         toInt(inputs.attempts[`r:${p.file}`]) >= MAX_ATTEMPTS || toInt(inputs.attempts[`f:${p.file}`]) >= MAX_ATTEMPTS;
-      pages.set(pageId(p.ed, p.file), { page: deps.pageIndex.page(p.ed, p.file), reading, header, failed });
+      pages.set(pageId(p.ed, p.file), { page: deps.pageIndex.page(p.ed, p.file), reading, header, geometry, failed });
     }),
   );
 

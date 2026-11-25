@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "pages": [
+    { "ed": "31-533", "file": "43290879-New_York-009353-0008.jpg", "note": "Manhattan, sheet 7 of the ED: the page with the coordinator's hand measurement (Check A, Req 20.1)" },
+    { "ed": "103-4373", "file": "43290879-Illinois-157517-0002.jpg", "note": "Chicago, households_key.json il_01 = house_numbers_key.json {ed 103-4373, idx 1}; file = schedule_image.files[idx] of that ED in data/nara/il.json (files[0] is -0001, so image index n is -000(n+1))" },
+    { "ed": "85-254", "file": "43290879-Michigan-099750-0002.jpg", "note": "Detroit, households_key.json mi_01 = {ed 85-254, idx 1}; file = schedule_image.files[1] in data/nara/mi.json" },
+    { "ed": "85-254", "file": "43290879-Michigan-099750-0005.jpg", "note": "Detroit, households_key.json mi_04 = {ed 85-254, idx 4}; file = schedule_image.files[4] in data/nara/mi.json" },
+    { "ed": "15-1029", "file": "43290879-Massachusetts-170358-0011.jpg", "note": "Boston, second page of the NYC_Boston_Key (ED 15-1029 image 10)" },
+    { "ed": "31-533", "file": "43290879-New_York-009353-0005.jpg", "note": "Manhattan, further page of the same ED; line 1 well above 28.5% (25.1% at geo-2026-11-25b), a detected grid far from the calibrated one" },
+    { "ed": "31-2254", "file": "43290879-New_York-163775-0013.jpg", "note": "Manhattan, further page; fell back to the calibrated geometry at geo-2026-11-25b (tilt)" },
+    { "ed": "15-1295", "file": "43290879-Massachusetts-176616-0013.jpg", "note": "Boston, further page; detected with line 1 at 22.9%, the top of the range seen on cached pages" },
+    { "ed": "15-1126", "file": "43290879-Massachusetts-061237-0015.jpg", "note": "Boston, further page; fell back to the calibrated geometry at geo-2026-11-25b (faint rules, interior 0.468)" },
+    { "ed": "103-4304", "file": "43290879-Illinois-060314-0006.jpg", "note": "Chicago, further page; detected with line 1 at 25.0% at geo-2026-11-25b" },
+    { "ed": "103-2890", "file": "43290879-Illinois-073966-0012.jpg", "note": "Chicago, further page; fell back to the calibrated geometry at geo-2026-11-25b (faint rules)" },
+    { "ed": "85-1287", "file": "43290879-Michigan-126351-0005.jpg", "note": "Detroit, further page; the page that an earlier fit placed one line high, now calibrated (interior 0.465 against 0.5)" },
+    { "ed": "31-2167", "file": "43290879-New_York-163688-0004.jpg", "note": "Manhattan, further page; calibrated at geo-2026-11-25b (margin, end position and tilt all fail)" },
+    { "ed": "15-1250", "file": "43290879-Massachusetts-176571-0016.jpg", "note": "Boston, further page; detected with line 1 at 32.8%, the bottom of the range seen on cached pages" },
+    { "ed": "43-19", "file": "43290879-Minnesota-102356-0011.jpg", "note": "Minnesota, further cached page (outside the four target cities); detected" },
+    { "ed": "1-76", "file": "43290879-District_of_Columbia-082656-0007.jpg", "note": "District of Columbia, further cached page (outside the four target cities); calibrated at geo-2026-11-25b" }
+  ]
+}

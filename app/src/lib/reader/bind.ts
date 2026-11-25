@@ -44,6 +44,7 @@ import { UpstashKv } from "./kv/upstash";
 import { consoleLogger, safeLog, type ReaderLogger } from "./log";
 import { anthropicClient, type ModelClient } from "./model";
 import { loadPageIndex } from "./pageIndex";
+import { loadKnownStreets } from "./streetNames";
 import { upstashCredentials } from "../resolver/cache/upstash";
 
 export type ReaderEnv = Readonly<Record<string, string | undefined>>;
@@ -57,6 +58,7 @@ export type Binding = { ok: true; deps: ReaderDeps } | { ok: false; reason: Bind
 export interface BindOverrides {
   pageIndex?: ReaderDeps["pageIndex"];
   aliases?: ReaderDeps["aliases"];
+  knownStreets?: ReaderDeps["knownStreets"];
   suppressions?: ReaderDeps["suppressions"];
   fetch?: FetchLike;
   now?: () => number;
@@ -152,6 +154,7 @@ export function bindReader(env: ReaderEnv, overrides: BindOverrides = {}): Bindi
     deps: {
       pageIndex: overrides.pageIndex ?? loadPageIndex,
       aliases: overrides.aliases ?? loadAliases,
+      knownStreets: overrides.knownStreets ?? loadKnownStreets,
       suppressions: overrides.suppressions ?? loadSuppressions,
       cache: createReaderCache(store, log),
       store,

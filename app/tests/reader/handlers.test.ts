@@ -3,6 +3,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createReaderCache, type PageRef } from "../../src/lib/reader/cache";
 import { validEvidence, suppressionKey } from "../../src/lib/reader/evidence";
+import { decodeSemaphore } from "../../src/lib/reader/images";
+import { GEOMETRY_VERSION } from "../../src/lib/reader/lineGeometry";
 import {
   LINE_CROP_CACHE_CONTROL,
   MAX_BODY_BYTES,
@@ -506,7 +508,7 @@ describe("handleRead", () => {
     for (const p of seg.persons) {
       expect(validEvidence(p.evidence)).toBe(true);
       expect(p.evidence).toMatchObject({ ed: ED1, file: page, line: p.person.line });
-      expect(p.evidence.line_crop_url).toBe(`/api/reader/line/${ED1}/${encodeURIComponent(page)}/${p.person.line}`);
+      expect(p.evidence.line_crop_url).toBe(`/api/reader/line/${ED1}/${encodeURIComponent(page)}/${p.person.line}?g=${GEOMETRY_VERSION}`);
     }
     expect(resultOf(body).report_link).toBeDefined();
 
@@ -559,20 +561,76 @@ describe("handleRead", () => {
 describe("handleLineCrop", () => {
   const PARAMS = (r: Rig, line: string | number = 3) => ({ ed: ED1, file: r.file(ED1, 1), line: String(line) });
 
-  it("returns a JPEG with 30-day caching headers, identical bytes on repeat, and makes no model call", async () => {
+  const withG = (g: string | null | undefined): Request =>
+    new Request(`https://example.test/api/reader/line/x${g === undefined ? "" : `?g=${encodeURIComponent(g ?? "")}`}`);
+  const CURRENT = withG(GEOMETRY_VERSION);
+
+  it("returns a JPEG with 30-day caching headers for the current g, identical bytes on repeat, and makes no model call", async () => {
     const r = await rig();
-    const a = await handleLineCrop(get(), r.deps, PARAMS(r));
+    const a = await handleLineCrop(CURRENT, r.deps, PARAMS(r));
     expect(a.status).toBe(200);
     expect(a.headers.get("content-type")).toBe("image/jpeg");
     expect(a.headers.get("cache-control")).toBe(LINE_CROP_CACHE_CONTROL);
     expect(a.headers.get("cache-control")).toMatch(/max-age=2592000/);
     const bytesA = new Uint8Array(await a.arrayBuffer());
     expect([...bytesA.slice(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
-    const b = await handleLineCrop(get(), r.deps, PARAMS(r));
+    const b = await handleLineCrop(CURRENT, r.deps, PARAMS(r));
     expect(new Uint8Array(await b.arrayBuffer())).toEqual(bytesA);
     expect(r.model!.calls).toHaveLength(0);
     expect(r.guard.admitted).toHaveLength(0);
     expect(r.fetcher.urls[0]).toBe(`${S3_PREFIX}1950census/${ED1}/${encodeURIComponent(r.file(ED1, 1))}`);
+  });
+
+  it("takes g from the params the route passes, or from the request URL when the params leave it out", async () => {
+    const r = await rig();
+    const fromParams = await handleLineCrop(get(), r.deps, { ...PARAMS(r), g: GEOMETRY_VERSION });
+    expect(fromParams.headers.get("cache-control")).toBe(LINE_CROP_CACHE_CONTROL);
+    const fromUrl = await handleLineCrop(CURRENT, r.deps, PARAMS(r));
+    expect(fromUrl.headers.get("cache-control")).toBe(LINE_CROP_CACHE_CONTROL);
+    // An explicit params.g wins over the URL.
+    const stale = await handleLineCrop(CURRENT, r.deps, { ...PARAMS(r), g: "geo-old" });
+    expect(stale.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("serves the same bytes with no-store for a stale, different-case, empty or missing g, and never an error", async () => {
+    const r = await rig();
+    const ref = new Uint8Array(await (await handleLineCrop(CURRENT, r.deps, PARAMS(r))).arrayBuffer());
+    const requests: [string, Request, string | null | undefined][] = [
+      ["stale", withG("geo-2026-11-25a"), undefined],
+      ["upper case", withG(GEOMETRY_VERSION.toUpperCase()), undefined],
+      ["empty", withG(""), undefined],
+      ["missing", withG(undefined), undefined],
+      ["null from the route", get(), null],
+      ["empty from the route", get(), ""],
+      ["stale from the route", get(), "geo-2026-11-25a"],
+    ];
+    for (const [what, req, g] of requests) {
+      const res = await handleLineCrop(req, r.deps, g === undefined ? PARAMS(r) : { ...PARAMS(r), g });
+      expect(res.status, what).toBe(200);
+      expect(res.headers.get("content-type"), what).toBe("image/jpeg");
+      expect(res.headers.get("cache-control"), what).toBe("no-store");
+      expect(new Uint8Array(await res.arrayBuffer()), what).toEqual(ref);
+    }
+  });
+
+  it("makes one S3 request and one decode per request, and logs one line_geometry event with no model client", async () => {
+    const r = await rig({ model: null });
+    expect(r.deps.model).toBeNull();
+    const spy = vi.spyOn(decodeSemaphore, "run");
+    try {
+      const res = await handleLineCrop(CURRENT, r.deps, PARAMS(r));
+      expect(res.status).toBe(200);
+      expect(r.fetcher.calls).toBe(1);
+      expect(spy).toHaveBeenCalledTimes(1);
+    } finally {
+      spy.mockRestore();
+    }
+    const ev = r.events.filter((e) => e.code === "line_geometry");
+    expect(ev).toHaveLength(1);
+    expect(ev[0]).toMatchObject({ ed: ED1, file: r.file(ED1, 1), source: "calibrated", count: 0 });
+    expect(typeof ev[0].ms).toBe("number");
+    // Nothing stored: no Page_Geometry is read or written by the route.
+    expect(r.kv.writes).toEqual([]);
   });
 
   it("asks S3 once with an 8 s timeout and no retry", async () => {
@@ -601,16 +659,19 @@ describe("handleLineCrop", () => {
     ];
     const bodies = new Set<string>();
     for (const c of cases) {
-      const res = await handleLineCrop(get(), r.deps, c);
-      expect(res.status).toBe(404);
-      expect(res.headers.get("cache-control")).toBe("no-store");
-      bodies.add(await res.text());
+      // 404 comes before the g check: the current, a stale and a missing g all give the same answer.
+      for (const req of [CURRENT, withG("geo-old"), withG(undefined)]) {
+        const res = await handleLineCrop(req, r.deps, c);
+        expect(res.status).toBe(404);
+        expect(res.headers.get("cache-control")).toBe("no-store");
+        bodies.add(await res.text());
+      }
     }
     expect(bodies.size).toBe(1);
     expect(r.fetcher.calls).toBe(0);
     expect(r.model!.calls).toHaveLength(0);
     // The suppression applies to that line only.
-    expect((await handleLineCrop(get(), r.deps, PARAMS(r, 4))).status).toBe(200);
+    expect((await handleLineCrop(CURRENT, r.deps, PARAMS(r, 4))).status).toBe(200);
     expect(r.fetcher.calls).toBe(1);
   });
 
@@ -630,10 +691,12 @@ describe("handleLineCrop", () => {
     ];
     for (const step of steps) {
       const r = await rig({ fetchScript: [step] });
-      const res = await handleLineCrop(get(), r.deps, PARAMS(r));
+      const res = await handleLineCrop(CURRENT, r.deps, PARAMS(r));
       expect(res.status).toBe(502);
       expect(res.headers.get("cache-control")).toBe("no-store");
       expect(res.headers.get("cache-control")).not.toContain("2592000");
+      expect(r.kv.writes).toEqual([]);
+      expect(r.events.some((e) => e.code === "line_geometry")).toBe(false);
       expect((await res.json()).error).toBe("source_unavailable");
       expect(r.fetcher.calls).toBe(1);
       expect(r.model!.calls).toHaveLength(0);
@@ -702,7 +765,7 @@ describe("error bodies and logs", () => {
       expect(logs).not.toContain(forbidden);
     }
     for (const e of r.events) {
-      const allowed = ["code", "lookup_id", "ed", "file", "key", "count", "ms", "cost_micro"];
+      const allowed = ["code", "lookup_id", "ed", "file", "key", "source", "count", "ms", "cost_micro"];
       expect(Object.keys(e).every((k) => allowed.includes(k))).toBe(true);
     }
   });

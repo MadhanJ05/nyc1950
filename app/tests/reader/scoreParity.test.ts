@@ -182,8 +182,8 @@ describe("scorer rules", () => {
     expect(counts.apt_only).toBe(1);
   });
 
-  it("the apartment rule turns a 1-2 digit house number into a unit, so it is not an invented house", () => {
-    const scan: PageScan = { v: 1, entries: [e(1, "1642", "1 Fl"), e(2, "2", "Base"), e(5, "1644", "2 Fl")] };
+  it("the apartment rule turns a 1-2 digit house number with no unit into a unit, so it is not an invented house", () => {
+    const scan: PageScan = { v: 1, entries: [e(1, "1642", "1 Fl"), e(2, "2", ""), e(5, "1644", "2 Fl")] };
     const off = scoreHouseNumbers(key, { p1: scan }, { apartmentRule: false }).counts;
     const on = scoreHouseNumbers(key, { p1: scan }, { apartmentRule: true }).counts;
     expect(off.apt_only_noinvent).toBe(0);

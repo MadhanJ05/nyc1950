@@ -7,7 +7,8 @@
 // HTTP
 //   POST lookup, scan, read   200 JSON; 400 `invalid_request`; 503 `reader_unavailable`; 500 `internal`.
 //                             Every one has `Cache-Control: no-store`.
-//   GET line crop             200 `image/jpeg` with 30-day headers; 404 `not_found` (bad line, unknown page or
+//   GET line crop             200 `image/jpeg` with 30-day headers when `g` is the current Geometry_Version and
+//                             `no-store` otherwise; 404 `not_found` (bad line, unknown page or
 //                             suppressed line, all with the same body and no S3 request); 502 `source_unavailable`
 //                             (S3 failed or took over 8 s) with `no-store`; 503 `reader_unavailable` when the
 //                             Page_Index or the Suppression_List cannot be loaded (nothing is served unchecked).
@@ -24,18 +25,22 @@
 // fails or is refused adds its notice and changes nothing else (Req 18.9, 18.10).
 
 import type { KvStore, ReaderCache } from "./cache";
-import { headerSuppressionKey, renderLineCrop, suppressionKey, type SuppressionSet } from "./evidence";
+import { headerSuppressionKey, renderLineCrop, suppressionKey, type LineCropRender, type SuppressionSet } from "./evidence";
 import { readHeader, type ReadHeaderResult } from "./header";
+import { ensurePageGeometry } from "./geometryOps";
 import { BOX_HEADER, fetchPage, makeCrop, type FetchLike } from "./images";
+import { GEOMETRY_VERSION } from "./lineGeometry";
 import {
   assembleResult,
   loadLookup,
   loadLookupInputs,
   progress,
   readPlan,
+  scannedEds,
   startLookup,
   stopFromCounters,
   stopNotice,
+  type KnownStreetSets,
   type LookupCounters,
   type LookupStop,
 } from "./lookup";
@@ -46,6 +51,7 @@ import { createAttemptLedger, createDeadline, type PageOpDeps } from "./pageOps"
 import { readPage } from "./read";
 import { safeLog, type LogEvent, type ReaderLogger } from "./log";
 import { scanPage } from "./scan";
+import { knownStreetsFor, type KnownStreetsLoader } from "./streetNames";
 import type { LookupRecord, Notice, ReadResponse, ScanResponse } from "./types";
 import { peekLookupId, validateLookupRequest, validateReadRequest, validateScanRequest } from "./validate";
 
@@ -68,6 +74,11 @@ export interface ReaderDeps {
   /** Rejects with `ReaderUnavailableError` when the Page_Index file is missing or unparseable (Req 2.4). */
   pageIndex: () => Promise<PageIndex>;
   aliases: () => Promise<AliasIndex>;
+  /**
+   * The Known_Street_Set of an ED (`loadKnownStreets`), or `null` when it cannot be built. Absent in tests that do not
+   * bind it: then no snap and no log. `knownStreetsFor` (streetNames.ts) adds the once-per-ED-per-Lookup log.
+   */
+  knownStreets?: KnownStreetsLoader;
   /** Loaded fresh for every result, so a removal is honored on the next request. A failure serves nothing. */
   suppressions: () => Promise<SuppressionSet>;
   /** Reader_Cache (Upstash in the routes, MemoryKv in tests). */
@@ -208,6 +219,33 @@ async function staticData<T>(load: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * The Known_Street_Set loader of one request of a Lookup (requirement 22.7, 22.10). Called with the loaded inputs, it
+ * returns the set of every ED that has a scanned Page, loading each ED once per request (`knownStreetsFor` logs
+ * `street_names_unavailable` once per ED per Lookup). A set that cannot be loaded is `null`: no snap for that ED, no
+ * error. Without `deps.knownStreets` it is empty and nothing is snapped. Every `progress` and `assembleResult` of the
+ * request must use the same sets, so that the scan, the read plan and the result agree.
+ */
+function knownSetsOf(
+  deps: ReaderDeps,
+  record: LookupRecord,
+): (inputs: Parameters<typeof scannedEds>[1]) => Promise<KnownStreetSets> {
+  const byEd = new Map<string, Promise<Awaited<ReturnType<typeof knownStreetsFor>>>>();
+  return async (inputs) => {
+    const out = new Map<string, Awaited<ReturnType<typeof knownStreetsFor>>>();
+    if (deps.knownStreets === undefined) return out;
+    for (const ed of scannedEds(record, inputs)) {
+      let p = byEd.get(ed);
+      if (p === undefined) {
+        p = knownStreetsFor(deps, record.id, record.request.city, ed);
+        byEd.set(ed, p);
+      }
+      out.set(ed, await p);
+    }
+    return out;
+  };
+}
+
 /** Stops that the guard can report. A deadline is not a stop: the next request tries again. */
 const isStop = (s: string): s is GuardStop =>
   s === "budget" || s === "cap_pages" || s === "cap_calls" || s === "unavailable";
@@ -345,9 +383,10 @@ export async function handleScan(req: Request, deps: ReaderDeps): Promise<Respon
     lookupId = record.id;
 
     const aliases = await staticData(deps.aliases);
+    const knownOf = knownSetsOf(deps, record);
     const inputs = await loadLookupInputs(record, deps);
     // Validation uses the stored stops only: with no model client the pages are still valid to request.
-    const before = progress(record, inputs, aliases);
+    const before = progress(record, inputs, aliases, { known: await knownOf(inputs) });
     const currentEd = edOfRequest(record, before.scope, body.value) ?? before.next?.ed ?? null;
     const v = validateScanRequest(body.value, { record, currentEd });
     if (!v.ok || currentEd === null) return rejected(deps, v.ok ? ["pages"] : v.invalid_fields, { lookup_id: record.id });
@@ -364,7 +403,8 @@ export async function handleScan(req: Request, deps: ReaderDeps): Promise<Respon
 
     const after = await loadLookupInputs(record, deps);
     const stop = effectiveStop(deps, after.counters, firstStop(results));
-    const state = progress(record, after, aliases, { stop });
+    const known = await knownOf(after);
+    const state = progress(record, after, aliases, { stop, known });
     const response: ScanResponse = {
       lookup_id: record.id,
       progress: state.progress,
@@ -380,6 +420,7 @@ export async function handleScan(req: Request, deps: ReaderDeps): Promise<Respon
           store: deps.store,
           pageIndex,
           aliases,
+          known,
           suppressions,
           stop,
           onEvidenceInvalid: (i) => log(deps, { code: "evidence_invalid", lookup_id: record.id, ed: i.ed, file: i.file }),
@@ -425,8 +466,9 @@ export async function handleRead(req: Request, deps: ReaderDeps): Promise<Respon
 
     const aliases = await staticData(deps.aliases);
     const inputs = await loadLookupInputs(record, deps);
+    const known = await knownSetsOf(deps, record)(inputs);
     const stop0 = effectiveStop(deps, inputs.counters, null);
-    const state = progress(record, inputs, aliases, { stop: stop0 });
+    const state = progress(record, inputs, aliases, { stop: stop0, known });
     const plan = state.progress.finished ? readPlan(state.matches, record.request.eds) : [];
     const v = validateReadRequest(body.value, {
       record,
@@ -448,7 +490,21 @@ export async function handleRead(req: Request, deps: ReaderDeps): Promise<Respon
         return Promise.all([
           readPage(page, opDeps, deadline),
           readHeader(page, opDeps, deadline).catch((): ReadHeaderResult => ({ state: "failed" })),
-        ]);
+        ]).then(async (pair) => {
+          // After both have settled, for a Page that has a reading to show: its Page_Geometry, from the bytes they
+          // fetched or from one extra fetch when both came from the cache (Req 19.11). A Page with no reading (no
+          // model client, a stop, a failure) has no Evidence to place, so it costs no fetch. It never throws and
+          // changes nothing else (Req 19.12).
+          if (pair[0].state === "read") {
+            await ensurePageGeometry(
+              page,
+              { cache: deps.cache, fetch: deps.fetch, now: deps.now, log: deps.log },
+              deadline,
+              opDeps.imageMemo,
+            );
+          }
+          return pair;
+        });
       }),
     );
     const results = both.map(([r]) => r);
@@ -460,6 +516,7 @@ export async function handleRead(req: Request, deps: ReaderDeps): Promise<Respon
       store: deps.store,
       pageIndex,
       aliases,
+      known,
       suppressions,
       stop,
       onEvidenceInvalid: (i) => log(deps, { code: "evidence_invalid", lookup_id: record.id, ed: i.ed, file: i.file }),
@@ -494,19 +551,39 @@ export interface LineCropParams {
   ed: string;
   file: string;
   line: string;
+  /**
+   * The `g` query parameter of the request: the Geometry_Version the URL was built with. The route file passes it
+   * through. Missing, empty or different is never an error; it only decides the caching headers (Req 8.3, 19.13).
+   * When it is left out, the handler reads `g` from the request URL.
+   */
+  g?: string | null;
+}
+
+/** The `g` of a Line_Crop request: `params.g` when given, else the `g` query parameter of the request URL. */
+function requestedGeometryVersion(req: Request, params: LineCropParams): string | null {
+  if (params.g !== undefined) return params.g;
+  try {
+    return new URL(req.url).searchParams.get("g");
+  } catch {
+    return null;
+  }
 }
 
 /**
- * The Line_Crop of one line of one Page (Req 8.3-8.8). Makes no model call.
+ * The Line_Crop of one line of one Page (Req 8.3-8.8, 19.1, 19.9, 19.13). Makes no model call.
  *
- * 404, with no S3 request: the line is not an integer 1-30, the ED or Page is not in the Page_Index, or the
- * (ED, file, line) is on the Suppression_List. All three give the same body.
- * 502 `source_unavailable` with `no-store`: the S3 fetch failed or took over 8 s (no retry), or the image
- * could not be decoded. A later request can try again.
- * 200 `image/jpeg` with 30-day caching headers otherwise. The bytes are a pure function of the page image and
- * the line number.
+ * Order of the checks:
+ * 1. 404, with no S3 request: the line is not an integer 1-30, the ED or Page is not in the Page_Index, or the
+ *    (ED, file, line) is on the Suppression_List. All three give the same body.
+ * 2. `g` is compared with the current Geometry_Version, case-sensitively. Missing, empty or different is not an error.
+ * 3. One S3 request, 8 s, no retry. 502 `source_unavailable` with `no-store`, and nothing stored: the fetch failed,
+ *    the image could not be decoded, or the band box is empty. A later request can try again.
+ * 4. 200 `image/jpeg`: the crop is cut at the Line_Band computed from the image just fetched (never from the
+ *    Page_Geometry cache), so the bytes are a pure function of the image, the line and the Geometry_Version. The
+ *    30-day caching headers are sent only when `g` is the current Geometry_Version, `no-store` otherwise.
+ *    A `line_geometry` event (ED, file, source, rules located, ms) is logged.
  */
-export async function handleLineCrop(_req: Request, deps: ReaderDeps, params: LineCropParams): Promise<Response> {
+export async function handleLineCrop(req: Request, deps: ReaderDeps, params: LineCropParams): Promise<Response> {
   try {
     if (typeof params.line !== "string" || !LINE_RE.test(params.line)) return notFound(deps);
     const line = Number(params.line);
@@ -518,25 +595,31 @@ export async function handleLineCrop(_req: Request, deps: ReaderDeps, params: Li
     const suppressions = await staticData(deps.suppressions);
     if (suppressions.has(suppressionKey(page.ed, page.file, line))) return notFound(deps);
 
+    const currentVersion = requestedGeometryVersion(req, params) === GEOMETRY_VERSION;
+
     const fetched = await fetchPage(page, { fetch: deps.fetch, timeoutMs: LINE_FETCH_TIMEOUT_MS, maxAttempts: 1 });
-    let jpeg: Uint8Array | null = null;
+    let crop: LineCropRender | null = null;
+    let ms = 0;
     if (fetched.ok) {
+      const t0 = deps.now();
       try {
-        jpeg = await renderLineCrop(fetched.bytes, line);
+        crop = await renderLineCrop(fetched.bytes, line);
       } catch {
-        jpeg = null;
+        crop = null;
       }
+      ms = deps.now() - t0;
     }
-    if (jpeg === null) {
+    if (crop === null) {
       log(deps, { code: "source_unavailable", ed: page.ed, file: page.file });
       return errorResponse("source_unavailable", 502);
     }
+    log(deps, { code: "line_geometry", ed: page.ed, file: page.file, source: crop.geometry.source, count: crop.rules, ms });
     log(deps, { code: "line_crop", ed: page.ed, file: page.file });
-    return new Response(jpeg as BodyInit, {
+    return new Response(crop.jpeg as BodyInit, {
       status: 200,
       headers: {
         "content-type": "image/jpeg",
-        "cache-control": LINE_CROP_CACHE_CONTROL,
+        "cache-control": currentVersion ? LINE_CROP_CACHE_CONTROL : "no-store",
         "x-content-type-options": "nosniff",
       },
     });

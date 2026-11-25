@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
   createReaderCache,
+  geometryKey,
+  isCanonicalGeometry,
   readKey,
   scanKey,
+  serializeGeometry,
   type CacheLogEvent,
   type KvStore,
 } from "../../src/lib/reader/cache";
+import { GEOMETRY_VERSION, calibratedGeometry } from "../../src/lib/reader/lineGeometry";
 import { MemoryKv } from "../../src/lib/reader/kv/memory";
-import type { HouseholdReading, PageScan, PersonRecord } from "../../src/lib/reader/types";
+import type { HouseholdReading, PageGeometry, PageScan, PersonRecord } from "../../src/lib/reader/types";
 
 const PAGE = { ed: "31-1450", file: "4380230_00123.jpg" };
 
@@ -259,5 +263,139 @@ describe("MemoryKv", () => {
     await kv.set("str", "x");
     await expect(kv.hincrBy("str", "f", 1)).rejects.toThrow();
     await expect(kv.hgetall("str")).rejects.toThrow();
+  });
+});
+
+describe("Page_Geometry in the cache (Req 19.11, 10.1, 10.4, 10.9)", () => {
+  const detected = (): PageGeometry => ({ ...calibratedGeometry(), source: "detected" });
+  const stored = (over: Record<string, unknown> = {}) => ({
+    kind: "geometry",
+    v: 1,
+    version: GEOMETRY_VERSION,
+    source: "calibrated",
+    bands: calibratedGeometry().bands,
+    ...over,
+  });
+  const withBand = (i: number, over: Record<string, unknown>) => {
+    const bands: Record<string, unknown>[] = calibratedGeometry().bands.map((b) => ({ ...b }));
+    bands[i] = { ...bands[i], ...over };
+    return bands;
+  };
+
+  it("keys on the Geometry_Version, the ED and the percent-encoded file, with prefix pg and never geo:", () => {
+    const page = { ed: "31-1450", file: "a b:c.jpg" };
+    expect(geometryKey(page)).toBe(`rd:v1:pg:${GEOMETRY_VERSION}:31-1450:a%20b%3Ac.jpg`);
+    expect(geometryKey(page).startsWith("geo:")).toBe(false);
+    const keys = new Set([
+      geometryKey(page),
+      geometryKey(page, "other-version"),
+      geometryKey({ ...page, ed: "31-1451" }),
+      geometryKey({ ...page, file: "b.jpg" }),
+      scanKey(page),
+      readKey(page),
+    ]);
+    expect(keys.size).toBe(6);
+  });
+
+  it("round trips a calibrated and a detected geometry exactly, and a miss is null", async () => {
+    const { cache } = setup();
+    expect(await cache.getGeometry(PAGE)).toBeNull();
+    await cache.putGeometry(PAGE, calibratedGeometry());
+    expect(await cache.getGeometry(PAGE)).toEqual(calibratedGeometry());
+    await cache.putGeometry(PAGE, detected());
+    expect(await cache.getGeometry(PAGE)).toEqual(detected());
+  });
+
+  it("stores the canonical form with no expiry and no person field", async () => {
+    let now = 0;
+    const kv = new MemoryKv(() => now);
+    const cache = createReaderCache(kv, { event: () => {} });
+    await cache.putGeometry(PAGE, calibratedGeometry());
+    const raw = (await kv.get(geometryKey(PAGE)))!;
+    expect(raw).toBe(serializeGeometry(calibratedGeometry()));
+    expect(Object.keys(JSON.parse(raw))).toEqual(["kind", "v", "version", "source", "bands"]);
+    now += 400 * 24 * 3600 * 1000;
+    expect(await cache.getGeometry(PAGE)).toEqual(calibratedGeometry());
+  });
+
+  const bad: [string, unknown][] = [
+    ["wrong kind", stored({ kind: "header" })],
+    ["wrong v", stored({ v: 2 })],
+    ["another Geometry_Version", stored({ version: `${GEOMETRY_VERSION}-other` })],
+    ["an unknown source", stored({ source: "guessed" })],
+    ["an extra top-level key", stored({ note: "x" })],
+    ["a missing top-level key", (({ source: _s, ...rest }) => rest)(stored())],
+    ["bands not an array", stored({ bands: {} })],
+    ["29 bands", stored({ bands: calibratedGeometry().bands.slice(0, 29) })],
+    ["31 bands", stored({ bands: [...calibratedGeometry().bands, calibratedGeometry().bands[29]] })],
+    ["an extra band key", stored({ bands: withBand(3, { note: 1 }) })],
+    ["a missing band key", stored({ bands: withBand(3, { top: undefined }) })],
+    ["a string number", stored({ bands: withBand(3, { top: "0.3" }) })],
+    ["null instead of a number", stored({ bands: withBand(3, { bottom: null }) })],
+    ["a negative top", stored({ bands: withBand(0, { top: -0.01 }) })],
+    ["a bottom above 1", stored({ bands: withBand(29, { bottom: 1.01 }) })],
+    ["left equal to right", stored({ bands: calibratedGeometry().bands.map((b) => ({ ...b, right: b.left })) })],
+    ["top equal to bottom", stored({ bands: withBand(5, { bottom: calibratedGeometry().bands[5].top }) })],
+    ["a left that differs in one band", stored({ bands: withBand(7, { left: 0.07 }) })],
+    ["a right that differs in one band", stored({ bands: withBand(7, { right: 0.6 }) })],
+    ["a repeated centre", stored({ bands: withBand(4, { ...calibratedGeometry().bands[3] }) })],
+    [
+      "centres out of order",
+      stored({ bands: [...calibratedGeometry().bands.slice(0, 2).reverse(), ...calibratedGeometry().bands.slice(2)] }),
+    ],
+    ["a person field in a band", stored({ bands: withBand(2, { surname: "Quigley" }) })],
+  ];
+
+  it.each(bad)("a stored geometry with %s is not canonical, is a miss, and is not repaired", async (_name, value) => {
+    expect(isCanonicalGeometry(value)).toBeNull();
+    const { kv, cache } = setup();
+    const raw = JSON.stringify(value);
+    await kv.set(geometryKey(PAGE), raw);
+    expect(await cache.getGeometry(PAGE)).toBeNull();
+    expect(await kv.get(geometryKey(PAGE))).toBe(raw); // a get never rewrites
+    await cache.putGeometry(PAGE, calibratedGeometry());
+    expect(await cache.getGeometry(PAGE)).toEqual(calibratedGeometry());
+  });
+
+  it("malformed JSON and a store that throws on read are misses", async () => {
+    const { kv, cache } = setup();
+    await kv.set(geometryKey(PAGE), "{nope");
+    expect(await cache.getGeometry(PAGE)).toBeNull();
+    const failing = new MemoryKv();
+    failing.get = () => Promise.reject(new Error("down"));
+    expect(await createReaderCache(failing, { event: () => {} }).getGeometry(PAGE)).toBeNull();
+  });
+
+  it("a geometry stored under another Geometry_Version is a miss, by key and by value", async () => {
+    const { kv, cache } = setup();
+    const other = `${GEOMETRY_VERSION}-other`;
+    await kv.set(geometryKey(PAGE, other), serializeGeometry({ ...calibratedGeometry(), version: other }));
+    expect(await cache.getGeometry(PAGE)).toBeNull();
+    // The same value placed under the current key is still rejected.
+    await kv.set(geometryKey(PAGE), serializeGeometry({ ...calibratedGeometry(), version: other }));
+    expect(await cache.getGeometry(PAGE)).toBeNull();
+  });
+
+  it("a put of an invalid geometry stores nothing and logs the key only", async () => {
+    const { kv, cache, events } = setup();
+    const broken = { ...calibratedGeometry(), bands: calibratedGeometry().bands.slice(1) };
+    await cache.putGeometry(PAGE, broken);
+    await cache.putGeometry(PAGE, { ...calibratedGeometry(), bands: undefined } as unknown as PageGeometry);
+    expect(await kv.get(geometryKey(PAGE))).toBeNull();
+    expect(events).toEqual([
+      { code: "cache_value_rejected", key: geometryKey(PAGE) },
+      { code: "cache_value_rejected", key: geometryKey(PAGE) },
+    ]);
+  });
+
+  it("a failing write does not throw and logs the key and no value", async () => {
+    const kv = new MemoryKv();
+    kv.set = () => Promise.reject(new Error("boom 0.285 surname"));
+    const events: CacheLogEvent[] = [];
+    const cache = createReaderCache(kv, { event: (e) => events.push(e) });
+    await expect(cache.putGeometry(PAGE, calibratedGeometry())).resolves.toBeUndefined();
+    expect(events).toEqual([{ code: "cache_write_failed", key: geometryKey(PAGE) }]);
+    expect(JSON.stringify(events)).not.toMatch(/boom|surname|bands/);
+    expect(events.every((e) => Object.keys(e).sort().join() === "code,key")).toBe(true);
   });
 });

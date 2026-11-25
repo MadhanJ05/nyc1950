@@ -75,3 +75,12 @@ def test_header_schema_has_exactly_the_three_fields():
     names = re.findall(r"^\s{4}(\w+):", props.group(1), re.MULTILINE)
     assert names == ["date_started", "sheet_number", "enumerator_name"]
     assert not [n for n in names if FORBIDDEN.search(n)]
+
+
+def test_cache_holds_geometry_support_and_no_forbidden_term():
+    """Task 24.8: cache.ts now stores Page_Geometry; the whole-file scan must still pass over that code."""
+    text = open(os.path.join(READER, "cache.ts"), encoding="utf-8").read()
+    assert "isCanonicalGeometry" in text and "geometryKey" in text, "geometry cache code not found in cache.ts"
+    assert not FORBIDDEN.search(text)
+    types_ts = open(os.path.join(READER, "types.ts"), encoding="utf-8").read()
+    assert "PageGeometry" in types_ts and not FORBIDDEN.search(types_ts)

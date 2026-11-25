@@ -14,8 +14,8 @@
 //   - similarity thresholds are compared as exact fractions, not floats (requirement 14.5).
 
 import { carryForward, findLineMatches, houseEqual, interpretPages } from "../../src/lib/reader/match";
-import type { AliasIndex, PageSlot } from "../../src/lib/reader/match";
-import type { CoveredCity, PageScan, ScanEntry } from "../../src/lib/reader/types";
+import type { AliasIndex, InterpretedPage, PageSlot } from "../../src/lib/reader/match";
+import type { CoveredCity, InterpretContext, PageScan, ScanEntry } from "../../src/lib/reader/types";
 import type { EvalReading } from "./adapter";
 
 // ---------- exact fractions (requirement 14.5) ----------
@@ -263,6 +263,25 @@ export function interpretedEntries(
     for (const t of tags) out[t] = [...(scans[t]?.entries ?? [])];
     return out;
   }
+  const sheets = interpretedSheets(key, scans, tags);
+  for (const t of tags) out[t] = sheets[t]?.entries ?? [];
+  return out;
+}
+
+/**
+ * The same `interpretPages` pass as `interpretedEntries` (one call per ED, image order, `unscanned` for a sheet with no
+ * scan), but it returns each sheet's whole InterpretedPage (entries and the 30 EffectiveLines), and it passes the
+ * `InterpretContext` that `ctxOf(ed)` gives for the ED, if any. The NYC_Boston scorer needs the lines to read the
+ * Effective_Street and its snap (design 20.3, requirement 14.25). A sheet with no scan has no page (`undefined`).
+ * Without `ctxOf`, or when it returns `undefined`, steps 5 and 6 do not run: this is what Chicago and Detroit use.
+ */
+export function interpretedSheets(
+  key: Readonly<Record<string, { ed: string; idx: number }>>,
+  scans: Readonly<Record<string, PageScan | undefined>>,
+  tags: readonly string[],
+  ctxOf?: (ed: string) => InterpretContext | undefined,
+): Record<string, InterpretedPage | undefined> {
+  const out: Record<string, InterpretedPage | undefined> = {};
   for (const ed of new Set(tags.map((t) => key[t].ed))) {
     const inEd = tags.filter((t) => key[t].ed === ed);
     const slots: PageSlot[] = inEd.map((t): PageSlot => {
@@ -271,8 +290,7 @@ export function interpretedEntries(
         ? { state: "unscanned", file: t, image_index: key[t].idx }
         : { state: "scanned", file: t, image_index: key[t].idx, scan };
     });
-    for (const t of inEd) out[t] = [];
-    for (const page of interpretPages(slots)) out[page.file] = page.entries;
+    for (const page of interpretPages(slots, ctxOf?.(ed))) out[page.file] = page;
   }
   return out;
 }

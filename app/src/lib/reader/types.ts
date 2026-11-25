@@ -5,6 +5,8 @@
 
 import type { CoveredCity } from "../resolver/types";
 import type { StreetKey } from "../resolver/streetKey";
+import type { AliasIndex } from "./match";
+import type { KnownStreetSet } from "./streets";
 
 export type { CoveredCity, StreetKey };
 
@@ -40,12 +42,29 @@ export interface PageScan {
   entries: ScanEntry[];
 }
 export type PageState = "scanned" | "fetch_failed" | "scan_failed" | "unscanned";
+/** Where an Effective_Street came from (requirement 21). */
+export type StreetBasis = "written" | "carried" | "inherited" | "none";
 export interface EffectiveLine {
   line: number;
   house: string;
+  /** Effective_Street: written, carried or inherited. Used for matching only. */
   street: string;
   written: boolean;
   confidence: "high" | "low" | null;
+  /** Written_Street: the line's own Scan_Entry street exactly as stored, or "". */
+  written_street: string;
+  street_basis: StreetBasis;
+  /** "" when no snap applied; set by Street_Snap (requirement 22) and nowhere else. Never replaces `street` or `written_street`. */
+  street_snapped_to: string;
+}
+/**
+ * What steps 5 and 6 of the interpretation need (design 19.3): the city, the Alias_Table and the Known_Street_Set of
+ * the Page's ED (null when it could not be loaded). Without a context only steps 1 to 4 run.
+ */
+export interface InterpretContext {
+  city: CoveredCity;
+  aliases: AliasIndex;
+  known: KnownStreetSet | null;
 }
 
 export interface LineSegment {
@@ -54,13 +73,25 @@ export interface LineSegment {
   first_line: number;
   last_line: number;
 }
+/** Match_Strength (glossary, requirement 22.5): `street_snapped` is a possible match through Street_Snap. */
+export type MatchStrength = "exact" | "street_snapped" | "street_unconfirmed";
 export interface LineMatch {
   ed: string;
-  match_strength: "exact" | "street_unconfirmed";
+  match_strength: MatchStrength;
   low_confidence: boolean;
   house_number: string;
-  /** Effective_Address street of the first line. */
-  street_as_written: string;
+  /**
+   * The distinct non-empty Written_Streets of the run's lines (exact string equality), exactly as stored, in line
+   * order; [] when no line has one (Req 21.7). The only street text the UI may show as written.
+   */
+  written_streets: string[];
+  /**
+   * `written` when every line is `written`, else `inherited` when any line is, else `carried`. `none` (design 19.6;
+   * not one of the three values of Req 21.7) for a run with no street at all, i.e. a `street_unconfirmed` run.
+   */
+  street_basis: StreetBasis;
+  /** The first non-empty `street_snapped_to` of the run's lines, or "". Never replaces a Written_Street (Req 22.4). */
+  street_snapped_to: string;
   /** One per Page, in image order. */
   segments: LineSegment[];
 }
@@ -99,6 +130,11 @@ export interface PageHeader {
   enumerator_name: string | null;
 }
 
+// ---------- page geometry ----------
+// Defined in lineGeometry.ts (the only home of the line positions); re-exported so callers import types from here.
+// It holds fractions of the page and no person data (Req 19.11).
+export type { LineBand, PageGeometry } from "./lineGeometry";
+
 // ---------- evidence ----------
 export interface Evidence {
   ed: string;
@@ -106,10 +142,12 @@ export interface Evidence {
   image_url: string;
   image_index: number;
   line: number;
-  /** /api/reader/line/<ed>/<file>/<line> */
+  /** /api/reader/line/<ed>/<file>/<line>?g=<Geometry_Version> */
   line_crop_url: string;
-  /** For the full-page zoom outline. */
+  /** The Line_Band of the line as percentages of the page, for the full-page zoom outline (Req 19.10). */
   line_box_pct: { x: number; y: number; w: number; h: number };
+  /** Of the Page_Geometry that gave `line_box_pct`; `calibrated` means the position is an estimate (Req 19.10, 19.12). */
+  geometry_source: "detected" | "calibrated";
 }
 
 // ---------- progress and results ----------
@@ -179,8 +217,10 @@ export interface SegmentOut extends LineSegment {
   /** /api/reader/header/<ed>/<file> */
   header_crop_url: string;
 }
+export type StreetNote = "street not legible on the page" | "street read differently, matched to the nearest known street";
 export interface MatchOut extends Omit<LineMatch, "segments"> {
-  street_note?: "street not legible on the page";
+  /** Req 9.4: set for `street_unconfirmed` and `street_snapped` matches, never for `exact`. */
+  street_note?: StreetNote;
   segments: SegmentOut[];
 }
 export interface LookupResult {

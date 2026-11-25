@@ -1,7 +1,8 @@
 // Logger of the page reader: a closed event type and one `console.info` sink.
 // Spec: .kiro/specs/page-reader/design.md, section 16; requirements 10.8 and 12.7.
 //
-// A LogEvent can hold only a code, the Lookup_Id, an ED ID, a Page file name, a cache key, counts,
+// A LogEvent can hold only a code, the Lookup_Id, an ED ID, a Page file name, a cache key, the Geometry_Source
+// (`detected` or `calibrated`), counts,
 // timings and an estimated cost. It has no field for a person value, a house number, a street or an error
 // message, so such a value cannot be logged by accident. As a second line of defence `formatLogEvent` copies
 // only these fields and only values of the expected shape: an extra property (for example one added through
@@ -18,6 +19,8 @@ export const LOG_CODES = [
   "read_request",
   "line_crop",
   "header_crop",
+  // Line_Geometry computation (geometryOps.ts, later the Line_Crop route): ED, file, source, rules located, ms (Req 19.16).
+  "line_geometry",
   "evidence_invalid",
   "invalid_request",
   "reader_unavailable",
@@ -26,6 +29,8 @@ export const LOG_CODES = [
   "internal_error",
   // Cost guard (cost.ts): a refused model call. Carries the lookup only, never a value.
   "call_refused",
+  // Known_Street_Set of an ED could not be loaded (streetNames.ts, Req 22.10): the ED only, once per ED per Lookup.
+  "street_names_unavailable",
 ] as const;
 
 export type LogCode = (typeof LOG_CODES)[number];
@@ -38,6 +43,8 @@ export interface LogEvent {
   file?: string;
   /** A Reader_Cache key (`rd:v1:...`): model, prompt version, ED and file name only. Never a value. */
   key?: string;
+  /** Geometry_Source of a `line_geometry` event. The only free-standing value besides the numbers; closed to two strings. */
+  source?: "detected" | "calibrated";
   count?: number;
   ms?: number;
   cost_micro?: number;
@@ -65,6 +72,7 @@ export function formatLogEvent(e: LogEvent): string {
   if (typeof e.ed === "string" && ED_RE.test(e.ed)) out.ed = e.ed;
   if (typeof e.file === "string" && FILE_RE.test(e.file)) out.file = e.file;
   if (typeof e.key === "string" && KEY_RE.test(e.key)) out.key = e.key;
+  if (e.source === "detected" || e.source === "calibrated") out.source = e.source;
   for (const f of ["count", "ms", "cost_micro"] as const) {
     const v = e[f];
     if (typeof v === "number" && Number.isFinite(v)) out[f] = Math.round(v);

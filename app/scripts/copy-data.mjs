@@ -16,6 +16,8 @@ export const DATA_FILES = [
   { src: "data/ref/aliases.json", required: true },
   { src: "data/ref/suppressions.json", required: true },
   { src: "data/ref/page_index.json", required: true },
+  // Street_Snap (page-reader task 27.4): the Street_Name_List from pipeline/build_street_names.py.
+  { src: "data/ref/street_names.json", required: true },
 ];
 
 /**

@@ -3,10 +3,15 @@
 // Subject: app/src/lib/reader/evidence.ts. Pure functions only: no network, no model call.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { LINE_COUNT, buildEvidence, validEvidence } from "../../src/lib/reader/evidence";
+import { LINE_COUNT, buildEvidence as buildEvidenceWith, validEvidence } from "../../src/lib/reader/evidence";
+import { GEOMETRY_VERSION, calibratedGeometry } from "../../src/lib/reader/lineGeometry";
 import type { Page } from "../../src/lib/reader/pageIndex";
 
 const RUNS = { numRuns: 200 };
+
+const GEOMETRY = calibratedGeometry();
+/** Evidence of the Calibrated_Geometry, the geometry of a Page with no cached Page_Geometry. */
+const buildEvidence = (page: Page, line: number) => buildEvidenceWith(page, line, GEOMETRY);
 
 // ---------- generators ----------
 
@@ -47,12 +52,14 @@ const pageArb: fc.Arbitrary<Page> = fc.record({
 const lineArb = fc.integer({ min: 1, max: LINE_COUNT });
 
 /** The part of the crop URL a mutation must not leave intact. */
-function decodeCropUrl(url: string): { ed: string; file: string; line: string } {
+function decodeCropUrl(url: string): { ed: string; file: string; line: string; g: string } {
   const parts = url.split("/");
+  const [line, g] = parts[6].split("?g=");
   return {
     ed: decodeURIComponent(parts[4]),
     file: decodeURIComponent(parts[5]),
-    line: parts[6],
+    line,
+    g,
   };
 }
 
@@ -88,7 +95,7 @@ describe("Property 23: Evidence always points at the source line", () => {
         // crop URL round-trips to (ed, file, line)
         expect(e.line_crop_url.startsWith("/api/reader/line/")).toBe(true);
         expect(e.line_crop_url.split("/")).toHaveLength(7); // no stray slash from ed or file
-        expect(decodeCropUrl(e.line_crop_url)).toEqual({ ed: page.ed, file: page.file, line: String(line) });
+        expect(decodeCropUrl(e.line_crop_url)).toEqual({ ed: page.ed, file: page.file, line: String(line), g: GEOMETRY_VERSION });
 
         // image URL names the same file as its last path segment
         const last = new URL(e.image_url).pathname.split("/").pop() ?? "";
@@ -103,7 +110,7 @@ describe("Property 23: Evidence always points at the source line", () => {
       fc.property(
         pageArb,
         lineArb,
-        fc.constantFrom("ed", "file", "image_url", "image_index", "line", "line_crop_url", "line_box_pct"),
+        fc.constantFrom("ed", "file", "image_url", "image_index", "line", "line_crop_url", "line_box_pct", "geometry_source"),
         (page, line, key) => {
           const bad: Record<string, unknown> = { ...buildEvidence(page, line) };
           delete bad[key];

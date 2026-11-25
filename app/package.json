@@ -12,6 +12,9 @@
     "test": "vitest",
     "eval:resolver": "tsx scripts/eval-resolver.ts",
     "eval:reader": "tsx scripts/eval-reader.ts",
+    "geometry:snapshot": "tsx scripts/geometry-snapshot.ts",
+    "verify:geometry": "tsx scripts/verify-geometry.ts",
+    "contact-sheet": "tsx scripts/line-contact-sheet.ts",
     "geocode:refresh": "tsx scripts/refresh-geocode-cache.ts",
     "record:nyc-boston": "tsx scripts/record-nyc-boston.ts"
   },

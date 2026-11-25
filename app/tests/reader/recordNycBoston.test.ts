@@ -3,7 +3,7 @@
 // call. The money guard of tests/setup/noAnthropic.ts stays active.
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   MAX_MODEL_CALLS,
   parseArgs,
@@ -15,12 +15,14 @@ import {
   NYC_KEY_FILE,
   NYC_RECORDINGS_FILE,
   adaptNycBostonPage,
+  loadNycContexts,
   parseNycBostonKey,
   parseNycBostonRecordings,
   scoreNycBoston,
   serializeNycBostonRecordings,
   sha256Hex,
   type NycBostonRecordings,
+  type NycContextOf,
 } from "../../scripts/reader-eval/nycBoston";
 import { createPageIndexLoader } from "../../src/lib/reader/pageIndex";
 import type { ModelClient, ModelRequest, ModelResult } from "../../src/lib/reader/model";
@@ -29,12 +31,20 @@ import { smallPageJpeg } from "./helpers/mocks";
 
 const APP = path.resolve(__dirname, "../..");
 const REPO = path.resolve(APP, "..");
-const TMP = path.join(REPO, "tests", "results", "tmp", "record-nyc-test");
+const TMP = path.join(REPO, "tests", "results", "tmp", `record-nyc-test-${process.pid}`);
 const FAKE_KEY = "sk-ant-FAKE-KEY-for-tests-0123456789";
+
+/** Where the interpretation context is read from: the committed data of the repository (read only, offline). */
+const DATA = path.join(REPO, "data");
 
 const keyText = readFileSync(path.join(REPO, NYC_KEY_FILE), "utf8");
 const KEY = parseNycBostonKey(keyText);
 const TAGS = Object.keys(KEY);
+
+let CTX: NycContextOf;
+beforeAll(async () => {
+  CTX = await loadNycContexts(KEY, DATA);
+});
 
 /** What a perfect model would return for a key page: house, unit and street exactly as the key has them. */
 function perfectScan(tag: string): string {
@@ -89,6 +99,7 @@ async function rig(over: { confirm?: boolean; apiKey?: string | undefined; model
     }),
     pageIndex,
     log: (l) => logs.push(l),
+    dataRoot: DATA,
   };
   // One client per page, in tag order: the client knows its tag.
   let clientNo = 0;
@@ -192,8 +203,9 @@ describe("NYC_Boston_Paid_Eval with --confirm-spend (Req 15.13 to 15.17)", () =>
 
     const out = r.logs.join("\n");
     expect(out).toMatch(/model calls made: 2; actual cost: \$0\.0014/); // 2 x (2,900 x 0.10 + 800 x 0.50) = 1,380 micro-dollars
-    expect(out).toContain("NYC_Boston house numbers: 26/27");
-    expect(out).toContain("NYC_Boston streets: 27/27");
+    expect(out).toContain("NYC_Boston house numbers: 27/27");
+    expect(out).toContain("NYC_Boston streets as written: 27/27");
+    expect(out).toContain("NYC_Boston streets effective: 27/27");
   });
 
   it("does not print the key", async () => {
@@ -284,7 +296,7 @@ describe("NYC_Boston_Key in the Reader_Harness (Req 14.19 to 14.24)", () => {
   }
   async function run(root: string): Promise<{ code: number; out: string[] }> {
     const out: string[] = [];
-    const res = await runReaderHarness({ paths: defaultPaths(root), log: (l) => out.push(l) });
+    const res = await runReaderHarness({ paths: { ...defaultPaths(root), dataRoot: DATA }, log: (l) => out.push(l) });
     return { code: res.exitCode, out };
   }
   function writeRecordings(root: string, over: Partial<NycBostonRecordings> = {}, drop: string[] = [], text: (tag: string) => string = perfectScan): void {
@@ -326,23 +338,24 @@ describe("NYC_Boston_Key in the Reader_Harness (Req 14.19 to 14.24)", () => {
     expect(out).toContain("       NYC_Boston_Key: no recordings");
   });
 
-  it("with perfect recordings: scores the three measures, reports only, exit 0, baseline byte-identical (Req 14.19, 14.20, 14.24)", async () => {
+  it("with perfect recordings: scores the four measures, reports only, exit 0, baseline byte-identical (Req 14.19, 14.20, 14.24, 14.25)", async () => {
     const root = harnessRoot("h-ok");
     const before = baselineText(root);
     writeRecordings(root);
     const { code, out } = await run(root);
     expect(code).toBe(0);
     const text = out.join("\n");
-    expect(text).toContain("NYC_Boston house numbers: 26/27");
-    expect(text).toContain("| floor none | baseline none");
+    for (const label of ["house numbers", "units", "streets as written", "streets effective"]) {
+      expect(text).toContain(`NYC_Boston ${label}: 27/27 = 1 | floor none | baseline none`);
+    }
     expect(baselineText(root)).toBe(before);
   });
 
-  it("reports the Boston page's known limit: '17' over '1st' after 1395 is read as an apartment (design 19.5)", async () => {
+  it("the Boston line 29 '17' over '1st' after 1395 stays a house number (Req 5.16, design 19.5)", async () => {
     const root = harnessRoot("h-limit");
     writeRecordings(root);
     const { out } = await run(root);
-    expect(out.join("\n")).toMatch(/NYC_Boston house numbers: 26\/27/);
+    expect(out.join("\n")).toMatch(/NYC_Boston house numbers: 27\/27/);
   });
 
   it("a bad recording never changes the exit code of the gated measures (Req 14.20)", async () => {
@@ -350,7 +363,10 @@ describe("NYC_Boston_Key in the Reader_Harness (Req 14.19 to 14.24)", () => {
     writeRecordings(root, {}, [], () => JSON.stringify({ entries: [] }));
     const { code, out } = await run(root);
     expect(code).toBe(0);
-    expect(out.join("\n")).toContain("NYC_Boston house numbers: 0/27");
+    const text = out.join("\n");
+    expect(text).toContain("NYC_Boston house numbers: 0/27");
+    expect(text).toContain("NYC_Boston streets as written: 0/27");
+    expect(text).toContain("NYC_Boston streets effective: 0/27");
   });
 
   it("a recording for one page only is a failure naming the ED and page (Req 14.22)", async () => {
@@ -390,18 +406,17 @@ describe("NYC_Boston_Key in the Reader_Harness (Req 14.19 to 14.24)", () => {
     expect(readFileSync(path.join(root, NYC_RECORDINGS_FILE)).equals(r)).toBe(true);
   });
 
-  it("the scorer on the key itself: perfect model output scores 26/27 houses, 27/27 units, 27/27 streets", () => {
+  it("the scorer on the key itself: perfect model output scores 27/27 on all four measures", () => {
     const scans = Object.fromEntries(
       TAGS.map((t) => [t, adaptNycBostonPage({ ed: KEY[t].ed, file: "f", image_index: KEY[t].idx, response_text: perfectScan(t), stop_reason: "end_turn", usage: null, cost_micro: 0 }, t, KEY[t].ed)]),
     );
-    const m = scoreNycBoston(KEY, scans);
-    expect(m.house).toEqual({ correct: 26, scored: 27 });
-    expect(m.street).toEqual({ correct: 27, scored: 27 });
-    // The Boston "17 / 1st" line is read as an apartment of the carried 1395 (design 19.5): its unit is then "17 1st".
-    expect(m.unit).toEqual({ correct: 26, scored: 27 });
-    expect(m.errors.map((e) => [e.tag, e.line, e.kind])).toEqual(
-      expect.arrayContaining([["bos_15-1029_i10", 29, "house"], ["bos_15-1029_i10", 29, "unit"]]),
-    );
+    const m = scoreNycBoston(KEY, scans, CTX);
+    expect(m.house).toEqual({ correct: 27, scored: 27 });
+    expect(m.streetWritten).toEqual({ correct: 27, scored: 27 });
+    expect(m.streetEffective).toEqual({ correct: 27, scored: 27 });
+    // The Boston "17 / 1st" line has a unit, so it stays a house number after the carried 1395 (Req 5.16, design 19.5).
+    expect(m.unit).toEqual({ correct: 27, scored: 27 });
+    expect(m.errors).toEqual([]);
   });
 
   it("the live smoke-test output (house empty, unit holds the cell, street empty) now scores its houses and units", () => {
@@ -410,10 +425,12 @@ describe("NYC_Boston_Key in the Reader_Harness (Req 14.19 to 14.24)", () => {
       v: 1 as const,
       entries: man.entries.map((e) => ({ line: e.line, house_number: "", unit: `${e.house} ${e.unit}`, street: "", confidence: "high" as const })),
     };
-    const m = scoreNycBoston({ "man_31-533_s07": man }, { "man_31-533_s07": scan });
+    const m = scoreNycBoston({ "man_31-533_s07": man }, { "man_31-533_s07": scan }, CTX);
     expect(m.house).toEqual({ correct: 15, scored: 15 });
     expect(m.unit).toEqual({ correct: 15, scored: 15 });
-    expect(m.street).toEqual({ correct: 0, scored: 15 });
+    expect(m.streetWritten).toEqual({ correct: 0, scored: 15 });
+    // No street is written on the page, so nothing can be inherited or snapped: an empty Effective_Street is wrong.
+    expect(m.streetEffective).toEqual({ correct: 0, scored: 15 });
   });
 });
 

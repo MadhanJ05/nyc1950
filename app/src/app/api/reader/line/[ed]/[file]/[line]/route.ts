@@ -12,5 +12,5 @@ export async function GET(req: Request, ctx: { params: Promise<{ ed: string; fil
   const bound = bindReader(process.env);
   if (!bound.ok) return readerUnavailableResponse();
   const { ed, file, line } = await ctx.params;
-  return handleLineCrop(req, bound.deps, { ed, file, line });
+  return handleLineCrop(req, bound.deps, { ed, file, line, g: new URL(req.url).searchParams.get("g") });
 }

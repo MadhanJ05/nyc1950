@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { createReaderCache } from "../../src/lib/reader/cache";
+import { calibratedGeometry } from "../../src/lib/reader/lineGeometry";
 import { REPORT_LINK } from "../../src/lib/reader/config";
 import {
   createSuppressionLoader,
@@ -173,7 +174,7 @@ function makeIndex(): PageIndex {
 /**
  * Page 1 holds house 145 twice: lines 1-2 (one run) and lines 5-6 (a second run), with 147 on line 3.
  * So Page 1 has two Line_Matches and therefore two segments. Its reading holds persons on lines 1, 2 and 5;
- * its header is cached. Pages 2-4 are scanned misses. Everything is cached: the mock model must stay unused.
+ * its header and its Page_Geometry are cached. Pages 2-4 are scanned misses. Everything is cached: the mock model must stay unused.
  */
 async function makeWorld(suppressions: () => Promise<ReadonlySet<string>>) {
   const clock = new FakeClock();
@@ -196,6 +197,7 @@ async function makeWorld(suppressions: () => Promise<ReadonlySet<string>>) {
     ],
   });
   await cache.putHeader(ref(1), HEADER);
+  await cache.putGeometry(ref(1), calibratedGeometry()); // cached too, so the read makes no S3 request (Req 19.11)
 
   const model = createMockModel(clock, [{ text: "should never be called" }]);
   const fetcher = createMockFetch(clock, await smallPageJpeg());

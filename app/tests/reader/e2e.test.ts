@@ -19,6 +19,7 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { createReaderCache } from "../../src/lib/reader/cache";
 import { validEvidence } from "../../src/lib/reader/evidence";
+import { GEOMETRY_VERSION } from "../../src/lib/reader/lineGeometry";
 import {
   handleHeaderCrop,
   handleLineCrop,
@@ -314,9 +315,10 @@ async function fetchHeaderUrl(r: Rig, url: string): Promise<Response> {
 
 /** Requests a Line_Crop the way the browser would: from the `line_crop_url` of the Evidence. */
 async function fetchCropUrl(r: Rig, url: string): Promise<Response> {
-  const m = /^\/api\/reader\/line\/([^/]+)\/([^/]+)\/(\d+)$/.exec(url);
+  const m = /^\/api\/reader\/line\/([^/]+)\/([^/]+)\/(\d+)\?g=([^&]+)$/.exec(url);
   if (m === null) throw new Error(`not a line crop URL: ${url}`);
-  return handleLineCrop(get(), r.deps, { ed: m[1], file: decodeURIComponent(m[2]), line: m[3] });
+  // The route file passes the `g` query parameter of the URL through to the handler.
+  return handleLineCrop(get(), r.deps, { ed: m[1], file: decodeURIComponent(m[2]), line: m[3], g: decodeURIComponent(m[4]) });
 }
 
 // ---------- tests ----------
@@ -362,6 +364,12 @@ describe("end-to-end lookup: found on the first ED (Property 13)", () => {
       [ED1, "exact", [[fileOf(ED1, CALLBACK_SHEET), 2, 2]]],
     ]);
     expect(result.matches.flatMap((m) => m.segments).map((s) => s.status)).toEqual(["read", "read"]);
+    // The street fields: the first run wrote its street on line 5, and lines 6 and 7 (same house, no street written)
+    // inherit it from line 5, so the run is `inherited`; the second run is one line that wrote it (requirement 21.7).
+    expect(result.matches.map((m) => [m.written_streets, m.street_basis, m.street_snapped_to])).toEqual([
+      [["W 61 St"], "inherited", ""],
+      [["W 61 St"], "written", ""],
+    ]);
 
     // Only the persons on the matched lines come back, in line order, with the ditto surname written out.
     const people = result.matches.flatMap((m) => m.segments.flatMap((s) => s.persons));
@@ -418,8 +426,9 @@ describe("end-to-end lookup: found on the first ED (Property 13)", () => {
       expect(evidence.image_url).toBe(`${S3_PREFIX}${folderOf(ED1)}/${encodeURIComponent(evidence.file)}`);
       expect(evidence.image_index).toBe(r.index.page(ED1, evidence.file)?.image_index);
       expect(evidence.line_crop_url).toBe(
-        `/api/reader/line/${ED1}/${encodeURIComponent(evidence.file)}/${person.line}`,
+        `/api/reader/line/${ED1}/${encodeURIComponent(evidence.file)}/${person.line}?g=${GEOMETRY_VERSION}`,
       );
+      expect(["detected", "calibrated"]).toContain(evidence.geometry_source);
 
       const res = await fetchCropUrl(r, evidence.line_crop_url);
       expect(res.status).toBe(200);

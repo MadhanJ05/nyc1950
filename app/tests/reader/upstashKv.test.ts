@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { headerKey, readKey, scanKey } from "../../src/lib/reader/cache";
+import { geometryKey, headerKey, readKey, scanKey } from "../../src/lib/reader/cache";
 import { spendKey } from "../../src/lib/reader/cost";
 import { UpstashKv, UpstashKvError } from "../../src/lib/reader/kv/upstash";
 import type { LogEvent } from "../../src/lib/reader/log";
@@ -54,6 +54,7 @@ describe("UpstashKv key namespace (Req 10.4)", () => {
       scanKey(PAGE),
       readKey(PAGE),
       headerKey(PAGE),
+      geometryKey(PAGE),
       lookupKey("A".repeat(22)),
       lookupCountersKey("A".repeat(22)),
       lookupAttemptsKey("A".repeat(22)),
@@ -63,6 +64,13 @@ describe("UpstashKv key namespace (Req 10.4)", () => {
       expect(k.startsWith("rd:v1:")).toBe(true);
       expect(k.startsWith("geo:")).toBe(false);
     }
+  });
+
+  it("the Page_Geometry key uses prefix pg, never geo, and differs from every other page key", () => {
+    const k = geometryKey(PAGE);
+    expect(k.startsWith("rd:v1:pg:")).toBe(true);
+    expect(k.startsWith("geo:")).toBe(false);
+    expect(new Set([k, scanKey(PAGE), readKey(PAGE), headerKey(PAGE)]).size).toBe(4);
   });
 
   it("sends keys unchanged, with the rd:v1: prefix, in the command", async () => {

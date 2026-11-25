@@ -1,0 +1,8 @@
+{
+  "date": "2026-11-24",
+  "note": "Task 28.1: NYC_Boston_Key counts BEFORE any change of tasks 25 to 27 (match.ts unchanged). Measured offline from the committed recording tests/baselines/pages_haiku_nyc_boston.json (scan-2026-11-24a, claude-haiku-5-5) with `npm --prefix app run eval:reader`. street_effective does not exist in the harness yet: it is the street carried by the current interpretPages, scored with streetMatch by the scratch script tests/results/tmp/nyc_before.ts (not committed). Not an answer key and not a baseline; never edited afterwards.",
+  "house_number": { "correct": 26, "scored": 27 },
+  "unit": { "correct": 24, "scored": 27 },
+  "street_as_written": { "correct": 17, "scored": 27 },
+  "street_effective": { "correct": 17, "scored": 27 }
+}

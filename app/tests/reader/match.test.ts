@@ -12,7 +12,7 @@ import {
   EMPTY_ALIASES,
   type PageSlot,
 } from "../../src/lib/reader/match";
-import type { PageScan, ScanEntry } from "../../src/lib/reader/types";
+import type { InterpretContext, PageScan, ScanEntry } from "../../src/lib/reader/types";
 
 const entry = (line: number, over: Partial<ScanEntry> = {}): ScanEntry => ({
   line,
@@ -102,33 +102,52 @@ describe("houseEqual", () => {
   });
 });
 
-describe("applyApartmentRule (carry-aware, requirements 5.15 to 5.17)", () => {
-  it("moves a lone 1 or 2 digit number to unit only when the carried house number has more digits", () => {
-    expect(applyApartmentRule(entry(4, { house_number: " 7 ", street: "Pine St" }), "120")).toEqual(
-      entry(4, { house_number: "", unit: "7", street: "Pine St" }),
-    );
-    expect(applyApartmentRule(entry(4, { house_number: "12", unit: "B" }), "1648").unit).toBe("12 B");
-    expect(applyApartmentRule(entry(4, { house_number: "2" }), "688")).toEqual(entry(4, { house_number: "", unit: "2" }));
+describe("applyApartmentRule (unit-aware and carry-aware, requirements 5.15 to 5.17, 5.19, 5.20)", () => {
+  // [description, house_number, unit, carried house, becomes an apartment]
+  const table: [string, string, string, string, boolean][] = [
+    ["2 with no unit after 688", "2", "", "688", true],
+    [" 7 (padded) with no unit after 120", " 7 ", "", "120", true],
+    ["bare 17 after 1395 (known limit, design 19.5)", "17", "", "1395", true],
+    ["17 over 1st after 1395 (Boston line 29)", "17", "1st", "1395", false],
+    ["76 over 22 after 688", "76", "22", "688", false],
+    ["76 after 74", "76", "", "74", false],
+    ["76 with nothing carried", "76", "", "", false],
+    ["5 after 7", "5", "", "7", false],
+    ["12 after 12", "12", "", "12", false],
+    ["74 after 5 (fewer digits carried)", "74", "", "5", false],
+    ["7 after carried 12A (counts 2 digits)", "7", "", "12A", true],
+    ["12 after carried 12A (counts 2 digits)", "12", "", "12A", false],
+    ["7 after carried 12 1/2 (counts 2 digits)", "7", "", "12 1/2", true],
+    ["12 after carried 12 1/2 (counts 2 digits)", "12", "", "12 1/2", false],
+    ["2 over a unit after 688", "2", "B", "688", false],
+    ["2 over a whitespace-only unit after 688", "2", "  ", "688", true],
+  ];
+  it.each(table)("%s", (_label, house_number, unit, carried, apartment) => {
+    const e = entry(4, { house_number, unit, street: "Pine St", confidence: "low" });
+    const r = applyApartmentRule(e, carried);
+    if (apartment) {
+      expect(r).toEqual({ ...e, house_number: "", unit: house_number.trim() });
+    } else {
+      expect(r).toBe(e);
+    }
   });
-  it.each([
-    ["76", "74"], // Manhattan: real two-digit houses
-    ["76", ""], // no carried house number
-    ["5", "7"], // 1 digit after 1 digit
-    ["12", "12"],
-    ["74", "5"], // fewer digits carried
-  ])("keeps %j as a house number after carried %j", (hn, carried) => {
-    const e = entry(1, { house_number: hn });
-    expect(applyApartmentRule(e, carried)).toBe(e);
-  });
-  it("counts the digits of the carried number by its leading digit run", () => {
-    expect(applyApartmentRule(entry(1, { house_number: "7" }), "12A").house_number).toBe("");
-    expect(applyApartmentRule(entry(1, { house_number: "12" }), "12A").house_number).toBe("12");
+  it.each(["A", "7", "76", "688", "1st", "Apt 3"])("never empties the house number of an entry whose unit is %j", (unit) => {
+    for (const house_number of ["2", "17", "76"]) {
+      const e = entry(1, { house_number, unit });
+      expect(applyApartmentRule(e, "1648")).toBe(e);
+    }
   });
   it("leaves 3+ digits, letters, fractions and blanks unchanged, whatever is carried", () => {
     for (const h of ["123", "7A", "1/2", "7½", ""]) {
       const e = entry(1, { house_number: h });
       expect(applyApartmentRule(e, "1648")).toBe(e);
     }
+  });
+  it("does not modify its input", () => {
+    const e = entry(1, { house_number: "2" });
+    const before = JSON.stringify(e);
+    applyApartmentRule(e, "688");
+    expect(JSON.stringify(e)).toBe(before);
   });
 });
 
@@ -245,7 +264,10 @@ describe("findLineMatches", () => {
         match_strength: "exact",
         low_confidence: true,
         house_number: "102",
-        street_as_written: "W 61 St",
+        // Line 1 wrote the street; lines 2 to 4 only carry it, so nothing was written on the run's own lines.
+        written_streets: [],
+        street_basis: "carried",
+        street_snapped_to: "",
         segments: [{ file: "p1.jpg", image_index: 1, first_line: 2, last_line: 4 }],
       },
     ]);
@@ -311,7 +333,12 @@ describe("findLineMatches", () => {
   it("gives street_unconfirmed when the carried street is empty", () => {
     const m = find([scanned(1, [entry(1, { house_number: "120" })])], "120", "Pine St");
     expect(m).toHaveLength(1);
-    expect(m[0]).toMatchObject({ match_strength: "street_unconfirmed", street_as_written: "" });
+    expect(m[0]).toMatchObject({
+      match_strength: "street_unconfirmed",
+      written_streets: [],
+      street_basis: "none",
+      street_snapped_to: "",
+    });
     expect(m[0].segments).toEqual([{ file: "p1.jpg", image_index: 1, first_line: 1, last_line: 30 }]);
   });
   it("splits runs of different strength", () => {
@@ -349,5 +376,62 @@ describe("findLineMatches", () => {
   it("returns no match for an ED with no matching line, and for no pages", () => {
     expect(find([scanned(1, [entry(1, { house_number: "99", street: "Pine St" })])], "120", "Pine St")).toEqual([]);
     expect(find([], "120", "Pine St")).toEqual([]);
+  });
+});
+
+describe("Line_Match street fields (requirements 21.7, 21.8)", () => {
+  const ctx: InterpretContext = { city: "manhattan", aliases: EMPTY_ALIASES, known: null };
+  const findCtx = (slots: PageSlot[], house: string, street: string) =>
+    findLineMatches("31-533", carryForward(slots, ctx), req(house, street), EMPTY_ALIASES);
+  /** Lines 1 to 5 hold `74` with no street, line 6 is `74` on East 7 Street (sheet 7 of ED 31-533 in miniature). */
+  const sheet7 = () => [scanned(1, [entry(1, { house_number: "74" }), entry(6, { house_number: "74", street: "East 7 Street" })])];
+
+  it("an inherited street that is a Street_Match gives exact, with the inherited basis and the written street", () => {
+    const m = findCtx(sheet7(), "74", "E 7 St");
+    expect(m).toHaveLength(1);
+    expect(m[0]).toMatchObject({
+      match_strength: "exact",
+      written_streets: ["East 7 Street"],
+      street_basis: "inherited",
+      street_snapped_to: "",
+    });
+    expect(m[0].segments).toEqual([{ file: "p1.jpg", image_index: 1, first_line: 1, last_line: 30 }]);
+  });
+  it("an inherited street that is not a Street_Match never gives exact", () => {
+    expect(findCtx(sheet7(), "74", "West 10 Street")).toEqual([]);
+  });
+  it("without a context the same lines are street_unconfirmed and carry no street (basis none)", () => {
+    const m = find(sheet7(), "74", "East 7 Street");
+    expect(m.map((x) => [x.match_strength, x.street_basis, x.written_streets, x.segments[0].last_line])).toEqual([
+      ["street_unconfirmed", "none", [], 5],
+      ["exact", "carried", ["East 7 Street"], 30],
+    ]);
+  });
+  it("is `written` only when every line of the run is written, and lists each distinct Written_Street once, in line order", () => {
+    const all = (street: (n: number) => string) =>
+      Array.from({ length: 30 }, (_, i) => entry(i + 1, { house_number: "120", street: street(i + 1) }));
+    const same = find([scanned(1, all(() => "Pine St"))], "120", "Pine St");
+    expect(same).toHaveLength(1);
+    expect(same[0]).toMatchObject({ street_basis: "written", written_streets: ["Pine St"] });
+    const two = find([scanned(1, all((n) => (n % 2 === 0 ? "Pine Street" : "Pine St")))], "120", "Pine St");
+    expect(two[0]).toMatchObject({ street_basis: "written", written_streets: ["Pine St", "Pine Street"] });
+    // Equality is exact: a case difference makes a second entry.
+    const cased = find([scanned(1, all((n) => (n === 1 ? "pine st" : "Pine St")))], "120", "Pine St");
+    expect(cased[0].written_streets).toEqual(["pine st", "Pine St"]);
+  });
+  it("is `carried` when a line only carries the street, and `inherited` wins over `carried`", () => {
+    const m = find([scanned(1, [entry(1, { house_number: "120", street: "Pine St" })])], "120", "Pine St");
+    expect(m[0]).toMatchObject({ street_basis: "carried", written_streets: ["Pine St"] });
+    // Page 1 wrote Pine St for house 120; page 2 line 1 has no street and takes it from line 3 of its own page.
+    const mixed = findCtx(
+      [
+        scanned(1, [entry(30, { house_number: "120", street: "Pine St" })]),
+        scanned(2, [entry(1, { house_number: "120" }), entry(3, { house_number: "120", street: "Pine St" })]),
+      ],
+      "120",
+      "Pine St",
+    );
+    expect(mixed).toHaveLength(1);
+    expect(mixed[0]).toMatchObject({ street_basis: "inherited", written_streets: ["Pine St"] });
   });
 });

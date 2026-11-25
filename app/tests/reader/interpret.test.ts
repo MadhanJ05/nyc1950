@@ -96,9 +96,14 @@ describe("interpretPages on a Boston page (Blue Hill Ave)", () => {
     expect(p.entries.find((x) => x.line === 19)).toMatchObject({ house_number: "1393", unit: "1st" });
     expect(p.entries.find((x) => x.line === 23)).toMatchObject({ house_number: "1395", unit: "1st" });
   });
-  it("known limit (design 19.5): a 2-digit house after a 4-digit one on a new street is an apartment", () => {
-    expect(p.entries.find((x) => x.line === 29)).toMatchObject({ house_number: "", unit: "17 1st" });
-    expect(p.lines[28].house).toBe("1395");
+  it("17 over 1st after 1395 stays a house number and becomes the carried house (Req 5.16, design 19.5)", () => {
+    expect(p.entries.find((x) => x.line === 29)).toMatchObject({ house_number: "17", unit: "1st" });
+    expect(p.lines[28]).toMatchObject({ house: "17", written: true });
+  });
+  it("a bare 17 after 1395 is still an apartment (the known limit of design 19.5)", () => {
+    const [q] = interpretPages([page(10, [e(23, "1395", "1st", "Blue Hill Ave"), e(29, "17", "", "Hiawatha Rd")])]);
+    expect(q.entries.find((x) => x.line === 29)).toMatchObject({ house_number: "", unit: "17" });
+    expect(q.lines[28].house).toBe("1395");
   });
 });
 
@@ -215,14 +220,14 @@ describe("properties of the interpretation (Properties 42 to 44)", () => {
       }),
     );
   });
-  it("Property 44: a lone 1-2 digit house survives only when the carried house has the same or fewer digits", () => {
+  it("Property 44: a lone 1-2 digit house with no unit survives only when the carried house has the same or fewer digits", () => {
     fc.assert(
       fc.property(scanArb, (scan) => {
         const [pg] = interpretPages([page(1, scan.entries)]);
         let carried = "";
         for (const l of pg.lines) {
           const entry = pg.entries.find((x) => x.line === l.line);
-          if (entry !== undefined && /^[0-9]{1,2}$/.test(entry.house_number)) {
+          if (entry !== undefined && /^[0-9]{1,2}$/.test(entry.house_number) && entry.unit.trim() === "") {
             const digits = /^\D*([0-9]+)/.exec(carried)?.[1].length ?? 0;
             expect(digits).toBeLessThanOrEqual(entry.house_number.length);
           }

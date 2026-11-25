@@ -10,12 +10,15 @@
 import { normalize } from "../resolver/streetKey";
 import type { StreetKey } from "../resolver/streetKey";
 import { canonicalStreet } from "./validate";
+import { inheritStreets, snapLines } from "./streets";
 import type {
   CoveredCity,
   EffectiveLine,
+  InterpretContext,
   LineMatch,
   LineSegment,
   LookupRequest,
+  MatchStrength,
   PageScan,
   ScanEntry,
 } from "./types";
@@ -37,7 +40,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Street_Key of a street name after ordinal removal (decision D3), or null when invalid. */
-const keyOf = (street: string): StreetKey | null => normalize(canonicalStreet(street));
+export const keyOf = (street: string): StreetKey | null => normalize(canonicalStreet(street));
 
 /**
  * Build the AliasIndex from the parsed `data/ref/aliases.json` (format of the district-resolver
@@ -69,8 +72,21 @@ export function buildAliasIndex(raw: unknown): AliasIndex {
 // ---------- equality ----------
 
 /** Equal direction and core, and equal type or no type on either side. Symmetric. */
-function keysMatch(a: StreetKey, b: StreetKey): boolean {
+export function keysMatch(a: StreetKey, b: StreetKey): boolean {
   return a.dir === b.dir && a.core === b.core && (a.type === b.type || a.type === "" || b.type === "");
+}
+
+/** True when an Alias_Table entry of the city relates the two keys (either way round, under `keysMatch`). */
+export function aliasRelated(
+  a: StreetKey,
+  b: StreetKey,
+  city: CoveredCity,
+  aliases: AliasIndex = EMPTY_ALIASES,
+): boolean {
+  for (const p of aliases[city] ?? []) {
+    if ((keysMatch(p.old, a) && keysMatch(p.new, b)) || (keysMatch(p.old, b) && keysMatch(p.new, a))) return true;
+  }
+  return false;
 }
 
 /**
@@ -88,13 +104,7 @@ export function streetMatch(
   const ka = keyOf(a);
   const kb = keyOf(b);
   if (ka === null || kb === null || ka.core === "" || kb.core === "") return false;
-  if (keysMatch(ka, kb)) return true;
-  for (const p of aliases[city] ?? []) {
-    if ((keysMatch(p.old, ka) && keysMatch(p.new, kb)) || (keysMatch(p.old, kb) && keysMatch(p.new, ka))) {
-      return true;
-    }
-  }
-  return false;
+  return keysMatch(ka, kb) || aliasRelated(ka, kb, city, aliases);
 }
 
 /** Digits and `1/2` fraction of a house number (`½` read as `1/2`, every other character removed). */
@@ -141,17 +151,19 @@ export function unitSplit(e: ScanEntry): ScanEntry {
 const digitCount = (h: string): number => /^\D*([0-9]+)/.exec(h)?.[1].length ?? 0;
 
 /**
- * Apartment_Rule (requirement 5.15 to 5.17): a `house_number` that is a lone 1 or 2 digit number after trimming is an
- * apartment ONLY WHEN the carried house number (the one in effect from the nearest earlier line) has more digits
- * (`2` after `688`). It then moves to `unit` (ahead of any unit already read) and `house_number` becomes "".
- * Otherwise it stays a house number (Manhattan has real house numbers like 74 and 76): that holds with no carried
- * house number, and with a carried one of the same or fewer digits. Every other entry is returned unchanged.
+ * Apartment_Rule (requirement 5.15 to 5.17, 5.20): a `house_number` is an apartment only when ALL hold: it is a lone
+ * 1 or 2 digit number after trimming, the trimmed `unit` is empty, and the carried house number (the one in effect
+ * from the nearest earlier line) has more digits (`2` after `688`). `house_number` then moves to `unit` and becomes "".
+ * Otherwise it stays a house number: a written unit means the number is a house (`17` over `1st` after `1395`), and
+ * Manhattan has real house numbers like 74 and 76 (no carried house number, or one of the same or fewer digits).
+ * An entry with a non-empty unit never has its house number emptied. Every other entry is returned unchanged.
  */
 export function applyApartmentRule(e: ScanEntry, carriedHouse = ""): ScanEntry {
   const hn = e.house_number.trim();
   if (!/^[0-9]{1,2}$/.test(hn)) return e;
+  if (e.unit.trim() !== "") return e;
   if (digitCount(carriedHouse) <= hn.length) return e;
-  return { ...e, house_number: "", unit: e.unit ? `${hn} ${e.unit}` : hn };
+  return { ...e, house_number: "", unit: hn };
 }
 
 // ---------- interpretation and carry-forward ----------
@@ -175,6 +187,7 @@ export interface InterpretedPage extends EffectivePage {
 }
 
 const LINES_PER_PAGE = 30;
+export type { InterpretContext };
 
 /**
  * The single interpretation pass over the Pages of one ED (requirements 5.1, 5.2, 5.3, 5.12 to 5.17). Slots are taken
@@ -185,17 +198,28 @@ const LINES_PER_PAGE = 30;
  *   2. the Apartment_Rule against the carried house number (so the decision depends on the earlier lines);
  *   3. an entry whose house number is then non-empty sets the carried house (the line is `written`); an apartment
  *      leaves the carried house unchanged;
- *   4. an entry with a non-empty street sets the carried street.
+ *   4. an entry with a non-empty street sets the carried street (a Written_Street only, never an inherited one).
  * Every line takes the carried house and street, so a line with no entry, or an apartment-only entry, inherits both.
- * Each line records the `confidence` of its own entry (null when it has none). Values are kept exactly as read; the
- * input is never modified. Non-scanned slots produce no output.
+ * Each line records the `confidence` of its own entry (null when it has none), its own `written_street` and its
+ * `street_basis` (`written`, `carried` or `none`). Values are kept exactly as read; the input is never modified.
+ * Non-scanned slots produce no output (requirement 21.12).
+ *
+ * With a `ctx`, Street_Continuity (`inheritStreets`, requirement 21) then runs on each Page: a line with a house and
+ * no Written_Street may take the street written beside the same house number on the same Page, with basis
+ * `inherited`. Without `ctx` the result is exactly Unit_Split, Apartment_Rule and the carry, which is what the
+ * Chicago and Detroit scorers use.
+ *
+ * With a `ctx` whose `known` is set, Street_Snap (`snapLines`, requirement 22) then runs on each Page and stores the
+ * nearest known street in `street_snapped_to` only. The Written_Street and the Effective_Street are never replaced.
+ * With `known` null (the set could not be loaded) `street_snapped_to` stays "".
  */
-export function interpretPages(slots: readonly PageSlot[]): InterpretedPage[] {
+export function interpretPages(slots: readonly PageSlot[], ctx?: InterpretContext): InterpretedPage[] {
   const ordered = [...slots].sort((a, b) => a.image_index - b.image_index);
   const out: InterpretedPage[] = [];
   let house = "";
   let street = "";
   let prevIndex: number | null = null;
+  const snapMemo = new Map<string, string>(); // one ED, one Known_Street_Set: a snap is computed once per text
   for (const slot of ordered) {
     const gap = prevIndex !== null && slot.image_index !== prevIndex + 1;
     prevIndex = slot.image_index;
@@ -221,9 +245,25 @@ export function interpretPages(slots: readonly PageSlot[]): InterpretedPage[] {
           house = e.house_number;
           written = true;
         }
+        // Only a Written_Street is carried to later lines (requirement 21.5).
         if (e.street.trim() !== "") street = e.street;
       }
-      lines.push({ line, house, street, written, confidence: raw?.confidence ?? null });
+      const writtenStreet = raw?.street ?? "";
+      lines.push({
+        line,
+        house,
+        street,
+        written,
+        confidence: raw?.confidence ?? null,
+        written_street: writtenStreet,
+        street_basis: writtenStreet.trim() !== "" ? "written" : street.trim() !== "" ? "carried" : "none",
+        street_snapped_to: "",
+      });
+    }
+    // Steps 5 and 6 run on this Page only, and only when the caller passes a context (design 19.3).
+    if (ctx !== undefined) {
+      inheritStreets(lines, ctx);
+      snapLines(lines, ctx, snapMemo);
     }
     out.push({ file: slot.file, image_index: slot.image_index, lines, entries });
   }
@@ -231,13 +271,13 @@ export function interpretPages(slots: readonly PageSlot[]): InterpretedPage[] {
 }
 
 /** Carry_Forward over the Pages of one ED: the lines of `interpretPages`, without the interpreted entries. */
-export function carryForward(slots: readonly PageSlot[]): EffectivePage[] {
-  return interpretPages(slots).map(({ entries: _entries, ...page }) => page);
+export function carryForward(slots: readonly PageSlot[], ctx?: InterpretContext): EffectivePage[] {
+  return interpretPages(slots, ctx).map(({ entries: _entries, ...page }) => page);
 }
 
 // ---------- matching ----------
 
-type Label = "exact" | "street_unconfirmed";
+type Label = MatchStrength;
 
 /** The requested address. The city selects the Alias_Table entries. */
 export type MatchRequest = Pick<LookupRequest, "house_number" | "street" | "city">;
@@ -245,13 +285,25 @@ export type MatchRequest = Pick<LookupRequest, "house_number" | "street" | "city
 function labelOf(line: EffectiveLine, req: MatchRequest, aliases: AliasIndex): Label | null {
   if (!houseEqual(line.house, req.house_number)) return null;
   if (line.street.trim() === "") return "street_unconfirmed";
-  return streetMatch(line.street, req.street, req.city, aliases) ? "exact" : null;
+  if (streetMatch(line.street, req.street, req.city, aliases)) return "exact";
+  // Requirement 22.5: the Effective_Street does not match, but its snapped street does. A snap that does not match
+  // gives no Line_Match, and a snap on a line that already matches (above) stays `exact`.
+  if (line.street_snapped_to.trim() !== "" && streetMatch(line.street_snapped_to, req.street, req.city, aliases)) {
+    return "street_snapped";
+  }
+  return null;
 }
 
 interface OpenRun {
   label: Label;
   house: string;
-  street: string;
+  /** Distinct non-empty Written_Streets of the run's lines, in line order. */
+  writtenStreets: string[];
+  allWritten: boolean;
+  anyInherited: boolean;
+  anyCarried: boolean;
+  /** First non-empty `street_snapped_to` of the run's lines, or "". */
+  snappedTo: string;
   low: boolean;
   segments: LineSegment[];
   /** Image index of the Page that holds the run's last line. */
@@ -259,14 +311,22 @@ interface OpenRun {
 }
 
 /**
- * Line_Matches of one ED (requirements 5.4 to 5.9). A line is `exact` when its carried house
- * equals the requested house and its carried street is a Street_Match; `street_unconfirmed` when
- * the house is equal and the carried street is empty; otherwise it matches nothing, including a
- * written street that does not match (5.6). A Line_Match is a maximal run of consecutive lines
+ * Line_Matches of one ED (requirements 5.4 to 5.9, 21.7, 21.8). A line is `exact` when its carried house
+ * equals the requested house and its Effective_Street (written, carried or inherited) is a Street_Match; otherwise
+ * `street_snapped` when the house is equal, the Effective_Street is non-empty and not a Street_Match, and its
+ * `street_snapped_to` is a Street_Match (22.5); `street_unconfirmed` when the house is equal and the Effective_Street
+ * is empty; otherwise it matches nothing, including a written street that does not match and whose snap does not
+ * match either (5.6). A Line_Match is a maximal run of consecutive lines
  * with the same label. A run continues from line 30 of one Page to line 1 of the next only when
  * the next Page's image index follows. Each run lists one segment per Page. `low_confidence` is
  * set when any line of the run has an entry with confidence `low`. Matches are ordered by first
  * image index, then first line. An ED with no matching line gives [].
+ *
+ * Each run also carries `written_streets` (the distinct non-empty Written_Streets of its lines, exact equality, line
+ * order, [] when none), `street_basis` (`written` when every line is written, else `inherited` when any is, else
+ * `carried`; `none` for a run with no street, which the design adds to the three values of requirement 21.7) and
+ * `street_snapped_to` (the first non-empty snapped street of its lines, or ""). An inherited street that is a Street_Match gives
+ * `exact`; one that is not matches nothing, so it never gives `exact`.
  *
  * `pages` is the output of `carryForward`; lines are used as given.
  */
@@ -287,7 +347,9 @@ export function findLineMatches(
       match_strength: run.label,
       low_confidence: run.low,
       house_number: run.house,
-      street_as_written: run.street,
+      written_streets: run.writtenStreets,
+      street_basis: run.allWritten ? "written" : run.anyInherited ? "inherited" : run.anyCarried ? "carried" : "none",
+      street_snapped_to: run.snappedTo,
       segments: run.segments,
     });
     run = null;
@@ -306,7 +368,11 @@ export function findLineMatches(
         run = {
           label,
           house: line.house,
-          street: line.street,
+          writtenStreets: [],
+          allWritten: true,
+          anyInherited: false,
+          anyCarried: false,
+          snappedTo: "",
           low: false,
           segments: [],
           lastIndex: page.image_index,
@@ -314,6 +380,13 @@ export function findLineMatches(
       }
       const r: OpenRun = run;
       if (line.confidence === "low") r.low = true;
+      if (r.snappedTo === "" && line.street_snapped_to.trim() !== "") r.snappedTo = line.street_snapped_to;
+      if (line.written_street.trim() !== "" && !r.writtenStreets.includes(line.written_street)) {
+        r.writtenStreets.push(line.written_street);
+      }
+      if (line.street_basis !== "written") r.allWritten = false;
+      if (line.street_basis === "inherited") r.anyInherited = true;
+      if (line.street_basis === "carried") r.anyCarried = true;
       r.lastIndex = page.image_index;
       const seg = r.segments[r.segments.length - 1];
       if (seg !== undefined && seg.file === page.file && seg.last_line + 1 === line.line) {

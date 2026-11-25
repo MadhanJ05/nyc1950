@@ -7,15 +7,21 @@
 //
 // This file calls no network and no model. It holds:
 //   - the key loader and the recordings-file format (written only by scripts/record-nyc-boston.ts);
-//   - `scoreNycBoston`: house number, unit and street, after the runtime interpretation (`interpretPages`);
+//   - `scoreNycBoston`: house number, unit, street as written and street effective, after the runtime interpretation
+//     (`interpretPages` with an `InterpretContext`: Street_Continuity and Street_Snap);
+//   - `loadNycContexts`: the context of each key ED, built offline from the committed files (no network, no model);
 //   - the summary lines. The measures are reported only: they never gate the exit code and never enter the baseline.
 
 import { createHash } from "node:crypto";
-import { streetMatch } from "../../src/lib/reader/match";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { loadDataset } from "../../src/lib/resolver/dataset";
+import { buildAliasIndex, streetMatch, type AliasIndex } from "../../src/lib/reader/match";
 import { parseScan } from "../../src/lib/reader/scan";
-import type { CoveredCity, PageScan, ScanEntry } from "../../src/lib/reader/types";
+import { createKnownStreetsLoader } from "../../src/lib/reader/streetNames";
+import type { CoveredCity, EffectiveLine, InterpretContext, PageScan, ScanEntry } from "../../src/lib/reader/types";
 import { AdapterError } from "./adapter";
-import { interpretedEntries, nhouse, nunit, type Fraction } from "./score";
+import { interpretedSheets, nhouse, nunit, type Fraction } from "./score";
 
 export const NYC_RECORDINGS_SCHEMA_VERSION = 1;
 export const NYC_KEY_FILE = "tests/fixtures/house_numbers_key_nyc_boston.json";
@@ -202,38 +208,122 @@ export function adaptNycBostonPage(rec: NycBostonRecordingPage, tag: string, ed:
   return scan;
 }
 
+// ---------- interpretation context (offline) ----------
+
+/** The InterpretContext of an ED of the key (its city, the Alias_Table and the ED's Known_Street_Set). */
+export type NycContextOf = (ed: string, city: CoveredCity) => InterpretContext | undefined;
+
+/** The committed files that the context is built from, relative to a data root (`<repo>/data`). */
+export const NYC_CONTEXT_FILES = {
+  outlinesDir: "outlines",
+  streetNames: path.join("ref", "street_names.json"),
+  aliases: path.join("ref", "aliases.json"),
+} as const;
+
+/**
+ * Builds the context of every ED of the key, offline: the Alias_Table from `<dataRoot>/ref/aliases.json`, and the
+ * Known_Street_Set of each (city, ED) from the outlines `<dataRoot>/outlines/*.geojson` (through `loadDataset`) and the
+ * Street_Name_List `<dataRoot>/ref/street_names.json`, through the runtime `createKnownStreetsLoader` and
+ * `buildKnownStreetSet`. Reads files only. Unlike the product, which goes on without a snap when the set cannot be
+ * loaded (requirement 22.10), the harness throws NycBostonInputError: a score taken without the set would be too low
+ * and would say nothing about the interpretation.
+ */
+export async function loadNycContexts(key: NycBostonKey, dataRoot: string): Promise<NycContextOf> {
+  let aliases: AliasIndex;
+  const aliasFile = path.join(dataRoot, NYC_CONTEXT_FILES.aliases);
+  try {
+    aliases = buildAliasIndex(JSON.parse(await readFile(aliasFile, "utf8")) as unknown);
+  } catch (e) {
+    throw new NycBostonInputError(`cannot load the Alias_Table ${aliasFile}: ${e instanceof Error ? e.message : "unknown error"}`);
+  }
+  const loader = createKnownStreetsLoader({
+    path: path.join(dataRoot, NYC_CONTEXT_FILES.streetNames),
+    dataset: () => loadDataset({ dataRoot: path.join(dataRoot, NYC_CONTEXT_FILES.outlinesDir) }),
+  });
+  const contexts = new Map<string, InterpretContext>();
+  for (const page of Object.values(key)) {
+    const city = cityOfState(page.state);
+    const id = `${city}|${page.ed}`;
+    if (contexts.has(id)) continue;
+    const known = await loader(city, page.ed);
+    if (known === null) {
+      throw new NycBostonInputError(
+        `cannot build the Known_Street_Set of ED ${page.ed} (${city}) from ${path.join(dataRoot, NYC_CONTEXT_FILES.outlinesDir)} and ${path.join(dataRoot, NYC_CONTEXT_FILES.streetNames)}`,
+      );
+    }
+    contexts.set(id, { city, aliases, known });
+  }
+  return (ed, city) => contexts.get(`${city}|${ed}`);
+}
+
 // ---------- scoring ----------
 
 export interface NycBostonMeasures {
   house: Fraction;
   unit: Fraction;
-  street: Fraction;
+  /** Street_Match of the Written_Street (the street the model wrote on the line itself) against the key street. */
+  streetWritten: Fraction;
+  /** Street_Match of the Effective_Street, or of its snapped street, against the key street. Empty Effective_Street: wrong. */
+  streetEffective: Fraction;
   /** Key entries with no Scan_Entry on their line (or the line next to it). */
   missed: number;
-  errors: { tag: string; line: number; kind: "house" | "unit" | "street" | "missed"; detail: string }[];
+  errors: {
+    tag: string;
+    line: number;
+    kind: "house" | "unit" | "street_written" | "street_effective" | "missed";
+    detail: string;
+  }[];
+}
+
+/** The Effective_Street of a line is right when it, or the street it snapped to, is a Street_Match of the key street. */
+function effectiveStreetOk(line: EffectiveLine | undefined, keyStreet: string, city: CoveredCity, aliases: AliasIndex | undefined): boolean {
+  if (line === undefined || line.street.trim() === "") return false;
+  return (
+    streetMatch(line.street, keyStreet, city, aliases) ||
+    (line.street_snapped_to !== "" && streetMatch(line.street_snapped_to, keyStreet, city, aliases))
+  );
 }
 
 /**
- * Scores the adapted scans against the key (design 20.3). For each ED the sheets become PageSlots and `interpretPages`
- * (through `interpretedEntries`) gives the entries after the Unit_Split and the Apartment_Rule. A key entry is matched
- * to the entry on its own line, or on a line 1 away that has no key entry of its own and was not used already (the
- * rule of `scoreHouseNumbers`). The street is compared as the model wrote it on that line (not carried forward).
+ * Scores the adapted scans against the key (design 20.3, requirement 14.25). For each ED the sheets become PageSlots
+ * and `interpretPages` runs with the InterpretContext that `ctxOf` gives for the ED (the city, the Alias_Table and the
+ * Known_Street_Set), so Street_Continuity and Street_Snap apply as in the product. A key entry is matched to the entry
+ * on its own line, or on a line 1 away that has no key entry of its own and was not used already (the rule of
+ * `scoreHouseNumbers`). Four measures, each counted over the key entries that have a written value:
+ *   - house number: `nhouse` equal, after the Unit_Split and the Apartment_Rule;
+ *   - unit: `nunit` equal;
+ *   - street as written: Street_Match of the Written_Street (the matched entry's `street`, never carried or inherited);
+ *   - street effective: Street_Match of the Effective_Street of that line or of its `street_snapped_to`.
+ * A key entry with no Scan_Entry is wrong in all four. Both street measures use the Alias_Table of the context, as
+ * the product's `findLineMatches` does. Street_Snap never reaches the key's street by itself: it only gives a name of
+ * the Known_Street_Set, so a street that is not close to the key's one stays wrong (requirement 22.8, 14.29).
  */
-export function scoreNycBoston(key: NycBostonKey, scans: Readonly<Record<string, PageScan | undefined>>): NycBostonMeasures {
+export function scoreNycBoston(
+  key: NycBostonKey,
+  scans: Readonly<Record<string, PageScan | undefined>>,
+  ctxOf: NycContextOf,
+): NycBostonMeasures {
   const tags = Object.keys(key);
-  const interpreted = interpretedEntries(key, scans, tags, true);
+  const sheets = interpretedSheets(key, scans, tags, (ed) => {
+    const page = tags.map((t) => key[t]).find((p) => p.ed === ed);
+    return page === undefined ? undefined : ctxOf(ed, cityOfState(page.state));
+  });
   const out: NycBostonMeasures = {
     house: { correct: 0, scored: 0 },
     unit: { correct: 0, scored: 0 },
-    street: { correct: 0, scored: 0 },
+    streetWritten: { correct: 0, scored: 0 },
+    streetEffective: { correct: 0, scored: 0 },
     missed: 0,
     errors: [],
   };
   for (const tag of tags) {
     const k = key[tag];
     const city = cityOfState(k.state);
+    const ctx = ctxOf(k.ed, city);
+    const aliases = ctx?.aliases;
+    const page = sheets[tag];
     const byLine = new Map<number, ScanEntry>();
-    for (const m of interpreted[tag] ?? []) if (!byLine.has(m.line)) byLine.set(m.line, m);
+    for (const m of page?.entries ?? []) if (!byLine.has(m.line)) byLine.set(m.line, m);
     const used = new Set<number>();
     for (const e of k.entries) {
       let m = byLine.get(e.line);
@@ -263,9 +353,20 @@ export function scoreNycBoston(key: NycBostonKey, scans: Readonly<Record<string,
         else if (m !== undefined) out.errors.push({ tag, line: e.line, kind: "unit", detail: `key ${JSON.stringify(e.unit)}, read ${JSON.stringify(m.unit)}` });
       }
       if (e.street !== "") {
-        out.street.scored++;
-        if (m !== undefined && m.street.trim() !== "" && streetMatch(m.street, e.street, city)) out.street.correct++;
-        else if (m !== undefined) out.errors.push({ tag, line: e.line, kind: "street", detail: `key ${JSON.stringify(e.street)}, read ${JSON.stringify(m.street)}` });
+        out.streetWritten.scored++;
+        out.streetEffective.scored++;
+        if (m !== undefined && m.street.trim() !== "" && streetMatch(m.street, e.street, city, aliases)) out.streetWritten.correct++;
+        else if (m !== undefined) out.errors.push({ tag, line: e.line, kind: "street_written", detail: `key ${JSON.stringify(e.street)}, written ${JSON.stringify(m.street)}` });
+        const eff = m === undefined ? undefined : page?.lines.find((l) => l.line === m.line);
+        if (m !== undefined && effectiveStreetOk(eff, e.street, city, aliases)) out.streetEffective.correct++;
+        else if (m !== undefined) {
+          out.errors.push({
+            tag,
+            line: e.line,
+            kind: "street_effective",
+            detail: `key ${JSON.stringify(e.street)}, effective ${JSON.stringify(eff?.street ?? "")} (${eff?.street_basis ?? "none"}), snapped to ${JSON.stringify(eff?.street_snapped_to ?? "")}`,
+          });
+        }
       }
     }
   }
@@ -274,13 +375,14 @@ export function scoreNycBoston(key: NycBostonKey, scans: Readonly<Record<string,
 
 const ratio = (f: Fraction): string => (f.scored === 0 ? "0/0" : `${f.correct}/${f.scored} = ${f.correct / f.scored}`);
 
-/** The summary lines of Req 14.19 and 14.20: one per measure, floor and baseline shown as `none`. */
+/** The summary lines of Req 14.19, 14.20 and 14.25 (four measures, then the missed-lines line): one per measure, floor and baseline shown as `none`. */
 export function nycBostonSummaryLines(m: NycBostonMeasures, rec: Pick<NycBostonRecordings, "scan_model" | "scan_prompt_version">, currentVersion: string): string[] {
   const stale = rec.scan_prompt_version === currentVersion ? "" : ` STALE (current prompt is ${currentVersion})`;
   return [
     `       NYC_Boston house numbers: ${ratio(m.house)} | floor none | baseline none`,
     `       NYC_Boston units: ${ratio(m.unit)} | floor none | baseline none`,
-    `       NYC_Boston streets: ${ratio(m.street)} | floor none | baseline none`,
+    `       NYC_Boston streets as written: ${ratio(m.streetWritten)} | floor none | baseline none`,
+    `       NYC_Boston streets effective: ${ratio(m.streetEffective)} | floor none | baseline none`,
     `       NYC_Boston key lines with no scan entry: ${m.missed} | recorded with ${rec.scan_model} ${rec.scan_prompt_version}${stale}`,
   ];
 }

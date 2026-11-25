@@ -53,10 +53,12 @@ import {
   nycBostonSummaryLines,
   parseNycBostonKey,
   parseNycBostonRecordings,
+  loadNycContexts,
   scoreNycBoston,
   sha256Hex,
   NycBostonInputError,
   type NycBostonKey,
+  type NycContextOf,
   type NycBostonMeasures,
   type NycBostonRecordings,
 } from "./reader-eval/nycBoston";
@@ -97,6 +99,11 @@ export interface HarnessPaths {
   nycKey?: string;
   /** Its recordings, written only by scripts/record-nyc-boston.ts. Default `tests/baselines/pages_haiku_nyc_boston.json`. */
   nycRecordings?: string;
+  /**
+   * The data root the NYC_Boston interpretation context is built from, offline (outlines `outlines/*.geojson`, and
+   * `ref/street_names.json`, `ref/aliases.json`). Default `<repoRoot>/data`.
+   */
+  dataRoot?: string;
 }
 
 export function defaultPaths(repoRoot: string): HarnessPaths {
@@ -111,6 +118,7 @@ export function defaultPaths(repoRoot: string): HarnessPaths {
     resultsDir: path.join(repoRoot, "tests", "results", "reader_eval"),
     nycKey: path.join(repoRoot, NYC_KEY_FILE),
     nycRecordings: path.join(repoRoot, NYC_RECORDINGS_FILE),
+    dataRoot: path.join(repoRoot, "data"),
   };
 }
 
@@ -363,7 +371,7 @@ export async function runReaderHarness(opts: HarnessOptions): Promise<HarnessRes
   return result;
 
   /** Loads, validates and adapts the NYC_Boston recordings. Null when there are none (Req 14.21). */
-  async function loadNycBoston(): Promise<{ key: NycBostonKey; recs: NycBostonRecordings; scans: Record<string, PageScan> } | null> {
+  async function loadNycBoston(): Promise<{ key: NycBostonKey; recs: NycBostonRecordings; scans: Record<string, PageScan>; ctxOf: NycContextOf } | null> {
     if (paths.nycRecordings === undefined || paths.nycKey === undefined) return null;
     const recBytes = await readFile(paths.nycRecordings).catch(() => null);
     if (recBytes === null) return null;
@@ -387,7 +395,9 @@ export async function runReaderHarness(opts: HarnessOptions): Promise<HarnessRes
         }
         scans[tag] = adaptNycBostonPage(page, tag, k.ed);
       }
-      return { key, recs, scans };
+      // The interpretation context of each ED (city, Alias_Table, Known_Street_Set), read offline from committed files.
+      const ctxOf = await loadNycContexts(key, paths.dataRoot ?? path.join(paths.repoRoot, "data"));
+      return { key, recs, scans, ctxOf };
     } catch (e) {
       if (e instanceof NycBostonInputError) throw new HarnessInputError(e.message);
       throw e;
@@ -573,7 +583,7 @@ export async function runReaderHarness(opts: HarnessOptions): Promise<HarnessRes
     if (nyc === null) {
       log("       NYC_Boston_Key: no recordings");
     } else {
-      nycMeasures = scoreNycBoston(nyc.key, nyc.scans);
+      nycMeasures = scoreNycBoston(nyc.key, nyc.scans, nyc.ctxOf);
       for (const line of nycBostonSummaryLines(nycMeasures, nyc.recs, SCAN_PROMPT_VERSION)) log(line);
     }
 

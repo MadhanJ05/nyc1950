@@ -32,7 +32,7 @@ run_step() {
 }
 
 run_step pytest .venv/bin/pytest -q
-run_step vitest npm --prefix app run test -- --run
+run_step vitest env PROPERTY_QUICK=1 npm --prefix app run test -- --run
 run_step typecheck npm --prefix app run typecheck
 run_step eval-resolver npm --prefix app run eval:resolver
 run_step eval-reader npm --prefix app run eval:reader

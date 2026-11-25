@@ -44,6 +44,7 @@ import {
   nycBostonSummaryLines,
   parseNycBostonKey,
   parseNycBostonRecordings,
+  loadNycContexts,
   scoreNycBoston,
   serializeNycBostonRecordings,
   sha256Hex,
@@ -73,6 +74,8 @@ export interface RecordOptions {
   pageIndex: PageIndex;
   log: (line: string) => void;
   now?: () => number;
+  /** Where the interpretation context of the final scoring is read from (offline). Default `<repoRoot>/data`. */
+  dataRoot?: string;
 }
 
 /** A model client that remembers what its calls returned, so the raw response can be recorded. */
@@ -250,7 +253,8 @@ export async function runRecordNycBoston(opts: RecordOptions): Promise<number> {
       try {
         const written = parseNycBostonRecordings(text, key);
         const scans = Object.fromEntries(tags.map((t) => [t, adaptNycBostonPage(written.pages[t], t, key[t].ed)]));
-        for (const line of nycBostonSummaryLines(scoreNycBoston(key, scans), written, SCAN_PROMPT_VERSION)) log(line);
+        const ctxOf = await loadNycContexts(key, opts.dataRoot ?? path.join(opts.repoRoot, "data"));
+        for (const line of nycBostonSummaryLines(scoreNycBoston(key, scans, ctxOf), written, SCAN_PROMPT_VERSION)) log(line);
       } catch (e) {
         log(`recorded, but a response could not be scored: ${e instanceof Error ? e.message : "unknown error"}`);
       }

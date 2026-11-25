@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createReaderCache, type PageRef } from "../../src/lib/reader/cache";
 import { REPORT_LINK } from "../../src/lib/reader/config";
 import { validEvidence } from "../../src/lib/reader/evidence";
+import { GEOMETRY_VERSION } from "../../src/lib/reader/lineGeometry";
 import { MemoryKv } from "../../src/lib/reader/kv/memory";
 import {
   LOOKUP_TTL_SEC,
@@ -361,7 +362,7 @@ describe("assembleResult", () => {
         for (const { person, evidence } of s.persons) {
           expect(validEvidence(evidence)).toBe(true);
           expect(evidence).toMatchObject({ ed: ED1, file: s.file, line: person.line, image_index: s.image_index });
-          expect(evidence.line_crop_url).toBe(`/api/reader/line/${ED1}/${encodeURIComponent(s.file)}/${person.line}`);
+          expect(evidence.line_crop_url).toBe(`/api/reader/line/${ED1}/${encodeURIComponent(s.file)}/${person.line}?g=${GEOMETRY_VERSION}`);
         }
       }
     }
@@ -499,13 +500,49 @@ describe("assembleResult", () => {
       expect(a.result.report_link).toBe(REPORT_LINK);
     });
 
+    it("applies Street_Continuity on read: the blank-street lines inherit the street of the same house number", async () => {
+      const r = await rig();
+      await r.scan(ED1, 1, [entry(1, "145", ""), entry(4, "145", "W 61 St"), entry(6, "147", "W 61 St")]);
+      for (const n of [2, 3, 4]) await r.scan(ED1, n, missEntries());
+      const p = progress(r.record, await loadLookupInputs(r.record, r.deps));
+      expect(p.matches).toHaveLength(1);
+      expect(p.matches[0]).toMatchObject({
+        match_strength: "exact",
+        written_streets: ["W 61 St"],
+        street_basis: "inherited",
+        street_snapped_to: "",
+        segments: [{ first_line: 1, last_line: 5 }],
+      });
+      const a = await assembleResult(r.record, r.deps);
+      expect(a.result.outcome).toBe("found");
+      expect(a.result.matches[0]).toMatchObject({ written_streets: ["W 61 St"], street_basis: "inherited", street_snapped_to: "" });
+      expect(a.result.matches[0]).not.toHaveProperty("street_note");
+    });
+
+    it("a street_unconfirmed match has no Written_Street and basis none, and keeps its note", async () => {
+      const r = await rig();
+      await r.scan(ED1, 1, [entry(1, "145", "")]);
+      for (const n of [2, 3, 4]) await r.scan(ED1, n, missEntries());
+      const a = await assembleResult(r.record, r.deps);
+      expect(a.result.outcome).toBe("found_unconfirmed");
+      expect(a.result.matches[0]).toMatchObject({
+        match_strength: "street_unconfirmed",
+        written_streets: [],
+        street_basis: "none",
+        street_snapped_to: "",
+        street_note: "street not legible on the page",
+      });
+    });
+
     it("counts cached pages toward the 8 and orders by candidate ED, then image order", () => {
       const m = (ed: string, ...idx: number[]): LineMatch => ({
         ed,
         match_strength: "exact",
         low_confidence: false,
         house_number: "145",
-        street_as_written: "W 61 St",
+        written_streets: ["W 61 St"],
+        street_basis: "written",
+        street_snapped_to: "",
         segments: idx.map((i) => ({ file: `f${i}.jpg`, image_index: i, first_line: 1, last_line: 1 })),
       });
       const plan = readPlan([m(ED2, 1), m(ED1, 3), m(ED1, 2, 3)], [ED1, ED2]);
