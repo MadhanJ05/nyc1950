@@ -174,3 +174,30 @@ describe("Suggestion_Builder on the committed inputs", () => {
     expect(readdirSync(dir).filter((f) => /^index\..+\.json$/.test(f))).toEqual([expectedFile]);
   });
 });
+
+// Task 12.1 (Req 3.15 to 3.17): the committed index holds no code, route number or unnamed road, and still holds the
+// short real streets. Reads the committed file, not a fresh build.
+describe("Non_Street_Rules on the committed index (Req 3.17)", () => {
+  const committed = async (): Promise<string[]> => {
+    const { readFile } = await import("node:fs/promises");
+    const dir = path.join(__dirname, "..", "..", "public", "suggest");
+    const current = JSON.parse(await readFile(path.join(dir, "current.json"), "utf8")) as { file: string };
+    const index = JSON.parse(await readFile(path.join(dir, current.file), "utf8")) as { cities: Record<string, { streets: string[][] }> };
+    return Object.values(index.cities).flatMap((c) => c.streets.map((e) => e[0]!));
+  };
+
+  it("has no N071\u2026N447 code, no 23Ne 2, no Rd O, no Rd 7 N, no State Rte 1a and no Unnamed Rd- South Pt", async () => {
+    const names = await committed();
+    const bad = names.filter((n) => /^N\d{3}$|^\d+[A-Za-z]{2}\s+\d+$|^Rd\s|^State\s+Rte\b|^Unnamed\b|\bHOV\b/i.test(n));
+    expect(bad).toEqual([]);
+    for (const n of ["N071", "N447", "23Ne 2", "Rd O", "Rd 7 N", "State Rte 1a", "Unnamed Rd- South Pt", "Unnamed Driveway", "Rd 3 HOV"]) {
+      expect(nonStreetReason(n), n).not.toBeNull();
+    }
+  });
+
+  it("still has A St, K St, N St, F D R Dr and W 59 St", async () => {
+    const have = new Set(await committed());
+    for (const n of ["A St", "K St", "N St", "F D R Dr", "W 59 St"]) expect(have.has(n), n).toBe(true);
+    for (const n of ["A St", "K St", "N St", "F D R Dr", "W 59 St"]) expect(nonStreetReason(n), n).toBeNull();
+  });
+});

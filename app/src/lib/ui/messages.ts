@@ -208,26 +208,54 @@ export function summaryText(c: { persons: number; households: number; sheets: nu
   return `${plural(c.persons, "person", "people")} in ${plural(c.households, "household", "households")}, read from ${plural(c.sheets, "sheet", "sheets")}. Every name below is set as the enumerator wrote it.`;
 }
 
-// ---------- Choose a district (Req 14) ----------
-export const PICKER_TEXT = {
-  heading: "Choose a district",
-  intro: "The address belongs to one of these 1950 districts. Select one to see where it lay on the map.",
-  listLabel: "Candidate districts",
-  reread: "Try reading again",
-  /** The accessible name of a "Try reading again" button: it starts with the visible text, and names its district. */
-  rereadFor: (ed: string): string => `Try reading again: district ${ed}`,
-  /**
-   * Req 14.3, `not_found`: every page was read. When the Search read one district only (a "Try reading again"), the
-   * sentence names it instead of saying "these districts", since only that district was read in this Search.
-   */
-  notFound: (house: string, street: string, eds: readonly string[]): string =>
-    `We read every page of ${eds.length === 1 ? `district ${eds[0]}` : "these districts"} and didn't find house number ${house} on street ${street}.`,
-  /** Req 14.3, `incomplete`: the number of pages that could not be checked. */
-  incomplete: (unchecked: number): string =>
-    unchecked > 0
-      ? `${plural(unchecked, "page", "pages")} couldn't be checked, so the address may be on a page we haven't read.`
-      : "The reading didn't finish, so the address may be on a page we haven't read.",
+// ---------- Not-found and partial answers (Req 36 to 39; no choice, no district list) ----------
+export const ANSWER_TEXT = {
+  headingNotFound: "We didn't find this address on the pages we read",
+  headingPartial: "We couldn't read every page for this address",
+  pagesRead: (read: number, total: number): string => `Read ${read} of ${total} pages`,
+  pagesReadSummary: "Pages we read",
+  districtLine: (ed: string, read: number, total: number, place: string | null): string =>
+    `District ${ed}${place ? ` \u00b7 ${place}` : ""} \u00b7 ${read} of ${total} pages`,
+  images: (ranges: string): string => (ranges.includes("\u2013") || ranges.includes(",") ? `images ${ranges}` : `image ${ranges}`),
+  nearbyHeading: (street: string): string => `Nearby on ${street}`,
+  nearbyLabel: "Nearby number, not the address you asked for",
+  notRead: "These lines weren't read.",
+  withheld: (n: number): string => `${n} ${n === 1 ? "line" : "lines"} withheld on request`,
+  alsoOn: (n: number): string => `The same number also appears on ${n} other ${n === 1 ? "line" : "lines"}.`,
+  reasonsHeading: "What the pages show",
+  mapHeading: "Districts we searched",
+  budgetStop: "Today's reading limit was reached. The pages already read are saved, so searching again tomorrow continues from here.",
+  retry: "Search again",
+  retryHint: "A new search reuses every page already read.",
+  unknownReason: "",
 } as const;
+
+/** One line per unread cause of a partial answer (Req 38.2). `{n}` pages. */
+export const CAUSE_TEXT: Readonly<Record<"fetch_failed" | "scan_failed" | "cap_pages" | "cap_calls" | "daily_budget", (n: number) => string>> = {
+  fetch_failed: (n) => `${plural(n, "page", "pages")} could not be loaded`,
+  scan_failed: (n) => `${plural(n, "page", "pages")} could not be read`,
+  cap_pages: (n) => `${plural(n, "page", "pages")} came after the page limit of one search`,
+  cap_calls: (n) => `${plural(n, "page", "pages")} came after the call limit of one search`,
+  daily_budget: (n) => `${plural(n, "page", "pages")} were not read because today's reading limit was reached`,
+};
+
+/** The five reasons the pages can give (page-reader Req 26): fragments only, never a guess about what happened after 1950. */
+export function reasonText(code: string, evidence: Record<string, unknown>, street: string): string | null {
+  switch (code) {
+    case "street_not_on_pages":
+      return `None of these pages lists ${street}.`;
+    case "number_gap":
+      return `On these pages the numbers on ${street} go from ${String(evidence.a)} to ${String(evidence.b)}.`;
+    case "above_highest_number":
+      return `The highest number on ${street} in these pages is ${String(evidence.n)}.`;
+    case "below_lowest_number":
+      return `The lowest number on ${street} in these pages is ${String(evidence.n)}.`;
+    case "blank_address_lines":
+      return `On ${String(evidence.pages)} of these pages some lines have no house number or street written; the address may be on one of them.`;
+    default:
+      return null;
+  }
+}
 
 // ---------- Couldn't place it, not covered, disambiguation, invalid input (Req 15) ----------
 
@@ -243,10 +271,8 @@ export const NOT_PLACED_TEXT = {
   /** Said under every not-placed message: an honest miss is better than a wrong family (no person is ever shown here). */
   kind: "We would rather tell you so than show you a family that did not live there.",
   exhibitionsLead: "Two neighborhoods are read street by street. You can browse them:",
-  /** Req 15.2: one Candidate, and its pages did not hold the address. */
-  notFoundInEd: (address: string, ed: string): string => `${address} was not found on the pages of district ${ed}.`,
   /** The lead when the resolver gives no reason of its own: the two reasons of the design (Req 15.1). */
-  defaultReason: "It may lie outside the districts we cover, or it was not found on the pages we have read.",
+  defaultReason: "It may lie outside the districts we cover.",
   anotherAddress: "Try another address",
 } as const;
 
@@ -274,14 +300,6 @@ export const FIXTURE_MISS_TEXT = {
   heading: "Offline demo",
   body: `This copy of the app runs on recorded data, so it only knows the addresses recorded for the demo. Try ${exampleText(TRY_EXAMPLES[0])}.`,
   trySearch: `Search ${exampleText(TRY_EXAMPLES[0])}`,
-  anotherAddress: "Try another address",
-} as const;
-
-export const DISAMBIGUATE_TEXT = {
-  heading: "Which address did you mean?",
-  intro: "This address exists in more than one place. Select the one you mean.",
-  listLabel: "Matching addresses",
-  zip: (zip: string): string => `ZIP ${zip}`,
   anotherAddress: "Try another address",
 } as const;
 

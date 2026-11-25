@@ -81,10 +81,11 @@ describe("validateLookupRequest", () => {
     expect(lookup({ city: "boston", eds: ["15-346", "15-1029"] }).ok).toBe(true);
   });
 
-  it("rejects 5 EDs, 0 EDs, duplicate EDs and unknown EDs", () => {
+  it("rejects 7 EDs, 0 EDs, duplicate EDs and unknown EDs", () => {
     const five = ["31-1450", "31-1451", "31-1452", "31-1453", "31-1454"];
     expect(index.has("manhattan", "31-1454")).toBe(true);
-    expect(fields(lookup({ eds: five }))).toEqual(["eds"]);
+    expect(fields(lookup({ eds: five }))).toEqual([]); // up to 6 EDs since the zero-choice lookup
+    expect(fields(lookup({ eds: [...five, "31-1455", "31-1456"] }))).toEqual(["eds"]);
     expect(fields(lookup({ eds: [] }))).toEqual(["eds"]);
     expect(fields(lookup({ eds: ["31-1450", "31-1450"] }))).toEqual(["eds"]);
     expect(fields(lookup({ eds: ["31-1450", "31-9999"] }))).toEqual(["eds"]);

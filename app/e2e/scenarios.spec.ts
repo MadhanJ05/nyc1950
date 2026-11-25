@@ -33,6 +33,20 @@ const HAIRLINE_ELEMENTS = "footer, header, [data-fixture-badge], nav[aria-label=
 
 const worldOf = (e: Entry): string => e.world ?? "main";
 
+/** Req 42.3: no Choice_Control anywhere in the search flow: no picker, no selectable outline, no select, no choose-text. */
+async function assertNoChoiceControl(page: import("@playwright/test").Page): Promise<void> {
+  const found = await page.evaluate(() => {
+    // The address form's own Combobox (a closed listbox of suggestions) is the search input, not a choice of the search flow.
+    const hits = [...document.querySelectorAll("[data-choice], [aria-pressed], select, [role=radio], [role=listbox], [role=option]")]
+      .filter((el) => el.closest("form") === null)
+      .map((el) => el.tagName.toLowerCase());
+    const text = document.body.innerText;
+    if (/\b(pick|choose|select one)\b/i.test(text)) hits.push("text:pick/choose/select one");
+    return hits;
+  });
+  expect(found, "a Choice_Control is rendered").toEqual([]);
+}
+
 /** The `<screen>-<state>` entry that shows a Fixture_Scenario. */
 const entryNameOf = (id: string): string =>
   ["found", "suppressed", "calibrated", "withheld"].includes(id) ? `record-${id}` : `scenario-${id.replace(/_/g, "-")}`;
@@ -132,6 +146,13 @@ for (const vp of VIEWPORTS) {
           const { step, row } = maxStep(column, rules);
           test.info().annotations.push({ type: "seam-column", description: `x=${x} free ${freeRanges(boxes, vp.width).join(",")} luma ${Math.min(...column).toFixed(1)}..${Math.max(...column).toFixed(1)} maxStep ${step.toFixed(2)}` });
           expect(step, `Luminance_Step in column ${x} of ${e.screen}-${e.state}-${vp.width}, from row ${row} (of ${column.length})`).toBeLessThanOrEqual(3);
+        }
+
+        if (e.screen === "scenario" || (e.screen === "reading" && e.state === "multi-district")) await assertNoChoiceControl(page);
+        if (e.screen === "scenario" && e.state === "multi-place-washington") {
+          // Typed without picking a suggestion: one answer, with the districts of every Place read, and no way to choose.
+          await expect(page.locator("[data-answer]")).toHaveCount(1);
+          expect(await page.locator("[data-pages-read] li").count(), "one line per district read").toBeGreaterThanOrEqual(2);
         }
 
         // Axe after the screenshot, so that the page is in the end state of its animations. Every default rule runs.

@@ -250,6 +250,57 @@
     "reelInViewport": true
   },
   {
+    "screen": "reading",
+    "state": "multi-district",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "hold",
+        "url": "**/api/reader/scan",
+        "ms": 15000
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "100 Washington St"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Boston"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-reel] [data-lit] >> nth=0"
+      },
+      {
+        "do": "wait",
+        "ms": 1200
+      }
+    ],
+    "note": "Scan responses are held 15 s, so the reel is mid-scan over a Lookup of 3 districts in 2 Places; the ledger says district 1 of 3.",
+    "reelInViewport": true,
+    "absent": [
+      "[data-choice]",
+      "[aria-pressed]",
+      "select",
+      "[role=\"radio\"]"
+    ]
+  },
+  {
     "screen": "viewer",
     "state": "detected",
     "path": "/record/manhattan/74-E-7th-St",
@@ -560,49 +611,6 @@
   },
   {
     "screen": "scenario",
-    "state": "incomplete",
-    "path": "/",
-    "world": "main",
-    "actions": [
-      {
-        "do": "focus",
-        "selector": "input[name=\"address\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"address\"]",
-        "text": "73 E 7th St"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Manhattan"
-      },
-      {
-        "do": "press",
-        "key": "Enter"
-      },
-      {
-        "do": "wait",
-        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
-      },
-      {
-        "do": "wait",
-        "images": true
-      },
-      {
-        "do": "wait",
-        "ms": 400
-      }
-    ],
-    "note": "Fixture_Scenario incomplete: Lookup_Outcome incomplete: two pages of ED 31-533 could not be fetched, no."
-  },
-  {
-    "screen": "scenario",
     "state": "budget-exhausted",
     "path": "/",
     "world": "main",
@@ -775,92 +783,6 @@
   },
   {
     "screen": "scenario",
-    "state": "not-found-candidates",
-    "path": "/",
-    "world": "main",
-    "actions": [
-      {
-        "do": "focus",
-        "selector": "input[name=\"address\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"address\"]",
-        "text": "1 Arden St"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Manhattan"
-      },
-      {
-        "do": "press",
-        "key": "Enter"
-      },
-      {
-        "do": "wait",
-        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
-      },
-      {
-        "do": "wait",
-        "images": true
-      },
-      {
-        "do": "wait",
-        "ms": 400
-      }
-    ],
-    "note": "Fixture_Scenario not_found_candidates: Lookup_Outcome not_found with 2 Candidates (31-2165, 31-2164): every page is scanned with no entries, so the District_Picker is."
-  },
-  {
-    "screen": "scenario",
-    "state": "not-found-one-candidate",
-    "path": "/",
-    "world": "main",
-    "actions": [
-      {
-        "do": "focus",
-        "selector": "input[name=\"address\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"address\"]",
-        "text": "140 W 116th St"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Manhattan"
-      },
-      {
-        "do": "press",
-        "key": "Enter"
-      },
-      {
-        "do": "wait",
-        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
-      },
-      {
-        "do": "wait",
-        "images": true
-      },
-      {
-        "do": "wait",
-        "ms": 400
-      }
-    ],
-    "note": "Fixture_Scenario not_found_one_candidate: Lookup_Outcome not_found with 1 Candidate."
-  },
-  {
-    "screen": "scenario",
     "state": "not-placed",
     "path": "/",
     "world": "main",
@@ -944,49 +866,6 @@
       }
     ],
     "note": "Fixture_Scenario not_covered: Resolve status not_covered (canned): Chicago is outside Manhattan and."
-  },
-  {
-    "screen": "scenario",
-    "state": "needs-disambiguation",
-    "path": "/",
-    "world": "main",
-    "actions": [
-      {
-        "do": "focus",
-        "selector": "input[name=\"address\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"address\"]",
-        "text": "110 Warren St"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Boston"
-      },
-      {
-        "do": "press",
-        "key": "Enter"
-      },
-      {
-        "do": "wait",
-        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
-      },
-      {
-        "do": "wait",
-        "images": true
-      },
-      {
-        "do": "wait",
-        "ms": 400
-      }
-    ],
-    "note": "Fixture_Scenario needs_disambiguation: Resolve status needs_disambiguation (canned from the committed geocode cache): 4 places to choose."
   },
   {
     "screen": "scenario",
@@ -1216,5 +1095,250 @@
       }
     ],
     "note": "The real form, submitted to the real /api/removal route (Fixture_Mode memory store; scripts/screens.sh sets a fake REMOVAL_HASH_SECRET). No page.route fake."
+  },
+  {
+    "screen": "scenario",
+    "state": "not-found-kenwood",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "15 Kenwood St"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Boston"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "Fixture_Scenario not_found_kenwood: one Not_Found_Answer over the 2 districts of the incident, every page read, no choice.",
+    "absent": [
+      "[data-choice]",
+      "[aria-pressed]",
+      "select",
+      "[role=\"radio\"]"
+    ]
+  },
+  {
+    "screen": "scenario",
+    "state": "not-found-nearby",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "75 E 7th St"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Manhattan"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "Fixture_Scenario not_found_nearby: house 75 is on no page; the households at 74 and 76 with their Line_Crops.",
+    "absent": [
+      "[data-choice]",
+      "[aria-pressed]",
+      "select",
+      "[role=\"radio\"]"
+    ]
+  },
+  {
+    "screen": "scenario",
+    "state": "partial",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "17 Kenwood St"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Boston"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "Fixture_Scenario partial (scripted): 2 pages not loaded, then the daily budget stopped the scan; counts per cause and Search again.",
+    "absent": [
+      "[data-choice]",
+      "[aria-pressed]",
+      "select",
+      "[role=\"radio\"]"
+    ]
+  },
+  {
+    "screen": "scenario",
+    "state": "multi-place-washington",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "100 Washington St"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Boston"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "Fixture_Scenario multi_place_washington: typed with no suggestion picked; every district of 2 Places is read automatically.",
+    "absent": [
+      "[data-choice]",
+      "[aria-pressed]",
+      "select",
+      "[role=\"radio\"]"
+    ]
+  },
+  {
+    "screen": "scenario",
+    "state": "erased-w63",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "200 W 63rd St"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Manhattan"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "Fixture_Scenario erased_w63: street_position candidates scanned with no choice.",
+    "absent": [
+      "[data-choice]",
+      "[aria-pressed]",
+      "select",
+      "[role=\"radio\"]"
+    ]
   }
 ]

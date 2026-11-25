@@ -10,6 +10,6 @@
  */
 export const REPORT_LINK = "/report";
 
-/** Default Lookup_Caps. READER_MAX_PAGES and READER_MAX_CALLS override them (requirement 11.7). */
-export const DEFAULT_MAX_PAGES = 100;
-export const DEFAULT_MAX_CALLS = 120;
+/** Default Lookup_Caps (zero-choice lookup, design 24.1: 200 Pages cover every adjacent ED triple; 250 = 1.25 calls per Page). READER_MAX_PAGES and READER_MAX_CALLS override them (requirement 11.7). */
+export const DEFAULT_MAX_PAGES = 200;
+export const DEFAULT_MAX_CALLS = 250;

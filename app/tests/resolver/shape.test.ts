@@ -13,7 +13,7 @@ import {
   ResponseTooLargeError,
   responseBytes,
   shapeDecision,
-  shapeNeedsDisambiguation,
+  shapeMultiPlace,
   shapeStreetFallback,
   shapeVanished,
   simplifyChain,
@@ -214,13 +214,13 @@ describe("map_position (18.2)", () => {
     const none = shapeStreetFallback({ city: "boston", outcome: { kind: "none" }, vanished: false });
     expect(none.map_position).toBeNull();
     expect(none.candidates).toEqual([]);
-    const dis = shapeNeedsDisambiguation({
+    const dis = shapeMultiPlace({
       city: "boston",
       candidates: [decided("a", "medium", 0), decided("b", "low", 20)],
       candidate_total: 2,
       matches: [],
       match_total: 0,
-      zipMissed: false,
+      zipMissed: false, places: [], place_total: 0,
     });
     expect(dis.map_position).toBeNull();
     expect(dis.candidates).toHaveLength(2);
@@ -302,13 +302,13 @@ describe("response size (18.3)", () => {
     const biggest = [...all]
       .sort((a, b) => b.geometry!.coordinates[0].length - a.geometry!.coordinates[0].length || a.ed.localeCompare(b.ed))
       .slice(0, 4);
-    const r = shapeNeedsDisambiguation({
+    const r = shapeMultiPlace({
       city: "manhattan",
       candidates: biggest.map((o) => ({ outline: o, basis: "nearby" as const, confidence: "low" as const, distance_m: 150, notes: [] })),
       candidate_total: 4,
       matches: [],
       match_total: 0,
-      zipMissed: false,
+      zipMissed: false, places: [], place_total: 0,
     });
     expect(r.candidates).toHaveLength(4);
     for (const c of r.candidates) expect(c.geometry).not.toBeNull();
@@ -368,13 +368,13 @@ describe("no person data (18.4)", () => {
     const two = [decided("31-1", "medium", 0, { outline: { sides: ["W 103rd St"] } }), decided("31-2", "low", 40)];
     return [
       shaped(two),
-      shapeNeedsDisambiguation({
+      shapeMultiPlace({
         city: "boston",
         candidates: two,
         candidate_total: 2,
         matches: [{ id: "m_1", matched: "1 GREEN ST, BOSTON, MA, 02130", zip: "02130", lat: 42.3, lon: -71.1 }],
         match_total: 1,
-        zipMissed: true,
+        zipMissed: true, places: [], place_total: 0,
       }),
       shapeVanished({ city: "manhattan", decision: decision(two), segment: { a: [40.8, -73.97], b: [40.8001, -73.9701] } }),
       shapeStreetFallback({ city: "manhattan", outcome: { kind: "candidates", decision: decision(two) }, vanished: true }),

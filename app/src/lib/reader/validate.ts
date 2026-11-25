@@ -15,7 +15,7 @@ export type Validation<T, F extends string> =
   | { ok: true; value: T }
   | { ok: false; invalid_fields: F[] };
 
-export const MAX_EDS = 4;
+export const MAX_EDS = 6;
 export const MAX_SCAN_PAGES = 16;
 export const MAX_READ_PAGES = 4;
 
@@ -60,6 +60,9 @@ function validStreet(v: unknown): string | null {
  * The ED check needs a valid city: with an invalid city, `eds` is judged on its shape only
  * (1 to 4 distinct strings), and the city is the reported cause.
  */
+/** A Place_ID: 1 to 64 characters of letters, digits, `:`, `_`, `-` and `.`. */
+const PLACE_ID_RE = /^[A-Za-z0-9:_.-]{1,64}$/;
+
 export function validateLookupRequest(
   body: unknown,
   pageIndex: PageIndex,
@@ -91,10 +94,24 @@ export function validateLookupRequest(
   }
   if (eds === null) bad.push("eds");
 
-  if (bad.length > 0 || house_number === null || street === null || city === null || eds === null) {
-    return { ok: false, invalid_fields: bad };
+  // Place tags (zero-choice lookup, design 24.9): optional, one per ED in the same order, a short token or null.
+  let places: (string | null)[] | undefined;
+  if (body.places !== undefined) {
+    const pl = body.places;
+    if (
+      Array.isArray(pl) &&
+      eds !== null &&
+      pl.length === eds.length &&
+      pl.every((p) => p === null || (typeof p === "string" && PLACE_ID_RE.test(p)))
+    ) {
+      places = [...(pl as (string | null)[])];
+    } else bad.push("eds");
   }
-  return { ok: true, value: { house_number, street, city, eds } };
+
+  if (bad.length > 0 || house_number === null || street === null || city === null || eds === null) {
+    return { ok: false, invalid_fields: [...new Set(bad)] };
+  }
+  return { ok: true, value: places === undefined ? { house_number, street, city, eds } : { house_number, street, city, eds, places } };
 }
 
 /**

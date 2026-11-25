@@ -91,7 +91,6 @@ export function serviceStateModel(i: ServiceStateInput): ServiceStateModel {
   const budgetOnly = lines.length > 0 && lines.every((l) => l.key.endsWith("budget_exhausted"));
   const retry =
     (i.service !== null && i.service !== "budget_exhausted") ||
-    (i.result?.outcome === "incomplete" && isIncomplete(i.result)) ||
     (shown.includes("reader_unavailable") && !budgetOnly);
   return { lines, unchecked: uncheckedSummary(i.result), capFiles: capped ? uncheckedFiles(i.result) : [], retry };
 }

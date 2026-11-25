@@ -148,14 +148,14 @@ describe("Lookup_Orchestrator: a `found` search", () => {
     expect(h.sleeps).not.toContain(RETRY_DELAY_MS); // no retry happened
   });
 
-  it("sends the parsed house and street, the resolved city and at most 4 EDs in order (Req 5.2)", async () => {
+  it("sends the parsed house and street, the resolved city and every Candidate ED in order, no cut to 4 (Req 5.2, 36.3)", async () => {
     const h = harness(script());
     await h.start(ADDRESS).done;
     expect(h.calls[1].body).toEqual({
       house_number: "74",
       street: "E 7th St",
       city: "manhattan",
-      eds: ["31-533", "31-534", "31-535", "31-536"],
+      eds: ["31-533", "31-534", "31-535", "31-536", "31-537"],
     });
   });
 
@@ -188,7 +188,7 @@ describe("Lookup_Orchestrator: a `found` search", () => {
     expect(h.states.some((s) => s.inFlight.join() === pages.slice(0, 3).join())).toBe(true);
     expect(h.states.some((s) => s.inFlight.join() === pages.slice(3).join())).toBe(true);
     expect(last.inFlight).toEqual([]);
-    expect(h.states.find((s) => s.phase === "scanning")?.ledger).toEqual({ ed: "31-533", scanned: 0, total: 6, sides: ["31-533 side"] });
+    expect(h.states.find((s) => s.phase === "scanning")?.ledger).toMatchObject({ ed: "31-533", scanned: 0, total: 6, sides: ["31-533 side"], edIndex: 1, read: 0, etaSeconds: null });
     expect(last.notices).toEqual(["cap_calls"]);
     expect(new Set(h.states.map((s) => s.searchId)).size).toBe(1);
   });

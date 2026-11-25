@@ -37,7 +37,7 @@ import {
   loadLookup,
   loadLookupInputs,
   progress,
-  readPlan,
+  planOf,
   scannedEds,
   startLookup,
   stopFromCounters,
@@ -89,6 +89,8 @@ export interface ReaderDeps {
   store: KvStore;
   /** Null when no API key is configured: cached pages are served and nothing else is attempted. */
   model: ModelClient | null;
+  /** The page cap reported to the client with every Lookup (Req 23.6); `bindReader` sets it from the limits. Default 200. */
+  pageCap?: number;
   /** The guard of one Lookup: `createCostGuard` (cost.ts) bound to the lookup's Id, the limits and the store. */
   createGuard: (lookupId: string) => CallGuard;
   /** The image fetcher (S3). The global `fetch` fits. */
@@ -372,6 +374,7 @@ export async function handleLookup(req: Request, deps: ReaderDeps): Promise<Resp
         pageIndex,
         now: deps.now,
         randomId: deps.randomId,
+        pageCap: deps.pageCap,
       }));
     } catch (e) {
       // The Lookup record could not be stored: no Lookup_Id is issued.
@@ -382,6 +385,9 @@ export async function handleLookup(req: Request, deps: ReaderDeps): Promise<Resp
     // back (a single GET) turns that into an honest 503 now: no Lookup_Id is issued without a stored record.
     if ((await loadLookup(deps.store, started.lookup_id)) === null) {
       throw new ReaderUnavailableError("The lookup could not be stored.");
+    }
+    if (started.page_cap < started.total_pages) {
+      log(deps, { code: "cap_below_candidates", lookup_id: started.lookup_id, count: started.page_cap, total: started.total_pages });
     }
     log(deps, { code: "lookup_started", lookup_id: started.lookup_id, count: started.eds.length, ms: deps.now() - t0 });
     return json(started, 200);
@@ -456,7 +462,7 @@ export async function handleScan(req: Request, deps: ReaderDeps): Promise<Respon
         },
         { inputs: after },
       );
-      if (state.matches.length > 0) response.read_plan = assembled.readPlan;
+      if (assembled.readPlan.length > 0) response.read_plan = assembled.readPlan;
       response.result = assembled.result;
     }
     log(deps, {
@@ -498,7 +504,7 @@ export async function handleRead(req: Request, deps: ReaderDeps): Promise<Respon
     const known = await knownSetsOf(deps, record)(inputs);
     const stop0 = effectiveStop(deps, inputs.counters, null);
     const state = progress(record, inputs, aliases, { stop: stop0, known });
-    const plan = state.progress.finished ? readPlan(state.matches, record.request.eds) : [];
+    const plan = planOf(record, inputs, state, aliases, known);
     const v = validateReadRequest(body.value, {
       record,
       readPlan: plan.length > 0 ? plan.map((p) => p.file) : null,
@@ -558,6 +564,7 @@ export async function handleRead(req: Request, deps: ReaderDeps): Promise<Respon
     for (const m of assembled.result.matches) {
       for (const s of m.segments) if (s.status === "pending") pending.add(s.file);
     }
+    for (const n of assembled.result.search_report?.nearby ?? []) if (n.line_status === "pending") pending.add(n.file);
     const readsBlocked = assembled.state.stop !== null && assembled.state.stop !== "cap_pages";
     const remaining = readsBlocked ? [] : assembled.readPlan.filter((f) => pending.has(f));
 

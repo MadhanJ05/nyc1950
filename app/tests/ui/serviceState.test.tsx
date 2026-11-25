@@ -17,7 +17,7 @@ afterEach(cleanup);
 const NOW = new Date("2026-03-10T15:30:00Z");
 const flat = (s: string) => s.replace(/\s/g, " ");
 
-function unfinished(pages: { ed: string; file: string; status: "fetch_failed" | "scan_failed" | "unscanned" }[], outcome: LookupResult["outcome"] = "incomplete"): LookupResult {
+function unfinished(pages: { ed: string; file: string; status: "fetch_failed" | "scan_failed" | "unscanned" }[], outcome: LookupResult["outcome"] = "partial"): LookupResult {
   return { ...foundResult(), outcome, matches: [], unchecked_pages: pages };
 }
 
@@ -142,8 +142,9 @@ describe("unchecked pages", () => {
     expect(text()).toContain("District 31-533: 2 pages not checked");
     expect(text()).toContain("District 31-534: 1 page not checked");
     expect(document.querySelector("[data-unchecked-files]")).toBeNull(); // no cap notice: counts only
-    await userEvent.click(screen.getByRole("button", { name: TRY_AGAIN }));
-    expect(onRetry).toHaveBeenCalledTimes(1);
+    // The retry of a partial result is the Partial_Retry on the answer (experience Req 38.6), not a banner button.
+    expect(screen.queryByRole("button", { name: TRY_AGAIN })).toBeNull();
+    expect(onRetry).not.toHaveBeenCalled();
   });
 
   it("fetch_failed: says the National Archives image store did not return the pages (16.7)", () => {

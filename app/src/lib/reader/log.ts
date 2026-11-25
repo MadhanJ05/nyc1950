@@ -15,6 +15,8 @@ export const LOG_CODES = [
   "cache_value_rejected",
   // Request handlers (handlers.ts).
   "lookup_started",
+  // The page cap is below the candidate EDs' Pages (zero-choice lookup, Req 23.7): lookup_id, count (cap), total.
+  "cap_below_candidates",
   "scan_request",
   "read_request",
   "line_crop",
@@ -54,6 +56,7 @@ export interface LogEvent {
   /** Geometry_Source of a `line_geometry` event. The only free-standing value besides the numbers; closed to two strings. */
   source?: "detected" | "calibrated";
   count?: number;
+  total?: number;
   ms?: number;
   cost_micro?: number;
 }
@@ -81,7 +84,7 @@ export function formatLogEvent(e: LogEvent): string {
   if (typeof e.file === "string" && FILE_RE.test(e.file)) out.file = e.file;
   if (typeof e.key === "string" && KEY_RE.test(e.key)) out.key = e.key;
   if (e.source === "detected" || e.source === "calibrated") out.source = e.source;
-  for (const f of ["count", "ms", "cost_micro"] as const) {
+  for (const f of ["count", "total", "ms", "cost_micro"] as const) {
     const v = e[f];
     if (typeof v === "number" && Number.isFinite(v)) out[f] = Math.round(v);
   }

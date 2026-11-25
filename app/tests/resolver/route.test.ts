@@ -252,7 +252,7 @@ describe("HTTP mapping", () => {
     expect(r.json.candidates).toEqual([]);
   });
 
-  it("200 needs_disambiguation when two matches fall in different districts", async () => {
+  it("200 multi_place when two matches fall in different districts", async () => {
     const { loadDataset } = await import("../../src/lib/resolver/dataset");
     const ds = await loadDataset({ dataRoot: path.join(FULL_CWD, "data") });
     const idx = ds.cities.boston.indexed;
@@ -274,7 +274,7 @@ describe("HTTP mapping", () => {
     const route = await freshRoute();
     const r = await call(route, { address: "1 Green St", city: "Boston" });
     expect(r.http).toBe(200);
-    expect(r.json.status).toBe("needs_disambiguation");
+    expect(r.json.status).toBe("multi_place");
     expect(r.json.matches).toHaveLength(2);
   });
 

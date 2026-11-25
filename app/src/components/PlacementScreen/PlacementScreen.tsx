@@ -12,7 +12,7 @@ export function PlacementScreen({
   lead,
   children,
 }: {
-  kind: "not-placed" | "not-covered" | "disambiguate" | "fixture-miss";
+  kind: "not-placed" | "not-covered" | "fixture-miss";
   address: string;
   heading: string;
   lead?: ReactNode;

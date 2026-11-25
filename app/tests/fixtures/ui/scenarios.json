@@ -5,7 +5,8 @@
     "`found` and `suppressed` both ask for 74 E 7th St. Sheet 7 of ED 31-533 is the one page with a recording and a reading. The recording (tests/baselines/pages_haiku_nyc_boston.json) writes house 74 on lines 1 to 14 and house 76 on lines 15 to 30. Fixture_Mode treats every other page of the ED as scanned with no entries, and a run of lines carries its house number onto the next page when that page is scanned, so the run of house 76 (lines 15 to 30) continues over the empty pages 8 and later (checked with the reader's own matcher), pages for which Fixture_Mode holds no reading. House 74 is the only house whose lines all end on sheet 7. The Household_Fixture holds lines 1 to 10, so the lines of house 74 outside it are 11 to 14.",
     "`suppressed` hides line 12 of sheet 7 in world `main`: the recording reads it as house 74, unit 4D, confidence high, and it is outside lines 1 to 10, so no fixture person depends on it. In world `main` the page geometry is detected, so a suppressed line is masked instead of the page being withheld. The same suppression is in force for `found`, because both are lookups of the same address in the same world.",
     "`withheld` hides line 6 of sheet 7 (inside lines 1 to 10) and the page geometry is calibrated, so the page is a Withheld_Page.",
-    "A scenario with `resolve` is answered by /api/resolve with that response and no geocode lookup. Without it the real resolver runs on tests/fixtures/geocode_cache.json (read only, no network)."
+    "A scenario with `resolve` is answered by /api/resolve with that response and no geocode lookup. Without it the real resolver runs on tests/fixtures/geocode_cache.json (read only, no network).",
+    "Zero-choice scenarios (task 12.18, 25 Nov 2026): `not_found_kenwood`, `not_found_nearby`, `partial`, `multi_place_washington` and `erased_w63` replace `incomplete`, `needs_disambiguation`, `not_found_candidates` and `not_found_one_candidate`. Every canned resolve answer was produced by the real resolver code over the committed outlines (no network). The Kenwood and Washington answers use a point placed by hand inside real districts because the committed geocode cache holds no entry for them; the EDs are real, the Place ids are fixture values."
   ],
   "pages": [
     {
@@ -369,7 +370,7 @@
                               "age_as_written": "57",
                               "birthplace": "Russia",
                               "occupation": "Presser",
-                              "industry": "ladies’ cloak manufacturer",
+                              "industry": "ladies\u2019 cloak manufacturer",
                               "legibility": "clear"
                             },
                             "evidence": {
@@ -762,7 +763,7 @@
                               "age_as_written": "57",
                               "birthplace": "Russia",
                               "occupation": "Presser",
-                              "industry": "ladies’ cloak manufacturer",
+                              "industry": "ladies\u2019 cloak manufacturer",
                               "legibility": "clear"
                             },
                             "evidence": {
@@ -1014,204 +1015,6 @@
         ]
       },
       "expect": "Lookup_Outcome found_unconfirmed: house 74 is on sheet 7 but the street is not confirmed; the banner of Req 8.13 shows above the ten persons read from the Household_Fixture."
-    },
-    {
-      "id": "incomplete",
-      "world": "main",
-      "address": "73 E 7th St",
-      "city": "Manhattan",
-      "house_number": "73",
-      "street": "E 7th St",
-      "eds": [
-        "31-533"
-      ],
-      "resolve": {
-        "status": "confident",
-        "city": "manhattan",
-        "candidates": [
-          {
-            "ed": "31-533",
-            "quality": "exact",
-            "reason": null,
-            "basis": "contains",
-            "confidence": "high",
-            "distance_m": 0,
-            "sides": [
-              "E. 7th",
-              "1st Ave",
-              "E. 6th"
-            ],
-            "geometry": {
-              "type": "Polygon",
-              "coordinates": [
-                [
-                  [
-                    -73.985753,
-                    40.726988
-                  ],
-                  [
-                    -73.987308,
-                    40.727578
-                  ],
-                  [
-                    -73.988026,
-                    40.727252
-                  ],
-                  [
-                    -73.986176,
-                    40.726409
-                  ],
-                  [
-                    -73.985753,
-                    40.726988
-                  ]
-                ]
-              ]
-            },
-            "notes": []
-          }
-        ],
-        "candidate_total": 2,
-        "side_point": {
-          "lat": 40.727197,
-          "lon": -73.987148,
-          "tiger_side": "R",
-          "tiger_line_id": "59654050"
-        },
-        "tie_break": "side_point",
-        "address_exists_today": true,
-        "map_position": {
-          "kind": "point",
-          "lat": 40.727296,
-          "lon": -73.986638
-        },
-        "message": "Found the 1950 district for this address."
-      },
-      "script": {
-        "lookup": {
-          "status": 200,
-          "body": {
-            "eds": [
-              {
-                "ed": "31-533",
-                "page_count": 34,
-                "pages": [
-                  "43290879-New_York-009353-0002.jpg",
-                  "43290879-New_York-009353-0003.jpg",
-                  "43290879-New_York-009353-0004.jpg",
-                  "43290879-New_York-009353-0005.jpg",
-                  "43290879-New_York-009353-0006.jpg",
-                  "43290879-New_York-009353-0007.jpg",
-                  "43290879-New_York-009353-0008.jpg",
-                  "43290879-New_York-009353-0009.jpg",
-                  "43290879-New_York-009353-0010.jpg",
-                  "43290879-New_York-009353-0011.jpg",
-                  "43290879-New_York-009353-0012.jpg",
-                  "43290879-New_York-009353-0013.jpg",
-                  "43290879-New_York-009353-0014.jpg",
-                  "43290879-New_York-009353-0015.jpg",
-                  "43290879-New_York-009353-0016.jpg",
-                  "43290879-New_York-009353-0017.jpg",
-                  "43290879-New_York-009353-0018.jpg",
-                  "43290879-New_York-009353-0019.jpg",
-                  "43290879-New_York-009353-0020.jpg",
-                  "43290879-New_York-009353-0021.jpg",
-                  "43290879-New_York-009353-0022.jpg",
-                  "43290879-New_York-009353-0023.jpg",
-                  "43290879-New_York-009353-0024.jpg",
-                  "43290879-New_York-009353-0025.jpg",
-                  "43290879-New_York-009353-0026.jpg",
-                  "43290879-New_York-009353-0027.jpg",
-                  "43290879-New_York-009353-0028.jpg",
-                  "43290879-New_York-009353-0029.jpg",
-                  "43290879-New_York-009353-0030.jpg",
-                  "43290879-New_York-009353-0031.jpg",
-                  "43290879-New_York-009353-0032.jpg",
-                  "43290879-New_York-009353-0033.jpg",
-                  "43290879-New_York-009353-0034.jpg",
-                  "43290879-New_York-009353-0035.jpg"
-                ]
-              }
-            ],
-            "next": {
-              "ed": "31-533",
-              "pages": [
-                "43290879-New_York-009353-0002.jpg",
-                "43290879-New_York-009353-0003.jpg",
-                "43290879-New_York-009353-0004.jpg",
-                "43290879-New_York-009353-0005.jpg",
-                "43290879-New_York-009353-0006.jpg",
-                "43290879-New_York-009353-0007.jpg",
-                "43290879-New_York-009353-0008.jpg",
-                "43290879-New_York-009353-0009.jpg",
-                "43290879-New_York-009353-0010.jpg",
-                "43290879-New_York-009353-0011.jpg",
-                "43290879-New_York-009353-0012.jpg",
-                "43290879-New_York-009353-0013.jpg",
-                "43290879-New_York-009353-0014.jpg",
-                "43290879-New_York-009353-0015.jpg",
-                "43290879-New_York-009353-0016.jpg",
-                "43290879-New_York-009353-0017.jpg"
-              ]
-            }
-          }
-        },
-        "scan": [
-          {
-            "status": 200,
-            "body": {
-              "progress": {
-                "eds": [
-                  {
-                    "ed": "31-533",
-                    "page_total": 34,
-                    "scanned": 32,
-                    "complete": false,
-                    "failed": [
-                      {
-                        "file": "43290879-New_York-009353-0034.jpg",
-                        "status": "fetch_failed"
-                      },
-                      {
-                        "file": "43290879-New_York-009353-0035.jpg",
-                        "status": "fetch_failed"
-                      }
-                    ]
-                  }
-                ],
-                "matches_found": 0,
-                "current_ed": "31-533",
-                "finished": true
-              },
-              "next": null,
-              "notices": [
-                "reader_unavailable"
-              ],
-              "result": {
-                "outcome": "incomplete",
-                "message": "Not every census page could be checked, so this search is incomplete. The address may be listed on a page that was not checked.",
-                "candidate_eds": [
-                  "31-533"
-                ],
-                "matches": [],
-                "unchecked_pages": [
-                  {
-                    "ed": "31-533",
-                    "file": "43290879-New_York-009353-0034.jpg",
-                    "status": "fetch_failed"
-                  },
-                  {
-                    "ed": "31-533",
-                    "file": "43290879-New_York-009353-0035.jpg",
-                    "status": "fetch_failed"
-                  }
-                ]
-              }
-            }
-          }
-        ]
-      },
-      "expect": "Lookup_Outcome incomplete: two pages of ED 31-533 could not be fetched, no match."
     },
     {
       "id": "budget_exhausted",
@@ -1638,31 +1441,6 @@
       "expect": "Service_State rate_limited: no script, no canned resolve. The address resolves for real to ED 31-52, which has no fixture scans (eds is empty so nothing seeds it), so the lookup is a New_Lookup. Fixture boot seeds the limit already reached for this street (Req 29), so the real limiter answers HTTP 429."
     },
     {
-      "id": "not_found_candidates",
-      "world": "main",
-      "address": "1 Arden St",
-      "city": "Manhattan",
-      "house_number": "1",
-      "street": "Arden St",
-      "eds": [
-        "31-2165",
-        "31-2164"
-      ],
-      "expect": "Lookup_Outcome not_found with 2 Candidates (31-2165, 31-2164): every page is scanned with no entries, so the District_Picker is shown."
-    },
-    {
-      "id": "not_found_one_candidate",
-      "world": "main",
-      "address": "140 W 116th St",
-      "city": "Manhattan",
-      "house_number": "140",
-      "street": "W 116th St",
-      "eds": [
-        "31-1995"
-      ],
-      "expect": "Lookup_Outcome not_found with 1 Candidate (31-1995)."
-    },
-    {
       "id": "not_placed",
       "world": "main",
       "address": "300 Blank St",
@@ -1707,262 +1485,6 @@
         "message": "This address isn't covered yet. We cover Manhattan and Boston."
       },
       "expect": "Resolve status not_covered (canned): Chicago is outside Manhattan and Boston."
-    },
-    {
-      "id": "needs_disambiguation",
-      "world": "main",
-      "address": "110 Warren St",
-      "city": "Boston",
-      "house_number": "110",
-      "street": "Warren St",
-      "eds": [
-        "15-1227",
-        "15-124",
-        "15-671",
-        "15-98"
-      ],
-      "resolve": {
-        "status": "needs_disambiguation",
-        "city": "boston",
-        "candidates": [
-          {
-            "ed": "15-124",
-            "quality": "exact",
-            "reason": null,
-            "basis": "contains",
-            "confidence": "medium",
-            "distance_m": 0,
-            "sides": [
-              "High",
-              "Pleasant",
-              "Warren",
-              "Monument Ave",
-              "Main",
-              "Warren",
-              "Cordis"
-            ],
-            "geometry": {
-              "type": "Polygon",
-              "coordinates": [
-                [
-                  [
-                    -71.061873,
-                    42.375951
-                  ],
-                  [
-                    -71.062388,
-                    42.376117
-                  ],
-                  [
-                    -71.063092,
-                    42.374689
-                  ],
-                  [
-                    -71.06446,
-                    42.375546
-                  ],
-                  [
-                    -71.062628,
-                    42.373648
-                  ],
-                  [
-                    -71.062251,
-                    42.374107
-                  ],
-                  [
-                    -71.062786,
-                    42.374493
-                  ],
-                  [
-                    -71.061873,
-                    42.375951
-                  ]
-                ]
-              ]
-            },
-            "notes": []
-          },
-          {
-            "ed": "15-671",
-            "quality": "exact",
-            "reason": null,
-            "basis": "contains",
-            "confidence": "medium",
-            "distance_m": 0,
-            "sides": [
-              "Winthrop",
-              "Fairland",
-              "Moreland",
-              "Warren"
-            ],
-            "geometry": {
-              "type": "Polygon",
-              "coordinates": [
-                [
-                  [
-                    -71.078654,
-                    42.324867
-                  ],
-                  [
-                    -71.083184,
-                    42.326607
-                  ],
-                  [
-                    -71.083308,
-                    42.325959
-                  ],
-                  [
-                    -71.0796,
-                    42.324161
-                  ],
-                  [
-                    -71.078654,
-                    42.324867
-                  ]
-                ]
-              ]
-            },
-            "notes": []
-          },
-          {
-            "ed": "15-98",
-            "quality": "exact",
-            "reason": null,
-            "basis": "within_tolerance",
-            "confidence": "medium",
-            "distance_m": 3,
-            "sides": [
-              "Bartlett",
-              "Monument Sq",
-              "High",
-              "Cordis",
-              "Warren",
-              "Green",
-              "High",
-              "Cross"
-            ],
-            "geometry": {
-              "type": "Polygon",
-              "coordinates": [
-                [
-                  [
-                    -71.061235,
-                    42.377154
-                  ],
-                  [
-                    -71.062165,
-                    42.377427
-                  ],
-                  [
-                    -71.062906,
-                    42.376318
-                  ],
-                  [
-                    -71.0635,
-                    42.376525
-                  ],
-                  [
-                    -71.06446,
-                    42.375546
-                  ],
-                  [
-                    -71.063092,
-                    42.374689
-                  ],
-                  [
-                    -71.062388,
-                    42.376117
-                  ],
-                  [
-                    -71.061873,
-                    42.375951
-                  ],
-                  [
-                    -71.061235,
-                    42.377154
-                  ]
-                ]
-              ]
-            },
-            "notes": []
-          },
-          {
-            "ed": "15-1227",
-            "quality": "approximate",
-            "reason": "corner_near_miss",
-            "basis": "contains",
-            "confidence": "low",
-            "distance_m": 0,
-            "sides": [
-              "Cambridge",
-              "Gordon",
-              "Colon",
-              "Warren",
-              "Commonwealth Ave",
-              "Washington"
-            ],
-            "geometry": {
-              "type": "Polygon",
-              "coordinates": [
-                [
-                  [
-                    -71.150364,
-                    42.34897
-                  ],
-                  [
-                    -71.143109,
-                    42.343878
-                  ],
-                  [
-                    -71.140049,
-                    42.348832
-                  ],
-                  [
-                    -71.140266,
-                    42.352543
-                  ],
-                  [
-                    -71.150364,
-                    42.34897
-                  ]
-                ]
-              ]
-            },
-            "notes": []
-          }
-        ],
-        "candidate_total": 8,
-        "matches": [
-          {
-            "id": "m_2850b6678c",
-            "matched": "110 WARREN ST, BOSTON, MA, 02119",
-            "zip": "02119",
-            "lat": 42.326543,
-            "lon": -71.083117
-          },
-          {
-            "id": "m_6d9217d73f",
-            "matched": "110 WARREN ST, BOSTON, MA, 02129",
-            "zip": "02129",
-            "lat": 42.374826,
-            "lon": -71.06337
-          },
-          {
-            "id": "m_e0962e984e",
-            "matched": "110 WARREN ST, BOSTON, MA, 02135",
-            "zip": "02135",
-            "lat": 42.349196,
-            "lon": -71.141266
-          }
-        ],
-        "match_total": 3,
-        "side_point": null,
-        "tie_break": "none",
-        "address_exists_today": true,
-        "map_position": null,
-        "message": "This address exists in more than one place. Please choose the one you mean."
-      },
-      "expect": "Resolve status needs_disambiguation (canned from the committed geocode cache): 4 places to choose from."
     },
     {
       "id": "geocoder_unavailable",
@@ -2023,6 +1545,1222 @@
         "31-533"
       ],
       "expect": "World withheld: a suppressed line (6) inside lines 1 to 10 of a calibrated page makes sheet 7 a Withheld_Page."
+    },
+    {
+      "id": "not_found_kenwood",
+      "world": "main",
+      "address": "15 Kenwood St",
+      "city": "Boston",
+      "house_number": "15",
+      "street": "Kenwood St",
+      "eds": [
+        "15-974",
+        "15-975"
+      ],
+      "resolve": {
+        "status": "candidates",
+        "city": "boston",
+        "candidates": [
+          {
+            "ed": "15-974",
+            "quality": "approximate",
+            "reason": "corner_near_miss",
+            "basis": "contains",
+            "confidence": "low",
+            "distance_m": 0,
+            "sides": [
+              "Melville Ave",
+              "Allston",
+              "Centre",
+              "Washington"
+            ],
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -71.071866,
+                    42.293289
+                  ],
+                  [
+                    -71.071146,
+                    42.290008
+                  ],
+                  [
+                    -71.066699,
+                    42.291697
+                  ],
+                  [
+                    -71.067611,
+                    42.294445
+                  ],
+                  [
+                    -71.071866,
+                    42.293289
+                  ]
+                ]
+              ]
+            },
+            "notes": []
+          },
+          {
+            "ed": "15-975",
+            "quality": "exact",
+            "reason": null,
+            "basis": "nearby",
+            "confidence": "low",
+            "distance_m": 29,
+            "sides": [
+              "Wheatland Ave",
+              "Washington",
+              "Talbot Ave",
+              "Southern Ave",
+              "Hopestill",
+              "Aspinwall Rd",
+              "Whitfield"
+            ],
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -71.071913,
+                    42.293933
+                  ],
+                  [
+                    -71.074979,
+                    42.293097
+                  ],
+                  [
+                    -71.074342,
+                    42.291364
+                  ],
+                  [
+                    -71.073133,
+                    42.291656
+                  ],
+                  [
+                    -71.072731,
+                    42.290743
+                  ],
+                  [
+                    -71.073305,
+                    42.290601
+                  ],
+                  [
+                    -71.071602,
+                    42.290218
+                  ],
+                  [
+                    -71.071913,
+                    42.293933
+                  ]
+                ]
+              ]
+            },
+            "notes": []
+          }
+        ],
+        "candidate_total": 2,
+        "side_point": null,
+        "tie_break": "none",
+        "address_exists_today": true,
+        "map_position": {
+          "kind": "point",
+          "lat": 42.292244,
+          "lon": -71.071414
+        },
+        "message": "This address could be in one of these 1950 districts. We'll check the census pages of each."
+      },
+      "expect": "Lookup_Outcome not_found: the 2 Candidates of the incident (15-974 contains, 15-975 nearby, from the real resolver over the committed outlines and a point between them); every page of both is scanned with no entries, so the Not_Found_Answer lists all pages read (the count comes from the Page_Index, not from this file) and the reasons say the street is not on the pages. No nearby household."
+    },
+    {
+      "id": "not_found_nearby",
+      "world": "main",
+      "address": "75 E 7th St",
+      "city": "Manhattan",
+      "house_number": "75",
+      "street": "E 7th St",
+      "eds": [
+        "31-533"
+      ],
+      "resolve": {
+        "status": "confident",
+        "city": "manhattan",
+        "candidates": [
+          {
+            "ed": "31-533",
+            "quality": "exact",
+            "reason": null,
+            "basis": "contains",
+            "confidence": "high",
+            "distance_m": 0,
+            "sides": [
+              "E. 7th",
+              "1st Ave",
+              "E. 6th"
+            ],
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -73.985753,
+                    40.726988
+                  ],
+                  [
+                    -73.987308,
+                    40.727578
+                  ],
+                  [
+                    -73.988026,
+                    40.727252
+                  ],
+                  [
+                    -73.986176,
+                    40.726409
+                  ],
+                  [
+                    -73.985753,
+                    40.726988
+                  ]
+                ]
+              ]
+            },
+            "notes": []
+          }
+        ],
+        "candidate_total": 2,
+        "side_point": {
+          "lat": 40.727197,
+          "lon": -73.987148,
+          "tiger_side": "R",
+          "tiger_line_id": "59654050"
+        },
+        "tie_break": "side_point",
+        "address_exists_today": true,
+        "map_position": {
+          "kind": "point",
+          "lat": 40.727296,
+          "lon": -73.986638
+        },
+        "message": "Found the 1950 district for this address."
+      },
+      "expect": "Lookup_Outcome not_found: house 75 is on no page of ED 31-533. Sheet 7 of the recording holds 74 (lines 1 to 14) and 76 (lines 15 to 30), so the nearest numbers are 74 below and 76 above, both on sheet 7. The Household_Fixture reads sheet 7 lines 1 to 10, so those persons are shown with their Line_Crops; the remaining lines show crops only."
+    },
+    {
+      "id": "partial",
+      "world": "main",
+      "address": "17 Kenwood St",
+      "city": "Boston",
+      "house_number": "17",
+      "street": "Kenwood St",
+      "eds": [
+        "15-974",
+        "15-975"
+      ],
+      "resolve": {
+        "status": "candidates",
+        "city": "boston",
+        "candidates": [
+          {
+            "ed": "15-974",
+            "quality": "approximate",
+            "reason": "corner_near_miss",
+            "basis": "contains",
+            "confidence": "low",
+            "distance_m": 0,
+            "sides": [
+              "Melville Ave",
+              "Allston",
+              "Centre",
+              "Washington"
+            ],
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -71.071866,
+                    42.293289
+                  ],
+                  [
+                    -71.071146,
+                    42.290008
+                  ],
+                  [
+                    -71.066699,
+                    42.291697
+                  ],
+                  [
+                    -71.067611,
+                    42.294445
+                  ],
+                  [
+                    -71.071866,
+                    42.293289
+                  ]
+                ]
+              ]
+            },
+            "notes": []
+          },
+          {
+            "ed": "15-975",
+            "quality": "exact",
+            "reason": null,
+            "basis": "nearby",
+            "confidence": "low",
+            "distance_m": 29,
+            "sides": [
+              "Wheatland Ave",
+              "Washington",
+              "Talbot Ave",
+              "Southern Ave",
+              "Hopestill",
+              "Aspinwall Rd",
+              "Whitfield"
+            ],
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -71.071913,
+                    42.293933
+                  ],
+                  [
+                    -71.074979,
+                    42.293097
+                  ],
+                  [
+                    -71.074342,
+                    42.291364
+                  ],
+                  [
+                    -71.073133,
+                    42.291656
+                  ],
+                  [
+                    -71.072731,
+                    42.290743
+                  ],
+                  [
+                    -71.073305,
+                    42.290601
+                  ],
+                  [
+                    -71.071602,
+                    42.290218
+                  ],
+                  [
+                    -71.071913,
+                    42.293933
+                  ]
+                ]
+              ]
+            },
+            "notes": []
+          }
+        ],
+        "candidate_total": 2,
+        "side_point": null,
+        "tie_break": "none",
+        "address_exists_today": true,
+        "map_position": {
+          "kind": "point",
+          "lat": 42.292244,
+          "lon": -71.071414
+        },
+        "message": "This address could be in one of these 1950 districts. We'll check the census pages of each."
+      },
+      "expect": "Lookup_Outcome partial (scripted): 2 pages of 15-974 fetch_failed, then the daily budget stops the scan part-way through 15-975. 51 of 69 pages read, 16 unread by daily_budget and 2 by fetch_failed, retry same_search. The Search_Report is validated with parseSearchReport at test time.",
+      "script": {
+        "lookup": {
+          "status": 200,
+          "body": {
+            "total_pages": 69,
+            "page_cap": 200,
+            "eds": [
+              {
+                "ed": "15-974",
+                "page_count": 37,
+                "pages": [
+                  "43290879-Massachusetts-170303-0002.jpg",
+                  "43290879-Massachusetts-170303-0003.jpg",
+                  "43290879-Massachusetts-170303-0004.jpg",
+                  "43290879-Massachusetts-170303-0005.jpg",
+                  "43290879-Massachusetts-170303-0006.jpg",
+                  "43290879-Massachusetts-170303-0007.jpg",
+                  "43290879-Massachusetts-170303-0008.jpg",
+                  "43290879-Massachusetts-170303-0009.jpg",
+                  "43290879-Massachusetts-170303-0010.jpg",
+                  "43290879-Massachusetts-170303-0011.jpg",
+                  "43290879-Massachusetts-170303-0012.jpg",
+                  "43290879-Massachusetts-170303-0013.jpg",
+                  "43290879-Massachusetts-170303-0014.jpg",
+                  "43290879-Massachusetts-170303-0015.jpg",
+                  "43290879-Massachusetts-170303-0016.jpg",
+                  "43290879-Massachusetts-170303-0017.jpg",
+                  "43290879-Massachusetts-170303-0018.jpg",
+                  "43290879-Massachusetts-170303-0019.jpg",
+                  "43290879-Massachusetts-170303-0020.jpg",
+                  "43290879-Massachusetts-170303-0021.jpg",
+                  "43290879-Massachusetts-170303-0022.jpg",
+                  "43290879-Massachusetts-170303-0023.jpg",
+                  "43290879-Massachusetts-170303-0024.jpg",
+                  "43290879-Massachusetts-170303-0025.jpg",
+                  "43290879-Massachusetts-170303-0026.jpg",
+                  "43290879-Massachusetts-170303-0027.jpg",
+                  "43290879-Massachusetts-170303-0028.jpg",
+                  "43290879-Massachusetts-170303-0029.jpg",
+                  "43290879-Massachusetts-170303-0030.jpg",
+                  "43290879-Massachusetts-170303-0031.jpg",
+                  "43290879-Massachusetts-170303-0032.jpg",
+                  "43290879-Massachusetts-170303-0033.jpg",
+                  "43290879-Massachusetts-170303-0034.jpg",
+                  "43290879-Massachusetts-170303-0035.jpg",
+                  "43290879-Massachusetts-170303-0036.jpg",
+                  "43290879-Massachusetts-170303-0037.jpg",
+                  "43290879-Massachusetts-170303-0038.jpg"
+                ]
+              },
+              {
+                "ed": "15-975",
+                "page_count": 32,
+                "pages": [
+                  "43290879-Massachusetts-170304-0002.jpg",
+                  "43290879-Massachusetts-170304-0003.jpg",
+                  "43290879-Massachusetts-170304-0004.jpg",
+                  "43290879-Massachusetts-170304-0005.jpg",
+                  "43290879-Massachusetts-170304-0006.jpg",
+                  "43290879-Massachusetts-170304-0007.jpg",
+                  "43290879-Massachusetts-170304-0008.jpg",
+                  "43290879-Massachusetts-170304-0009.jpg",
+                  "43290879-Massachusetts-170304-0010.jpg",
+                  "43290879-Massachusetts-170304-0011.jpg",
+                  "43290879-Massachusetts-170304-0012.jpg",
+                  "43290879-Massachusetts-170304-0013.jpg",
+                  "43290879-Massachusetts-170304-0014.jpg",
+                  "43290879-Massachusetts-170304-0015.jpg",
+                  "43290879-Massachusetts-170304-0016.jpg",
+                  "43290879-Massachusetts-170304-0017.jpg",
+                  "43290879-Massachusetts-170304-0018.jpg",
+                  "43290879-Massachusetts-170304-0019.jpg",
+                  "43290879-Massachusetts-170304-0020.jpg",
+                  "43290879-Massachusetts-170304-0021.jpg",
+                  "43290879-Massachusetts-170304-0022.jpg",
+                  "43290879-Massachusetts-170304-0023.jpg",
+                  "43290879-Massachusetts-170304-0024.jpg",
+                  "43290879-Massachusetts-170304-0025.jpg",
+                  "43290879-Massachusetts-170304-0026.jpg",
+                  "43290879-Massachusetts-170304-0027.jpg",
+                  "43290879-Massachusetts-170304-0028.jpg",
+                  "43290879-Massachusetts-170304-0029.jpg",
+                  "43290879-Massachusetts-170304-0030.jpg",
+                  "43290879-Massachusetts-170304-0031.jpg",
+                  "43290879-Massachusetts-170304-0032.jpg",
+                  "43290879-Massachusetts-170304-0033.jpg"
+                ]
+              }
+            ],
+            "next": {
+              "ed": "15-974",
+              "pages": [
+                "43290879-Massachusetts-170303-0002.jpg",
+                "43290879-Massachusetts-170303-0003.jpg",
+                "43290879-Massachusetts-170303-0004.jpg",
+                "43290879-Massachusetts-170303-0005.jpg",
+                "43290879-Massachusetts-170303-0006.jpg",
+                "43290879-Massachusetts-170303-0007.jpg",
+                "43290879-Massachusetts-170303-0008.jpg",
+                "43290879-Massachusetts-170303-0009.jpg",
+                "43290879-Massachusetts-170303-0010.jpg",
+                "43290879-Massachusetts-170303-0011.jpg",
+                "43290879-Massachusetts-170303-0012.jpg",
+                "43290879-Massachusetts-170303-0013.jpg",
+                "43290879-Massachusetts-170303-0014.jpg",
+                "43290879-Massachusetts-170303-0015.jpg",
+                "43290879-Massachusetts-170303-0016.jpg",
+                "43290879-Massachusetts-170303-0017.jpg"
+              ]
+            }
+          }
+        },
+        "scan": [
+          {
+            "status": 200,
+            "body": {
+              "progress": {
+                "eds": [
+                  {
+                    "ed": "15-974",
+                    "page_total": 37,
+                    "scanned": 16,
+                    "complete": false,
+                    "failed": []
+                  },
+                  {
+                    "ed": "15-975",
+                    "page_total": 32,
+                    "scanned": 0,
+                    "complete": false,
+                    "failed": []
+                  }
+                ],
+                "matches_found": 0,
+                "current_ed": "15-974",
+                "finished": false
+              },
+              "next": {
+                "ed": "15-974",
+                "pages": [
+                  "43290879-Massachusetts-170303-0018.jpg",
+                  "43290879-Massachusetts-170303-0019.jpg",
+                  "43290879-Massachusetts-170303-0020.jpg",
+                  "43290879-Massachusetts-170303-0021.jpg",
+                  "43290879-Massachusetts-170303-0022.jpg",
+                  "43290879-Massachusetts-170303-0023.jpg",
+                  "43290879-Massachusetts-170303-0024.jpg",
+                  "43290879-Massachusetts-170303-0025.jpg",
+                  "43290879-Massachusetts-170303-0026.jpg",
+                  "43290879-Massachusetts-170303-0027.jpg",
+                  "43290879-Massachusetts-170303-0028.jpg",
+                  "43290879-Massachusetts-170303-0029.jpg",
+                  "43290879-Massachusetts-170303-0030.jpg",
+                  "43290879-Massachusetts-170303-0031.jpg",
+                  "43290879-Massachusetts-170303-0032.jpg",
+                  "43290879-Massachusetts-170303-0033.jpg"
+                ]
+              },
+              "notices": []
+            }
+          },
+          {
+            "status": 200,
+            "body": {
+              "progress": {
+                "eds": [
+                  {
+                    "ed": "15-974",
+                    "page_total": 37,
+                    "scanned": 32,
+                    "complete": false,
+                    "failed": []
+                  },
+                  {
+                    "ed": "15-975",
+                    "page_total": 32,
+                    "scanned": 0,
+                    "complete": false,
+                    "failed": []
+                  }
+                ],
+                "matches_found": 0,
+                "current_ed": "15-974",
+                "finished": false
+              },
+              "next": {
+                "ed": "15-974",
+                "pages": [
+                  "43290879-Massachusetts-170303-0034.jpg",
+                  "43290879-Massachusetts-170303-0035.jpg",
+                  "43290879-Massachusetts-170303-0036.jpg",
+                  "43290879-Massachusetts-170303-0037.jpg",
+                  "43290879-Massachusetts-170303-0038.jpg"
+                ]
+              },
+              "notices": []
+            }
+          },
+          {
+            "status": 200,
+            "body": {
+              "progress": {
+                "eds": [
+                  {
+                    "ed": "15-974",
+                    "page_total": 37,
+                    "scanned": 35,
+                    "complete": true,
+                    "failed": [
+                      {
+                        "file": "43290879-Massachusetts-170303-0037.jpg",
+                        "status": "fetch_failed"
+                      },
+                      {
+                        "file": "43290879-Massachusetts-170303-0038.jpg",
+                        "status": "fetch_failed"
+                      }
+                    ]
+                  },
+                  {
+                    "ed": "15-975",
+                    "page_total": 32,
+                    "scanned": 0,
+                    "complete": false,
+                    "failed": []
+                  }
+                ],
+                "matches_found": 0,
+                "current_ed": "15-975",
+                "finished": false
+              },
+              "next": {
+                "ed": "15-975",
+                "pages": [
+                  "43290879-Massachusetts-170304-0002.jpg",
+                  "43290879-Massachusetts-170304-0003.jpg",
+                  "43290879-Massachusetts-170304-0004.jpg",
+                  "43290879-Massachusetts-170304-0005.jpg",
+                  "43290879-Massachusetts-170304-0006.jpg",
+                  "43290879-Massachusetts-170304-0007.jpg",
+                  "43290879-Massachusetts-170304-0008.jpg",
+                  "43290879-Massachusetts-170304-0009.jpg",
+                  "43290879-Massachusetts-170304-0010.jpg",
+                  "43290879-Massachusetts-170304-0011.jpg",
+                  "43290879-Massachusetts-170304-0012.jpg",
+                  "43290879-Massachusetts-170304-0013.jpg",
+                  "43290879-Massachusetts-170304-0014.jpg",
+                  "43290879-Massachusetts-170304-0015.jpg",
+                  "43290879-Massachusetts-170304-0016.jpg",
+                  "43290879-Massachusetts-170304-0017.jpg"
+                ]
+              },
+              "notices": []
+            }
+          },
+          {
+            "status": 200,
+            "body": {
+              "progress": {
+                "eds": [
+                  {
+                    "ed": "15-974",
+                    "page_total": 37,
+                    "scanned": 35,
+                    "complete": true,
+                    "failed": [
+                      {
+                        "file": "43290879-Massachusetts-170303-0037.jpg",
+                        "status": "fetch_failed"
+                      },
+                      {
+                        "file": "43290879-Massachusetts-170303-0038.jpg",
+                        "status": "fetch_failed"
+                      }
+                    ]
+                  },
+                  {
+                    "ed": "15-975",
+                    "page_total": 32,
+                    "scanned": 16,
+                    "complete": false,
+                    "failed": []
+                  }
+                ],
+                "matches_found": 0,
+                "current_ed": null,
+                "finished": true
+              },
+              "next": null,
+              "notices": [
+                "budget_exhausted"
+              ],
+              "result": {
+                "outcome": "partial",
+                "message": "We read 51 of the 69 pages of the two 1950 districts around 17 Kenwood St and didn't find number 17 on the pages we read. 18 pages couldn't be read: 2 could not be loaded, 16 were not read because today's reading limit was reached.",
+                "candidate_eds": [
+                  "15-974",
+                  "15-975"
+                ],
+                "matches": [],
+                "unchecked_pages": [
+                  {
+                    "ed": "15-974",
+                    "file": "43290879-Massachusetts-170303-0037.jpg",
+                    "status": "fetch_failed"
+                  },
+                  {
+                    "ed": "15-974",
+                    "file": "43290879-Massachusetts-170303-0038.jpg",
+                    "status": "fetch_failed"
+                  },
+                  {
+                    "ed": "15-975",
+                    "file": "43290879-Massachusetts-170304-0018.jpg",
+                    "status": "unscanned"
+                  },
+                  {
+                    "ed": "15-975",
+                    "file": "43290879-Massachusetts-170304-0019.jpg",
+                    "status": "unscanned"
+                  },
+                  {
+                    "ed": "15-975",
+                    "file": "43290879-Massachusetts-170304-0020.jpg",
+                    "status": "unscanned"
+                  },
+                  {
+                    "ed": "15-975",
+                    "file": "43290879-Massachusetts-170304-0021.jpg",
+                    "status": "unscanned"
+                  },
+                  {
+                    "ed": "15-975",
+                    "file": "43290879-Massachusetts-170304-0022.jpg",
+                    "status": "unscanned"
+                  },
+                  {
+                    "ed": "15-975",
+                    "file": "43290879-Massachusetts-170304-0023.jpg",
+                    "status": "unscanned"
+                  },
+                  {
+                    "ed": "15-975",
+                    "file": "43290879-Massachusetts-170304-0024.jpg",
+                    "status": "unscanned"
+                  },
+                  {
+                    "ed": "15-975",
+                    "file": "43290879-Massachusetts-170304-0025.jpg",
+                    "status": "unscanned"
+                  },
+                  {
+                    "ed": "15-975",
+                    "file": "43290879-Massachusetts-170304-0026.jpg",
+                    "status": "unscanned"
+                  },
+                  {
+                    "ed": "15-975",
+                    "file": "43290879-Massachusetts-170304-0027.jpg",
+                    "status": "unscanned"
+                  },
+                  {
+                    "ed": "15-975",
+                    "file": "43290879-Massachusetts-170304-0028.jpg",
+                    "status": "unscanned"
+                  },
+                  {
+                    "ed": "15-975",
+                    "file": "43290879-Massachusetts-170304-0029.jpg",
+                    "status": "unscanned"
+                  },
+                  {
+                    "ed": "15-975",
+                    "file": "43290879-Massachusetts-170304-0030.jpg",
+                    "status": "unscanned"
+                  },
+                  {
+                    "ed": "15-975",
+                    "file": "43290879-Massachusetts-170304-0031.jpg",
+                    "status": "unscanned"
+                  },
+                  {
+                    "ed": "15-975",
+                    "file": "43290879-Massachusetts-170304-0032.jpg",
+                    "status": "unscanned"
+                  },
+                  {
+                    "ed": "15-975",
+                    "file": "43290879-Massachusetts-170304-0033.jpg",
+                    "status": "unscanned"
+                  }
+                ],
+                "search_report": {
+                  "house_number": "17",
+                  "street": "Kenwood St",
+                  "districts": [
+                    {
+                      "ed": "15-974",
+                      "place_id": null,
+                      "total_pages": 37,
+                      "pages_read": 35,
+                      "unread": [
+                        {
+                          "file": "43290879-Massachusetts-170303-0037.jpg",
+                          "cause": "fetch_failed"
+                        },
+                        {
+                          "file": "43290879-Massachusetts-170303-0038.jpg",
+                          "cause": "fetch_failed"
+                        }
+                      ]
+                    },
+                    {
+                      "ed": "15-975",
+                      "place_id": null,
+                      "total_pages": 32,
+                      "pages_read": 16,
+                      "unread": [
+                        {
+                          "file": "43290879-Massachusetts-170304-0018.jpg",
+                          "cause": "daily_budget"
+                        },
+                        {
+                          "file": "43290879-Massachusetts-170304-0019.jpg",
+                          "cause": "daily_budget"
+                        },
+                        {
+                          "file": "43290879-Massachusetts-170304-0020.jpg",
+                          "cause": "daily_budget"
+                        },
+                        {
+                          "file": "43290879-Massachusetts-170304-0021.jpg",
+                          "cause": "daily_budget"
+                        },
+                        {
+                          "file": "43290879-Massachusetts-170304-0022.jpg",
+                          "cause": "daily_budget"
+                        },
+                        {
+                          "file": "43290879-Massachusetts-170304-0023.jpg",
+                          "cause": "daily_budget"
+                        },
+                        {
+                          "file": "43290879-Massachusetts-170304-0024.jpg",
+                          "cause": "daily_budget"
+                        },
+                        {
+                          "file": "43290879-Massachusetts-170304-0025.jpg",
+                          "cause": "daily_budget"
+                        },
+                        {
+                          "file": "43290879-Massachusetts-170304-0026.jpg",
+                          "cause": "daily_budget"
+                        },
+                        {
+                          "file": "43290879-Massachusetts-170304-0027.jpg",
+                          "cause": "daily_budget"
+                        },
+                        {
+                          "file": "43290879-Massachusetts-170304-0028.jpg",
+                          "cause": "daily_budget"
+                        },
+                        {
+                          "file": "43290879-Massachusetts-170304-0029.jpg",
+                          "cause": "daily_budget"
+                        },
+                        {
+                          "file": "43290879-Massachusetts-170304-0030.jpg",
+                          "cause": "daily_budget"
+                        },
+                        {
+                          "file": "43290879-Massachusetts-170304-0031.jpg",
+                          "cause": "daily_budget"
+                        },
+                        {
+                          "file": "43290879-Massachusetts-170304-0032.jpg",
+                          "cause": "daily_budget"
+                        },
+                        {
+                          "file": "43290879-Massachusetts-170304-0033.jpg",
+                          "cause": "daily_budget"
+                        }
+                      ]
+                    }
+                  ],
+                  "pages_read": 51,
+                  "total_pages": 69,
+                  "stop": "daily_budget",
+                  "unread_by_cause": {
+                    "fetch_failed": 2,
+                    "scan_failed": 0,
+                    "cap_pages": 0,
+                    "cap_calls": 0,
+                    "daily_budget": 16
+                  },
+                  "nearby": [],
+                  "reasons": [],
+                  "retry": "same_search",
+                  "message": "We read 51 of the 69 pages of the two 1950 districts around 17 Kenwood St and didn't find number 17 on the pages we read. 18 pages couldn't be read: 2 could not be loaded, 16 were not read because today's reading limit was reached."
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "multi_place_washington",
+      "world": "main",
+      "address": "100 Washington St",
+      "city": "Boston",
+      "house_number": "100",
+      "street": "Washington St",
+      "eds": [
+        "15-131",
+        "15-1300",
+        "15-1301"
+      ],
+      "resolve": {
+        "status": "multi_place",
+        "city": "boston",
+        "candidates": [
+          {
+            "ed": "15-131",
+            "quality": "approximate",
+            "reason": "street_not_found",
+            "basis": "contains",
+            "confidence": "low",
+            "distance_m": 0,
+            "sides": [
+              "Adams Sq",
+              "Chelsea",
+              "Joiner",
+              "Water",
+              "Washington N",
+              "Charlestown Bridge",
+              "Charles River",
+              "Warren Bridge",
+              "Front",
+              "Mason",
+              "Rutherford Ave",
+              "City Sq",
+              "Park",
+              "Common"
+            ],
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -71.063274,
+                    42.371666
+                  ],
+                  [
+                    -71.061899,
+                    42.370719
+                  ],
+                  [
+                    -71.061292,
+                    42.370751
+                  ],
+                  [
+                    -71.061102,
+                    42.371777
+                  ],
+                  [
+                    -71.063274,
+                    42.371666
+                  ]
+                ]
+              ]
+            },
+            "notes": []
+          },
+          {
+            "ed": "15-1300",
+            "quality": "approximate",
+            "reason": "street_not_found",
+            "basis": "contains",
+            "confidence": "low",
+            "distance_m": 0,
+            "sides": [
+              "Washington",
+              "Chestnut Hill Ave",
+              "Academy Hill Rd",
+              "Wm. Jackson Ave",
+              "Chestnut Hill Ave",
+              "Wiltshire Rd",
+              "Portina Rd",
+              "Chiswick Ter",
+              "Chiswick Rd. W",
+              "Chestnut Hill Ave",
+              "Kirkwood Rd",
+              "Foster"
+            ],
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -71.158953,
+                    42.341507
+                  ],
+                  [
+                    -71.155679,
+                    42.34024
+                  ],
+                  [
+                    -71.153462,
+                    42.343183
+                  ],
+                  [
+                    -71.153449,
+                    42.349146
+                  ],
+                  [
+                    -71.157079,
+                    42.34909
+                  ],
+                  [
+                    -71.158953,
+                    42.341507
+                  ]
+                ]
+              ]
+            },
+            "notes": []
+          },
+          {
+            "ed": "15-1301",
+            "quality": "approximate",
+            "reason": "corner_no_intersection",
+            "basis": "within_tolerance",
+            "confidence": "low",
+            "distance_m": 60,
+            "sides": [
+              "Wiltshire Rd",
+              "Chestnut Hill Ave",
+              "Chiswick Rd. W",
+              "Chiswick Ter",
+              "Portina Rd"
+            ],
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -71.156606,
+                    42.342514
+                  ],
+                  [
+                    -71.153462,
+                    42.343183
+                  ],
+                  [
+                    -71.155462,
+                    42.344077
+                  ],
+                  [
+                    -71.156606,
+                    42.342514
+                  ]
+                ]
+              ]
+            },
+            "notes": []
+          }
+        ],
+        "candidate_total": 3,
+        "matches": [
+          {
+            "id": "m_98cb6f843e",
+            "matched": "100 Washington St",
+            "zip": "",
+            "lat": 42.371316,
+            "lon": -71.062168
+          },
+          {
+            "id": "m_68b7f4980c",
+            "matched": "100 Washington St",
+            "zip": "",
+            "lat": 42.344112,
+            "lon": -71.156262
+          }
+        ],
+        "match_total": 2,
+        "places": [
+          {
+            "id": "m_98cb6f843e",
+            "label": null,
+            "matched": "100 Washington St",
+            "eds": [
+              "15-131"
+            ]
+          },
+          {
+            "id": "m_68b7f4980c",
+            "label": null,
+            "matched": "100 Washington St",
+            "eds": [
+              "15-1300",
+              "15-1301"
+            ]
+          }
+        ],
+        "place_total": 2,
+        "side_point": null,
+        "tie_break": "none",
+        "address_exists_today": true,
+        "map_position": null,
+        "message": "This address exists in more than one place. We'll check the census pages of each."
+      },
+      "expect": "Resolve status multi_place: 2 Places (two geocoder-style matches placed at the centroids of two real districts that name Washington St; the Place ids and the Place_Label null are fixture values, the EDs are real). The reader scans all 3 EDs in Scan_Order with no visitor action and ends not_found over seeded empty scans."
+    },
+    {
+      "id": "erased_w63",
+      "world": "main",
+      "address": "200 W 63rd St",
+      "city": "Manhattan",
+      "house_number": "200",
+      "street": "W 63rd St",
+      "eds": [
+        "31-321",
+        "31-322",
+        "31-323",
+        "31-324"
+      ],
+      "resolve": {
+        "status": "street_position",
+        "city": "manhattan",
+        "candidates": [
+          {
+            "ed": "31-321",
+            "quality": "exact",
+            "reason": null,
+            "basis": "street_name",
+            "confidence": "low",
+            "distance_m": null,
+            "sides": [
+              "W. 64th",
+              "Central Park West",
+              "W. 63rd",
+              "Broadway",
+              "W. 62nd",
+              "Columbus Ave"
+            ],
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -73.979652,
+                    40.771156
+                  ],
+                  [
+                    -73.98259,
+                    40.772345
+                  ],
+                  [
+                    -73.983468,
+                    40.771136
+                  ],
+                  [
+                    -73.982147,
+                    40.770574
+                  ],
+                  [
+                    -73.982159,
+                    40.771394
+                  ],
+                  [
+                    -73.980112,
+                    40.770529
+                  ],
+                  [
+                    -73.979652,
+                    40.771156
+                  ]
+                ]
+              ]
+            },
+            "notes": []
+          },
+          {
+            "ed": "31-322",
+            "quality": "exact",
+            "reason": null,
+            "basis": "street_name",
+            "confidence": "low",
+            "distance_m": null,
+            "sides": [
+              "W. 63rd",
+              "Central Park West",
+              "W. 62nd",
+              "Broadway"
+            ],
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -73.980112,
+                    40.770529
+                  ],
+                  [
+                    -73.982159,
+                    40.771394
+                  ],
+                  [
+                    -73.982147,
+                    40.770574
+                  ],
+                  [
+                    -73.980564,
+                    40.769905
+                  ],
+                  [
+                    -73.980112,
+                    40.770529
+                  ]
+                ]
+              ]
+            },
+            "notes": []
+          },
+          {
+            "ed": "31-323",
+            "quality": "approximate",
+            "reason": "direction_flip",
+            "basis": "street_name",
+            "confidence": "low",
+            "distance_m": null,
+            "sides": [
+              "W. 63rd",
+              "Columbus Ave",
+              "W. 62nd"
+            ],
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    -73.9842,
+                    40.771509
+                  ],
+                  [
+                    -73.983468,
+                    40.771136
+                  ],
+                  [
+                    -73.983033,
+                    40.771762
+                  ],
+                  [
+                    -73.9842,
+                    40.771509
+                  ]
+                ]
+              ]
+            },
+            "notes": []
+          },
+          {
+            "ed": "31-324",
+            "quality": "unresolved",
+            "reason": "direction_flip",
+            "basis": "street_name",
+            "confidence": "low",
+            "distance_m": null,
+            "sides": [
+              "W. 63rd",
+              "W. 62nd",
+              "Amsterdam Ave"
+            ],
+            "geometry": null,
+            "notes": []
+          }
+        ],
+        "candidate_total": 6,
+        "side_point": null,
+        "tie_break": "none",
+        "address_exists_today": false,
+        "map_position": null,
+        "message": "This address no longer exists. The 1950 district is inferred from its block position. We couldn't place this address exactly. We'll check the census pages of the districts where this street runs."
+      },
+      "expect": "Resolve status street_position: the real resolver over the committed outlines with no geocoder match; the street names more than 4 districts, so the 4 ranked by house-number range come first (no range data for this street, so ascending ED). Scanned with no choice; ends not_found."
     }
   ]
 }

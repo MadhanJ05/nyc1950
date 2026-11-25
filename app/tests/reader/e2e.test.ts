@@ -62,7 +62,7 @@ const ED1 = "31-1450";
 const ED2 = "31-1452";
 const TYPED_ADDRESS = "145 West 61st Street";
 const SHEETS: Record<string, number> = { [ED1]: 18, [ED2]: 3 };
-const NOT_FOUND_PHRASE = "not found on the census pages";
+const NOT_FOUND_PHRASE = "read all";
 
 const candidate = (ed: string) => ({
   ed,
@@ -521,19 +521,20 @@ describe("end-to-end lookup: an address on no page", () => {
     const run = await runClient(r, ABSENT);
 
     // Both EDs are scanned in full, in request order: 18 + 3 sheets, and nothing is read.
-    expect(run.trace).toEqual(["lookup", "scan(16)", "scan(2)", "scan(3)"]);
+    // Since the zero-choice lookup the nearby numbers are read after the scan (Req 25.6): at most 4 Pages.
+    expect(run.trace.slice(0, 4)).toEqual(["lookup", "scan(16)", "scan(2)", "scan(3)"]);
+    expect(run.trace.slice(4).every((t) => t.startsWith("read("))).toBe(true);
     expect(run.scans[1].progress.finished).toBe(false);
     expect(run.scans[1].next).toEqual({ ed: ED2, pages: [1, 2, 3].map((n) => fileOf(ED2, n)) });
-    expect(r.asked).toHaveLength(21);
-    expect(r.asked.every((a) => a.startsWith("scan:"))).toBe(true);
-    expect(r.asked.slice(0, 18).every((a) => a.includes(`:${ED1}:`))).toBe(true);
-    expect(r.asked.slice(18).every((a) => a.includes(`:${ED2}:`))).toBe(true);
-    expect(r.model.calls.filter((c) => c.model === READ_MODEL)).toHaveLength(0);
+    const scanAsks = r.asked.filter((a) => a.startsWith("scan:"));
+    expect(scanAsks).toHaveLength(21);
+    expect(scanAsks.slice(0, 18).every((a) => a.includes(`:${ED1}:`))).toBe(true);
+    expect(scanAsks.slice(18).every((a) => a.includes(`:${ED2}:`))).toBe(true);
+    expect(r.model.calls.filter((c) => c.model === READ_MODEL).length).toBeLessThanOrEqual(4);
 
     const last = run.scans[run.scans.length - 1];
     expect(last.progress.finished).toBe(true);
-    expect(last.read_plan).toBeUndefined();
-    expect(run.reads).toEqual([]);
+    expect((last.read_plan ?? []).length).toBeLessThanOrEqual(4);
     expect(run.result.outcome).toBe("not_found");
     expect(run.result.message).toContain(NOT_FOUND_PHRASE);
     expect(run.result.candidate_eds).toEqual([ED1, ED2]);
@@ -542,10 +543,11 @@ describe("end-to-end lookup: an address on no page", () => {
     expect(run.result.report_link).toBeUndefined();
     expect(JSON.stringify(last)).not.toMatch(/Quigley|Dolan|Bianchi|Okafor|persons":\[\{/);
 
-    // There is nothing to read: a read request for any page is refused and calls no model.
-    const read = await handleRead(post({ lookup_id: run.started.lookup_id, pages: [fileOf(ED1, ORIGINAL_SHEET)] }), r.deps);
+    // A read request for a Page outside the nearby plan is refused and calls no model.
+    const before = r.model.calls.filter((c) => c.model === READ_MODEL).length;
+    const read = await handleRead(post({ lookup_id: run.started.lookup_id, pages: ["not-in-the-plan.jpg"] }), r.deps);
     expect(read.status).toBe(400);
-    expect(r.model.calls.filter((c) => c.model === READ_MODEL)).toHaveLength(0);
+    expect(r.model.calls.filter((c) => c.model === READ_MODEL)).toHaveLength(before);
   });
 
   it("repeats for free with an equal result", async () => {

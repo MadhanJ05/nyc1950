@@ -38,8 +38,8 @@ describe("reader scaffold", () => {
   });
 
   it("has the default Lookup_Caps of 100 pages and 120 calls", () => {
-    expect(DEFAULT_MAX_PAGES).toBe(100);
-    expect(DEFAULT_MAX_CALLS).toBe(120);
+    expect(DEFAULT_MAX_PAGES).toBe(200);
+    expect(DEFAULT_MAX_CALLS).toBe(250);
   });
 
   it("gives REPORT_LINK a non-empty value", () => {

@@ -4,7 +4,8 @@
 export type Status =
   | "confident"
   | "candidates"
-  | "needs_disambiguation"
+  | "multi_place"
+  | "street_position"
   | "not_placed"
   | "not_covered"
   | "invalid_request"
@@ -71,13 +72,28 @@ export type MapPosition =
   | { kind: "segment"; a: [number, number]; b: [number, number] }
   | null;
 
+/**
+ * One Place of a `multi_place` answer (zero-choice lookup, district-resolver Req 23): one geocoder match, its EDs in
+ * scan order. `id` is the Match id (`m_...`). `label` is null until the Place_Table exists (neighbourhood labels are
+ * deferred, owner 25 Nov 2026). Places are in the geocoder's result order.
+ */
+export interface Place {
+  id: string;
+  label: string | null;
+  matched: string;
+  eds: string[];
+}
+
 export interface ResolveResponse {
   status: Status;
   city: CoveredCity | null;
   candidates: Candidate[]; // always present
   candidate_total: number;
-  matches?: Match[]; // only for needs_disambiguation
+  matches?: Match[]; // only for multi_place
   match_total?: number;
+  /** Only for multi_place: at most 3 Places, the candidates of each in scan order (the top-level `candidates` order). */
+  places?: Place[];
+  place_total?: number;
   side_point: SidePoint | null;
   tie_break: TieBreak;
   address_exists_today: boolean | null; // null when no geocode was attempted or it failed

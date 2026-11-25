@@ -567,7 +567,7 @@ describe("street-name fallback (17): Boston, no Geocode_Match", () => {
     expect(r4.candidate_total).toBe(4);
   });
 
-  it("more than 4 districts (unresolved ones count): not_placed with the 17.3 message and no candidates", async () => {
+  it("more than 4 districts (unresolved ones count): street_position with 4 candidates, never not_placed", async () => {
     const r = await ask([
       bos("15-1", "exact", ["Blossom"], B1),
       bos("15-2", "exact", ["Blossom"], B2),
@@ -576,8 +576,10 @@ describe("street-name fallback (17): Boston, no Geocode_Match", () => {
       bos("15-5", "approximate", ["Blossom"], B4),
     ]);
     expectFallbackEnvelope(r);
-    expect(r).toMatchObject({ status: "not_placed", candidates: [], candidate_total: 0 });
-    expect(r.message).toBe(reason("too_many"));
+    expect(r).toMatchObject({ status: "street_position", candidate_total: 5 });
+    expect(r.candidates).toHaveLength(4);
+    expect(r.candidates.every((c) => c.basis === "street_name" && c.confidence === "low")).toBe(true);
+    expect(r.message).toBe(MESSAGES.street_position);
   });
 
   it("direction and core must match, and so must the type when both sides give one", async () => {
@@ -645,11 +647,12 @@ describe("street-name fallback (17) after the block rule on Manhattan (16.8)", (
     expect(r.address_exists_today).toBe(false);
   });
 
-  it("more than 4 districts on a vanished street: not_placed, the 16.7 text and the 17.3 reason", async () => {
+  it("more than 4 districts on a vanished street: street_position and the 16.7 text", async () => {
     const many = ["31-1", "31-2", "31-3", "31-4", "31-5"].map((ed) => w103(ed, "unresolved"));
     const r = await lookup(many, "5000 W 103rd St");
-    expect(r).toMatchObject({ status: "not_placed", candidates: [], address_exists_today: false });
-    expect(r.message).toBe(`${VANISHED_TEXT} ${MESSAGES.not_placed} ${STREET_FALLBACK_REASONS.too_many}`);
+    expect(r).toMatchObject({ status: "street_position", address_exists_today: false });
+    expect(r.candidates).toHaveLength(4);
+    expect(r.message).toBe(`${VANISHED_TEXT} ${MESSAGES.street_position}`);
   });
 
   it("the block rule still wins when it finds a district", async () => {

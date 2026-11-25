@@ -18,7 +18,7 @@
 //   (Req 11.6, 18.10). Header calls never count a page. A counter that goes over its cap is decremented back
 //   and the call is refused.
 // A refusal sets the lookup's sticky stop flag through `markStop` (lookup.ts), which the progress and outcome
-// code turn into the `budget_exhausted`, `cap_pages` and `cap_calls` notices and the `incomplete` or
+// code turn into the `budget_exhausted`, `cap_pages` and `cap_calls` notices and the `partial` or
 // `budget_exhausted` outcome.
 //
 // An unset or invalid READER_DAILY_BUDGET_USD means `dailyBudgetMicro: null`: cache-only mode. The guard then

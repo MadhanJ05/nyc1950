@@ -14,12 +14,12 @@ const NOT_READ = new Set(["not_read", "read_failed", "pending"]);
 
 /**
  * Whether the Lookup left something undone: unchecked Pages, a segment whose lines were not read, or an outcome of
- * `incomplete` or `budget_exhausted`. A missing result is incomplete. `found`, `found_unconfirmed` and `not_found`
+ * `partial` or `budget_exhausted`. A missing result is incomplete. `found`, `found_unconfirmed` and `not_found`
  * with every Page checked and every segment read are complete.
  */
 export function isIncomplete(result: LookupResult | null): boolean {
   if (result === null) return true;
-  if (result.outcome === "incomplete" || result.outcome === "budget_exhausted") return true;
+  if (result.outcome === "partial" || result.outcome === "budget_exhausted") return true;
   if (result.unchecked_pages.length > 0) return true;
   return result.matches.some((m) => m.segments.some((s) => NOT_READ.has(s.status)));
 }

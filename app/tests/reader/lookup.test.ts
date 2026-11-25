@@ -51,7 +51,7 @@ function makeIndex(spec: Record<string, number>): PageIndex {
 }
 
 const REQUEST: LookupRequest = { house_number: "145", street: "W 61st St", city: "manhattan", eds: [ED1, ED2] };
-const NOT_FOUND_PHRASE = "not found on the census pages";
+const NOT_FOUND_PHRASE = "read all";
 
 interface Rig {
   clock: FakeClock;
@@ -291,15 +291,15 @@ describe("outcome (first applicable rule)", () => {
     expect(outcome({ ...base, matches: [], stop: "budget", anyScanned: false, anyUnchecked: true })).toBe("budget_exhausted");
   });
   it("incomplete: a budget stop after some scans, a cap stop, or a failed page", () => {
-    expect(outcome({ ...base, matches: [], stop: "budget", anyScanned: true, anyUnchecked: true })).toBe("incomplete");
-    expect(outcome({ ...base, matches: [], stop: "cap_calls", anyScanned: false, anyUnchecked: true })).toBe("incomplete");
-    expect(outcome({ ...base, matches: [], anyUnchecked: true })).toBe("incomplete");
+    expect(outcome({ ...base, matches: [], stop: "budget", anyScanned: true, anyUnchecked: true })).toBe("partial");
+    expect(outcome({ ...base, matches: [], stop: "cap_calls", anyScanned: false, anyUnchecked: true })).toBe("partial");
+    expect(outcome({ ...base, matches: [], anyUnchecked: true })).toBe("partial");
   });
   it("not_found: finished, every Page scanned, no match", () => {
     expect(outcome({ ...base, matches: [] })).toBe("not_found");
   });
   it("a lookup that is not finished is never not_found", () => {
-    expect(outcome({ ...base, matches: [], finished: false })).toBe("incomplete");
+    expect(outcome({ ...base, matches: [], finished: false })).toBe("partial");
   });
 });
 
@@ -311,7 +311,7 @@ describe("messages", () => {
     }
   });
   it("incomplete says that not every page could be checked; budget_exhausted names today's limit", () => {
-    expect(OUTCOME_MESSAGES.incomplete).toMatch(/not every census page could be checked/i);
+    expect(OUTCOME_MESSAGES.partial).toMatch(/not every census page could be read/i);
     expect(OUTCOME_MESSAGES.budget_exhausted).toMatch(/today's reading limit has been reached/i);
   });
   it("marks a possible match as such", () => {
@@ -412,7 +412,9 @@ describe("assembleResult", () => {
     expect(result.unchecked_pages).toEqual([]);
     expect(result.report_link).toBeUndefined();
     expect(result.candidate_eds).toEqual([ED1, ED2]);
-    expect(JSON.stringify(result)).not.toContain("Zzyzx");
+    // Persons appear only inside a Nearby_Household of the Search_Report, each with Evidence (Req 25.9).
+    expect(JSON.stringify({ ...result, search_report: undefined })).not.toContain("Zzyzx");
+    for (const n of result.search_report!.nearby) for (const p of n.persons) expect(p.evidence.line).toBe(p.person.line);
     expect(state.progress.finished).toBe(true);
   });
 
@@ -424,8 +426,9 @@ describe("assembleResult", () => {
     await r.scan(ED1, 4, missEntries());
     for (const n of [1, 2]) await r.scan(ED2, n, missEntries());
     const { result } = await assembleResult(r.record, r.deps);
-    expect(result.outcome).toBe("incomplete");
-    expect(result.message).toBe(OUTCOME_MESSAGES.incomplete);
+    expect(result.outcome).toBe("partial");
+    expect(result.message).toBe(result.search_report!.message);
+    expect(result.message).toContain("2 pages couldn't be read");
     expect(result.message.toLowerCase()).not.toContain(NOT_FOUND_PHRASE);
     expect(result.unchecked_pages).toEqual([
       { ed: ED1, file: r.ref(ED1, 2).file, status: "fetch_failed" },
@@ -439,7 +442,7 @@ describe("assembleResult", () => {
     const r = await rig();
     await r.scan(ED1, 1, missEntries());
     const a = await assembleResult(r.record, { ...r.deps, stop: "cap_calls" });
-    expect(a.result.outcome).toBe("incomplete");
+    expect(a.result.outcome).toBe("partial");
     expect(a.result.unchecked_pages.map((u) => u.file)).toEqual([2, 3, 4].map((n) => r.ref(ED1, n).file));
     expect(a.result.unchecked_pages.every((u) => u.status === "unscanned")).toBe(true);
     expect(stopNotice(a.state.stop)).toBe("cap_calls");
@@ -462,7 +465,7 @@ describe("assembleResult", () => {
     const r = await rig();
     await r.scan(ED1, 1, missEntries());
     await markStop(r.kv, r.id, "budget");
-    expect((await assembleResult(r.record, r.deps)).result.outcome).toBe("incomplete");
+    expect((await assembleResult(r.record, r.deps)).result.outcome).toBe("partial");
   });
 
   it("a match found before the stop is still reported as found", async () => {

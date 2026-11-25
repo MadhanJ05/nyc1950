@@ -28,7 +28,7 @@ const resolveBody = {
   message: "ok",
 } as unknown as ResolveResponse;
 
-const started: LookupStarted = { lookup_id: "L1", eds: [{ ed: "31-533", page_count: 1, pages: [FILE] }], next: { ed: "31-533", pages: [FILE] } };
+const started: LookupStarted = { lookup_id: "L1", total_pages: 1, page_cap: 200, eds: [{ ed: "31-533", page_count: 1, pages: [FILE] }], next: { ed: "31-533", pages: [FILE] } };
 const scanned: ScanResponse = {
   lookup_id: "L1",
   progress: { eds: [{ ed: "31-533", page_total: 1, scanned: 1, complete: true, failed: [] }], matches_found: 1, current_ed: null, finished: true },

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Couldn't place it, not covered, disambiguation and invalid input (experience task 7.3, Req 15.1 to 15.6).
+// Couldn't place it, not covered, invalid input, and the zero-choice not-found answer (experience tasks 7.3 and 12.7, Req 15.1 to 15.6, 36, 37).
 // The canned Resolve_Responses are the committed Fixture_Scenarios; the fetch stub answers the API routes and counts
 // the reader requests. No network, no model call.
 //
@@ -12,9 +12,9 @@ import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeSearch } from "../../src/components/HomeSearch/HomeSearch";
 import { SearchApp } from "../../src/components/SearchApp/SearchApp";
-import type { LookupResult, LookupStarted, ScanResponse } from "../../src/lib/reader/types";
+import type { LookupResult, LookupStarted, ScanResponse, SearchReport } from "../../src/lib/reader/types";
 import type { ResolveResponse } from "../../src/lib/resolver/types";
-import { DISAMBIGUATE_TEXT, EXHIBITION_LINKS, FIXTURE_MISS_TEXT, INVALID_TEXT, NOT_COVERED_TEXT, NOT_PLACED_TEXT, TRY_EXAMPLES, exampleText, notPlacedLead } from "../../src/lib/ui/messages";
+import { ANSWER_TEXT, EXHIBITION_LINKS, FIXTURE_MISS_TEXT, INVALID_TEXT, NOT_COVERED_TEXT, NOT_PLACED_TEXT, TRY_EXAMPLES, exampleText, notPlacedLead } from "../../src/lib/ui/messages";
 import { placementFor, placementOf } from "../../src/lib/ui/placement";
 import { VERSIONS } from "./recordFixture";
 
@@ -48,10 +48,18 @@ beforeEach(() => {
       if (url.startsWith("/api/reader/")) {
         readerCalls.push(url);
         if (url === "/api/reader/lookup") {
-          return json({ lookup_id: "L1", eds: [{ ed: "31-2165", page_count: 1, pages: [FILE] }], next: { ed: "31-2165", pages: [FILE] } } satisfies LookupStarted);
+          return json({ lookup_id: "L1", total_pages: 1, page_cap: 200, eds: [{ ed: "31-2165", page_count: 1, pages: [FILE] }], next: { ed: "31-2165", pages: [FILE] } } satisfies LookupStarted);
         }
         if (url === "/api/reader/scan") {
-          const result: LookupResult = { outcome: "not_found", message: "", candidate_eds: ["31-2165"], matches: [], unchecked_pages: [] };
+          const report: SearchReport = {
+            house_number: "1", street: "Arden St",
+            districts: [{ ed: "31-2165", place_id: null, total_pages: 1, pages_read: 1, unread: [] }],
+            pages_read: 1, total_pages: 1, stop: null,
+            unread_by_cause: { fetch_failed: 0, scan_failed: 0, cap_pages: 0, cap_calls: 0, daily_budget: 0 },
+            nearby: [], reasons: [{ code: "street_not_on_pages", evidence: {} }], retry: "none",
+            message: "We read all 1 pages of the 1950 district around 1 Arden St and didn't find number 1.",
+          };
+          const result: LookupResult = { outcome: "not_found", message: report.message, candidate_eds: ["31-2165"], matches: [], unchecked_pages: [], search_report: report };
           return json({
             lookup_id: "L1",
             progress: { eds: [{ ed: "31-2165", page_total: 1, scanned: 1, complete: true, failed: [] }], matches_found: 0, current_ed: null, finished: true },
@@ -93,22 +101,34 @@ const answerWith = (resolve: ResolveResponse, status = 200) => {
 };
 const noPerson = () => expect(document.querySelector("[data-person], [data-household], [data-record], [data-evidence], img")).toBeNull();
 
-describe("placementFor (Req 15.1 to 15.5)", () => {
+describe("placementFor (Req 15.1 to 15.3, 36)", () => {
   const base = scenario("not_placed").resolve;
+  const report = (outcome: "not_found" | "partial"): Pick<LookupResult, "outcome" | "matches" | "search_report"> => ({
+    outcome,
+    matches: [],
+    search_report: { house_number: "1", street: "A St", districts: [], pages_read: 0, total_pages: 0, stop: null, unread_by_cause: { fetch_failed: 0, scan_failed: 0, cap_pages: 0, cap_calls: 0, daily_budget: 0 }, nearby: [], reasons: [], retry: "none", message: "m" },
+  });
   it("maps each resolver status to its screen", () => {
-    expect(placementFor(null, false, base)).toMatchObject({ kind: "not_placed", message: base.message, district: null });
-    expect(placementFor(null, false, { ...base, status: "not_covered" })).toEqual({ kind: "not_covered" });
-    expect(placementFor(null, false, { ...base, status: "invalid_request", invalid_fields: ["zip"] })).toEqual({ kind: "invalid", fields: ["zip"] });
-    expect(placementFor(null, false, scenario("needs_disambiguation").resolve)).toMatchObject({ kind: "disambiguate" });
+    expect(placementFor(null, base)).toMatchObject({ kind: "not_placed", message: base.message });
+    expect(placementFor(null, { ...base, status: "not_covered" })).toEqual({ kind: "not_covered" });
+    expect(placementFor(null, { ...base, status: "invalid_request", invalid_fields: ["zip"] })).toEqual({ kind: "invalid", fields: ["zip"] });
   });
 
-  it("not_found over exactly one Candidate is not placed in that district; 2 Candidates or a match are not", () => {
-    const c = scenario("needs_disambiguation").resolve.candidates;
-    const one: ResolveResponse = { ...base, status: "confident", candidates: [c[0]!] };
-    expect(placementFor("not_found", false, one)).toMatchObject({ kind: "not_placed", district: { ed: c[0]!.ed, sides: c[0]!.sides } });
-    expect(placementFor("not_found", true, one)).toBeNull();
-    expect(placementFor("found", false, one)).toBeNull();
-    expect(placementFor("not_found", false, { ...one, candidates: [c[0]!, c[1]!] })).toBeNull();
+  it("every not_found is the Not_Found_Answer and every partial the Partial_Answer, whatever the number of Candidates", () => {
+    const c = scenario("multi_place_washington").resolve.candidates;
+    for (const n of [1, 2, 3, 6]) {
+      const r: ResolveResponse = { ...base, status: "candidates", candidates: Array.from({ length: n }, (_, i) => c[i % c.length]!) };
+      expect(placementFor(report("not_found"), r)).toMatchObject({ kind: "not_found" });
+      expect(placementFor(report("partial"), r)).toMatchObject({ kind: "partial" });
+    }
+    expect(placementFor({ ...report("not_found"), matches: [{} as never] }, { ...base, status: "confident" })).toBeNull();
+  });
+
+  it("an unknown resolver status is a not_placed screen with the default reason, never a choice (Req 36.5)", () => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    expect(placementFor(null, { ...base, status: "something_new" as never, message: "" })).toEqual({ kind: "not_placed", message: "" });
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("unexpected_status"));
+    log.mockRestore();
   });
 
   it("a Search that is still running has no screen", () => {
@@ -116,14 +136,14 @@ describe("placementFor (Req 15.1 to 15.5)", () => {
     expect(placementOf(null)).toBeNull();
   });
 
-  it("property: the four resolver statuses give their screen whatever the outcome, matches and Candidates", () => {
-    const outcomes = fc.constantFrom<string | null>(null, "found", "not_found", "incomplete", "budget_exhausted");
+  it("property: the three placement statuses give their screen whatever the outcome", () => {
+    const outcomes = fc.constantFrom<"not_found" | "partial" | null>(null, "not_found", "partial");
     fc.assert(
-      fc.property(fc.constantFrom("not_placed", "not_covered", "needs_disambiguation", "invalid_request"), outcomes, fc.boolean(), fc.integer({ min: 0, max: 5 }), (status, outcome, hasMatches, n) => {
-        const cands = scenario("needs_disambiguation").resolve.candidates;
+      fc.property(fc.constantFrom("not_placed", "not_covered", "invalid_request"), outcomes, fc.integer({ min: 0, max: 6 }), (status, outcome, n) => {
+        const cands = scenario("multi_place_washington").resolve.candidates;
         const r = { ...base, status, candidates: Array.from({ length: n }, (_, i) => cands[i % cands.length]!) } as ResolveResponse;
-        const p = placementFor(outcome, hasMatches, r);
-        expect(p?.kind).toBe(status === "not_placed" ? "not_placed" : status === "needs_disambiguation" ? "disambiguate" : status === "not_covered" ? "not_covered" : "invalid");
+        const p = placementFor(outcome === null ? null : report(outcome), r);
+        expect(p?.kind).toBe(status === "not_placed" ? "not_placed" : status === "not_covered" ? "not_covered" : "invalid");
       }),
       process.env.PROPERTY_QUICK === "1" ? { seed: 20261124, numRuns: 25 } : { numRuns: 100 },
     );
@@ -173,16 +193,18 @@ describe("not_placed (Req 15.1, 15.6)", () => {
   });
 });
 
-describe("not_found over exactly one Candidate (Req 15.2, 15.6)", () => {
-  it("says the address was not found on the pages of that ED and shows its Sides", async () => {
-    const c = scenario("needs_disambiguation").resolve.candidates[0]!;
+describe("not_found over one Candidate (Req 36.1, 37)", () => {
+  it("shows the Not_Found_Answer with the report's own message and the pages read, and no picker", async () => {
+    const c = scenario("multi_place_washington").resolve.candidates[0]!;
     const cand = { ...c, ed: "31-2165" };
     answerWith({ ...scenario("not_placed").resolve, status: "confident", candidates: [cand], candidate_total: 1, message: "" });
     home();
     await submit("1 Arden St", "Manhattan");
-    await screen.findByRole("heading", { name: NOT_PLACED_TEXT.heading });
-    expect(document.querySelector("[data-not-found-in-ed]")!.textContent).toBe(NOT_PLACED_TEXT.notFoundInEd("1 Arden St", "31-2165"));
-    expect(document.querySelector("[data-sides]")!.textContent).toContain(cand.sides.join(" \u00b7 "));
+    await screen.findByRole("heading", { name: ANSWER_TEXT.headingNotFound });
+    expect(document.querySelector("[data-answer-message]")!.textContent).toContain("We read all 1 pages");
+    expect(document.querySelector("[data-pages-read]")!.textContent).toContain("District 31-2165 \u00b7 1 of 1 pages");
+    expect(document.querySelector("[data-searched-districts]")).not.toBeNull();
+    expect(document.querySelector("[data-choice], [aria-pressed]")).toBeNull();
     expect(readerCalls).toContain("/api/reader/lookup");
     noPerson();
   });
@@ -219,8 +241,8 @@ describe("fixture_miss (Req 24.7)", () => {
   const missResponse = (): ResolveResponse => ({ ...scenario("geocoder_unavailable").resolve, fixture_miss: true });
 
   it("placementFor gives the fixture_miss screen only when the flag is set", () => {
-    expect(placementFor(null, false, missResponse())).toEqual({ kind: "fixture_miss" });
-    expect(placementFor(null, false, scenario("geocoder_unavailable").resolve)).toBeNull();
+    expect(placementFor(null, missResponse())).toEqual({ kind: "fixture_miss" });
+    expect(placementFor(null, scenario("geocoder_unavailable").resolve)).toBeNull();
   });
 
   it("shows the Offline demo text, one example search and the way back, with no reader request and no service banner", async () => {
@@ -250,26 +272,23 @@ describe("fixture_miss (Req 24.7)", () => {
   });
 });
 
-describe("needs_disambiguation (Req 15.5)", () => {
-  it("lists each match with its address and ZIP as a button; selecting one starts a new Search with that ZIP", async () => {
-    const s = scenario("needs_disambiguation");
-    resolveAnswer = (b) => (b.zip === undefined ? json(s.resolve) : json({ ...scenario("not_placed").resolve }));
+describe("multi_place (Req 36.3): no choice is offered", () => {
+  it("starts the Lookup itself with every Candidate and its Place tag, and ends on one answer", async () => {
+    const s = scenario("multi_place_washington");
+    answerWith(s.resolve);
+    let lookupBody: Record<string, unknown> | null = null;
+    const inner = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/reader/lookup") lookupBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return inner(url, init);
+    }));
     home();
-    const user = await submit(s.address, s.city);
-    await screen.findByRole("heading", { name: DISAMBIGUATE_TEXT.heading });
-    const list = screen.getByRole("list", { name: DISAMBIGUATE_TEXT.listLabel });
-    const buttons = within(list).getAllByRole("button");
-    expect(buttons).toHaveLength(s.resolve.matches!.length);
-    s.resolve.matches!.forEach((m, i) => {
-      expect(buttons[i]!.textContent).toContain(m.matched);
-      expect(buttons[i]!.textContent).toContain(DISAMBIGUATE_TEXT.zip(m.zip));
-    });
-    expect(readerCalls).toEqual([]);
-    noPerson();
-    await user.click(buttons[1]!);
-    await waitFor(() => expect(resolveBodies).toHaveLength(2));
-    expect(resolveBodies[1]).toEqual({ address: s.address, zip: s.resolve.matches![1]!.zip });
-    await screen.findByRole("heading", { name: NOT_PLACED_TEXT.heading });
+    await submit(s.address, s.city);
+    await screen.findByRole("heading", { name: ANSWER_TEXT.headingNotFound });
+    expect(lookupBody!.eds).toEqual(s.resolve.candidates.map((c) => c.ed));
+    expect((lookupBody!.places as (string | null)[]).length).toBe(s.resolve.candidates.length);
+    expect(document.querySelector("[data-choice], [aria-pressed], select, [role=radio]")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/\b(pick|choose|select one)\b/i);
   });
 });
 

@@ -1422,6 +1422,10 @@ interface SearchReport {
 | Lookup_Caps 100 Pages / 120 calls | 200 Pages / 250 calls | No |
 | Req 9.2 "so that the UI can offer the map picker" | Req 9.2 amended | No |
 
+#### 24.9 Place tag wire format (settled 25 Nov 2026)
+
+The smallest change that works: `LookupRequest` gains an optional `places?: (string | null)[]`, the same length and order as `eds`. A tag is a Place_ID of 1 to 64 characters from `[A-Za-z0-9:_.-]`, or `null`. Absent means no Place. The record stores it, and `SearchReport.districts[i].place_id` is `places[i] ?? null`. The Place_ID is the resolver's Match id (`m_` plus 10 hex digits) for a `multi_place` answer. `MAX_EDS` is 6. The page-reader never interprets the tag: it only echoes it and counts distinct tags for the " in {p} neighbourhoods" clause (Req 24.2). A malformed `places` makes the request `invalid_request` on field `eds`.
+
 #### 24.8 Traceability
 
 | Requirement | Section | Properties |

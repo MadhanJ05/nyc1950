@@ -1,10 +1,10 @@
 // The Fixture_Scenarios of Fixture_Mode (experience task 7.1; Requirement 24.6), through the real route handlers.
 //
 // - the committed list covers every scenario Requirement 24.6 names;
-// - the five scripted scenarios (`found_unconfirmed`, `incomplete`, `budget_exhausted`, `reader_unavailable`,
+// - the five scripted scenarios (`found_unconfirmed`, `partial`, `budget_exhausted`, `reader_unavailable`,
 //   `source_unavailable`) make the reader routes answer from their `script`; a request that is not theirs still reaches
 //   the real reader;
-// - the four canned resolve scenarios (`not_placed`, `not_covered`, `needs_disambiguation`, `geocoder_unavailable`) answer
+// - the four canned resolve scenarios (`not_placed`, `not_covered`, `geocoder_unavailable`) answer
 //   `/api/resolve` without a geocode lookup;
 // - the scenarios that use the real resolver and the real reader (`not_found` with 2 to 4 and with 1 Candidate, the address
 //   that no longer exists) end in `not_found`.
@@ -23,6 +23,8 @@ import { loadScenarios, parseScenarioFile, type Scenario, type ScenarioFile } fr
 import { resetScriptCursors, scriptedReaderResponse } from "../../src/lib/fixtures/script";
 import { resetSharedMemoryKv } from "../../src/lib/reader/bind";
 import { GEOMETRY_VERSION } from "../../src/lib/reader/lineGeometry";
+import { loadPageIndex } from "../../src/lib/reader/pageIndex";
+import { parseSearchReport } from "../../src/lib/reader/searchReport";
 import type { LookupResult, LookupStarted, ReadResponse, ScanResponse } from "../../src/lib/reader/types";
 import type { ResolveResponse } from "../../src/lib/resolver/types";
 
@@ -33,12 +35,14 @@ import type { ResolveResponse } from "../../src/lib/resolver/types";
 const REQ_24_6: { name: string; id: string; check: (s: Scenario) => boolean }[] = [
   { name: "found", id: "found", check: (s) => s.world === "main" },
   { name: "found_unconfirmed", id: "found_unconfirmed", check: (s) => s.script !== undefined },
-  { name: "incomplete", id: "incomplete", check: (s) => s.script !== undefined },
-  { name: "not_found with 2 to 4 Candidates", id: "not_found_candidates", check: (s) => s.eds.length >= 2 && s.eds.length <= 4 },
-  { name: "not_found with 1 Candidate", id: "not_found_one_candidate", check: (s) => s.eds.length === 1 },
+  // Zero-choice lookup (Req 42.1): these five replace `incomplete`, `not_found_candidates`, `not_found_one_candidate`, `needs_disambiguation`.
+  { name: "partial", id: "partial", check: (s) => s.script !== undefined },
+  { name: "not_found_kenwood", id: "not_found_kenwood", check: (s) => s.eds.length === 2 && s.address === "15 Kenwood St" },
+  { name: "not_found_nearby", id: "not_found_nearby", check: (s) => s.eds.length === 1 && s.street === "E 7th St" },
+  { name: "multi_place_washington", id: "multi_place_washington", check: (s) => s.resolve?.status === "multi_place" && (s.resolve.places?.length ?? 0) >= 2 },
+  { name: "erased_w63", id: "erased_w63", check: (s) => s.resolve?.status === "street_position" },
   { name: "not_placed", id: "not_placed", check: (s) => s.resolve?.status === "not_placed" },
   { name: "not_covered", id: "not_covered", check: (s) => s.resolve?.status === "not_covered" },
-  { name: "needs_disambiguation", id: "needs_disambiguation", check: (s) => s.resolve?.status === "needs_disambiguation" },
   { name: "budget_exhausted", id: "budget_exhausted", check: (s) => s.script !== undefined },
   { name: "rate_limited", id: "rate_limited", check: (s) => s.script === undefined && s.resolve === undefined && s.eds.length === 0 },
   { name: "reader_unavailable", id: "reader_unavailable", check: (s) => s.script?.lookup?.status === 503 },
@@ -108,9 +112,9 @@ interface Run {
 }
 
 /** The three reader calls the orchestrator makes, one request at a time. */
-async function drive(s: Scenario, eds: string[]): Promise<Run> {
+async function drive(s: Scenario, eds: string[], city: "manhattan" | "boston" = s.city.toLowerCase().startsWith("boston") ? "boston" : "manhattan", places?: (string | null)[]): Promise<Run> {
   const run: Run = { lookupStatus: 0, scanStatuses: [], started: null, scans: [], read: null, result: null };
-  const lr = await lookupPost(post("/api/reader/lookup", { house_number: s.house_number, street: s.street, city: "manhattan", eds }));
+  const lr = await lookupPost(post("/api/reader/lookup", { house_number: s.house_number, street: s.street, city, eds, ...(places ? { places } : {}) }));
   run.lookupStatus = lr.status;
   if (lr.status !== 200) return run;
   run.started = (await lr.json()) as LookupStarted;
@@ -150,10 +154,13 @@ describe("the committed list covers Requirement 24.6", () => {
   it("scripts only the five scenarios the design names, and cans only the four canned ones", async () => {
     const file: ScenarioFile = await loadScenarios();
     expect(file.scenarios.filter((s) => s.script !== undefined).map((s) => s.id).sort()).toEqual(
-      ["budget_exhausted", "found_unconfirmed", "incomplete", "reader_unavailable", "source_unavailable"],
+      ["budget_exhausted", "found_unconfirmed", "partial", "reader_unavailable", "source_unavailable"],
     );
     const canned = file.scenarios.filter((s) => s.resolve !== undefined && s.script === undefined).map((s) => s.id).sort();
-    expect(canned).toEqual(["geocoder_unavailable", "needs_disambiguation", "not_covered", "not_placed"]);
+    for (const id of ["geocoder_unavailable", "not_covered", "not_placed"]) expect(canned).toContain(id);
+    // The zero-choice scenarios carry a canned resolve answer made by the real resolver code, and run the real reader.
+    for (const id of ["not_found_kenwood", "not_found_nearby", "multi_place_washington", "erased_w63"]) expect(canned).toContain(id);
+    expect(canned.some((id) => ["incomplete", "needs_disambiguation", "not_found_candidates", "not_found_one_candidate"].includes(id))).toBe(false);
   });
 });
 
@@ -178,11 +185,16 @@ describe("scripted scenarios answer the reader routes from their script", () => 
     expect(run.read!.remaining).toEqual([]);
   });
 
-  it("incomplete ends in incomplete with the unchecked pages and no match", async () => {
-    const run = await drive(await scenario("incomplete"), [ED]);
-    expect(run.result!.outcome).toBe("incomplete");
+  it("partial ends in partial with a valid Search_Report, counts per cause and retry same_search", async () => {
+    const sc = await scenario("partial");
+    const run = await drive(sc, sc.eds);
+    expect(run.result!.outcome).toBe("partial");
     expect(run.result!.matches).toEqual([]);
-    expect(run.result!.unchecked_pages).toHaveLength(2);
+    const report = parseSearchReport(JSON.parse(JSON.stringify(run.result!.search_report)));
+    expect(report).not.toBeNull();
+    expect(report).toMatchObject({ stop: "daily_budget", retry: "same_search", reasons: [] });
+    expect(report!.unread_by_cause.fetch_failed).toBe(2);
+    expect(report!.unread_by_cause.daily_budget).toBeGreaterThan(0);
     expect(run.scans.at(-1)!.progress.finished).toBe(true);
   });
 
@@ -205,13 +217,16 @@ describe("scripted scenarios answer the reader routes from their script", () => 
   });
 
   it("answers a repeated lookup from the first step again, and the last step to every later request", async () => {
-    const s = await scenario("incomplete");
-    const body = { house_number: s.house_number, street: s.street, city: "manhattan", eds: [ED] };
+    const s = await scenario("partial");
+    const body = { house_number: s.house_number, street: s.street, city: "boston", eds: s.eds };
     const first = (await (await lookupPost(post("/api/reader/lookup", body))).json()) as LookupStarted;
-    for (let i = 0; i < 3; i++) {
+    const outcomes: (string | undefined)[] = [];
+    for (let i = 0; i < 6; i++) {
       const r = (await (await scanPost(post("/api/reader/scan", { lookup_id: first.lookup_id, pages: first.next!.pages }))).json()) as ScanResponse;
-      expect(r.result?.outcome).toBe("incomplete");
+      outcomes.push(r.result?.outcome);
     }
+    // Four scripted steps, the last one (the result) answers every later request.
+    expect(outcomes).toEqual([undefined, undefined, undefined, "partial", "partial", "partial"]);
   });
 
   it("leaves every other request to the real reader: an unscripted house, a real Lookup_Id, and the `found` scenario", async () => {
@@ -228,23 +243,57 @@ describe("canned resolve scenarios", () => {
   it.each([
     ["not_placed", "not_placed"],
     ["not_covered", "not_covered"],
-    ["needs_disambiguation", "needs_disambiguation"],
     ["geocoder_unavailable", "geocoder_unavailable"],
   ])("%s answers /api/resolve with the canned body (status %s)", async (id, status) => {
     const s = await scenario(id);
     const { body } = await resolve(s);
     expect(body.status).toBe(status);
     expect(body).toEqual(expect.objectContaining({ candidates: s.resolve!.candidates, message: s.resolve!.message }));
-    if (status === "needs_disambiguation") {
-      expect(body.candidates.length).toBeGreaterThanOrEqual(2);
-      expect(body.matches?.length).toBeGreaterThanOrEqual(2);
-    } else {
-      expect(body.candidates).toEqual([]);
-    }
+    expect(body.candidates).toEqual([]);
   });
 
   it("answers geocoder_unavailable with HTTP 503 like the real handler", async () => {
     expect((await resolve(await scenario("geocoder_unavailable"))).status).toBe(503);
+  });
+});
+
+describe("zero-choice scenarios (task 12.18)", () => {
+  it.each(["not_found_kenwood", "multi_place_washington", "erased_w63", "not_found_nearby"])(
+    "%s answers with its canned resolve body and ends in not_found with a valid Search_Report",
+    async (id) => {
+      const s = await scenario(id);
+      const { body } = await resolve(s);
+      expect(body.status).toBe(s.resolve!.status);
+      const eds = body.candidates.map((c) => c.ed);
+      expect([...eds].sort()).toEqual([...s.eds].sort());
+      const places = body.places ? eds.map((ed) => body.places!.find((p) => p.eds.includes(ed))?.id ?? null) : undefined;
+      const run = await drive(s, eds, undefined, places);
+      expect(run.result!.outcome).toBe("not_found");
+      const report = parseSearchReport(JSON.parse(JSON.stringify(run.result!.search_report)));
+      expect(report).not.toBeNull();
+      // Every candidate ED's pages are counted from the Page_Index, never from this file.
+      const index = await loadPageIndex();
+      const city = body.city!;
+      expect(report!.total_pages).toBe(eds.reduce((n, ed) => n + index.pages(city, ed).length, 0));
+      expect(report!.pages_read).toBe(report!.total_pages);
+      if (id === "not_found_kenwood") expect(report!.reasons.map((r) => r.code)).toEqual(["street_not_on_pages"]);
+      if (id === "multi_place_washington") expect(report!.message).toContain("neighbourhoods");
+    },
+  );
+
+  it("not_found_nearby shows the households at 74 and 76 E 7th St, every person with ED, sheet and line", async () => {
+    const s = await scenario("not_found_nearby");
+    const run = await drive(s, s.eds);
+    const report = run.result!.search_report!;
+    expect(report.nearby.map((n) => n.house_number_as_written).sort()).toEqual(["74", "76"]);
+    const persons = report.nearby.flatMap((n) => n.persons);
+    expect(persons.length).toBeGreaterThan(0);
+    for (const p of persons) {
+      expect(p.evidence.ed).toBe(ED);
+      expect(p.evidence.file).toMatch(/\.jpg$/);
+      expect(p.evidence.line).toBeGreaterThan(0);
+    }
+    for (const n of report.nearby) expect(n.line_evidence.length).toBeGreaterThan(0);
   });
 });
 
@@ -265,8 +314,6 @@ describe("rate_limited", () => {
 
 describe("real resolver and real reader scenarios", () => {
   it.each([
-    ["not_found_candidates", [2, 4]],
-    ["not_found_one_candidate", [1, 1]],
     ["address_not_on_map", [2, 4]],
   ] as const)("%s resolves from the committed geocode cache and ends in not_found", async (id, [min, max]) => {
     const s = await scenario(id);

@@ -1,3 +1,4 @@
+import { ledgerText } from "@/lib/ui/ledger";
 import type { SearchState } from "@/lib/ui/orchestrator";
 import { PROGRESS_TEXT } from "@/lib/ui/messages";
 import styles from "./ProgressLine.module.css";
@@ -7,7 +8,7 @@ export function progressText(s: Pick<SearchState, "phase" | "ledger">): string {
   if (s.phase === "resolving") return PROGRESS_TEXT.resolving;
   if (s.phase === "starting") return PROGRESS_TEXT.starting;
   if (s.phase === "reading") return PROGRESS_TEXT.reading;
-  if (s.ledger !== null) return PROGRESS_TEXT.scanning(s.ledger.ed, s.ledger.scanned, s.ledger.total);
+  if (s.ledger !== null) return ledgerText(s.ledger);
   return PROGRESS_TEXT.starting;
 }
 

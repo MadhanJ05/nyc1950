@@ -1,0 +1,23 @@
+/* Not_Found_Answer and Partial_Answer: paper, tokens only, no motion. Self-contained so a side panel can host them. */
+.answer { display: grid; gap: 0; padding-block: 8px 72px; }
+.body { display: grid; gap: 28px; padding-top: 28px; max-width: 52rem; }
+.counts { margin: 0; display: grid; gap: 4px; color: var(--surface-fg); }
+.count { margin: 0; }
+.budget { margin: 0; color: var(--surface-fg-strong); max-width: 52ch; }
+.retry { justify-self: start; padding: 10px 18px; font: inherit; cursor: pointer; border: 1px solid var(--surface-rule); background: transparent; color: var(--surface-fg-strong); }
+.hint { margin: 0; color: var(--surface-fg); }
+.section { display: grid; gap: 12px; }
+.sectionHeading { margin: 0; }
+.list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; color: var(--surface-fg); }
+.details summary { cursor: pointer; color: var(--surface-fg-strong); }
+.place { margin: 12px 0 4px; }
+.reasons { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; color: var(--surface-fg); max-width: 56ch; }
+.nearby { display: grid; gap: 22px; }
+.block { display: grid; gap: 8px; padding-block: 12px; border-top: 1px solid var(--surface-rule); }
+.blockHead { margin: 0; font-family: var(--f-display); font-size: 1.25rem; color: var(--surface-fg-strong); }
+.note { margin: 0; color: var(--surface-fg); }
+.crop { display: block; max-width: 100%; height: auto; }
+.cropBox { display: grid; gap: 4px; }
+.map { max-width: 40rem; }
+.mapReserve { min-height: 240px; }
+.eds { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; }

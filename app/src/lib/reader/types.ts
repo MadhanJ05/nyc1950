@@ -17,6 +17,8 @@ export interface LookupRequest {
   street: string;
   city: CoveredCity;
   eds: string[];
+  /** Place_ID of each ED, same length and order as `eds`, `null` when none (design 24.9). Absent: no Place. */
+  places?: (string | null)[];
 }
 /** File names, 1..16, all pages of the lookup's current ED. */
 export interface ScanRequest {
@@ -156,7 +158,7 @@ export type LookupOutcome =
   | "found"
   | "found_unconfirmed"
   | "budget_exhausted"
-  | "incomplete"
+  | "partial"
   | "not_found";
 export type LineStatus =
   | "read"
@@ -183,6 +185,10 @@ export interface Progress {
 
 export interface LookupStarted {
   lookup_id: string;
+  /** Pages of all candidate EDs (Req 23.6). */
+  total_pages: number;
+  /** The effective page cap of this Lookup (Req 23.6). */
+  page_cap: number;
   eds: { ed: string; page_count: number; pages: string[] }[];
   next: { ed: string; pages: string[] } | null;
 }
@@ -247,6 +253,58 @@ export interface LookupResult {
   }[];
   /** Present whenever matches.length > 0. */
   report_link?: string;
+  /** Present with `not_found`, `partial` and `budget_exhausted` (Req 27.1). */
+  search_report?: SearchReport;
+}
+
+// ---------- search report (zero-choice lookup, design 24.6) ----------
+export type UnreadCause = "fetch_failed" | "scan_failed" | "cap_pages" | "cap_calls" | "daily_budget";
+export const UNREAD_CAUSES: readonly UnreadCause[] = ["fetch_failed", "scan_failed", "cap_pages", "cap_calls", "daily_budget"];
+export type AbsenceCode =
+  | "street_not_on_pages"
+  | "number_gap"
+  | "above_highest_number"
+  | "below_lowest_number"
+  | "blank_address_lines";
+export const NEARBY_LABEL = "nearby number, not the address you asked for" as const;
+export interface NearbyHousehold {
+  relation: "variant" | "below" | "above";
+  house_number_as_written: string;
+  numeric_distance: number;
+  same_parity: boolean;
+  ed: string;
+  file: string;
+  first_line: number;
+  last_line: number;
+  written_streets: string[];
+  street_snapped_to: string;
+  line_status: LineStatus;
+  persons: PersonOut[];
+  /** One per line, Line_Crop URL unless the line is suppressed (lines of a suppressed line are left out). */
+  line_evidence: Evidence[];
+  suppressed_lines: number[];
+  header: PageHeader | null;
+  also_on: { ed: string; file: string; first_line: number }[];
+  label: typeof NEARBY_LABEL;
+}
+export interface SearchReport {
+  house_number: string;
+  street: string;
+  districts: {
+    ed: string;
+    place_id: string | null;
+    total_pages: number;
+    pages_read: number;
+    unread: { file: string; cause: UnreadCause }[];
+  }[];
+  pages_read: number;
+  total_pages: number;
+  stop: null | "cap_pages" | "cap_calls" | "daily_budget";
+  unread_by_cause: Record<UnreadCause, number>;
+  nearby: NearbyHousehold[];
+  reasons: { code: AbsenceCode; evidence: Record<string, unknown> }[];
+  retry: "none" | "same_search";
+  message: string;
 }
 
 // ---------- store ----------

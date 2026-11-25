@@ -96,10 +96,10 @@ const run = (ds: Dataset, matches: GeocodeMatch[], zip: string | null = null) =>
   decideFromGeocode(req(zip), BOS, { matches }, ds);
 
 describe("Green St: two places, the second in an unresolved district (bos30)", () => {
-  it("no ZIP: needs_disambiguation, never confident, and the unplaced match is listed (12.1)", async () => {
+  it("no ZIP: multi_place, never confident, and the unplaced match is listed (12.1)", async () => {
     const ds = await world([CT, JP_UNRESOLVED, FAR]);
     const r = run(ds, [GREEN_02129, GREEN_02130]);
-    expect(r.status).toBe("needs_disambiguation");
+    expect(r.status).toBe("multi_place");
     expect(r.matches?.map((x) => x.zip)).toEqual(["02129", "02130"]);
     expect(r.match_total).toBe(2);
     expect(r.candidates.map((c) => c.ed)).toContain("15-99");
@@ -126,7 +126,7 @@ describe("Green St: two places, the second in an unresolved district (bos30)", (
     expect(b.searched).toEqual([]);
     expect(b.edSet).toEqual(["15-1101"]);
     const r = run(ds, [GREEN_02129, GREEN_02130]);
-    expect(r.status).toBe("needs_disambiguation");
+    expect(r.status).toBe("multi_place");
     expect(r.candidates.map((c) => c.ed).sort()).toEqual(["15-1101", "15-99"]);
     expect(r.candidates.find((c) => c.ed === "15-1101")?.basis).toBe("nearby");
   });
@@ -166,7 +166,7 @@ describe("Green St: two places, the second in an unresolved district (bos30)", (
   it("the real shape of the data: Jamaica Plain `approximate` and found, so both places are listed", async () => {
     const ds = await world([CT, JP_APPROX, FAR]);
     const r = run(ds, [GREEN_02129, GREEN_02130]);
-    expect(r.status).toBe("needs_disambiguation");
+    expect(r.status).toBe("multi_place");
     expect(r.candidates.map((c) => c.ed).sort()).toEqual(["15-1091", "15-99"]);
     expect(r.candidates.find((c) => c.ed === "15-99")?.confidence).toBe("medium");
     expect(r.candidates.find((c) => c.ed === "15-1091")?.confidence).toBe("low");
@@ -196,10 +196,10 @@ describe("ZIP filter", () => {
 });
 
 describe("ZIP that matches no result (12.8)", () => {
-  it("returns needs_disambiguation with the unfiltered matches and a ZIP message", async () => {
+  it("returns multi_place with the unfiltered matches and a ZIP message", async () => {
     const ds = await world([CT, JP_APPROX, FAR]);
     const r = run(ds, [GREEN_02129, GREEN_02130], "02131");
-    expect(r.status).toBe("needs_disambiguation");
+    expect(r.status).toBe("multi_place");
     expect(r.matches?.map((x) => x.zip)).toEqual(["02129", "02130"]);
     expect(r.match_total).toBe(2);
     expect(r.candidates.length).toBeGreaterThanOrEqual(2);
@@ -209,7 +209,7 @@ describe("ZIP that matches no result (12.8)", () => {
   it("applies even when a single match remains and its ED set is unambiguous", async () => {
     const ds = await world([CT, FAR]);
     const r = run(ds, [GREEN_02129], "02130");
-    expect(r.status).toBe("needs_disambiguation");
+    expect(r.status).toBe("multi_place");
     expect(r.matches).toHaveLength(1);
     expect(r.message).toMatch(/ZIP/);
   });
@@ -262,7 +262,7 @@ describe("equal ED sets (12.7)", () => {
     const inA: LatLon = { lon: -71.069, lat: 42.35 + SIZE - m(30) };
     const m1 = gm("02118", { lon: -71.0695, lat: 42.35 + SIZE }, { side_point: inA, tiger_side: "R", tiger_line_id: "1" });
     const r = run(ds, [m1, GREEN_02130]);
-    expect(r.status).toBe("needs_disambiguation");
+    expect(r.status).toBe("multi_place");
     expect(r.candidates.every((c) => c.confidence !== "high")).toBe(true);
     expect(r.side_point).toBeNull();
   });
@@ -288,7 +288,7 @@ describe("match list (12.2 to 12.4)", () => {
   it("more than 10 matches: the first 10 in (zip, matched, lat) order and match_total is all of them", async () => {
     const ds = await world(specs);
     const r = run(ds, matches);
-    expect(r.status).toBe("needs_disambiguation");
+    expect(r.status).toBe("multi_place");
     expect(r.matches).toHaveLength(10);
     expect(r.match_total).toBe(12);
     const zips = r.matches!.map((x) => x.zip);
@@ -300,7 +300,11 @@ describe("match list (12.2 to 12.4)", () => {
   it("2 to 4 Candidates, candidate_total is the union size, none above medium", async () => {
     const ds = await world(specs);
     const r = run(ds, matches);
-    expect(r.candidates).toHaveLength(4);
+    // Zero-choice lookup: at most 2 Candidates per Place, 3 Places, 6 Candidates in scan order.
+    expect(r.candidates.length).toBeGreaterThanOrEqual(2);
+    expect(r.candidates.length).toBeLessThanOrEqual(6);
+    expect(r.places!.length).toBeLessThanOrEqual(3);
+    expect(r.places!.flatMap((p) => p.eds)).toEqual(r.candidates.map((c) => c.ed));
     expect(r.candidate_total).toBe(12);
     expect(r.candidates.every((c) => c.confidence === "medium" || c.confidence === "low")).toBe(true);
   });
@@ -336,7 +340,7 @@ describe("candidates across matches (12.5)", () => {
     const ds = await world([x("15-10"), x("15-11"), x("15-12"), x("15-13"), JP_APPROX, FAR]);
     const atX = gm("02135", { lon: -71.059, lat: 42.351 });
     const r = run(ds, [atX, GREEN_02130]);
-    expect(r.status).toBe("needs_disambiguation");
+    expect(r.status).toBe("multi_place");
     expect(r.candidates.map((c) => c.ed)).toContain("15-1091");
     const infos = [atX, GREEN_02130].map((q) => analyseMatch(ds.cities.boston, q));
     const union = unionFound(infos);
@@ -357,7 +361,7 @@ describe("candidates across matches (12.5)", () => {
     const ds = await world([CT, JP_UNRESOLVED, FAR]);
     const nowhere = gm("02131", { lon: -71.12, lat: 42.31 }); // inside the city box, 400 m from every Outline
     const r = run(ds, [GREEN_02130, nowhere], "02199");
-    expect(r.status).toBe("needs_disambiguation");
+    expect(r.status).toBe("multi_place");
     expect(r.candidates).toEqual([]);
     expect(r.candidate_total).toBe(0);
   });

@@ -8,7 +8,8 @@
 //
 // Sequence (one request in flight at a time):
 //   POST /api/resolve
-//   POST /api/reader/lookup          house + street from the address, resolve.city, at most 4 candidate EDs
+//   POST /api/reader/lookup          house + street from the address, resolve.city, every top-level Candidate in order (1 to 6)
+//                                    with its Place_ID tag; no visitor action between EDs or Places (zero-choice lookup)
 //   POST /api/reader/scan            exactly `next.pages`, repeated while the response holds `next`
 //   POST /api/reader/read            slices of at most 4 pages of `read_plan`, then of `remaining`, until it is empty
 //
@@ -28,7 +29,10 @@ import type {
   ScanResponse,
 } from "../reader/types";
 import type { ResolveRequest, ResolveResponse } from "../resolver/types";
+import { ledgerOf, type Ledger, type LedgerTiming } from "./ledger";
 import { HOUSE_RE } from "./suggest";
+
+export type { Ledger };
 
 // ---------- public types ----------
 
@@ -47,16 +51,6 @@ export interface SearchInput {
   address: string;
   city?: string;
   zip?: string;
-  /** Req 14.4: read this ED only ("Try reading again"). The other Candidates are left out of the Lookup. */
-  ed?: string;
-}
-
-/** What the Ledger_Line shows (Req 6.3): the current ED, the pages scanned, the page total and the Sides of its Candidate. */
-export interface Ledger {
-  ed: string;
-  scanned: number;
-  total: number;
-  sides: string[];
 }
 
 export interface SearchState {
@@ -107,7 +101,8 @@ export interface SearchHandle {
 
 export const REQUEST_TIMEOUT_MS = 65_000;
 export const RETRY_DELAY_MS = 2_000;
-export const MAX_EDS = 4;
+/** The most Candidates a Resolve_Response holds (multi_place: 6). The orchestrator sends every one of them. */
+export const MAX_EDS = 6;
 export const READ_SLICE = 4;
 
 export const API = {
@@ -262,11 +257,13 @@ export function createSearch(input: SearchInput, deps: SearchDeps, onState: (s: 
     return null;
   };
 
+  // Measured instants for the Duration_Estimate (Req 40.5): the first scan request sent, the last scan response received.
+  const timing: LedgerTiming = { firstScanSentAt: null, lastScanAt: null };
+
   function ledgerFor(ed: string, progress: Progress | null, from: LookupStarted | null = s.started): Ledger {
-    const ep = progress?.eds.find((e) => e.ed === ed);
-    const started = from?.eds.find((e) => e.ed === ed);
     const sides = s.resolve?.candidates.find((c) => c.ed === ed)?.sides ?? [];
-    return { ed, scanned: ep?.scanned ?? 0, total: ep?.page_total ?? started?.page_count ?? 0, sides: [...sides] };
+    const place = s.resolve?.places?.find((p) => p.eds.includes(ed));
+    return ledgerOf(from, progress, ed, sides, place?.label ?? null, timing);
   }
 
   // ---------- the run ----------
@@ -287,17 +284,23 @@ export function createSearch(input: SearchInput, deps: SearchDeps, onState: (s: 
     // Fixture_Mode (Req 24.7): the address is not recorded. This is the Offline_Demo screen, not a Service_State.
     if (resolved.fixture_miss === true) return end("done", { resolve: resolved });
     if (resolved.status === "geocoder_unavailable") return end("failed", { resolve: resolved, service: "geocoder_unavailable" });
-    if (resolved.status !== "confident" && resolved.status !== "candidates") return end("done", { resolve: resolved });
+    // Every status that starts a Lookup; any other (not_placed, not_covered, invalid_request, or one this build does not
+    // know) ends here and the screen is chosen by `placementFor` (Req 36.5).
+    const status: string = resolved.status;
+    if (status !== "confident" && status !== "candidates" && status !== "multi_place" && status !== "street_position") {
+      return end("done", { resolve: resolved });
+    }
 
     // 2. lookup (Req 5.2)
     const parsed = parseAddress(input.address);
-    const eds = resolved.candidates
-      .slice(0, MAX_EDS)
-      .map((c) => c.ed)
-      .filter((ed) => input.ed === undefined || ed === input.ed);
+    const eds = resolved.candidates.map((c) => c.ed);
     if (parsed === null || resolved.city === null || eds.length === 0) return end("done", { resolve: resolved });
     emit({ phase: "starting", resolve: resolved });
     const lookupBody: LookupRequest = { house_number: parsed.house, street: parsed.street, city: resolved.city, eds };
+    // Place tags (page-reader design 24.9): `places[i]` is the Place_ID of `eds[i]`, sent only for a multi_place answer.
+    if (resolved.places !== undefined && resolved.places.length > 0) {
+      lookupBody.places = eds.map((ed) => resolved.places!.find((p) => p.eds.includes(ed))?.id ?? null);
+    }
     const lr = await call(API.lookup, lookupBody);
     if (!alive()) return;
     const bad = serviceOf(lr, "reader");
@@ -315,8 +318,10 @@ export function createSearch(input: SearchInput, deps: SearchDeps, onState: (s: 
       const pages = [...next.pages];
       emit({ inFlight: pages, ledger: ledgerFor(next.ed, s.progress) });
       const body: ScanRequest = { lookup_id: started.lookup_id, pages };
+      timing.firstScanSentAt ??= deps.now();
       const sr = await call(API.scan, body);
       if (!alive()) return;
+      timing.lastScanAt = deps.now();
       const sbad = serviceOf(sr, "reader");
       if (sbad !== null) return fail(sbad);
       const res = (sr.kind === "ok" ? sr.body : null) as ScanResponse | null;

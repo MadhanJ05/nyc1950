@@ -44,7 +44,7 @@ import {
 const ED1 = "31-1450";
 const ED2 = "31-1451";
 const REQUEST = { house_number: "145", street: "W 61st St", city: "manhattan", eds: [ED1, ED2] };
-const NOT_FOUND_PHRASE = "not found on the census pages";
+const NOT_FOUND_PHRASE = "read all";
 
 function makeIndex(spec: Record<string, number>): PageIndex {
   const manhattan: Record<string, unknown> = {};
@@ -367,7 +367,7 @@ describe("handleScan: scanning", () => {
     expect(result.message).toContain(NOT_FOUND_PHRASE);
     expect(result.matches).toEqual([]);
     expect(result.report_link).toBeUndefined();
-    expect(body2.read_plan).toBeUndefined();
+    expect((body2.read_plan ?? []).length).toBeLessThanOrEqual(4); // the Nearby_Household Pages (Req 25.6)
     expect(r.model!.calls).toHaveLength(6);
 
     // The same Lookup_Request again: every scan comes from the cache.
@@ -411,14 +411,14 @@ describe("handleScan: scanning", () => {
     expect(body.progress.finished).toBe(true);
     expect(body.next).toBeNull();
     const result = resultOf(body);
-    expect(result.outcome).toBe("incomplete");
+    expect(result.outcome).toBe("partial");
     expect(result.message).not.toContain(NOT_FOUND_PHRASE);
     expect(result.matches).toEqual([]);
     expect(result.unchecked_pages.map((p) => p.file)).toEqual([r.file(ED1, 2), r.file(ED1, 3), r.file(ED1, 4)]);
     expect(r.fetcher.calls).toBe(0);
   });
 
-  it("a cap refused by the guard stops the scan with a notice and outcome `incomplete`", async () => {
+  it("a cap refused by the guard stops the scan with a notice and outcome `partial`", async () => {
     const r = await rig();
     await r.putScan(ED1, 1, [entry(1, "200")]);
     r.guard.refusePage = "cap_pages";
@@ -426,7 +426,7 @@ describe("handleScan: scanning", () => {
     const body = (await (await r.scan(s.lookup_id, ED1, [1, 2, 3, 4])).json()) as ScanResponse;
     expect(body.notices).toEqual(["cap_pages"]);
     expect(body.progress.finished).toBe(true);
-    expect(resultOf(body).outcome).toBe("incomplete");
+    expect(resultOf(body).outcome).toBe("partial");
     expect(r.fetcher.calls).toBe(0);
     expect(r.model!.calls).toHaveLength(0);
   });

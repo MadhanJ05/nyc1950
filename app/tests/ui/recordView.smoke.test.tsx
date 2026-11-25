@@ -205,7 +205,7 @@ describe("Notices on a record (the reader_unavailable notice of a model-less rea
   });
 
   it("says it when the result is incomplete, and keeps the people already found", () => {
-    const result: LookupResult = { ...foundResult(), outcome: "incomplete", unchecked_pages: [{ ed: "31-533", file: "x.jpg", status: "unscanned" }] };
+    const result: LookupResult = { ...foundResult(), outcome: "partial", unchecked_pages: [{ ed: "31-533", file: "x.jpg", status: "unscanned" }] };
     expect(isIncomplete(result)).toBe(true);
     view(result, { notices: ["reader_unavailable"], service: effectiveService({ phase: "done", service: "reader_unavailable", result }) });
     expect(screen.getAllByText("The page reader is resting right now").length).toBeGreaterThan(0);

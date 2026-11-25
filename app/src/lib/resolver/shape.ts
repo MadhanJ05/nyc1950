@@ -23,6 +23,7 @@ import type {
   Candidate,
   CoveredCity,
   MapPosition,
+  Place,
   Match,
   ResolveResponse,
   SidePoint,
@@ -35,8 +36,9 @@ export const MESSAGES = {
   candidates: "This address could be in one of these 1950 districts. We'll check the census pages of each.",
   not_placed: "We couldn't place this address.",
   not_covered: "This address isn't covered yet. We cover Manhattan and Boston.",
-  needs_disambiguation: "This address exists in more than one place. Please choose the one you mean.",
-  zip_missed: "The ZIP code you gave matched none of the places we found for this address. Please choose the one you mean.",
+  multi_place: "This address exists in more than one place. We'll check the census pages of each.",
+  street_position: "We couldn't place this address exactly. We'll check the census pages of the districts where this street runs.",
+  zip_missed: "The ZIP code you gave matched none of the places we found for this address. We'll check each of them.",
   geocoder_unavailable: "The address service could not be reached. Please try again.",
 } as const;
 
@@ -48,6 +50,8 @@ export const RESPONSE_KEYS = [
   "candidate_total",
   "matches",
   "match_total",
+  "places",
+  "place_total",
   "side_point",
   "tie_break",
   "address_exists_today",
@@ -293,27 +297,33 @@ export interface DisambiguationInput {
   match_total: number;
   /** 12.8: the request's ZIP matched no match. */
   zipMissed: boolean;
+  /** Zero-choice lookup: the Places (at most 3) in the geocoder's order, and the number of Places before the cut. */
+  places: Place[];
+  place_total: number;
 }
 
 /**
- * `needs_disambiguation` (12.1, 12.5, 12.8): the matches to pick from plus the union Candidates.
+ * `multi_place` (zero-choice lookup, replaces the former choice status): the Places and their Candidates in scan order.
  * No single point was resolved, so `side_point` is null, `tie_break` is `none` (14.7) and there is
  * no `map_position`.
  */
-export function shapeNeedsDisambiguation(input: DisambiguationInput): ResolveResponse {
+export function shapeMultiPlace(input: DisambiguationInput): ResolveResponse {
   return withinBudget((level) =>
     orderResponse({
-      status: "needs_disambiguation",
+      status: "multi_place",
       city: input.city,
-      candidates: orderCandidates(input.candidates.map((d) => toCandidate(d, level)), "none"),
+      // Scan order (Places in the geocoder's order, a Place's Candidates ranked): never re-sorted.
+      candidates: input.candidates.map((d) => toCandidate(d, level)),
       candidate_total: input.candidate_total,
       matches: input.matches,
       match_total: input.match_total,
+      places: input.places,
+      place_total: input.place_total,
       side_point: null,
       tie_break: "none",
       address_exists_today: true,
       map_position: null,
-      message: input.zipMissed ? MESSAGES.zip_missed : MESSAGES.needs_disambiguation,
+      message: input.zipMissed ? MESSAGES.zip_missed : MESSAGES.multi_place,
     }),
   );
 }
@@ -356,13 +366,13 @@ export function shapeVanished(input: VanishedInput): ResolveResponse {
 /** 17.2, 17.3: the reason appended to the `not_placed` message when the street-name fallback selected 0 or too many. */
 export const STREET_FALLBACK_REASONS = {
   none: "No 1950 district names this street.",
-  too_many: "This street name matches too many 1950 districts to offer as candidates.",
+  too_many: "This street names more 1950 districts than one search can read.",
 } as const;
 
 export interface StreetFallbackInput {
   city: CoveredCity;
   /** `candidates` (17.4, 17.5), or `not_placed` for 0 or too many districts (17.2, 17.3). */
-  outcome: { kind: "none" | "too_many" } | { kind: "candidates"; decision: Decision };
+  outcome: { kind: "none" | "too_many" } | { kind: "candidates"; decision: Decision; status?: "street_position" };
   /** 16.8: the address is a Vanished_Address (Manhattan numbered E/W street), so the 16.7 message is kept. */
   vanished: boolean;
 }
@@ -378,7 +388,7 @@ export interface StreetFallbackInput {
  */
 export function shapeStreetFallback(input: StreetFallbackInput): ResolveResponse {
   const { outcome } = input;
-  const status = outcome.kind === "candidates" ? outcome.decision.status : "not_placed";
+  const status = outcome.kind === "candidates" ? (outcome.status ?? outcome.decision.status) : "not_placed";
   const parts: string[] = [];
   if (input.vanished) parts.push(VANISHED_MESSAGE);
   parts.push(MESSAGES[status]);

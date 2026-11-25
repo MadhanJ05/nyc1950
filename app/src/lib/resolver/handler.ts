@@ -4,7 +4,7 @@
 // Spec: .kiro/specs/district-resolver/design.md section 4 (requirements 19.1-19.10).
 //
 // Status -> HTTP:
-//   confident | candidates | needs_disambiguation | not_placed | not_covered -> 200, the ResolveResponse
+//   confident | candidates | multi_place | street_position | not_placed | not_covered -> 200, the ResolveResponse
 //   invalid_request (also: non-JSON, body over 4 KB, wrong content type)     -> 400, a ResolveResponse
 //   geocoder_unavailable                                                     -> 503, the ResolveResponse
 //   DatasetError | CoverageTableError | ResponseTooLargeError | any other throw -> 500, {"error": {code, message}}

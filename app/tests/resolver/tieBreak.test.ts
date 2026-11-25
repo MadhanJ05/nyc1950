@@ -174,11 +174,11 @@ describe("tie-break 14.2 / 14.3: boundary street, Side_Point in exactly one Outl
 });
 
 describe("tie-break choice and ambiguous matches (15.1, 12.1, 12.7)", () => {
-  it("two places with different ED sets: needs_disambiguation, no side-point choice, never confident", async () => {
+  it("two places with different ED sets: multi_place, no side-point choice, never confident", async () => {
     const ds = await world([A, B, { ed: "31-9", lon: LON + 0.01 }]);
     const other = gm({ lon: LON + 0.0105, lat: LAT + SIZE / 2 }, null, { zip: "10009" });
     const r = decideFromGeocode(REQ, MAN, { matches: [gm(ON_BOUNDARY, IN_B), other] }, ds);
-    expect(r.status).toBe("needs_disambiguation");
+    expect(r.status).toBe("multi_place");
     expect(r.tie_break).toBe("none");
     expect(r.side_point).toBeNull();
     expect(r.candidates.map((c) => c.ed).sort()).toEqual(["31-1", "31-2", "31-9"]);

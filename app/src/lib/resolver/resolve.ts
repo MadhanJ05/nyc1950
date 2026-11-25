@@ -73,7 +73,7 @@ export function noMatchPath(
     const hit = blockRuleResult(ds.cities.manhattan, br, req.street, req.house_number);
     if (hit !== null) return shapeVanished({ city: cov.city, decision: hit.decision, segment: hit.segment });
   }
-  return shapeStreetFallback({ city: cov.city, outcome: streetNameFallback(ds.cities[cov.city], req.street), vanished });
+  return shapeStreetFallback({ city: cov.city, outcome: streetNameFallback(ds.cities[cov.city], req.street, req.house_number), vanished });
 }
 
 /**
@@ -83,7 +83,7 @@ export function noMatchPath(
  *   fallback).
  * - No remaining match inside the union bounding box of the city's Outlines: `not_covered` (10.11).
  * - Otherwise the ZIP filter and the ED-set comparison run (12). Several places, or a ZIP that matches
- *   none, give `needs_disambiguation`. Else one match is resolved (12.7): the side-point tie-break
+ *   none, give `multi_place`. Else one match is resolved (12.7): the side-point tie-break
  *   runs (14), and `decide` gives the Status.
  */
 export function decideFromGeocode(

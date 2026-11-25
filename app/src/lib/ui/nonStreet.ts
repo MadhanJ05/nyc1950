@@ -18,7 +18,14 @@ export const NON_STREET_RULES: readonly { reason: string; re: RegExp }[] = [
   { reason: "joined", re: /\s\.\s|\.\.|,/ },
   // Highways and numbered roads, not streets a household lived on: "I- 278", "I-95", "Rd 3".
   { reason: "interstate", re: /^I-\s*\d+/i },
-  { reason: "numbered_road", re: /^Rd\s+\d+$/i },
+  { reason: "numbered_road", re: /^Rd\s+\d+(\s+[NSEW])?$/i },
+  // Codes the TIGER street index carries (zero-choice lookup, Req 3.15 to 3.17). Narrow on purpose: "A St", "K St", "N St",
+  // "F D R Dr" and "W 59 St" are streets and match none of them.
+  { reason: "feature_code", re: /^[A-Z]\d{3}$|^\d+[A-Za-z]{2}\s+\d+$/ },
+  { reason: "route_number", re: /^State\s+Rte\b/i },
+  { reason: "code_pair", re: /^Rd\s+[A-Z]$/ },
+  { reason: "unnamed", re: /^Unnamed\b/i },
+  { reason: "hov_lane", re: /\bHOV\b/i },
 ];
 
 /** Why `name` is not a street, or null. */

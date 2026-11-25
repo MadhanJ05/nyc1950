@@ -133,10 +133,10 @@ describe("parseBudget, parseCap and parseLimits", () => {
     }
   });
 
-  it("parseLimits applies the defaults of 100 pages and 120 calls", () => {
+  it("parseLimits applies the defaults of 200 pages and 250 calls", () => {
     expect(parseLimits({})).toEqual({ dailyBudgetMicro: null, maxPages: DEFAULT_MAX_PAGES, maxCalls: DEFAULT_MAX_CALLS });
-    expect(DEFAULT_MAX_PAGES).toBe(100);
-    expect(DEFAULT_MAX_CALLS).toBe(120);
+    expect(DEFAULT_MAX_PAGES).toBe(200);
+    expect(DEFAULT_MAX_CALLS).toBe(250);
     expect(parseLimits({ dailyBudgetUsd: "2", maxPages: "10", maxCalls: "x" })).toEqual({
       dailyBudgetMicro: 2_000_000,
       maxPages: 10,
@@ -485,7 +485,7 @@ async function rig(opts: E2eOptions = {}) {
 }
 
 const resultOf = (r: ScanResponse | ReadResponse): LookupResult => r.result as LookupResult;
-const NOT_FOUND_PHRASE = "not found on the census pages";
+const NOT_FOUND_PHRASE = "read all";
 
 describe("guard wired into scanPage and readPage", () => {
   it("an unset budget is cache-only mode: no fetch, no model call, the budget notice, no family", async () => {
@@ -537,7 +537,7 @@ describe("guard wired into scanPage and readPage", () => {
     expect(resultOf(body).message).not.toContain(NOT_FOUND_PHRASE);
   });
 
-  it("a page cap stop with no match gives `incomplete` with a notice naming the cap", async () => {
+  it("a page cap stop with no match gives `partial` with a notice naming the cap", async () => {
     const r = await rig({ limits: limits({ maxPages: 2 }) });
     const s = await r.start();
     const body = await r.scan(s.lookup_id, ED1, [1, 2, 3, 4]);
@@ -545,19 +545,19 @@ describe("guard wired into scanPage and readPage", () => {
     expect(body.notices).toEqual(["cap_pages"]);
     expect(body.progress.finished).toBe(true);
     const result = resultOf(body);
-    expect(result.outcome).toBe("incomplete");
+    expect(result.outcome).toBe("partial");
     expect(result.message).not.toContain(NOT_FOUND_PHRASE);
     expect(result.matches).toEqual([]);
     expect(result.unchecked_pages).toHaveLength(2); // the 2 refused pages of ED1; ED2 is never reached
   });
 
-  it("a call cap stop with no match gives `incomplete` with the `cap_calls` notice", async () => {
+  it("a call cap stop with no match gives `partial` with the `cap_calls` notice", async () => {
     const r = await rig({ limits: limits({ maxCalls: 1 }) });
     const s = await r.start();
     const body = await r.scan(s.lookup_id, ED1, [1, 2, 3, 4]);
     expect(r.model.calls).toHaveLength(1);
     expect(body.notices).toEqual(["cap_calls"]);
-    expect(resultOf(body).outcome).toBe("incomplete");
+    expect(resultOf(body).outcome).toBe("partial");
   });
 
   it("a retry counts as a call: a failing scan uses up a small call cap", async () => {
@@ -566,7 +566,7 @@ describe("guard wired into scanPage and readPage", () => {
     const body = await r.scan(s.lookup_id, ED1, [1, 2]);
     expect(r.model.calls).toHaveLength(2);
     expect(body.notices).toEqual(["cap_calls"]);
-    expect(resultOf(body).outcome).toBe("incomplete");
+    expect(resultOf(body).outcome).toBe("partial");
   });
 
   it("books the measured scan cost in the ledger, and the stop survives into the next request", async () => {

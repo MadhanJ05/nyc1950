@@ -26,7 +26,7 @@
 //     unset or blank                -> `null`: no model call is ever made, cached pages are still served
 //
 //   READER_DAILY_BUDGET_USD         unset, blank, not a number or <= 0 -> cache-only: the guard refuses every call
-//   READER_MAX_PAGES, READER_MAX_CALLS   a whole number > 0, else the defaults (100 and 120)
+//   READER_MAX_PAGES, READER_MAX_CALLS   a whole number > 0, else the defaults (200 and 250)
 //
 // The money guard is always bound (`createCostGuard`), whether or not a client exists.
 //
@@ -189,6 +189,7 @@ function bindWith(env: ReaderEnv, overrides: BindOverrides): Binding {
       cache: createReaderCache(store, log),
       store,
       model,
+      pageCap: limits.maxPages,
       createGuard: (lookupId) => createCostGuard({ store, lookupId, limits, now, log }),
       fetch: overrides.fetch ?? globalFetch,
       now,

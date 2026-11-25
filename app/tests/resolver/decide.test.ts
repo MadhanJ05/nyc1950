@@ -470,7 +470,7 @@ describe("decideFromGeocode", () => {
     it("writes every envelope key in the fixed order, leaving out the optional keys", async () => {
       const ds = await world([{ ed: "31-1" }, EAST_FAR]);
       const r = decideFromGeocode(REQ, MAN, { matches: [gm(mid)] }, ds);
-      const expected = RESPONSE_KEYS.filter((k) => !["matches", "match_total", "invalid_fields"].includes(k));
+      const expected = RESPONSE_KEYS.filter((k) => !["matches", "match_total", "places", "place_total", "invalid_fields"].includes(k));
       expect(Object.keys(r)).toEqual(expected);
       expect(Object.keys(r.candidates[0])).toEqual([...CANDIDATE_KEYS]);
     });
@@ -669,12 +669,12 @@ function expectInvariants(r: ResolveResponse, o: Oracle): void {
     const viaChoice = o.choice === "any" || (o.choice !== null && o.choice === c.ed);
     expect(viaSearch || viaChoice).toBe(true);
     expect(r.tie_break).not.toBe("side_point_conflict");
-  } else if (r.tie_break === "none" && r.status !== "needs_disambiguation" && loneExactContains) {
+  } else if (r.tie_break === "none" && r.status !== "multi_place" && loneExactContains) {
     // 15.1 converse: a lone exact `contains` Outline with no tie-break in play must be confident.
     expect(r.status).toBe("confident");
   }
 
-  if (r.status === "candidates" || r.status === "needs_disambiguation") {
+  if (r.status === "candidates" || r.status === "multi_place") {
     // 15.3, 15.4: medium for exact contains or within_tolerance, low for everything else.
     for (const c of cs) {
       const medium = c.quality === "exact" && (c.basis === "contains" || c.basis === "within_tolerance");
@@ -759,10 +759,10 @@ describe("Property 28: status and confidence invariants", () => {
           }
           const cd = ds.cities[w.city];
           const inside = matches.filter((m) => insideBbox(cd.bbox, m));
-          if (r.status === "needs_disambiguation") {
+          if (r.status === "multi_place") {
             // 12.1, 12.5: several places. Union Candidates are never `high`, at most 4, and no point was resolved.
             expect(inside.length).toBeGreaterThan(1);
-            expect(r.candidates.length).toBeLessThanOrEqual(4);
+            expect(r.candidates.length).toBeLessThanOrEqual(r.status === "multi_place" ? 6 : 4);
             expect(r.candidates.every((c) => c.confidence !== "high")).toBe(true);
             expect(r.candidate_total).toBeGreaterThanOrEqual(r.candidates.length);
             expect(r.matches!.length).toBe(Math.min(10, inside.length));

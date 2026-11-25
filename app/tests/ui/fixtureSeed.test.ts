@@ -195,7 +195,7 @@ describe("fixture fetch", () => {
     }
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(connectSpy).not.toHaveBeenCalled();
-  });
+  }, 30_000); // the first test of the file loads the Page_Index; under the full parallel run it can exceed 5 s
 
   it("answers 503 for the URL of any other page and for any other URL, without a network call", async () => {
     const index = await loadPageIndex();

@@ -16,7 +16,8 @@
 import { randomBytes } from "node:crypto";
 import { normalize } from "../resolver/streetKey";
 import type { KvStore, PageRef, ReaderCache } from "./cache";
-import { REPORT_LINK } from "./config";
+import { DEFAULT_MAX_PAGES, REPORT_LINK } from "./config";
+import { buildSearchReport, nearbyOf } from "./searchReport";
 import {
   EMPTY_SUPPRESSIONS,
   buildEvidence,
@@ -131,6 +132,8 @@ export interface StartLookupDeps {
   pageIndex: PageIndex;
   now: () => number;
   randomId?: () => string;
+  /** The effective page cap reported with the Lookup (Req 23.6). Defaults to the committed default. */
+  pageCap?: number;
 }
 
 /**
@@ -146,7 +149,13 @@ export function buildLookupRecord(request: LookupRequest, deps: Pick<StartLookup
     v: 1,
     id,
     created_ms: deps.now(),
-    request: { house_number: request.house_number, street: request.street, city: request.city, eds: [...request.eds] },
+    request: {
+      house_number: request.house_number,
+      street: request.street,
+      city: request.city,
+      eds: [...request.eds],
+      ...(request.places !== undefined ? { places: [...request.places] } : {}),
+    },
     street_key,
     eds: request.eds.map((ed) => ({
       ed,
@@ -171,6 +180,8 @@ export async function startLookup(
   const first = progress(record, emptyInputs());
   const started: LookupStarted = {
     lookup_id: id,
+    total_pages: record.eds.reduce((n, e) => n + e.pages.length, 0),
+    page_cap: deps.pageCap ?? DEFAULT_MAX_PAGES,
     eds: record.eds.map((e) => ({ ed: e.ed, page_count: e.pages.length, pages: e.pages.map((p) => p.file) })),
     next: first.next,
   };
@@ -318,7 +329,7 @@ export interface ProgressState {
   entries: ReadonlyMap<string, readonly ScanEntry[]>;
 }
 
-function slotState(ed: string, file: string, inputs: LookupInputs): "scanned" | "fetch_failed" | "scan_failed" | "unscanned" {
+export function slotState(ed: string, file: string, inputs: Pick<LookupInputs, "scans" | "attempts">): "scanned" | "fetch_failed" | "scan_failed" | "unscanned" {
   if (inputs.scans.has(pageId(ed, file))) return "scanned";
   if (toInt(inputs.attempts[`f:${file}`]) >= MAX_ATTEMPTS) return "fetch_failed";
   if (toInt(inputs.attempts[`s:${file}`]) >= MAX_ATTEMPTS) return "scan_failed";
@@ -453,29 +464,30 @@ export interface OutcomeFacts {
 
 /**
  * The single outcome of a Lookup, by the first rule that applies (Req 9.1):
- * `found`, `found_unconfirmed`, `budget_exhausted`, `incomplete`, `not_found`.
- * A lookup that is not finished is never `not_found`: it is reported as `incomplete`.
+ * `found`, `found_unconfirmed`, `budget_exhausted`, `partial`, `not_found`.
+ * A lookup that is not finished, or has a Page that was not read, is never `not_found`: it is `partial`
+ * (zero-choice lookup, Req 24.3; it replaces the former outcome).
  */
 export function outcome(f: OutcomeFacts): LookupOutcome {
   if (f.matches.some((m) => m.match_strength === "exact")) return "found";
   if (f.matches.length > 0) return "found_unconfirmed";
   if (f.stop === "budget" && !f.anyScanned) return "budget_exhausted";
-  if (f.anyUnchecked || !f.finished) return "incomplete";
+  if (f.anyUnchecked || !f.finished) return "partial";
   return "not_found";
 }
 
 /**
  * Fixed message per outcome. Only `not_found` says that the address was not found on the census pages
- * (Req 3.8, 9.2); `incomplete` and `budget_exhausted` never claim the address is absent (Req 9.3).
+ * (Req 3.8, 9.2); `partial` and `budget_exhausted` never claim the address is absent (Req 9.3).
  */
 export const OUTCOME_MESSAGES: Readonly<Record<LookupOutcome, string>> = Object.freeze({
   found: "This address appears on the 1950 census pages.",
   found_unconfirmed:
     "Possible match: the house number appears on the census page, but the street name could not be read on the page.",
   budget_exhausted: "Today's reading limit has been reached, so no census pages were checked. Please try again tomorrow.",
-  incomplete:
-    "Not every census page could be checked, so this search is incomplete. The address may be listed on a page that was not checked.",
-  not_found: "This address was not found on the census pages we checked.",
+  partial:
+    "Not every census page could be read, so this search is partial. The address may be listed on a page that was not read.",
+  not_found: "We read all the pages and did not find this address.",
 });
 
 // ---------- read plan ----------
@@ -509,6 +521,22 @@ export function readPlan(
   return [...seen.values()]
     .sort((a, b) => rank(a.ed) - rank(b.ed) || a.image_index - b.image_index)
     .slice(0, max);
+}
+
+/**
+ * The Pages whose households are read once the scan has finished: the Line_Match Pages (Req 7.12), or, with no
+ * Line_Match, the at most 4 Pages of the Nearby_Households (Req 25.6). Pure.
+ */
+export function planOf(
+  record: LookupRecord,
+  inputs: Pick<LookupInputs, "scans" | "attempts">,
+  state: Pick<ProgressState, "matches" | "progress">,
+  aliases: AliasIndex = EMPTY_ALIASES,
+  known?: KnownStreetSets,
+): PlanPage[] {
+  if (!state.progress.finished) return [];
+  if (state.matches.length > 0) return readPlan(state.matches, record.request.eds);
+  return nearbyOf(record, inputs, aliases, known).plan;
 }
 
 // ---------- result assembly ----------
@@ -556,7 +584,7 @@ function segmentUnits(
   return units.sort((a, b) => a.line - b.line);
 }
 
-function buildSegment(
+export function buildSegment(
   ed: string,
   seg: LineSegment,
   plan: ReadonlySet<string>,
@@ -628,7 +656,7 @@ function buildSegment(
  * - Suppressed persons never appear, cached readings included; their line numbers are listed in
  *   `suppressed_lines` and nothing else about them is returned (Req 9.6).
  * - `report_link` is present whenever there is at least one Line_Match (Req 9.8).
- * - With no Line_Match (`not_found`, `incomplete`, `budget_exhausted`) the result holds no match and no
+ * - With no Line_Match (`not_found`, `partial`, `budget_exhausted`) the result holds no match and no
  *   person, so no family is offered.
  */
 export function buildResult(
@@ -706,7 +734,7 @@ export async function assembleResult(
     ...(deps.stop !== undefined ? { stop: deps.stop } : {}),
     ...(deps.known !== undefined ? { known: deps.known } : {}),
   });
-  const plan = readPlan(state.matches, record.request.eds);
+  const plan = planOf(record, inputs, state, deps.aliases ?? EMPTY_ALIASES, deps.known);
 
   const pages = new Map<string, PageRead>();
   await Promise.all(
@@ -723,9 +751,16 @@ export async function assembleResult(
     }),
   );
 
-  const result = buildResult(record, state, pages, {
-    suppressions: deps.suppressions ?? EMPTY_SUPPRESSIONS,
-    onEvidenceInvalid: deps.onEvidenceInvalid,
-  });
+  const ctx: AssembleContext = { suppressions: deps.suppressions ?? EMPTY_SUPPRESSIONS, onEvidenceInvalid: deps.onEvidenceInvalid };
+  const result = buildResult(record, state, pages, ctx);
+  const kind = result.outcome;
+  if (kind === "not_found" || kind === "partial" || kind === "budget_exhausted") {
+    const report = buildSearchReport({
+      record, inputs, stop: state.stop, kind, aliases: deps.aliases ?? EMPTY_ALIASES, known: deps.known, pages,
+      pageOf: (ed, file) => deps.pageIndex.page(ed, file), ctx, budgetMessage: OUTCOME_MESSAGES.budget_exhausted,
+    });
+    result.search_report = report;
+    result.message = report.message;
+  }
   return { inputs, state, readPlan: plan.map((p) => p.file), result };
 }

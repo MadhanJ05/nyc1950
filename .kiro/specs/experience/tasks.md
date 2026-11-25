@@ -367,7 +367,8 @@ Property tests are optional (`*`) except the four privacy properties (Properties
 
 - [ ] 12. Zero-choice lookup
   - Amended 25 Nov 2026 (zero-choice lookup). Owner's rule: one address, one answer, no choice. Depends on the district-resolver group that adds Requirements 22 to 27 and the page-reader group that adds Requirements 23 to 28; tasks 12.1 to 12.3 need the resolver's `street_places.json` and `multi_place` shape, tasks 12.4 to 12.7 need the page-reader Search_Report. No task calls the Anthropic API
-  - [ ] 12.1 Add Place Suggestions and the Non_Street_Rules additions
+  - [x] 12.1 Add Place Suggestions and the Non_Street_Rules additions
+    - Done 25 Nov 2026: Non_Street_Rules additions and the rebuilt committed index (`index.8cc1cf27.json`, 6,105 names) with the committed-index test. DEFERRED (owner, 25 Nov 2026, NYC focus): the Place_Label part (`street_places.json`, `placeId`/`placeLabel` entries, `Street · Place_Label` in the Combobox).
     - `suggest-build.ts` reads `data/ref/street_places.json`, writes one entry per Place for multi-Place streets (`placeId`, `placeLabel`), runs `nonStreetReason` on every source name and lists `excluded` in the report; `nonStreet.ts` gains `feature_code`, `route_number`, `code_pair`, `unnamed`, `hov_lane` and the widened `numbered_road` (design section 2); `suggest.ts` and `Combobox` show `Street · Place_Label`, keep the Place_ID and drop it on edit; rebuild the committed index
     - Component_Test on the committed index: no `N071`…`N447`, `23Ne 2`, `Rd O`, `Rd 7 N`, `State Rte 1a`, `Unnamed Rd- South Pt`; still `A St`, `K St`, `N St`, `F D R Dr`, `W 59 St`
     - _Requirements: 3.14, 3.15, 3.16, 3.17, 4.9, 4.14, 4.15, 4.16; DR 22.5_
@@ -377,55 +378,69 @@ Property tests are optional (`*`) except the four privacy properties (Properties
   - [ ]* 12.3 Write property test for Place Suggestions and the Record_URL `place` round trip
     - **Property 22: Place Suggestions round-trip to the resolve request and the Record_URL**
     - **Validates: Requirements 3.14, 4.9, 4.14, 4.15, 5.12, 39.6, 39.7**
-  - [ ] 12.4 Orchestrate `multi_place` and `street_position` lookups automatically
+  - [x] 12.4 Orchestrate `multi_place` and `street_position` lookups automatically
+    - Done 25 Nov 2026: every Candidate is sent in order with a `places` tag, `multi_place` and `street_position` start the Lookup with no visitor action, the nearby read goes through the read loop, an unknown status is `NotPlaced` + `unexpected_status`. Place tag wire format settled in page-reader design 24.9. NOT DONE: the resolve `place` field and `?place=` in the Record_URL (they belong to the deferred Place Suggestions).
     - `orchestrator.ts`: resolve sends `place`; lookup sends every top-level Candidate in order (1 to 6) with its Place_ID tag, no `.slice(0, 4)`; `multi_place` and `street_position` start with no visitor action and show the resolver message on the Reading_Screen; nearby `read_plan` goes through the read loop; unknown status → `NotPlaced` + `unexpected_status`; `recordUrl`/`parseRecordUrl` carry `?place=`. Confirm the page-reader Place tag wire format first (design open point 6)
     - _Requirements: 5.2, 5.12, 5.13, 5.14, 36.3, 36.4, 36.5, 39.6; DR 23.4, 23.5, 25.5, 27.2; PR 1.2, 23.1, 25.6_
   - [ ]* 12.5 Write property test for orchestrator scan order
     - **Property 25: The orchestrator scans every Candidate in Scan_Order with no visitor action**
     - **Validates: Requirements 5.2, 5.13, 5.14, 36.3, 36.4**
-  - [ ] 12.6 Check the raised caps and the cost bounds offline
+  - [x] 12.6 Check the raised caps and the cost bounds offline
+    - Done 25 Nov 2026: `page_cap`/`total_pages` come from `LookupStarted`; `tests/reader/zeroChoice.test.ts` holds the adjacent-ED page-sum test and the 71-page and 200-page cost bounds (arithmetic with `costMicro`, no handler run).
     - Confirm the UI reads `page_cap` from `LookupStarted` (no 40/100/120 literal left in `app/src`) and that the page-reader's offline cap and cost tests (adjacent-ED page sums ≤ 200, 71-page miss ≤ $0.20, 200-page worst ≤ $0.42 on mocked responses) run in the Regression_Check; add them to the run if missing, with no paid call
     - _Requirements: 16.2, 41.5; PR 23.3, 23.4, 23.10, 23.11_
-  - [ ] 12.7 Build the Not_Found_Answer and Partial_Answer
+  - [x] 12.7 Build the Not_Found_Answer and Partial_Answer
+    - Done 25 Nov 2026: `components/answer/*`, `lib/ui/answer.ts`, `placementFor` routes `not_found` and `partial` there. Deferred with 12.11: grouping `PagesReadList` by Place.
     - `components/answer/`: `AnswerFrame`, `PagesReadList`, `NearbyHouseholds` (reusing `PersonRow` and `EvidenceFigure`), `AbsenceReasons` (`reasonText` with the five page-reader fragments only), `SearchedDistrictsMap` (no focusable element), Partial counts with `CAUSE_TEXT`, budget statement, Partial_Retry, Report_Link; `placementFor` routes every `not_found` and `partial` here (design 21.1, 21.2)
     - _Requirements: 16.3, 36.1, 36.6, 37.1, 37.2, 37.3, 37.4, 37.5, 37.6, 37.7, 37.8, 37.9, 37.10, 37.11, 38.1, 38.2, 38.3, 38.4, 38.5, 38.6, 38.7, 38.8, 38.9; PR 24.2, 24.3, 24.5, 25.7, 25.8, 26.2, 26.3, 26.4, 26.5, 26.6, 27.1_
-  - [ ] 12.8 Write property test that every not-found outcome lists the pages read
+  - [x] 12.8 Write property test that every not-found outcome lists the pages read
+    - Done 25 Nov 2026 (`tests/ui/answer.test.tsx`).
     - **Property 17: Every not-found outcome lists the pages read**
     - **Validates: Requirements 37.2, 38.3, 39.5**
-  - [ ] 12.9 Write property test that every displayed person carries ED, page and line
+  - [x] 12.9 Write property test that every displayed person carries ED, page and line
+    - Done 25 Nov 2026 (`tests/ui/answer.test.tsx`).
     - **Property 18: Every displayed person carries ED, page and line** (required, extends Property 4)
     - **Validates: Requirements 37.3, 37.4, 37.5, 37.6, 37.7, 37.10, 38.4**
   - [ ]* 12.10 Write property test for reason lines
     - **Property 23: Reason lines come only from reason codes**
     - **Validates: Requirements 37.8, 37.11, 38.5**
   - [ ] 12.11 Add the Place label and Also_Checked_Line to the Record and the answers
+    - deferred: NYC focus (owner, 25 Nov 2026)
     - `lib/ui/alsoChecked.ts` (design 21.3); facts list shows `Street · Place_Label`; `AlsoChecked` on the Record_Page, Not_Found_Answer and Partial_Answer; `PagesReadList` grouped by Place
     - _Requirements: 39.1, 39.2, 39.3, 39.4, 39.5, 39.8; DR 22.10, 23.5_
   - [ ]* 12.12 Write property test for the Also_Checked_Line
+    - deferred: NYC focus (owner, 25 Nov 2026)
     - **Property 24: The Also_Checked_Line names exactly the other Places and what was read**
     - **Validates: Requirements 39.2, 39.3, 39.4, 39.5, 39.8**
-  - [ ] 12.13 Build the progress ledger across districts
+  - [x] 12.13 Build the progress ledger across districts
+    - Done 25 Nov 2026: `lib/ui/ledger.ts`, `LedgerLine`/`ProgressLine` text; the Place_Label is null until Places have labels.
     - `lib/ui/ledger.ts` `ledgerOf` (design 21.4): district k of n, Place_Label, per-ED and Lookup totals, failed count, Duration_Estimate from measured send/response instants only, pre-response and cap sentences, reading-phase texts; `LedgerLine` renders it; no timer drives a figure
     - _Requirements: 6.3, 6.4, 40.1, 40.2, 40.3, 40.4, 40.5, 40.6, 40.7, 40.8, 40.9; PR 23.6_
-  - [ ] 12.14 Write property test for the progress counter
+  - [x] 12.14 Write property test for the progress counter
+    - Done 25 Nov 2026 (`tests/ui/answer.test.tsx`, Property 19).
     - **Property 19: The progress counter is monotonic and equals the pages actually read**
     - **Validates: Requirements 6.3, 6.4, 40.1, 40.2, 40.3, 40.4, 40.8**
   - [ ]* 12.15 Write property test for the Duration_Estimate
     - **Property 20: The Duration_Estimate comes only from counts and measured time**
     - **Validates: Requirements 40.5, 40.6, 40.7**
-  - [ ] 12.16 Retire the picker, `needs_disambiguation`, `not_found_candidates` and `incomplete` from the search flow
+  - [x] 12.16 Retire the picker, `needs_disambiguation`, `not_found_candidates` and `incomplete` from the search flow
+    - Done 25 Nov 2026: picker, Disambiguate and `incomplete` removed; `retired.test.ts` added.
     - Remove `DistrictPicker` and `Disambiguate` from `SearchApp` and `placementFor`, delete `picker.ts`, `Disambiguate.tsx` and their tests; drop `incomplete` handling and Lookup_Caps literals; cut the "not found on the pages read" clause from `NOT_PLACED_TEXT.defaultReason`; keep the Record map, the Exhibition Street_Index and the Try_Chips unchanged; add `retired.test.ts` (design 21.5)
     - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 15.1, 15.2, 15.5, 16.3, 41.1, 41.2, 41.3, 41.4, 41.5, 41.6, 41.7, 41.8, 41.9; DR 23.6, 26.5; PR 28_
-  - [ ] 12.17 Write property test that no search-flow state renders a choice control
+  - [x] 12.17 Write property test that no search-flow state renders a choice control
+    - Done 25 Nov 2026 (`tests/ui/answer.test.tsx` Property 16, and `assertNoChoiceControl` in the E2E suite).
     - **Property 16: No search-flow state renders a district picker or any choice control** (required)
     - **Validates: Requirements 36.1, 36.2, 36.5, 36.6, 39.8, 41.1, 41.2, 41.3, 41.4**
-  - [ ] 12.18 Add the zero-choice Fixture_Scenarios
+  - [x] 12.18 Add the zero-choice Fixture_Scenarios
+    - Done 25 Nov 2026. The Washington fixture picks two far-apart real districts, so its Searched_Districts_Map is zoomed out; choose two nearby districts when the Place data exists.
     - `scenarios.json`: `not_found_kenwood` (15 Kenwood St, Boston), `not_found_nearby` (E 7th St number chosen from the recording), `partial` (scripted, `fetch_failed` + `daily_budget`), `multi_place_washington` (real Places from `street_places.json`), `erased_w63` (200 W 63rd St); remove `incomplete`, `needs_disambiguation`, `not_found_candidates`, `not_found_one_candidate`; update the Req 24.6 coverage test; no invented Person_Record (design 21.6)
     - _Requirements: 24.6, 42.1, 42.2; DR 25.8, 27.6; PR 24.2, 27.9_
-  - [ ] 12.19 Update the E2E scenario list and the screenshot list
+  - [x] 12.19 Update the E2E scenario list and the screenshot list
+    - Done 25 Nov 2026.
     - `scenarios.spec.ts` runs the new scenarios at both Viewports with `assertNoChoiceControl` and a typed-without-pick Washington St search; `screens.json` adds `scenario-not-found-kenwood`, `scenario-not-found-nearby`, `scenario-partial`, `scenario-multi-place-washington`, `scenario-erased-w63`, `reading-multi-district` and removes `scenario-incomplete`, `scenario-not-found-candidates`, `scenario-not-found-one-candidate`, `scenario-needs-disambiguation`; `scripts/e2e.sh` needs no other change
     - _Requirements: 28.4, 28.13, 42.3_
-  - [ ] 12.20 Checkpoint: zero-choice lookup
+  - [x] 12.20 Checkpoint: zero-choice lookup
+    - Done 25 Nov 2026 except the open items listed in the run report.
     - Run `.venv/bin/pytest -q`, `RUN_SLOW=1 .venv/bin/pytest -q tests/test_resolver_regression.py` (Manhattan ≥ 15/17, Boston ≥ 7/18), `bash scripts/regression-check.sh` (at most 50 s), `bash scripts/e2e.sh`, and review the screenshots of task 12.19 at both Viewports. No paid call without the owner's approval. Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 42.4, 42.5; DR 27.5_
 

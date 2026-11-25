@@ -10,7 +10,7 @@
 //         point has no contains / within_tolerance Candidate, the set is the `nearby` IDs, so that
 //         a match whose own district is `unresolved` still differs from a match in another
 //         neighbourhood. An empty set differs from every non-empty set.
-// - 12.1  Different ED sets (or `zipMissed`): `needs_disambiguation`.
+// - 12.1  Different ED sets (or `zipMissed`): `multi_place` (zero-choice lookup; the reader scans every Place).
 // - 12.7  Equal ED sets: the address is unambiguous and `chooseResolved` picks the match to resolve.
 //         Only then may the answer be `confident` (15.1).
 import { createHash } from "node:crypto";
@@ -18,8 +18,8 @@ import type { CityDataset } from "./dataset";
 import { nearestOther, nonConfidentConfidence, toDecided, type Decided } from "./decide";
 import type { GeocodeMatch } from "./geocoder";
 import { compareFound, compareNearby, MAX_CANDIDATES, nearby, search, type Found } from "./search";
-import { shapeNeedsDisambiguation } from "./shape";
-import type { CoveredCity, Match, ResolveResponse } from "./types";
+import { shapeMultiPlace } from "./shape";
+import type { CoveredCity, Match, Place, ResolveResponse } from "./types";
 
 /** 12.3, 12.4: the `matches` list holds at most this many entries. */
 export const MAX_MATCHES = 10;
@@ -159,13 +159,17 @@ export function selectCandidates(infos: readonly MatchInfo[], union: readonly Fo
   return picked.sort(compareFound);
 }
 
+/** At most 3 Places and 6 EDs are returned, 2 EDs per Place at most (district-resolver Req 27.2, design 24 intro). */
+export const MAX_PLACES = 3;
+export const MAX_PLACE_EDS = 2;
+export const MAX_MULTI_PLACE_EDS = 6;
+
 /**
- * 12.1, 12.5, 12.8: the `needs_disambiguation` response.
- *
- * Candidates are the union over all matches, cut to 4 by `selectCandidates` (`candidate_total` is
- * the union size), with Confidence `medium` or `low` only (15.2 to 15.4). A union of one is padded
- * with the nearest other Outline as `nearby`/`low` (15.6). A union of zero stays empty: no district
- * is invented.
+ * The `multi_place` response (zero-choice lookup; replaces the former choice status). One Place per geocoder match, in
+ * the geocoder's result order; a match whose ED set adds no ED that an earlier Place lacks is not a new Place. Within a
+ * Place its ED list is ranked per 13.5 and cut to 2. Candidates are in scan order (Places in order, then the Place's
+ * Candidates), at most 6, never re-sorted. A union of one is padded with the nearest other Outline as `nearby`/`low`
+ * (15.6). A union of zero stays empty: no district is invented, and the answer is `not_placed`.
  */
 export function disambiguationResponse(
   cd: CityDataset,
@@ -173,27 +177,45 @@ export function disambiguationResponse(
   infos: readonly MatchInfo[],
   zipMissed: boolean,
 ): ResolveResponse {
-  const union = unionFound(infos);
-  const candidates: Decided[] = selectCandidates(infos, union).map((f) => toDecided(f, nonConfidentConfidence(f)));
-  let total = union.length;
-  if (union.length === 1) {
+  const taken = new Set<string>();
+  const candidates: Decided[] = [];
+  const places: Place[] = [];
+  let placeTotal = 0;
+  for (const info of infos) {
+    const fresh = info.list.filter((f) => !taken.has(f.outline.ed));
+    if (fresh.length === 0) continue;
+    placeTotal += 1;
+    if (places.length >= MAX_PLACES) continue;
+    const mine = fresh.slice(0, Math.min(MAX_PLACE_EDS, MAX_MULTI_PLACE_EDS - candidates.length));
+    if (mine.length === 0) continue;
+    for (const f of mine) {
+      taken.add(f.outline.ed);
+      candidates.push(toDecided(f, nonConfidentConfidence(f)));
+    }
+    places.push({ id: matchId(info.match), label: null, matched: info.match.matched, eds: mine.map((f) => f.outline.ed) });
+  }
+  let total = unionFound(infos).length;
+  if (candidates.length === 1) {
     let other: Found | null = null;
     for (const info of infos) {
-      const cand = nearestOther(cd, { lat: info.match.lat, lon: info.match.lon }, union);
+      const cand = nearestOther(cd, { lat: info.match.lat, lon: info.match.lon }, unionFound(infos));
       if (cand !== null && (other === null || compareNearby(cand, other) < 0)) other = cand;
     }
     if (other !== null) {
       candidates.push(toDecided(other, "low"));
+      places[0]!.eds.push(other.outline.ed);
       total += 1;
     }
   }
   const list = buildMatchList(infos.map((i) => i.match));
-  return shapeNeedsDisambiguation({
+  return shapeMultiPlace({
     city,
     candidates,
     candidate_total: total,
     matches: list.matches,
     match_total: list.match_total,
     zipMissed,
+    places,
+    place_total: placeTotal,
   });
 }

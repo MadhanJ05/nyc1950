@@ -5,8 +5,7 @@ import { ProgressLine } from "@/components/ProgressLine/ProgressLine";
 import type { PersonOut } from "@/lib/reader/types";
 import type { StandIn } from "@/lib/ui/reel";
 import { useFoundMoment } from "@/lib/ui/useReading";
-import { DistrictPicker } from "@/components/DistrictPicker/DistrictPicker";
-import { Disambiguate } from "@/components/Disambiguate/Disambiguate";
+import { AnswerFrame } from "@/components/answer/AnswerFrame";
 import { FixtureMiss } from "@/components/FixtureMiss/FixtureMiss";
 import { NotCovered } from "@/components/NotCovered/NotCovered";
 import { NotPlaced } from "@/components/NotPlaced/NotPlaced";
@@ -18,7 +17,6 @@ import { CITY_QUERY } from "@/lib/ui/messages";
 import { effectiveService } from "@/lib/ui/notices";
 import { createSearch, type SearchInput, type SearchState } from "@/lib/ui/orchestrator";
 import { isFullScreen, placementOf, type PlacementScreen } from "@/lib/ui/placement";
-import { pickerOf } from "@/lib/ui/picker";
 import { recordUrl as recordPathOf } from "@/lib/ui/recordUrl";
 import styles from "./SearchApp.module.css";
 
@@ -59,11 +57,9 @@ export function useSearch(): SearchApi {
  * - `record`: a Record_URL was opened. The server has already rendered the address heading; the Search starts on mount
  *   and the progress line sits in the reserved household area (Req 5.10, 8.20).
  *
- * - A Search that ends `not_found` or `incomplete` with 2 to 4 Candidates and no record shows the District_Picker in the
- *   same place (Req 14.1). "Try reading again" starts a Search over that ED only (Req 14.4).
- *
- * - A Search that ends with `not_placed`, `not_covered`, `needs_disambiguation`, or `not_found` over exactly 1 Candidate
- *   shows the matching screen in the same place (Req 15). `invalid_request` shows no screen: the form keeps its input and
+ * - Zero-choice lookup (Req 36): every Search ends on ONE screen. `not_found` shows the Not_Found_Answer, `partial` the
+ *   Partial_Answer (its retry button starts a new Search), `not_placed` and `not_covered` their screens (Req 15). No
+ *   state shows a district picker or any other choice. `invalid_request` shows no screen: the form keeps its input and
  *   HomeSearch hands it the invalid fields. "Try another address" shows the hero again (record mode: Home).
  *
  * All state lives in this component: nothing is stored (Req 5.11). Home's Reading_Screen is shown by HomeSearch; the
@@ -152,14 +148,6 @@ export function SearchApp({
     return () => window.removeEventListener("popstate", onPop);
   }, [mode]);
 
-  const picker = !holding ? pickerOf(state) : null;
-  const reread = useCallback(
-    (ed: string) => {
-      if (inputRef.current !== null) start({ ...inputRef.current, ed });
-    },
-    [start],
-  );
-
   const placement = !holding ? placementOf(state) : null;
   const screen = isFullScreen(placement) ? placement : null;
   const another = useCallback(() => {
@@ -168,13 +156,22 @@ export function SearchApp({
   }, [mode]);
   const placementView = (p: Exclude<PlacementScreen, { kind: "invalid" }>, address: string): ReactNode =>
     p.kind === "not_placed" ? (
-      <NotPlaced address={address} message={p.message} district={p.district} onAnother={another} />
+      <NotPlaced address={address} message={p.message} onAnother={another} />
     ) : p.kind === "fixture_miss" ? (
       <FixtureMiss address={address} onTry={(e) => start({ address: e.address, city: e.city })} onAnother={another} />
     ) : p.kind === "not_covered" ? (
       <NotCovered address={address} onTry={(e) => start({ address: e.address, city: e.city })} onAnother={another} />
     ) : (
-      <Disambiguate address={address} matches={p.matches} onPick={(m) => start({ address, zip: m.zip })} onAnother={another} />
+      <AnswerFrame
+        kind={p.kind}
+        address={address}
+        report={p.report}
+        started={state?.started ?? null}
+        resolve={state?.resolve ?? null}
+        versions={versions}
+        recordPath={state?.resolve?.city ? recordPathOf(state.resolve.city, address) : "/"}
+        onRetry={retry}
+      />
     );
 
   const running = state !== null && RUNNING.has(state.phase);
@@ -182,14 +179,6 @@ export function SearchApp({
     () => ({ state, running: running || holding, start, cancel, retry, versions, standIns, moment }),
     [state, running, holding, start, cancel, retry, versions, standIns, moment],
   );
-
-  if (mode === "record" && picker !== null && state?.resolve?.city) {
-    return (
-      <SearchContext.Provider value={api}>
-        <DistrictPicker address={initial!.address} city={state.resolve.city} picker={picker} resolve={state.resolve} onReread={reread} />
-      </SearchContext.Provider>
-    );
-  }
 
   if (mode === "record" && screen !== null) {
     return <SearchContext.Provider value={api}>{placementView(screen, initial!.address)}</SearchContext.Provider>;
@@ -229,16 +218,6 @@ export function SearchApp({
             versions={versions}
             onRetry={retry}
           />
-        </div>
-      </SearchContext.Provider>
-    );
-  }
-
-  if (state !== null && picker !== null && !backHome && state.resolve?.city) {
-    return (
-      <SearchContext.Provider value={api}>
-        <div className={styles.paper} data-surface="paper" data-arrival="">
-          <DistrictPicker address={state.input.address} city={state.resolve.city} picker={picker} resolve={state.resolve} onReread={reread} />
         </div>
       </SearchContext.Provider>
     );

@@ -29,7 +29,7 @@ export type StreetFallbackResult =
   /** 17.3: more than 4 districts name it. */
   | { kind: "too_many"; matched: number }
   /** 17.4, 17.5: `decision.status` is always `candidates`, every Candidate `low`, every distance null. */
-  | { kind: "candidates"; decision: Decision };
+  | { kind: "candidates"; decision: Decision; status?: "street_position" };
 
 interface SideEntry {
   key: StreetKey;
@@ -136,12 +136,35 @@ function nearestOtherDistrict(cd: CityDataset, only: Outline, street: StreetKey)
  * point). The Candidate that pads a single district (17.5) is the nearest other district, so its Basis is
  * `nearby`: it is next to the district that names the street, it does not name the street itself.
  */
-export function streetNameFallback(cd: CityDataset, streetName: string): StreetFallbackResult {
+export function streetNameFallback(cd: CityDataset, streetName: string, houseNumber?: string): StreetFallbackResult {
   const street = normalize(streetName);
   if (street === null) return { kind: "none" };
   const eds = districtsNamingStreet(cd, street);
   if (eds.length === 0) return { kind: "none" };
-  if (eds.length > MAX_STREET_CANDIDATES) return { kind: "too_many", matched: eds.length };
+  if (eds.length > MAX_STREET_CANDIDATES) {
+    // Zero-choice lookup: never `not_placed` for a street that exists. The 4 districts whose house-number ranges on
+    // this street are nearest the number come first (a range that holds it is distance 0); districts without a range
+    // for this street follow in ascending ED order. Every Candidate is `low` and the status is `street_position`.
+    const n = houseNumber === undefined ? NaN : Number(/^\d+/.exec(houseNumber.trim())?.[0] ?? NaN);
+    const dist = (ed: string): number => {
+      const o = cd.byEd.get(ed);
+      if (o === undefined || Number.isNaN(n)) return Infinity;
+      let best = Infinity;
+      for (const r of o.house_number_ranges) {
+        const k = normalize(r.street);
+        if (k === null || !sameStreet(street, k)) continue;
+        best = Math.min(best, n >= r.low && n <= r.high ? 0 : Math.min(Math.abs(n - r.low), Math.abs(n - r.high)));
+      }
+      return best;
+    };
+    const ranked = [...eds].sort((a, b) => dist(a) - dist(b) || compareEd(a, b)).slice(0, MAX_STREET_CANDIDATES);
+    const picked = ranked.flatMap((ed) => (cd.byEd.get(ed) === undefined ? [] : [cd.byEd.get(ed)!])).map(lowStreetName);
+    return {
+      kind: "candidates",
+      status: "street_position",
+      decision: { status: "candidates", candidates: picked, candidate_total: eds.length, tie_break: "none" },
+    };
+  }
 
   const selected = eds.flatMap((ed) => {
     const o = cd.byEd.get(ed);
