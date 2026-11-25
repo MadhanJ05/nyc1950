@@ -1,0 +1,2701 @@
+{
+  "version": 1,
+  "compiled": "2026-11-25",
+  "landmarks": [
+    {
+      "id": "pennsylvania-station",
+      "name": "Pennsylvania Station",
+      "name_today": "Madison Square Garden above a rebuilt underground Penn Station",
+      "kind": "station",
+      "status_1950": "operating",
+      "fate": "Demolished 1963–66",
+      "fate_kind": "demolished",
+      "built": "1910",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.9931,
+          40.7503
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Pennsylvania_Station_(1910%E2%80%931963) — article coordinates (Wikipedia API), the station site",
+      "location_text": "Seventh to Eighth Avenue, W 31st to W 33rd Street",
+      "route_text": null,
+      "note": "McKim, Mead & White's two-block rail terminal; its demolition from 1963 spurred the modern historic preservation movement.",
+      "sources": [
+        {
+          "title": "Pennsylvania Station (1910–1963) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Pennsylvania_Station_(1910%E2%80%931963)",
+          "evidence": "Originally completed in 1910, the aboveground portions of the building were demolished between 1963 and 1966"
+        },
+        {
+          "title": "Pennsylvania Station (1910–1963) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Pennsylvania_Station_(1910%E2%80%931963)",
+          "evidence": "The station occupied an 8-acre (3.2 ha) plot bounded by Seventh and Eighth Avenues and 31st and 33rd Streets"
+        },
+        {
+          "title": "Madison Square Garden (1925) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Madison_Square_Garden_(1925)",
+          "evidence": "the fourth Madison Square Garden, which stands at the site of the original Penn Station"
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 13
+    },
+    {
+      "id": "madison-square-garden-iii",
+      "name": "Madison Square Garden",
+      "name_today": "Demolished; the Garden name moved to the arena at Penn Station",
+      "kind": "arena",
+      "status_1950": "operating",
+      "fate": "Closed and demolished 1968",
+      "fate_kind": "demolished",
+      "built": "1925",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.9877,
+          40.7624
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Madison_Square_Garden_(1925) — article coordinates (Wikipedia API), the arena site",
+      "location_text": "West side of Eighth Avenue between W 49th and W 50th Streets",
+      "route_text": null,
+      "note": "The third Garden, built on old trolley-barn land; home to the Rangers, boxing, the spring circus and college basketball.",
+      "sources": [
+        {
+          "title": "Madison Square Garden (1925) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Madison_Square_Garden_(1925)",
+          "evidence": "Built in 1925 and closed in 1968, it was located on the west side of Eighth Avenue between 49th and 50th streets"
+        },
+        {
+          "title": "Madison Square Garden (1925) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Madison_Square_Garden_(1925)",
+          "evidence": "In 1968 it was demolished and its role and name passed to the fourth Madison Square Garden"
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 13
+    },
+    {
+      "id": "polo-grounds",
+      "name": "Polo Grounds",
+      "name_today": "Polo Grounds Towers (public housing) on the site",
+      "kind": "stadium",
+      "status_1950": "operating",
+      "fate": "Demolished 1964",
+      "fate_kind": "demolished",
+      "built": "1890; rebuilt after a 1911 fire",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.937222,
+          40.831667
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Polo_Grounds — infobox title coordinate 40°49′54″N 73°56′14″W, labelled '1891–1963 location of the Polo Grounds' (not the earlier Polo Grounds I/II sites, which the article also lists)",
+      "location_text": "Bounded by W 155th Street, Eighth Avenue (Frederick Douglass Blvd) and Harlem River Drive, in Coogan's Hollow",
+      "route_text": null,
+      "note": "Bathtub-shaped ballpark below Coogan's Bluff, home of baseball's New York Giants until they left after 1957.",
+      "sources": [
+        {
+          "title": "Polo Grounds — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Polo_Grounds",
+          "evidence": "The third Polo Grounds, built in 1890, and renovated after a fire in 1911, was in Coogan's Hollow"
+        },
+        {
+          "title": "Polo Grounds — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Polo_Grounds",
+          "evidence": "The final iteration of the Polo Grounds was demolished in 1964, beginning on April 10"
+        },
+        {
+          "title": "Polo Grounds — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Polo_Grounds",
+          "evidence": "at the third Polo Grounds from 1891 to 1957"
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 13
+    },
+    {
+      "id": "metropolitan-opera-house",
+      "name": "Metropolitan Opera House",
+      "name_today": "1411 Broadway (office tower on the site)",
+      "kind": "theatre",
+      "status_1950": "operating",
+      "fate": "Last performance 1966; demolished 1967",
+      "fate_kind": "demolished",
+      "built": "1883",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.9875,
+          40.75416667
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Metropolitan_Opera_House_(39th_Street) — article coordinates (Wikipedia API), the opera house site",
+      "location_text": "1411 Broadway, west side of Broadway between W 39th and W 40th Streets",
+      "route_text": null,
+      "note": "The 'Old Met', first home of the Metropolitan Opera, in the Garment District; the company moved to Lincoln Center in 1966.",
+      "sources": [
+        {
+          "title": "Metropolitan Opera House (39th Street) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Metropolitan_Opera_House_(39th_Street)",
+          "evidence": "Opened in 1883 and demolished in 1967, it was the first home of the Metropolitan Opera."
+        },
+        {
+          "title": "Metropolitan Opera House (39th Street) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Metropolitan_Opera_House_(39th_Street)",
+          "evidence": "occupying the whole block between West 39th Street and West 40th Street on the west side of the street"
+        },
+        {
+          "title": "Metropolitan Opera House (39th Street) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Metropolitan_Opera_House_(39th_Street)",
+          "evidence": "The Old Met was razed in 1967 and was replaced by a 40-story office tower, 1411 Broadway"
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 13
+    },
+    {
+      "id": "singer-building",
+      "name": "Singer Building",
+      "name_today": "One Liberty Plaza (site)",
+      "kind": "building",
+      "status_1950": "standing",
+      "fate": "Demolished 1967–69",
+      "fate_kind": "demolished",
+      "built": "1897–1908 (tower completed 1908)",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.01083333,
+          40.70972222
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Singer_Building — article coordinates (Wikipedia API), the building site",
+      "location_text": "149 Broadway at Liberty Street",
+      "route_text": null,
+      "note": "Its 1908 tower was briefly the world's tallest; when razed it was the tallest building its owners had ever demolished.",
+      "sources": [
+        {
+          "title": "Singer Building — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Singer_Building",
+          "evidence": "the Singer Building was razed between 1967 and 1969 to make way for One Liberty Plaza"
+        },
+        {
+          "title": "Singer Building — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Singer_Building",
+          "evidence": "The structure, as completed in 1908, was composed of four distinct sections"
+        },
+        {
+          "title": "Singer Building — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Singer_Building",
+          "evidence": "The original 10-story Singer Building at 149 Broadway was erected between 1897 and 1898"
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 13
+    },
+    {
+      "id": "hotel-astor",
+      "name": "Hotel Astor",
+      "name_today": "One Astor Plaza (site)",
+      "kind": "hotel",
+      "status_1950": "operating",
+      "fate": "Demolished 1967",
+      "fate_kind": "demolished",
+      "built": "1905; expanded 1909–1910",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.986389,
+          40.757778
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Hotel_Astor — article coordinates (Wikipedia API), the hotel site",
+      "location_text": "Broadway between W 44th and W 45th Streets, Times Square (Shubert Alley on the west)",
+      "route_text": null,
+      "note": "Times Square hotel that filled the west blockfront of Broadway from 44th to 45th Street, backing onto Shubert Alley.",
+      "sources": [
+        {
+          "title": "Hotel Astor — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hotel_Astor",
+          "evidence": "Built in 1905 and expanded in 1909–1910 for the Astor family"
+        },
+        {
+          "title": "Hotel Astor — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hotel_Astor",
+          "evidence": "The building was razed in 1967 to make way for the high-rise office tower One Astor Plaza."
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 13
+    },
+    {
+      "id": "roxy-theatre",
+      "name": "Roxy Theatre",
+      "name_today": "Demolished; office building on the site",
+      "kind": "theatre",
+      "status_1950": "operating",
+      "fate": "Closed and demolished 1960",
+      "fate_kind": "demolished",
+      "built": "1927",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.981783,
+          40.760844
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Roxy_Theatre_(New_York_City) — article coordinates (Wikipedia API), the theatre site",
+      "location_text": "153 West 50th Street, between Sixth and Seventh Avenues",
+      "route_text": null,
+      "note": "A 5,920-seat movie palace off Times Square; its stage was rebuilt in 1948 with an ice surface for skating shows.",
+      "sources": [
+        {
+          "title": "Roxy Theatre (New York City) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Roxy_Theatre_(New_York_City)",
+          "evidence": "It was the largest movie theater ever built at the time of its construction in 1927."
+        },
+        {
+          "title": "Roxy Theatre (New York City) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Roxy_Theatre_(New_York_City)",
+          "evidence": "It closed and was demolished in 1960."
+        },
+        {
+          "title": "Roxy Theatre (New York City) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Roxy_Theatre_(New_York_City)",
+          "evidence": "The Roxy's stage was rebuilt twice, in 1948 and 1952, to add the ice surface for skating shows."
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 13
+    },
+    {
+      "id": "washington-market",
+      "name": "Washington Market",
+      "name_today": "World Trade Center area (site)",
+      "kind": "market",
+      "status_1950": "operating",
+      "fate": "Market closed 1956 (one source); produce trade moved to Hunts Point by 1967",
+      "fate_kind": "closed",
+      "built": "Market on this site from about 1812; new retail building 1941",
+      "geometry": null,
+      "coord_source": "No coordinates used: sources give only streets",
+      "location_text": "Block bounded by Fulton, Vesey, Washington and West Streets",
+      "route_text": null,
+      "note": "The city's big wholesale produce market, which spread into warehouses for blocks around before urban renewal cleared it.",
+      "sources": [
+        {
+          "title": "Washington Market Park — History",
+          "url": "https://www.washingtonmarketpark.org/history/",
+          "evidence": "Around 1812, the Washington Market was established on the streets from Fulton to Vesey and Washington to West"
+        },
+        {
+          "title": "Washington Market Park — History",
+          "url": "https://www.washingtonmarketpark.org/history/",
+          "evidence": "The market moved to Hunts Point in The Bronx in 1967 and the World Trade Center was developed shortly thereafter."
+        },
+        {
+          "title": "Turnstile Tours — New York City's public markets, past and present",
+          "url": "https://turnstiletours.com/new-york-citys-public-markets-past-present/",
+          "evidence": "it underwent major renovations in 1941, with a new retail building with 300 stalls"
+        },
+        {
+          "title": "Turnstile Tours — New York City's public markets, past and present",
+          "url": "https://turnstiletours.com/new-york-citys-public-markets-past-present/",
+          "evidence": "It closed in 1956, later becoming the site of Six World Trade Center"
+        },
+        {
+          "title": "Tribeca — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Tribeca",
+          "evidence": "a wholesale produce market that opened in 1813 as \"Bear Market\""
+        },
+        {
+          "title": "Tribeca Trust — Tribeca then and now: Washington Market",
+          "url": "https://tribecatrust.org/tribeca-then-and-now-washington-market/",
+          "evidence": "Using eminent domain, the market was destroyed as part of the Washington Street Urban Renewal Plan."
+        }
+      ],
+      "confidence": "medium",
+      "min_zoom": 13
+    },
+    {
+      "id": "savoy-ballroom",
+      "name": "Savoy Ballroom",
+      "name_today": "Delano Village housing (site)",
+      "kind": "other",
+      "status_1950": "operating",
+      "fate": "Closed 1958; demolished 1959",
+      "fate_kind": "demolished",
+      "built": "1926",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.938,
+          40.8175
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Savoy_Ballroom — article coordinates (Wikipedia API), the ballroom site",
+      "location_text": "596 Lenox Avenue, between W 140th and W 141st Streets",
+      "route_text": null,
+      "note": "Harlem dance hall on Lenox Avenue where a second band always stood ready, so the music never stopped.",
+      "sources": [
+        {
+          "title": "Savoy Ballroom — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Savoy_Ballroom",
+          "evidence": "It was in operation from March 12, 1926, to July 10, 1958"
+        },
+        {
+          "title": "Savoy Ballroom — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Savoy_Ballroom",
+          "evidence": "demolished for the construction of the Delano Village housing complex between March and April 1959"
+        },
+        {
+          "title": "Savoy Ballroom — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Savoy_Ballroom",
+          "evidence": "located at 596 Lenox Avenue, between 140th and 141st Streets"
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 13
+    },
+    {
+      "id": "third-avenue-el",
+      "name": "Third Avenue El (IRT Third Avenue Line)",
+      "name_today": "Removed in Manhattan",
+      "kind": "el",
+      "status_1950": "operating",
+      "fate": "Manhattan service ended May 12, 1955 (Bronx part to 1973)",
+      "fate_kind": "closed",
+      "built": "1878",
+      "geometry": null,
+      "coord_source": "Line feature: no point coordinates",
+      "location_text": "Above Pearl Street, the Bowery and Third Avenue",
+      "route_text": "April 1950: from South Ferry north above Pearl Street (stations Hanover Square, Fulton Street, Franklin Square) to Chatham Square, with a spur from Chatham Square to City Hall; then north above the Bowery and Third Avenue to 129th Street and across the Harlem River into the Bronx. Later in 1950: 129th St station closed July 1; South Ferry–Chatham Square closed Dec 22. City Hall spur closed Dec 31, 1953.",
+      "note": "In 1950 the last full elevated line in Manhattan, running over Pearl Street, the Bowery and Third Avenue into the Bronx.",
+      "sources": [
+        {
+          "title": "IRT Third Avenue Line — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/IRT_Third_Avenue_Line",
+          "evidence": "The first segment of the line, with service at most stations, opened from South Ferry to Grand Central Depot on August 26, 1878."
+        },
+        {
+          "title": "IRT Third Avenue Line — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/IRT_Third_Avenue_Line",
+          "evidence": "Service in Manhattan was phased out in the early 1950s and closed completely on May 12, 1955."
+        },
+        {
+          "title": "IRT Third Avenue Line — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/IRT_Third_Avenue_Line",
+          "evidence": "the right to construct the railway from Battery Park to the Harlem River along the Bowery and Third Avenue"
+        },
+        {
+          "title": "IRT Third Avenue Line — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/IRT_Third_Avenue_Line",
+          "evidence": "On December 31, 1953, the Chatham Square to City Hall portion of the line was closed."
+        },
+        {
+          "title": "IRT Third Avenue Line — Wikipedia (station table)",
+          "url": "https://en.wikipedia.org/wiki/IRT_Third_Avenue_Line",
+          "evidence": "129th Street | Local | December 30, 1878 | July 1, 1950"
+        },
+        {
+          "title": "Pearl Street (Manhattan) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Pearl_Street_(Manhattan)",
+          "evidence": "The IRT Third Avenue elevated railway ran above Pearl Street from August 26, 1878, until December 22, 1950."
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 12
+    },
+    {
+      "id": "polo-grounds-shuttle",
+      "name": "Polo Grounds Shuttle (last remnant of the Ninth Avenue El)",
+      "name_today": "Removed",
+      "kind": "el",
+      "status_1950": "operating",
+      "fate": "Closed August 1958",
+      "fate_kind": "closed",
+      "built": "1879 (Ninth Ave El reached 155th St); main line closed 1940",
+      "geometry": null,
+      "coord_source": "Line feature: no point coordinates",
+      "location_text": "155th Street at the Harlem River, beside the Polo Grounds",
+      "route_text": "From the 155th Street station by the Polo Grounds, across the Harlem River on the Putnam Bridge (a swing bridge, since removed) to a connection with the Jerome Avenue Line in the Bronx. The rest of the Ninth Avenue El was closed in June 1940 and dismantled.",
+      "note": "A short stub of the old Ninth Avenue El that still crossed the Harlem River to the Polo Grounds; it closed after the Giants left.",
+      "sources": [
+        {
+          "title": "IRT Ninth Avenue Line — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/IRT_Ninth_Avenue_Line",
+          "evidence": "A small portion of the line north of 155th Street remained in service as the \"Polo Grounds Shuttle\"."
+        },
+        {
+          "title": "IRT Ninth Avenue Line — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/IRT_Ninth_Avenue_Line",
+          "evidence": "Most of the line was closed June 11, 1940, and dismantled"
+        },
+        {
+          "title": "IRT Ninth Avenue Line — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/IRT_Ninth_Avenue_Line",
+          "evidence": "This portion used a now-removed swing bridge called the Putnam Bridge"
+        },
+        {
+          "title": "IRT Ninth Avenue Line — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/IRT_Ninth_Avenue_Line",
+          "evidence": "Service ended in August 1958 as a result of the departure of the New York Giants baseball team"
+        }
+      ],
+      "confidence": "medium",
+      "min_zoom": 14
+    },
+    {
+      "id": "west-side-elevated-highway",
+      "name": "West Side Elevated Highway (Miller Highway)",
+      "name_today": "Removed except 59th–72nd St; surface West Side Highway (NY 9A) today",
+      "kind": "highway",
+      "status_1950": "operating",
+      "fate": "Closed after a 1973 collapse; dismantled by 1989 except 59th–72nd St",
+      "fate_kind": "demolished",
+      "built": "1929–1951",
+      "geometry": null,
+      "coord_source": "Line feature: no point coordinates",
+      "location_text": "Along the Hudson River waterfront, West Side of Manhattan",
+      "route_text": "April 1950: open from 72nd Street south along the Hudson waterfront past Canal Street (ramps at 57th, 42nd, 34th, 23rd, 14th, Christopher and Canal Streets) to the downtown section opened Nov 29, 1948 (described as Barclay–Duane St; the source is unclear whether it ran to Carlisle St). The link to the Brooklyn–Battery Tunnel opened May 25, 1950; the Battery Park Underpass opened April 10, 1951.",
+      "note": "Elevated highway along the Hudson piers, too narrow for trucks; in spring 1950 its downtown link to the new tunnel was not yet open.",
+      "sources": [
+        {
+          "title": "West Side Elevated Highway — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/West_Side_Elevated_Highway",
+          "evidence": "Built between 1929 and 1951, the highway had narrow confines—which could not accommodate trucks"
+        },
+        {
+          "title": "West Side Elevated Highway — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/West_Side_Elevated_Highway",
+          "evidence": "This section was expanded to reach Duane Street in the north, and was opened on November 29, 1948."
+        },
+        {
+          "title": "West Side Elevated Highway — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/West_Side_Elevated_Highway",
+          "evidence": "The southern end was connected to the Brooklyn–Battery Tunnel on May 25, 1950."
+        },
+        {
+          "title": "West Side Elevated Highway — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/West_Side_Elevated_Highway",
+          "evidence": "Ramps would be provided at Canal Street, Christopher Street, 14th Street, 23rd Street, 34th Street, 42nd Street, and 57th Street."
+        },
+        {
+          "title": "West Side Elevated Highway — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/West_Side_Elevated_Highway",
+          "evidence": "By 1989, the old elevated highway structure was totally dismantled except for a small portion from 59th Street to 72nd Street"
+        }
+      ],
+      "confidence": "medium",
+      "min_zoom": 12
+    },
+    {
+      "id": "west-side-line-viaduct",
+      "name": "New York Central West Side Line elevated freight viaduct",
+      "name_today": "High Line (park) on the surviving northern part",
+      "kind": "el",
+      "status_1950": "operating",
+      "fate": "Southern end demolished after 1960; abandoned 1980; park opened 2009–14",
+      "fate_kind": "closed",
+      "built": "1933–1934",
+      "geometry": null,
+      "coord_source": "Line feature: no point coordinates (Wikipedia's High Line coordinate is for the modern park)",
+      "location_text": "West Side, from about 35th Street south through Chelsea to Spring Street",
+      "route_text": "Elevated freight line from about 35th Street (West Side Yard) south through Chelsea, crossing Tenth Avenue at 17th Street, through the Gansevoort meat market to the St. John's Park Freight Terminal at Spring Street (completed 1936). Today's High Line park follows the surviving section from 34th Street to Gansevoort Street.",
+      "note": "Freight viaduct that lifted trains off the street tracks of Tenth and Eleventh Avenues, nicknamed 'Death Avenue'.",
+      "sources": [
+        {
+          "title": "High Line — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/High_Line",
+          "evidence": "The first train on the High Line viaduct, part of New York Central's West Side Line, ran along the structure in 1933."
+        },
+        {
+          "title": "High Line — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/High_Line",
+          "evidence": "The elevated structure was dedicated on June 29, 1934"
+        },
+        {
+          "title": "High Line — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/High_Line",
+          "evidence": "the construction of the St. John's Freight Terminal at Spring Street, which was completed in 1936"
+        },
+        {
+          "title": "High Line — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/High_Line",
+          "evidence": "St. John's Freight Terminal was abandoned in 1960, and the southernmost section of the line was demolished in the following decade"
+        },
+        {
+          "title": "High Line — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/High_Line",
+          "evidence": "the nickname \"Death Avenue\" was given to Tenth and Eleventh Avenues"
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 13
+    },
+    {
+      "id": "fulton-fish-market",
+      "name": "Fulton Fish Market",
+      "name_today": "South Street Seaport (market moved to Hunts Point, Bronx)",
+      "kind": "market",
+      "status_1950": "operating",
+      "fate": "Moved to Hunts Point, Bronx, November 2005",
+      "fate_kind": "moved",
+      "built": "1822 (Tin Building 1907)",
+      "geometry": null,
+      "coord_source": "Not used: the Wikipedia article's coordinates are for the present Hunts Point market in the Bronx",
+      "location_text": "South Street at Fulton Street, on the East River waterfront",
+      "route_text": null,
+      "note": "The city's wholesale fish market on the East River at Fulton Street, trading here from 1822 until its move to the Bronx.",
+      "sources": [
+        {
+          "title": "Fulton Fish Market — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Fulton_Fish_Market",
+          "evidence": "It was originally a wing of the Fulton Market, established in 1822 to sell a variety of foodstuffs and produce."
+        },
+        {
+          "title": "Fulton Fish Market — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Fulton_Fish_Market",
+          "evidence": "from its historic location at the South Street Seaport (along the East River waterfront at and above Fulton Street)"
+        },
+        {
+          "title": "Fulton Fish Market — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Fulton_Fish_Market",
+          "evidence": "In November 2005, the Fish Market relocated to a new facility in Hunts Point in the Bronx"
+        },
+        {
+          "title": "South Street Seaport — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/South_Street_Seaport",
+          "evidence": "The Tin Building opened within the market in 1907"
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 13
+    },
+    {
+      "id": "ruppert-brewery",
+      "name": "Jacob Ruppert Brewery",
+      "name_today": "Ruppert Yorkville Towers (on part of the site)",
+      "kind": "building",
+      "status_1950": "operating",
+      "fate": "Closed 1965; demolished; towers built 1970s",
+      "fate_kind": "demolished",
+      "built": null,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.950515,
+          40.781591
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Ruppert_Yorkville_Towers — article coordinates of the successor complex, built on part of the brewery site",
+      "location_text": "Second to Third Avenue, about E 90th to E 92nd Streets (one source says 90th to 94th)",
+      "route_text": null,
+      "note": "A sprawling Yorkville brewery complex between Second and Third Avenues that brewed here until 1965.",
+      "sources": [
+        {
+          "title": "6sqft — The hopping history of German breweries in Yorkville",
+          "url": "https://www.6sqft.com/the-hopping-history-of-german-breweries-in-yorkville/",
+          "evidence": "His operation sprawled between 91st and 92nd Streets and Second and Third Avenues."
+        },
+        {
+          "title": "6sqft — The hopping history of German breweries in Yorkville",
+          "url": "https://www.6sqft.com/the-hopping-history-of-german-breweries-in-yorkville/",
+          "evidence": "sending the scent of barley and hops through the streets of Yorkville until 1965"
+        },
+        {
+          "title": "Forgotten New York — Ruppert and Yorkville Towers",
+          "url": "https://forgotten-ny.com/?p=47700",
+          "evidence": "took up four blocks (East 90th to East 94th), between Second and Third Avenues"
+        },
+        {
+          "title": "Ruppert Yorkville Towers — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ruppert_Yorkville_Towers",
+          "evidence": "It was completed between 1974 and 1975, on the site of the former Ruppert Brewery between 90th and 92nd Street and Second and Third Avenue."
+        }
+      ],
+      "confidence": "medium",
+      "min_zoom": 14
+    },
+    {
+      "id": "hudson-liner-piers",
+      "name": "Hudson River liner piers (Piers 84–92)",
+      "name_today": "Manhattan Cruise Terminal",
+      "kind": "pier",
+      "status_1950": "operating",
+      "fate": "Still a passenger ship terminal; Pier 86 now holds the Intrepid museum",
+      "fate_kind": "renamed",
+      "built": "1930s (Piers 88–92 built 1935–1937)",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.998628,
+          40.767769
+        ]
+      },
+      "coord_source": "Placed by the coordinator on a pier shed of the 1951 aerial (NYC, photo:1951), 25 Nov 2026; the Manhattan Cruise Terminal coordinate [-73.996568, 40.767964] from Wikipedia fell in the slip between piers. https://en.wikipedia.org/wiki/Manhattan_Cruise_Terminal — article coordinates of the present terminal, on the same piers",
+      "location_text": "Hudson River piers between W 44th and W 54th Streets",
+      "route_text": null,
+      "note": "Built in the 1930s with 1,100-foot piers so the largest transatlantic liners, such as the Queen Mary, could berth in Midtown.",
+      "sources": [
+        {
+          "title": "Manhattan Cruise Terminal — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Manhattan_Cruise_Terminal",
+          "evidence": "originally consisted of Piers 84, 86, 88, 90, 92 and 94, located on the Hudson River between West 44th and 54th streets"
+        },
+        {
+          "title": "Manhattan Cruise Terminal — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Manhattan_Cruise_Terminal",
+          "evidence": "leading to the construction between 1935 and 1937 of Piers 88–92, each 1,100 feet (340 m) long"
+        },
+        {
+          "title": "Chelsea Piers — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Chelsea_Piers",
+          "evidence": "to accommodate bigger ships such as the RMS Queen Mary and the SS Normandie, the Chelsea piers became a cargo terminal"
+        },
+        {
+          "title": "Manhattan Cruise Terminal — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Manhattan_Cruise_Terminal",
+          "evidence": "Pier 86, once used by United States Lines, is now home to the USS Intrepid"
+        }
+      ],
+      "confidence": "medium",
+      "min_zoom": 13
+    },
+    {
+      "id": "empire-state-building",
+      "name": "Empire State Building",
+      "name_today": null,
+      "kind": "building",
+      "status_1950": "standing",
+      "fate": "Standing",
+      "fate_kind": "standing",
+      "built": "1930–1931",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.9856,
+          40.7483
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Empire_State_Building — article coordinates (Wikipedia API)",
+      "location_text": "West side of Fifth Avenue between W 33rd and W 34th Streets",
+      "route_text": null,
+      "note": "The world's tallest building in 1950, a title it held until the World Trade Center's North Tower topped out in 1970.",
+      "sources": [
+        {
+          "title": "Empire State Building — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Empire_State_Building",
+          "evidence": "constructed between 1930 and 1931"
+        },
+        {
+          "title": "Empire State Building — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Empire_State_Building",
+          "evidence": "The Empire State Building was the world's tallest building until the North Tower of the World Trade Center was topped out in 1970"
+        },
+        {
+          "title": "Empire State Building — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Empire_State_Building",
+          "evidence": "on the west side of Fifth Avenue between West 33rd and 34th Streets"
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 12
+    },
+    {
+      "id": "chrysler-building",
+      "name": "Chrysler Building",
+      "name_today": null,
+      "kind": "building",
+      "status_1950": "standing",
+      "fate": "Standing",
+      "fate_kind": "standing",
+      "built": "1930 (completed)",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.97527778,
+          40.75166667
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Chrysler_Building — article coordinates (Wikipedia API)",
+      "location_text": "Lexington Avenue at E 42nd Street",
+      "route_text": null,
+      "note": "Art Deco tower at Lexington and 42nd, the world's tallest for 11 months after 1930; its annex was finished in 1952.",
+      "sources": [
+        {
+          "title": "Chrysler Building — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Chrysler_Building",
+          "evidence": "the world's tallest building for 11 months after its completion in 1930"
+        },
+        {
+          "title": "Chrysler Building — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Chrysler_Building",
+          "evidence": "An annex was completed in 1952"
+        },
+        {
+          "title": "Chrysler Building — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Chrysler_Building",
+          "evidence": "was near the corner of Lexington Avenue and 42nd Streets"
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 12
+    },
+    {
+      "id": "grand-central-terminal",
+      "name": "Grand Central Terminal",
+      "name_today": null,
+      "kind": "station",
+      "status_1950": "operating",
+      "fate": "Standing",
+      "fate_kind": "standing",
+      "built": "1913",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.9772,
+          40.7528
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Grand_Central_Terminal — article coordinates (Wikipedia API)",
+      "location_text": "42nd Street at Park Avenue",
+      "route_text": null,
+      "note": "The New York Central's 1913 terminal at 42nd Street and Park Avenue, built on the site of two earlier stations.",
+      "sources": [
+        {
+          "title": "Grand Central Terminal — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Grand_Central_Terminal",
+          "evidence": "Opened in 1913, the terminal was built on the site of two similarly named predecessor stations, the first of which dated to 1871."
+        },
+        {
+          "title": "Grand Central Terminal — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Grand_Central_Terminal",
+          "evidence": "is a commuter rail terminal at 42nd Street and Park Avenue in Midtown Manhattan"
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 12
+    },
+    {
+      "id": "rockefeller-center",
+      "name": "Rockefeller Center",
+      "name_today": null,
+      "kind": "building",
+      "status_1950": "standing",
+      "fate": "Standing (its Center Theatre was demolished in 1954)",
+      "fate_kind": "standing",
+      "built": "1931–1939 (core)",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.979167,
+          40.758611
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Rockefeller_Center — infobox title coordinate 40°45′31″N 73°58′45″W for the complex (Wikipedia API returned only secondary coordinates, so the wikitext infobox was used)",
+      "location_text": "Between W 48th and W 51st Streets, Fifth to Sixth Avenue",
+      "route_text": null,
+      "note": "Art Deco complex begun in 1931, its core finished by 1939; the towers west of Sixth Avenue are later additions.",
+      "sources": [
+        {
+          "title": "Rockefeller Center — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Rockefeller_Center",
+          "evidence": "Construction of Rockefeller Center started in 1931, and the first buildings opened in 1933."
+        },
+        {
+          "title": "Rockefeller Center — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Rockefeller_Center",
+          "evidence": "The core of the complex was completed by 1939."
+        },
+        {
+          "title": "Rockefeller Center — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Rockefeller_Center",
+          "evidence": "Later additions include 75 Rockefeller Plaza ... and four International Style buildings on the west side of Sixth Avenue."
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 12
+    },
+    {
+      "id": "united-nations-headquarters",
+      "name": "United Nations Headquarters (under construction)",
+      "name_today": null,
+      "kind": "institution",
+      "status_1950": "under_construction",
+      "fate": "Completed 1952; standing",
+      "fate_kind": "standing",
+      "built": "1948–1952",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.96805556,
+          40.74944444
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Headquarters_of_the_United_Nations — article coordinates (Wikipedia API)",
+      "location_text": "First Avenue to the East River, E 42nd to E 48th Streets",
+      "route_text": null,
+      "note": "In April 1950 the Secretariat's steel frame was up but unoccupied, and the General Assembly building's steel contract had just been let.",
+      "sources": [
+        {
+          "title": "Headquarters of the United Nations — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Headquarters_of_the_United_Nations",
+          "evidence": "The groundbreaking ceremony for the initial buildings occurred on September 14, 1948."
+        },
+        {
+          "title": "Headquarters of the United Nations — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Headquarters_of_the_United_Nations",
+          "evidence": "The Secretariat Building was ceremonially topped out in October 1949 after its steel framework had been completed."
+        },
+        {
+          "title": "Headquarters of the United Nations — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Headquarters_of_the_United_Nations",
+          "evidence": "A $1.7 million steel contract on the United Nations General Assembly Building, the last structure to be built, was awarded in April 1950."
+        },
+        {
+          "title": "Headquarters of the United Nations — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Headquarters_of_the_United_Nations",
+          "evidence": "The first 450 UN employees started working at the Secretariat Building on August 22, 1950."
+        },
+        {
+          "title": "Headquarters of the United Nations — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Headquarters_of_the_United_Nations",
+          "evidence": "Completed in 1952, the complex consists of several structures"
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 12
+    },
+    {
+      "id": "stuyvesant-town",
+      "name": "Stuyvesant Town and Peter Cooper Village",
+      "name_today": "Stuyvesant Town–Peter Cooper Village",
+      "kind": "housing",
+      "status_1950": "standing",
+      "fate": "Standing",
+      "fate_kind": "standing",
+      "built": "1945–1947 (first tenants August 1947); full completion date not confirmed",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.978,
+          40.732
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Stuyvesant_Town%E2%80%93Peter_Cooper_Village — article coordinates (Wikipedia API)",
+      "location_text": "First Avenue to Avenue C, E 14th to E 23rd Streets",
+      "route_text": null,
+      "note": "MetLife's new towers-in-the-park, built on the cleared Gas House District, named for its Consolidated Gas storage tanks.",
+      "sources": [
+        {
+          "title": "Stuyvesant Town–Peter Cooper Village — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Stuyvesant_Town%E2%80%93Peter_Cooper_Village",
+          "evidence": "moved into the first completed building on August 1, 1947"
+        },
+        {
+          "title": "Stuyvesant Town–Peter Cooper Village — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Stuyvesant_Town%E2%80%93Peter_Cooper_Village",
+          "evidence": "The last residents of the Gas House district, the Delman family, moved out in May 1946"
+        },
+        {
+          "title": "Stuyvesant Town–Peter Cooper Village — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Stuyvesant_Town%E2%80%93Peter_Cooper_Village",
+          "evidence": "bounded by First Avenue on the west, 23rd Street on the north, Avenue C on the east, and 14th Street on the south"
+        },
+        {
+          "title": "Stuyvesant Town–Peter Cooper Village Tenants Association — History",
+          "url": "https://www.stpcvta.org/history",
+          "evidence": "Construction of ST-PCV took place 1945–1947."
+        }
+      ],
+      "confidence": "medium",
+      "min_zoom": 13
+    },
+    {
+      "id": "welfare-island",
+      "name": "Welfare Island",
+      "name_today": "Roosevelt Island",
+      "kind": "island",
+      "status_1950": "standing",
+      "fate": "Renamed Roosevelt Island, 1973",
+      "fate_kind": "renamed",
+      "built": null,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.95083333,
+          40.76138889
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Roosevelt_Island — article coordinates (Wikipedia API), the island",
+      "location_text": "East River, between Manhattan and Queens",
+      "route_text": null,
+      "note": "Formerly Blackwell's Island; renamed Welfare Island in 1921 and used by city hospitals and institutions with very limited access.",
+      "sources": [
+        {
+          "title": "Roosevelt Island — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Roosevelt_Island",
+          "evidence": "It was renamed Welfare Island in 1921."
+        },
+        {
+          "title": "Roosevelt Island — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Roosevelt_Island",
+          "evidence": "renamed it after former U.S. president Franklin D. Roosevelt in 1973"
+        },
+        {
+          "title": "Roosevelt Island — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Roosevelt_Island",
+          "evidence": "During much of the 19th and 20th centuries, the island was used by hospitals and prisons, with very limited access."
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 12
+    },
+    {
+      "id": "new-york-world-building",
+      "name": "New York World Building (Pulitzer Building)",
+      "name_today": "Brooklyn Bridge approach ramps (site)",
+      "kind": "building",
+      "status_1950": "standing",
+      "fate": "Demolished 1955–56",
+      "fate_kind": "demolished",
+      "built": "1890 (annex 1908)",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.0053,
+          40.712
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/New_York_World_Building — article coordinates (Wikipedia API), the building site",
+      "location_text": "53–63 Park Row, NE corner of Frankfort Street, opposite City Hall",
+      "route_text": null,
+      "note": "Pulitzer's domed newspaper tower on Park Row; after the World folded in 1931 it housed The Journal of Commerce.",
+      "sources": [
+        {
+          "title": "New York World Building — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/New_York_World_Building",
+          "evidence": "The original portion of the New York World Building was completed in 1890"
+        },
+        {
+          "title": "New York World Building — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/New_York_World_Building",
+          "evidence": "The World Building was demolished between 1955 and 1956 to make room for an expanded entrance ramp to the Brooklyn Bridge."
+        },
+        {
+          "title": "New York World Building — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/New_York_World_Building",
+          "evidence": "When the World closed in 1931, the building was used as headquarters of The Journal of Commerce."
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 14
+    },
+    {
+      "id": "tribune-building",
+      "name": "Tribune Building",
+      "name_today": "1 Pace Plaza (Pace University) on the site",
+      "kind": "building",
+      "status_1950": "standing",
+      "fate": "Demolished 1966",
+      "fate_kind": "demolished",
+      "built": "1875 (extended 1882)",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.00527778,
+          40.71138889
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/New_York_Tribune_Building — article coordinates (Wikipedia API), the building site",
+      "location_text": "Nassau Street between Spruce and Frankfort Streets",
+      "route_text": null,
+      "note": "Richard Morris Hunt's newspaper headquarters, the second-tallest building in New York when it opened in 1875.",
+      "sources": [
+        {
+          "title": "New York Tribune Building — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/New_York_Tribune_Building",
+          "evidence": "completed in 1875 to designs by Richard Morris Hunt"
+        },
+        {
+          "title": "New York Tribune Building — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/New_York_Tribune_Building",
+          "evidence": "It was demolished in 1966 to make room for Pace's 1 Pace Plaza building"
+        },
+        {
+          "title": "New York Tribune Building — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/New_York_Tribune_Building",
+          "evidence": "It was a ten-story building when it opened, making it the second-tallest building in New York."
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 14
+    },
+    {
+      "id": "city-investing-building",
+      "name": "City Investing Building",
+      "name_today": "One Liberty Plaza (site)",
+      "kind": "building",
+      "status_1950": "standing",
+      "fate": "Demolished 1968",
+      "fate_kind": "demolished",
+      "built": "1906–1908",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.011117,
+          40.709858
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/City_Investing_Building — article coordinates (Wikipedia API), the building site",
+      "location_text": "Cortlandt Street between Church Street and Broadway",
+      "route_text": null,
+      "note": "A massive 1908 office block standing 10 feet from the Singer Tower; both came down for One Liberty Plaza.",
+      "sources": [
+        {
+          "title": "City Investing Building — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/City_Investing_Building",
+          "evidence": "Work on the City Investing Building started in 1906, and it opened in 1908"
+        },
+        {
+          "title": "City Investing Building — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/City_Investing_Building",
+          "evidence": "The City Investing Building and the adjacent Singer Building were razed in 1968 to make room for One Liberty Plaza"
+        },
+        {
+          "title": "Singer Building — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Singer_Building",
+          "evidence": "There was a gap of 10 feet (3.0 m) between the Singer Building's tower and the City Investing Building"
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 14
+    },
+    {
+      "id": "hudson-terminal",
+      "name": "Hudson Terminal",
+      "name_today": "World Trade Center site",
+      "kind": "station",
+      "status_1950": "operating",
+      "fate": "Station closed 1971; buildings demolished 1972",
+      "fate_kind": "demolished",
+      "built": "1908–1909",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.01166667,
+          40.71166667
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Hudson_Terminal — article coordinates (Wikipedia API), the terminal site",
+      "location_text": "Two blocks bounded by Greenwich, Cortlandt, Church and Fulton Streets",
+      "route_text": null,
+      "note": "Twin 22-story office towers over the downtown terminal of the Hudson & Manhattan tubes to New Jersey.",
+      "sources": [
+        {
+          "title": "Hudson Terminal — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hudson_Terminal",
+          "evidence": "Opened during 1908 and 1909, it was composed of a terminal station for the Hudson & Manhattan Railroad"
+        },
+        {
+          "title": "Hudson Terminal — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hudson_Terminal",
+          "evidence": "The two 22-story office skyscrapers above the terminal"
+        },
+        {
+          "title": "Hudson Terminal — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hudson_Terminal",
+          "evidence": "the railroad station closed in 1971"
+        },
+        {
+          "title": "Hudson Terminal — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hudson_Terminal",
+          "evidence": "While the buildings were demolished in 1972"
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 14
+    },
+    {
+      "id": "lewisohn-stadium",
+      "name": "Lewisohn Stadium",
+      "name_today": "CCNY North Academic Center (site)",
+      "kind": "stadium",
+      "status_1950": "operating",
+      "fate": "Demolished 1973",
+      "fate_kind": "demolished",
+      "built": "1915",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.950342,
+          40.819966
+        ]
+      },
+      "coord_source": "Placed by the coordinator on the stadium bowl visible in the 1951 aerial (NYC, photo:1951), 25 Nov 2026; the Wikipedia coordinate [-73.95119, 40.819105] fell about 120 m south-west, on a neighbouring block. https://en.wikipedia.org/wiki/Lewisohn_Stadium — article coordinates (Wikipedia API), the stadium site",
+      "location_text": "City College campus, Amsterdam to Convent Avenue, W 136th to W 138th Streets",
+      "route_text": null,
+      "note": "City College's Doric-colonnaded amphitheater, used for sports and for summer concerts for nearly five decades.",
+      "sources": [
+        {
+          "title": "Lewisohn Stadium — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Lewisohn_Stadium",
+          "evidence": "It opened in 1915 and was demolished in 1973."
+        },
+        {
+          "title": "Lewisohn Stadium — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Lewisohn_Stadium",
+          "evidence": "The Doric-colonnaded amphitheater was built between Amsterdam and Convent Avenues, from 136th to 138th Streets."
+        },
+        {
+          "title": "Lewisohn Stadium — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Lewisohn_Stadium",
+          "evidence": "the stadium was used for musical performances for nearly five decades starting in 1918"
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 14
+    },
+    {
+      "id": "savoy-plaza-hotel",
+      "name": "Savoy-Plaza Hotel",
+      "name_today": "General Motors Building (site)",
+      "kind": "hotel",
+      "status_1950": "operating",
+      "fate": "Demolished 1965–66",
+      "fate_kind": "demolished",
+      "built": "1927",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.9728,
+          40.7638
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Savoy-Plaza_Hotel — article coordinates (Wikipedia API), the hotel site",
+      "location_text": "Fifth Avenue at E 59th Street, overlooking Central Park",
+      "route_text": null,
+      "note": "A 33-story McKim, Mead & White hotel overlooking Central Park, built as a newer companion to the Plaza Hotel.",
+      "sources": [
+        {
+          "title": "Savoy-Plaza Hotel — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Savoy-Plaza_Hotel",
+          "evidence": "designed by McKim, Mead & White, built at a cost of $30 million, and opened on October 1, 1927"
+        },
+        {
+          "title": "Savoy-Plaza Hotel — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Savoy-Plaza_Hotel",
+          "evidence": "It was demolished in late 1965 and early 1966 and replaced with the General Motors Building, completed in 1968."
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 14
+    },
+    {
+      "id": "ritz-carlton-hotel",
+      "name": "Ritz-Carlton Hotel",
+      "name_today": "Office building (site)",
+      "kind": "hotel",
+      "status_1950": "standing",
+      "fate": "Demolished 1951",
+      "fate_kind": "demolished",
+      "built": "1911",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.97758,
+          40.75563
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Ritz-Carlton_Hotel_(New_York_City) — article coordinates (Wikipedia API), the hotel site",
+      "location_text": "Madison Avenue at E 46th Street",
+      "route_text": null,
+      "note": "Warren and Wetmore's 1911 Madison Avenue hotel, the first Ritz-Carlton in the US; torn down in 1951 for offices.",
+      "sources": [
+        {
+          "title": "Ritz-Carlton Hotel (New York City) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ritz-Carlton_Hotel_(New_York_City)",
+          "evidence": "It was located at 46th Street and Madison Avenue in Midtown Manhattan until its demolition in 1951."
+        },
+        {
+          "title": "Ritz-Carlton Hotel (New York City) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ritz-Carlton_Hotel_(New_York_City)",
+          "evidence": "The New York hotel opened in 1911; it was the first Ritz-Carlton Hotel in the U.S."
+        }
+      ],
+      "confidence": "medium",
+      "min_zoom": 14
+    },
+    {
+      "id": "stork-club",
+      "name": "Stork Club",
+      "name_today": "Paley Park (site)",
+      "kind": "other",
+      "status_1950": "operating",
+      "fate": "Closed 1965; building demolished 1966",
+      "fate_kind": "demolished",
+      "built": "Club opened 1929; at this address from 1934",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.97527778,
+          40.76027778
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Stork_Club — article coordinates (Wikipedia API), the 3 East 53rd Street site",
+      "location_text": "3 East 53rd Street, just east of Fifth Avenue",
+      "route_text": null,
+      "note": "The celebrity nightclub of the era, with its private Cub Room, just off Fifth Avenue.",
+      "sources": [
+        {
+          "title": "Stork Club — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Stork_Club",
+          "evidence": "In 1934, the Stork Club moved to 3 East 53rd Street, where it remained until it closed in October 1965."
+        },
+        {
+          "title": "Stork Club — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Stork_Club",
+          "evidence": "it closed in 1965 and was demolished the following year"
+        },
+        {
+          "title": "Stork Club — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Stork_Club",
+          "evidence": "The site is now the location of Paley Park, a small vest-pocket park."
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 15
+    },
+    {
+      "id": "hotel-brevoort",
+      "name": "Hotel Brevoort",
+      "name_today": "The Brevoort apartment building (1955) on the site",
+      "kind": "hotel",
+      "status_1950": "standing",
+      "fate": "Demolished after 1952; replacement completed 1955",
+      "fate_kind": "demolished",
+      "built": "1845 (one source); another says 1854",
+      "geometry": null,
+      "coord_source": "No coordinates used: sources give only the street corner",
+      "location_text": "Northeast corner of Fifth Avenue and E 8th Street",
+      "route_text": null,
+      "note": "An old Village hotel; it stopped taking residents in 1948, but its restaurant, ballroom and sidewalk café stayed open.",
+      "sources": [
+        {
+          "title": "Daytonian in Manhattan — The Lost Brevoort House, 15 Fifth Avenue",
+          "url": "https://daytoninmanhattan.blogspot.com/2020/12/the-lost-brevoort-house-15-fifth-avenue.html",
+          "evidence": "the Brevoort House hotel at the northeast corner of Fifth Avenue and 8th Street"
+        },
+        {
+          "title": "Daytonian in Manhattan — The Lost Brevoort House, 15 Fifth Avenue",
+          "url": "https://daytoninmanhattan.blogspot.com/2020/12/the-lost-brevoort-house-15-fifth-avenue.html",
+          "evidence": "in 1845 the Brevoort family erected the Brevoort House hotel"
+        },
+        {
+          "title": "Daytonian in Manhattan — The Lost Brevoort House, 15 Fifth Avenue",
+          "url": "https://daytoninmanhattan.blogspot.com/2020/12/the-lost-brevoort-house-15-fifth-avenue.html",
+          "evidence": "its ground floor restaurant, the ballroom, and the sidewalk café were allowed to continue"
+        },
+        {
+          "title": "Daytonian in Manhattan — The Lost Brevoort House, 15 Fifth Avenue (quoting a January 11, 1952 report)",
+          "url": "https://daytoninmanhattan.blogspot.com/2020/12/the-lost-brevoort-house-15-fifth-avenue.html",
+          "evidence": "The internationally famous Brevoort Hotel and the historic Mark Twain House, in lower Fifth Avenue, are to be torn down"
+        },
+        {
+          "title": "Daytonian in Manhattan — The Lost Brevoort House, 15 Fifth Avenue",
+          "url": "https://daytoninmanhattan.blogspot.com/2020/12/the-lost-brevoort-house-15-fifth-avenue.html",
+          "evidence": "The 20-story replacement building, designed by the architectural firm of Boak & Raad, was completed in 1955"
+        }
+      ],
+      "confidence": "medium",
+      "min_zoom": 15
+    },
+    {
+      "id": "center-theatre",
+      "name": "Center Theatre",
+      "name_today": "Addition to the U.S. Rubber Company Building (site)",
+      "kind": "theatre",
+      "status_1950": "operating",
+      "fate": "Demolished 1954",
+      "fate_kind": "demolished",
+      "built": "1931–1932 (opened December 29, 1932)",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.9806,
+          40.7587
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Center_Theatre_(New_York_City) — article coordinates (Wikipedia API), the theatre site",
+      "location_text": "1230 Sixth Avenue, southeast corner of W 49th Street",
+      "route_text": null,
+      "note": "Rockefeller Center's second big theatre, an ice-show house from 1940 and NBC TV studio from 1951; the only original building torn down.",
+      "sources": [
+        {
+          "title": "Center Theatre (New York City) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Center_Theatre_(New_York_City)",
+          "evidence": "The RKO Roxy started construction in November 1931, and it opened December 29, 1932"
+        },
+        {
+          "title": "Center Theatre (New York City) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Center_Theatre_(New_York_City)",
+          "evidence": "It was demolished in 1954, the only building in the original Rockefeller Center complex to have been torn down."
+        },
+        {
+          "title": "Center Theatre (New York City) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Center_Theatre_(New_York_City)",
+          "evidence": "As an ice theater, the Center Theatre reopened on October 10, 1940"
+        },
+        {
+          "title": "Center Theatre (New York City) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Center_Theatre_(New_York_City)",
+          "evidence": "In 1951, the theatre was leased by NBC and became a venue for live television broadcasts."
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 15
+    },
+    {
+      "id": "ziegfeld-theatre",
+      "name": "Ziegfeld Theatre",
+      "name_today": "Office skyscraper (site)",
+      "kind": "theatre",
+      "status_1950": "operating",
+      "fate": "Demolished 1966",
+      "fate_kind": "demolished",
+      "built": "1927",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.97873,
+          40.76256
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Ziegfeld_Theatre_(1927) — article coordinates (Wikipedia API), the theatre site",
+      "location_text": "1341 Sixth Avenue at W 54th Street",
+      "route_text": null,
+      "note": "Florenz Ziegfeld's 1927 Broadway house; the musical Gentlemen Prefer Blondes was running there in April 1950.",
+      "sources": [
+        {
+          "title": "Ziegfeld Theatre (1927) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ziegfeld_Theatre_(1927)",
+          "evidence": "It was built in 1927 and despite public protests, it was razed in 1966."
+        },
+        {
+          "title": "Ziegfeld Theatre (1927) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ziegfeld_Theatre_(1927)",
+          "evidence": "Gentlemen Prefer Blondes (1949–51)"
+        },
+        {
+          "title": "Ziegfeld Theatre (1927) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ziegfeld_Theatre_(1927)",
+          "evidence": "The Ziegfeld Theatre was a Broadway theatre located at 1341 Sixth Avenue, corner of 54th Street"
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 15
+    },
+    {
+      "id": "capitol-theatre",
+      "name": "Capitol Theatre",
+      "name_today": "Paramount Plaza (former Uris Building) on the site",
+      "kind": "theatre",
+      "status_1950": "operating",
+      "fate": "Closed 1968; replaced by the Uris Building",
+      "fate_kind": "demolished",
+      "built": "1919",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.9839,
+          40.76195
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Capitol_Theatre_(New_York_City) — infobox coordinate (Wikipedia API marks it non-primary; wikitext shows it is the landmark coordinate for 1645 Broadway)",
+      "location_text": "1645 Broadway, just north of Times Square",
+      "route_text": null,
+      "note": "Loew's flagship movie palace, where many MGM films had their world premieres.",
+      "sources": [
+        {
+          "title": "Capitol Theatre (New York City) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Capitol_Theatre_(New_York_City)",
+          "evidence": "It opened on October 24, 1919"
+        },
+        {
+          "title": "Capitol Theatre (New York City) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Capitol_Theatre_(New_York_City)",
+          "evidence": "The Capitol closed September 16, 1968"
+        },
+        {
+          "title": "Capitol Theatre (New York City) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Capitol_Theatre_(New_York_City)",
+          "evidence": "The theatre was replaced by the Uris Building (now Paramount Plaza) office tower."
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 15
+    },
+    {
+      "id": "hotel-statler",
+      "name": "Hotel Statler (built as the Hotel Pennsylvania)",
+      "name_today": "Demolished (Hotel Pennsylvania until 2020)",
+      "kind": "hotel",
+      "status_1950": "operating",
+      "fate": "Renamed several times; closed 2020; demolished 2023",
+      "fate_kind": "demolished",
+      "built": "1919",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.99055556,
+          40.74972222
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Hotel_Pennsylvania — article coordinates (Wikipedia API), the hotel site",
+      "location_text": "401 Seventh Avenue, across from Pennsylvania Station",
+      "route_text": null,
+      "note": "The Pennsylvania Railroad's giant 1919 hotel opposite Penn Station, renamed the Hotel Statler after its 1948 sale.",
+      "sources": [
+        {
+          "title": "Hotel Pennsylvania — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hotel_Pennsylvania",
+          "evidence": "Opened in 1919, it was once the largest hotel in the world."
+        },
+        {
+          "title": "Hotel Pennsylvania — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hotel_Pennsylvania",
+          "evidence": "Statler Hotels agreed to buy the property in 1948, and the Pennsylvania was renamed the Hotel Statler."
+        },
+        {
+          "title": "Hotel Pennsylvania — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hotel_Pennsylvania",
+          "evidence": "After years of unsuccessful preservation battles, it was demolished in 2023."
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 14
+    },
+    {
+      "id": "triborough-stadium",
+      "name": "Triborough Stadium",
+      "name_today": "Icahn Stadium (2005) on the site",
+      "kind": "stadium",
+      "status_1950": "operating",
+      "fate": "Renamed Downing Stadium 1955; demolished 2002",
+      "fate_kind": "demolished",
+      "built": "1936",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.92416667,
+          40.79388889
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Downing_Stadium — article coordinates (Wikipedia API), the stadium site",
+      "location_text": "Randalls Island",
+      "route_text": null,
+      "note": "WPA-built stadium that opened with the 1936 Olympic Trials, where Jesse Owens competed.",
+      "sources": [
+        {
+          "title": "Downing Stadium — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Downing_Stadium",
+          "evidence": "Downing Stadium, previously known as Triborough Stadium and Randall's Island Stadium, was a 22,000-seat stadium on Randalls Island"
+        },
+        {
+          "title": "Downing Stadium — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Downing_Stadium",
+          "evidence": "It was renamed Downing Stadium in 1955"
+        },
+        {
+          "title": "Downing Stadium — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Downing_Stadium",
+          "evidence": "It was demolished in 2002 and the current Icahn Stadium was built on the site."
+        },
+        {
+          "title": "Downing Stadium — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Downing_Stadium",
+          "evidence": "the Men's Olympic Trials on July 11, 1936, the opening night of the new facility"
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 13
+    },
+    {
+      "id": "grand-central-palace",
+      "name": "Grand Central Palace",
+      "name_today": "Demolished from 1964",
+      "kind": "building",
+      "status_1950": "operating",
+      "fate": "Closed as exhibition hall 1953; demolished from 1964",
+      "fate_kind": "demolished",
+      "built": "1911",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.97425,
+          40.75444
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Grand_Central_Palace — article coordinates (Wikipedia API), the building site",
+      "location_text": "Lexington Avenue between E 46th and E 47th Streets",
+      "route_text": null,
+      "note": "A 13-story building near Grand Central that was the city's main exposition hall until 1953.",
+      "sources": [
+        {
+          "title": "Grand Central Palace — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Grand_Central_Palace",
+          "evidence": "A new 13-story building was opened on May 19, 1911."
+        },
+        {
+          "title": "Grand Central Palace — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Grand_Central_Palace",
+          "evidence": "The Palace was New York's main exposition hall until it closed in 1953."
+        },
+        {
+          "title": "Grand Central Palace — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Grand_Central_Palace",
+          "evidence": "The building was demolished starting in 1964."
+        },
+        {
+          "title": "Grand Central Palace — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Grand_Central_Palace",
+          "evidence": "a new 13-story structure was constructed between 46th and 47th Streets"
+        }
+      ],
+      "confidence": "medium",
+      "min_zoom": 15
+    },
+    {
+      "id": "hotel-theresa",
+      "name": "Hotel Theresa",
+      "name_today": "Theresa Towers (offices)",
+      "kind": "hotel",
+      "status_1950": "operating",
+      "fate": "Hotel closed 1967; reopened as offices 1970",
+      "fate_kind": "renamed",
+      "built": "1913",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.94944444,
+          40.80861111
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Hotel_Theresa — article coordinates (Wikipedia API)",
+      "location_text": "Adam Clayton Powell Jr. Boulevard between W 124th and W 125th Streets",
+      "route_text": null,
+      "note": "Harlem's tallest building until 1973 and the social center of Black Harlem in the 1940s–50s, called 'the Waldorf of Harlem'.",
+      "sources": [
+        {
+          "title": "Hotel Theresa — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hotel_Theresa",
+          "evidence": "opened in 1913"
+        },
+        {
+          "title": "Hotel Theresa — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hotel_Theresa",
+          "evidence": "In the 1940s and 1950s, the Theresa became a center of the social life of the black community of Harlem"
+        },
+        {
+          "title": "Hotel Theresa — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hotel_Theresa",
+          "evidence": "New owners began converting the building to office space beginning in 1966, and the hotel closed in 1967."
+        },
+        {
+          "title": "Hotel Theresa — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hotel_Theresa",
+          "evidence": "The building reopened in 1970 as Theresa Towers"
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 14
+    },
+    {
+      "id": "brooklyn-battery-tunnel",
+      "name": "Brooklyn–Battery Tunnel (under construction)",
+      "name_today": "Hugh L. Carey Tunnel",
+      "kind": "highway",
+      "status_1950": "under_construction",
+      "fate": "Opened May 25, 1950; now officially the Hugh L. Carey Tunnel",
+      "fate_kind": "renamed",
+      "built": "1940–1950",
+      "geometry": null,
+      "coord_source": "Not used: the Wikipedia coordinate (non-primary) lies mid-harbor on the tunnel line, not at a mappable Manhattan feature",
+      "location_text": "Manhattan end at the Battery",
+      "route_text": "Under the Upper Bay from the Battery in Manhattan to Red Hook in Brooklyn. Manhattan approach ramps were built along lower Washington Street, where much of Little Syria was razed.",
+      "note": "Weeks from opening in April 1950; its tubes are the longest continuous underwater road tunnels in North America.",
+      "sources": [
+        {
+          "title": "Brooklyn–Battery Tunnel — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Brooklyn%E2%80%93Battery_Tunnel",
+          "evidence": "Construction on the Brooklyn–Battery Tunnel started on October 28, 1940"
+        },
+        {
+          "title": "Brooklyn–Battery Tunnel — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Brooklyn%E2%80%93Battery_Tunnel",
+          "evidence": "The tunnel officially opened on May 25, 1950."
+        },
+        {
+          "title": "Brooklyn–Battery Tunnel — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Brooklyn%E2%80%93Battery_Tunnel",
+          "evidence": "a mostly Christian Syrian/Lebanese neighborhood centered around Washington Street, was razed to create the entrance ramps for the tunnel"
+        },
+        {
+          "title": "Brooklyn–Battery Tunnel — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Brooklyn%E2%80%93Battery_Tunnel",
+          "evidence": "making them the longest continuous underwater vehicular tunnels in North America"
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 13
+    },
+    {
+      "id": "port-authority-bus-terminal",
+      "name": "Port Authority Bus Terminal (under construction)",
+      "name_today": null,
+      "kind": "station",
+      "status_1950": "under_construction",
+      "fate": "Opened December 15, 1950; north wing added 1979; standing",
+      "fate_kind": "standing",
+      "built": "1949–1950",
+      "geometry": null,
+      "coord_source": "Not used: the Wikipedia coordinate is for the present terminal (40th–42nd St), larger than the 1950 building",
+      "location_text": "Block bounded by W 40th and W 41st Streets, Eighth and Ninth Avenues (the 1950 building, now the South Wing)",
+      "route_text": null,
+      "note": "Its steel frame had just topped out; it opened that December to replace bus depots scattered across Midtown.",
+      "sources": [
+        {
+          "title": "Port Authority Bus Terminal — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Port_Authority_Bus_Terminal",
+          "evidence": "hosted a groundbreaking ceremony for the terminal on January 27, 1949"
+        },
+        {
+          "title": "Port Authority Bus Terminal — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Port_Authority_Bus_Terminal",
+          "evidence": "The steel framework for the new terminal topped out during March 1950."
+        },
+        {
+          "title": "Port Authority Bus Terminal — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Port_Authority_Bus_Terminal",
+          "evidence": "was opened on December 15, 1950"
+        },
+        {
+          "title": "Port Authority Bus Terminal — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Port_Authority_Bus_Terminal",
+          "evidence": "on the block bounded by 40th and 41st Streets and Eighth and Ninth Avenues"
+        },
+        {
+          "title": "Port Authority Bus Terminal — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Port_Authority_Bus_Terminal",
+          "evidence": "A second wing, extending to 42nd Street, was added in 1979."
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 14
+    },
+    {
+      "id": "governors-island",
+      "name": "Governors Island",
+      "name_today": null,
+      "kind": "island",
+      "status_1950": "operating",
+      "fate": "Army left 1966; Coast Guard base to 1996; open to the public since 2005",
+      "fate_kind": "closed",
+      "built": null,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.01611111,
+          40.69138889
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Governors_Island — article coordinates (Wikipedia API), the island",
+      "location_text": "New York Harbor, south of the Battery",
+      "route_text": null,
+      "note": "A closed US Army post in 1950 and headquarters of the First Army, with Fort Jay and Castle Williams.",
+      "sources": [
+        {
+          "title": "Governors Island — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Governors_Island",
+          "evidence": "From 1783 to 1966, the island was a United States Army post"
+        },
+        {
+          "title": "Governors Island — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Governors_Island",
+          "evidence": "Governors Island continued to be the U.S. First Army's headquarters, and few substantive changes were made"
+        },
+        {
+          "title": "Governors Island — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Governors_Island",
+          "evidence": "The island then served as a major United States Coast Guard installation until 1996."
+        },
+        {
+          "title": "Governors Island — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Governors_Island",
+          "evidence": "It was sold to the public for a nominal sum in 2003, and opened for public use in 2005."
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 12
+    },
+    {
+      "id": "randalls-and-wards-islands",
+      "name": "Randalls Island and Wards Island",
+      "name_today": "Randalls and Wards Island (now one island)",
+      "kind": "island",
+      "status_1950": "standing",
+      "fate": "Joined into one island when Little Hell Gate was filled, by the early 1960s",
+      "fate_kind": "standing",
+      "built": null,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.92527778,
+          40.7875
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Randalls_and_Wards_Islands — article coordinates for the combined island (Wikipedia API); may fall near the former Little Hell Gate channel",
+      "location_text": "East River at the mouth of the Harlem River, under the Triborough Bridge",
+      "route_text": null,
+      "note": "Two separate islands in 1950, split by the Little Hell Gate channel and linked to the city by the 1936 Triborough Bridge.",
+      "sources": [
+        {
+          "title": "Randalls and Wards Islands — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Randalls_and_Wards_Islands",
+          "evidence": "Little Hell Gate separated Randalls Island to the north from Wards Island to the south; the channel was filled by the early 1960s"
+        },
+        {
+          "title": "Randalls and Wards Islands — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Randalls_and_Wards_Islands",
+          "evidence": "The Triborough Bridge formally opened in July 1936, along with the Randalls Island Stadium and Randalls Island Park."
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 12
+    },
+    {
+      "id": "hotel-commodore",
+      "name": "Hotel Commodore",
+      "name_today": "Hyatt Grand Central (converted to the Grand Hyatt 1978–80)",
+      "kind": "hotel",
+      "status_1950": "operating",
+      "fate": "Closed 1976; rebuilt as the Grand Hyatt 1978–80; now Hyatt Grand Central",
+      "fate_kind": "renamed",
+      "built": "1919",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.97638889,
+          40.75222222
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Hyatt_Grand_Central_New_York — article coordinates (Wikipedia API), same building",
+      "location_text": "109 East 42nd Street, beside Grand Central Terminal",
+      "route_text": null,
+      "note": "A 2,000-room hotel of 1919 beside Grand Central, reached by the Commodore Passage; converted into the Grand Hyatt in 1978–80.",
+      "sources": [
+        {
+          "title": "Hyatt Grand Central New York — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hyatt_Grand_Central_New_York",
+          "evidence": "It operated as the 2,000-room Commodore Hotel between 1919 and 1976"
+        },
+        {
+          "title": "Hyatt Grand Central New York — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hyatt_Grand_Central_New_York",
+          "evidence": "converted the hotel to the 1,400-room Grand Hyatt New York between 1978 and 1980"
+        },
+        {
+          "title": "Hyatt Grand Central New York — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hyatt_Grand_Central_New_York",
+          "evidence": "The hotel reopened in 2021 as the Hyatt Grand Central."
+        },
+        {
+          "title": "Grand Central Terminal — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Grand_Central_Terminal",
+          "evidence": "was originally known as the Commodore Passage after the Commodore Hotel, which it ran through"
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 14
+    }
+  ],
+  "neighborhoods": [
+    {
+      "id": "san-juan-hill",
+      "name_1950": "San Juan Hill",
+      "name_today": "Lincoln Square (Lincoln Center)",
+      "point": null,
+      "point_source": "No coordinates on the source page; bounds from Wikipedia (see note)",
+      "note": "Bounded by W 59th and 65th St, Amsterdam and West End Ave; Amsterdam Houses replaced part in 1948, Lincoln Center the rest from 1959.",
+      "sources": [
+        {
+          "title": "San Juan Hill, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/San_Juan_Hill,_Manhattan",
+          "evidence": "San Juan Hill was bound by 59th Street to the south, West End Avenue to the west, 65th Street to the north, and Amsterdam Avenue"
+        },
+        {
+          "title": "San Juan Hill, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/San_Juan_Hill,_Manhattan",
+          "evidence": "were demolished in 1947 to make way for the Amsterdam Houses project, completed in 1948"
+        },
+        {
+          "title": "San Juan Hill, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/San_Juan_Hill,_Manhattan",
+          "evidence": "Construction on the development project started in 1959."
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "hells-kitchen",
+      "name_1950": "Hell's Kitchen",
+      "name_today": "Hell's Kitchen (officially Clinton)",
+      "point": [
+        -73.99222222,
+        40.76416667
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Hell%27s_Kitchen,_Manhattan — article coordinates (Wikipedia API)",
+      "note": "West Side tenement and waterfront district between about 34th and 59th Streets; the city's 'Clinton' name dates from 1959.",
+      "sources": [
+        {
+          "title": "Hell's Kitchen, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hell%27s_Kitchen,_Manhattan",
+          "evidence": "The name \"Hell's Kitchen\" generally refers to the area between 34th to the south and 59th Street to the north."
+        },
+        {
+          "title": "Hell's Kitchen, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hell%27s_Kitchen,_Manhattan",
+          "evidence": "The \"Clinton name\", used by the municipality of New York City, originated in 1959"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "yorkville",
+      "name_1950": "Yorkville",
+      "name_today": "Yorkville (Upper East Side)",
+      "point": [
+        -73.95,
+        40.776
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Yorkville,_Manhattan — article coordinates (Wikipedia API)",
+      "note": "Long a largely German-American neighborhood, also home to Czech, Slovak, Hungarian and Irish families.",
+      "sources": [
+        {
+          "title": "Yorkville, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Yorkville,_Manhattan",
+          "evidence": "For much of the 19th and into the 20th centuries, Yorkville was a mostly German enclave of middle- to working-class families."
+        },
+        {
+          "title": "Yorkville, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Yorkville,_Manhattan",
+          "evidence": "Over time, many people of Czech, Slovak, Irish, French Canadian, Polish, Hungarian, and Lebanese descent moved in."
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "little-italy",
+      "name_1950": "Little Italy",
+      "name_today": "Little Italy and Nolita",
+      "point": [
+        -73.997,
+        40.719
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Little_Italy,_Manhattan — article coordinates (Wikipedia API)",
+      "note": "The Italian district reached north to Houston Street; its upper blocks were rebranded Nolita in the 1990s.",
+      "sources": [
+        {
+          "title": "Nolita — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Nolita",
+          "evidence": "The name that stuck, as documented in an article on May 5, 1996, in the New York Times city section"
+        },
+        {
+          "title": "Nolita — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Nolita",
+          "evidence": "Nolita is situated in Lower Manhattan, bounded on the north by Houston Street, on the east by the Bowery"
+        },
+        {
+          "title": "Little Italy, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Little_Italy,_Manhattan",
+          "evidence": "locals continue to refer to the area (including Nolita) as Little Italy"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "chinatown",
+      "name_1950": "Chinatown",
+      "name_today": "Chinatown (much larger today)",
+      "point": [
+        -73.997,
+        40.715
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Chinatown,_Manhattan — primary article coordinates (Wikipedia API), for the modern neighborhood",
+      "note": "The historic core lay between the Bowery, Canal, Baxter and Worth Streets; later immigration spread Chinatown far beyond it.",
+      "sources": [
+        {
+          "title": "Chinatown, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Chinatown,_Manhattan",
+          "evidence": "The historic core of Chinatown is bounded by Chatham Square/Bowery, Worth, Baxter, and Canal."
+        },
+        {
+          "title": "Chinatown, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Chinatown,_Manhattan",
+          "evidence": "This significant gender inequality remained until the repeal of the Chinese Exclusion Act in 1943."
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "greenwich-village",
+      "name_1950": "Greenwich Village",
+      "name_today": null,
+      "point": [
+        -74.00277778,
+        40.73361111
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Greenwich_Village — primary article coordinates (Wikipedia API)",
+      "note": "'The Village', west of Broadway between 14th and Houston Streets, with Italian-American blocks south of Washington Square.",
+      "sources": [
+        {
+          "title": "Greenwich Village — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Greenwich_Village",
+          "evidence": "bounded by 14th Street to the north, Broadway to the east, Houston Street to the south, and the Hudson River to the west"
+        },
+        {
+          "title": "Greenwich Village — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Greenwich_Village",
+          "evidence": "The earliest known reference to the Village's name as \"Greenwich\" dates back to 1696"
+        },
+        {
+          "title": "South Village — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/South_Village",
+          "evidence": "indicative of the area's history as an enclave for Italian-American immigrants and working-class residents of New York"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "lower-east-side",
+      "name_1950": "Lower East Side",
+      "name_today": null,
+      "point": [
+        -73.985,
+        40.715
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Lower_East_Side — primary article coordinates (Wikipedia API)",
+      "note": "In 1950 the name covered the East River side from about Canal Street and the Manhattan Bridge north all the way to 14th Street.",
+      "sources": [
+        {
+          "title": "Lower East Side — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Lower_East_Side",
+          "evidence": "Historically, the \"Lower East Side\" referred to the area alongside the East River from about the Manhattan Bridge and Canal Street up to 14th Street"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "lower-east-side-north",
+      "name_1950": "Lower East Side",
+      "name_today": "East Village (incl. Alphabet City)",
+      "point": [
+        -73.986,
+        40.728
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/East_Village,_Manhattan — article coordinates (Wikipedia API) for the modern name of the same blocks",
+      "note": "North of Houston Street was still just the Lower East Side; 'East Village' took hold in the 1960s and 'Alphabet City' later.",
+      "sources": [
+        {
+          "title": "East Village, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/East_Village,_Manhattan",
+          "evidence": "and was considered part of the nearby Lower East Side"
+        },
+        {
+          "title": "East Village, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/East_Village,_Manhattan",
+          "evidence": "By the late 1960s, many artists, musicians, students and hippies began to move into the area, and the East Village gained its own identity."
+        },
+        {
+          "title": "Alphabet City, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Alphabet_City,_Manhattan",
+          "evidence": "are moving downtown to an area variously referred to as Alphabetland, Alphabetville, or Alphabet City"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "kips-bay",
+      "name_1950": "Kips Bay",
+      "name_today": null,
+      "point": [
+        -73.97805556,
+        40.74166667
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Kips_Bay,_Manhattan — article coordinates (Wikipedia API)",
+      "note": "East Side between about 23rd and 34th Streets, named for the bay by Dutch settler Jacobus Kip's farm.",
+      "sources": [
+        {
+          "title": "Kips Bay, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Kips_Bay,_Manhattan",
+          "evidence": "The bay was named after New Netherland Dutch settler Jacobus Hendrickson Kip (1631–1690)"
+        },
+        {
+          "title": "Kips Bay, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Kips_Bay,_Manhattan",
+          "evidence": "roughly bounded by 34th Street to the north, the East River to the east, 23rd Street to the south"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "turtle-bay",
+      "name_1950": "Turtle Bay",
+      "name_today": null,
+      "point": [
+        -73.97,
+        40.756
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Turtle_Bay,_Manhattan — article coordinates (Wikipedia API)",
+      "note": "East Midtown from about 43rd to 53rd Street east of Lexington Avenue, named for a vanished East River cove.",
+      "sources": [
+        {
+          "title": "Turtle Bay, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Turtle_Bay,_Manhattan",
+          "evidence": "Turtle Bay is named after a former cove of the East River."
+        },
+        {
+          "title": "Turtle Bay, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Turtle_Bay,_Manhattan",
+          "evidence": "It extends from roughly 43rd Street to 53rd Street, and eastward from Lexington Avenue to the East River's western branch"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "murray-hill",
+      "name_1950": "Murray Hill",
+      "name_today": null,
+      "point": [
+        -73.978,
+        40.748
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Murray_Hill,_Manhattan — article coordinates (Wikipedia API)",
+      "note": "Residential East Midtown roughly from 34th to 40th Street, named for Robert Murray's 18th-century estate.",
+      "sources": [
+        {
+          "title": "Murray Hill, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Murray_Hill,_Manhattan",
+          "evidence": "Murray Hill derives its name from Robert Murray (1721–1786), a Scottish-born merchant"
+        },
+        {
+          "title": "Murray Hill, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Murray_Hill,_Manhattan",
+          "evidence": "boundaries as roughly 34th Street on the south, 40th Street on the north, Fifth Avenue on the west, and Third Avenue on the east"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "chelsea",
+      "name_1950": "Chelsea",
+      "name_today": null,
+      "point": [
+        -74.00138889,
+        40.74638889
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Chelsea,_Manhattan — primary article coordinates (Wikipedia API)",
+      "note": "Named for Major Thomas Clarke's 1750 estate; its western blocks by the river were largely a manufacturing area.",
+      "sources": [
+        {
+          "title": "Chelsea, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Chelsea,_Manhattan",
+          "evidence": "Chelsea takes its name from the estate and Georgian-style house of retired British Major Thomas Clarke"
+        },
+        {
+          "title": "Chelsea, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Chelsea,_Manhattan",
+          "evidence": "West Chelsea refers to the western portion of Chelsea, previously known as Gasoline Alley, much of which was previously a manufacturing area"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "harlem",
+      "name_1950": "Harlem",
+      "name_today": null,
+      "point": [
+        -73.94833333,
+        40.80888889
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Harlem — article coordinates (Wikipedia API)",
+      "note": "Former Dutch village of 1658 and center of the Harlem Renaissance; Lenox Avenue was its main thoroughfare.",
+      "sources": [
+        {
+          "title": "Harlem — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Harlem",
+          "evidence": "Originally a Dutch village, formally organized in 1658, it is named after the city of Haarlem in the Netherlands."
+        },
+        {
+          "title": "Harlem — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Harlem",
+          "evidence": "In the 1920s and 1930s, Central and West Harlem were the center of the Harlem Renaissance, a major African-American cultural movement."
+        },
+        {
+          "title": "Savoy Ballroom — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Savoy_Ballroom",
+          "evidence": "Lenox Avenue was the main thoroughfare through upper Harlem."
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "italian-harlem",
+      "name_1950": "Italian Harlem",
+      "name_today": "East Harlem",
+      "point": null,
+      "point_source": "No coordinates for this sub-area; bounds from Wikipedia East Harlem article (see note)",
+      "note": "East of Lexington Ave from 96th to 116th St and east of Madison Ave to 125th St; it peaked in the 1930s and shrank as Italians moved out.",
+      "sources": [
+        {
+          "title": "East Harlem — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/East_Harlem",
+          "evidence": "especially in the area east of Lexington Avenue between 96th and 116th Streets and east of Madison Avenue between 116th and 125th Streets"
+        },
+        {
+          "title": "East Harlem — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/East_Harlem",
+          "evidence": "The Italian neighborhood approached its peak in the 1930s"
+        },
+        {
+          "title": "East Harlem — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/East_Harlem",
+          "evidence": "Although \"Spanish Harlem\" had been in use since at least the 1930s to describe the Latino enclave – along with \"Italian Harlem\" and \"Negro Harlem\""
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "spanish-harlem",
+      "name_1950": "Spanish Harlem",
+      "name_today": "East Harlem (El Barrio)",
+      "point": null,
+      "point_source": "No coordinates for this sub-area; the source centers it on 110th Street and Lexington Avenue (see note)",
+      "note": "Puerto Rican enclave around 110th St and Lexington Ave, with La Marqueta under the Park Ave viaduct; the name spread to all East Harlem in the 1950s.",
+      "sources": [
+        {
+          "title": "East Harlem — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/East_Harlem",
+          "evidence": "established an enclave at the western portion of East Harlem – around 110th Street and Lexington Avenue – which became known as \"Spanish Harlem\""
+        },
+        {
+          "title": "East Harlem — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/East_Harlem",
+          "evidence": "the name began to be used to describe the entire East Harlem neighborhood by the 1950s"
+        },
+        {
+          "title": "East Harlem — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/East_Harlem",
+          "evidence": "an enclosed street market underneath the Park Avenue railroad viaduct between 111th and 116th Streets, called \"La Marqueta\""
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "manhattanville",
+      "name_1950": "Manhattanville",
+      "name_today": "Manhattanville (West Harlem)",
+      "point": [
+        -73.956,
+        40.816
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Manhattanville,_Manhattan — article coordinates (Wikipedia API)",
+      "note": "Valley neighborhood west of Harlem, named after an earlier village on the same site.",
+      "sources": [
+        {
+          "title": "Manhattanville, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Manhattanville,_Manhattan",
+          "evidence": "The neighborhood is known as Manhattanville, after a village on the same site."
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "morningside-heights",
+      "name_1950": "Morningside Heights",
+      "name_today": null,
+      "point": [
+        -73.96027778,
+        40.80972222
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Morningside_Heights — article coordinates (Wikipedia API)",
+      "note": "Home of Columbia, Teachers College, St. John the Divine and St. Luke's; the name beat 'Cathedral Heights' around 1898.",
+      "sources": [
+        {
+          "title": "Morningside Heights — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Morningside_Heights",
+          "evidence": "\"Morningside Heights\" was preferred by the two colleges, while \"Cathedral Heights\" was preferred by St. John's and St. Luke's."
+        },
+        {
+          "title": "Morningside Heights — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Morningside_Heights",
+          "evidence": "After about 1898, \"Morningside Heights\" became the most generally accepted"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "sugar-hill",
+      "name_1950": "Sugar Hill",
+      "name_today": "Sugar Hill (in Hamilton Heights)",
+      "point": [
+        -73.94333333,
+        40.82722222
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Sugar_Hill,_Manhattan — article coordinates (Wikipedia API)",
+      "note": "Prosperous Black enclave on the heights above Harlem, named in the 1920s; its spine is Edgecombe Avenue.",
+      "sources": [
+        {
+          "title": "Sugar Hill, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Sugar_Hill,_Manhattan",
+          "evidence": "Sugar Hill got its name in the 1920s when the neighborhood became a popular place for wealthy African Americans to live during the Harlem Renaissance."
+        },
+        {
+          "title": "Sugar Hill, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Sugar_Hill,_Manhattan",
+          "evidence": "bounded by West 155th Street to the north, West 127th Street to the south, Edgecombe Avenue to the east, and Amsterdam Avenue to the west"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "washington-heights",
+      "name_1950": "Washington Heights",
+      "name_today": null,
+      "point": [
+        -73.94,
+        40.84
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Washington_Heights,_Manhattan — article coordinates (Wikipedia API)",
+      "note": "Named for Fort Washington; in 1950 home to many German Jews who had fled Nazism in the 1930s and 1940s.",
+      "sources": [
+        {
+          "title": "Washington Heights, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Washington_Heights,_Manhattan",
+          "evidence": "It is named for Fort Washington, a fortification constructed at the highest natural point on Manhattan"
+        },
+        {
+          "title": "Washington Heights, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Washington_Heights,_Manhattan",
+          "evidence": "The neighborhood also saw an influx of German Jews escaping Nazism in the 1930s and 1940s"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "inwood",
+      "name_1950": "Inwood",
+      "name_today": null,
+      "point": [
+        -73.922,
+        40.867
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Inwood,_Manhattan — article coordinates (Wikipedia API)",
+      "note": "Manhattan's northern tip between the Hudson and Harlem Rivers, built up after the subway reached it in 1906.",
+      "sources": [
+        {
+          "title": "Inwood, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Inwood,_Manhattan",
+          "evidence": "It is bounded by the Hudson River to the west, Spuyten Duyvil Creek and Marble Hill to the north, the Harlem River to the east"
+        },
+        {
+          "title": "Inwood, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Inwood,_Manhattan",
+          "evidence": "the modern 1 train, reached Inwood in 1906"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "marble-hill",
+      "name_1950": "Marble Hill",
+      "name_today": null,
+      "point": [
+        -73.91,
+        40.876
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Marble_Hill,_Manhattan — article coordinates (Wikipedia API)",
+      "note": "Legally part of Manhattan, but cut off by the 1895 ship canal and joined to the Bronx mainland by landfill in 1913.",
+      "sources": [
+        {
+          "title": "Marble Hill, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Marble_Hill,_Manhattan",
+          "evidence": "In 1895, the canal was expanded and became the Harlem River Ship Canal."
+        },
+        {
+          "title": "Marble Hill, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Marble_Hill,_Manhattan",
+          "evidence": "Marble Hill remained an island until it was physically connected to the Bronx by land reclamation in 1913."
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "bowery",
+      "name_1950": "The Bowery",
+      "name_today": null,
+      "point": null,
+      "point_source": "No coordinates on the Wikipedia page (it is a street); label along the Bowery north of Chatham Square",
+      "note": "The city's 'Skid Row' from the 1940s to the 1970s, darkened by the Third Avenue El running overhead.",
+      "sources": [
+        {
+          "title": "Bowery — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Bowery",
+          "evidence": "From the 1940s through the 1970s, the Bowery was New York City's \"Skid Row,\""
+        },
+        {
+          "title": "Bowery — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Bowery",
+          "evidence": "From 1878 to 1955 the Third Avenue El ran above the Bowery, further darkening its streets"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "tudor-city",
+      "name_1950": "Tudor City",
+      "name_today": null,
+      "point": [
+        -73.96986111,
+        40.74944444
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Tudor_City — primary article coordinates (Wikipedia API)",
+      "note": "Tudor Revival apartment enclave of 1927–30 on old Prospect Hill, facing the new UN site across First Avenue.",
+      "sources": [
+        {
+          "title": "Tudor City — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Tudor_City",
+          "evidence": "the first 12 structures were completed in phases between October 1927 and late 1930"
+        },
+        {
+          "title": "Tudor City — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Tudor_City",
+          "evidence": "who named the area Prospect Hill because it overlooked the East River"
+        },
+        {
+          "title": "Headquarters of the United Nations — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Headquarters_of_the_United_Nations",
+          "evidence": "The Rockefeller family owned the Tudor City Apartments across First Avenue from the Zeckendorf site."
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "union-square",
+      "name_1950": "Union Square",
+      "name_today": null,
+      "point": [
+        -73.99055556,
+        40.73555556
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Union_Square,_Manhattan — article coordinates (Wikipedia API)",
+      "note": "Square and park between 14th and 17th Streets, so named by 1832; the area had turned largely commercial after the Civil War.",
+      "sources": [
+        {
+          "title": "Union Square, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Union_Square,_Manhattan",
+          "evidence": "By 1832, the area had been renamed Union Square."
+        },
+        {
+          "title": "Union Square, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Union_Square,_Manhattan",
+          "evidence": "After the Civil War the neighborhood became largely commercial"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "garment-center",
+      "name_1950": "Garment Center (Garment District)",
+      "name_today": "Garment District (Fashion District)",
+      "point": [
+        -73.9888,
+        40.7535
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Garment_District,_Manhattan — article coordinates (Wikipedia API)",
+      "note": "By the late 1930s the clothing trade filled Sixth to Ninth Avenues from 25th to 42nd Streets, centered on Seventh Avenue.",
+      "sources": [
+        {
+          "title": "Garment District, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Garment_District,_Manhattan",
+          "evidence": "By the late 1930s, the Garment District was broadly surrounded by Sixth Avenue ... Ninth Avenue to the west, and 42nd Street to the north"
+        },
+        {
+          "title": "Garment District, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Garment_District,_Manhattan",
+          "evidence": "The Garment District, also known as the Garment Center, the Fashion District, or the Fashion Center"
+        },
+        {
+          "title": "Garment District, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Garment_District,_Manhattan",
+          "evidence": "historically centered around Seventh Avenue (designated \"Fashion Avenue\" in 1972"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "fur-district",
+      "name_1950": "Fur District",
+      "name_today": "Southern edge of the Garment District",
+      "point": null,
+      "point_source": "No coordinates on the source page; bounds from Wikipedia (see note)",
+      "note": "Fur-trade blocks forming the Garment District's southern end, between 25th and 30th Streets, west of Sixth Avenue.",
+      "sources": [
+        {
+          "title": "Garment District, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Garment_District,_Manhattan",
+          "evidence": "The southern portion, between 25th and 30th Streets, comprised the Fur District, which conducted a very similar function."
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "flower-district",
+      "name_1950": "Flower District (Flower Market)",
+      "name_today": null,
+      "point": null,
+      "point_source": "No coordinates on the source page; bounds from Forgotten New York (see note)",
+      "note": "Wholesale florists on Sixth Avenue from West 26th to 29th Street and along West 28th Street, here since the 1890s.",
+      "sources": [
+        {
+          "title": "Forgotten New York — The Flower and Sewing Machine Districts",
+          "url": "https://forgotten-ny.com/?p=32085",
+          "evidence": "the flower wholesalers moved here, in an area concentrated on 6th Avenue between West 26th and West 29th"
+        },
+        {
+          "title": "Forgotten New York — The Flower and Sewing Machine Districts",
+          "url": "https://forgotten-ny.com/?p=32085",
+          "evidence": "Walk down West 28th Street between 6th and 7th, and on Sixth between 27th and 28th."
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "hells-hundred-acres",
+      "name_1950": "Hell's Hundred Acres (South Houston industrial area)",
+      "name_today": "SoHo",
+      "point": [
+        -74.00111111,
+        40.72416667
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/SoHo,_Manhattan — primary article coordinates (Wikipedia API) for the modern name of the same area",
+      "note": "Loft-factory district below Houston Street, busy by day and empty at night; planner Chester Rapkin coined 'SoHo' in 1962.",
+      "sources": [
+        {
+          "title": "SoHo, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/SoHo,_Manhattan",
+          "evidence": "By the 1950s, the area had become known as Hell's Hundred Acres ... small factories in the daytime, but empty at night."
+        },
+        {
+          "title": "SoHo, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/SoHo,_Manhattan",
+          "evidence": "was coined in 1962 by Chester Rapkin, an urban planner"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "gansevoort-market",
+      "name_1950": "Gansevoort Market / West Washington Market",
+      "name_today": "Meatpacking District",
+      "point": [
+        -74.00694444,
+        40.74027778
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Meatpacking_District,_Manhattan — article coordinates (Wikipedia API) for the modern name of the same area",
+      "note": "Riverside produce and meat markets below 14th Street; by the 1920s the area centred on meatpacking, under the new High Line.",
+      "sources": [
+        {
+          "title": "Meatpacking District, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Meatpacking_District,_Manhattan",
+          "evidence": "the Gansevoort Market (originally the \"Farmer's Market\"), an open-air space for the buying and selling of regional produce started in 1879"
+        },
+        {
+          "title": "Meatpacking District, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Meatpacking_District,_Manhattan",
+          "evidence": "by the 1920s, what had been a neighborhood based on mixture of marketplaces became more tightly focused on meatpacking"
+        },
+        {
+          "title": "Meatpacking District, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Meatpacking_District,_Manhattan",
+          "evidence": "the New York Central Railroad completed construction, passing through the neighborhood, in 1934"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "little-spain",
+      "name_1950": "Little Spain",
+      "name_today": "West 14th Street (Chelsea–Greenwich Village border)",
+      "point": [
+        -74.00111111,
+        40.73916667
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Little_Spain,_Manhattan — article coordinates (Wikipedia API)",
+      "note": "Spanish immigrant enclave on West 14th Street between Seventh and Eighth Avenues, around Our Lady of Guadalupe church (1902).",
+      "sources": [
+        {
+          "title": "Little Spain, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Little_Spain,_Manhattan",
+          "evidence": "\"Little Spain\" was situated on 14th Street, between Seventh and Eighth Avenues."
+        },
+        {
+          "title": "Little Spain, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Little_Spain,_Manhattan",
+          "evidence": "The Church of Our Lady of Guadalupe (No. 229) was founded in 1902, when Spaniards started to settle in the area."
+        },
+        {
+          "title": "Little Spain, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Little_Spain,_Manhattan",
+          "evidence": "De Niro was living during the 1950s at the heart of Little Spain"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "washington-market-district",
+      "name_1950": "Washington Market (Lower West Side)",
+      "name_today": "Tribeca",
+      "point": [
+        -74.008,
+        40.718
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Tribeca — article coordinates (Wikipedia API) for the modern name of the same area",
+      "note": "Produce warehouses and lofts north of the market itself; 'Tribeca' (Triangle Below Canal) was coined only in the early 1970s.",
+      "sources": [
+        {
+          "title": "Tribeca — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Tribeca",
+          "evidence": "then known as Washington Market or the Lower West Side"
+        },
+        {
+          "title": "Tribeca — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Tribeca",
+          "evidence": "The name \"Tribeca\" was coined in the early 1970s"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "radio-row",
+      "name_1950": "Radio Row",
+      "name_today": "World Trade Center site",
+      "point": [
+        -74.01263889,
+        40.71094444
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Radio_Row — article coordinates (Wikipedia API)",
+      "note": "Blocks of radio and electronics shops centered on Cortlandt Street, from 1921 until they were razed for the World Trade Center in 1966.",
+      "sources": [
+        {
+          "title": "Radio Row — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Radio_Row",
+          "evidence": "New York City's Radio Row, which existed from 1921 to 1966, was a warehouse district on the Lower West Side of Manhattan"
+        },
+        {
+          "title": "Radio Row — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Radio_Row",
+          "evidence": "Radio Row was torn down in 1966 to make room for the World Trade Center."
+        },
+        {
+          "title": "Radio Row — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Radio_Row",
+          "evidence": "The largest concentration is in the block bounded by Dey Street on the north and Cortlandt on the south"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "gramercy-park",
+      "name_1950": "Gramercy Park",
+      "name_today": null,
+      "point": [
+        -73.986,
+        40.738
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Gramercy_Park — neighborhood infobox coordinate {{coord|40.738|-73.986}} (wikitext; Wikipedia API marks it non-primary)",
+      "note": "Residential district around the small, fenced private park that Samuel B. Ruggles began laying out in 1831.",
+      "sources": [
+        {
+          "title": "Gramercy Park — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Gramercy_Park",
+          "evidence": "is the name of both a small, fenced-in private park, and the surrounding neighborhood"
+        },
+        {
+          "title": "Gramercy Park — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Gramercy_Park",
+          "evidence": "In 1831 Samuel B. Ruggles"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "sutton-place",
+      "name_1950": "Sutton Place",
+      "name_today": null,
+      "point": [
+        -73.96018,
+        40.758094
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Sutton_Place,_Manhattan — street infobox coordinate (wikitext). The page's title coordinate for the historic district (40°45′28″N 73°57′57″W) lies about 0.5 km west of the riverside street, so it was not used",
+      "note": "Riverside enclave fashionable since about 1920, with luxury buildings such as River House (1931) above the East River.",
+      "sources": [
+        {
+          "title": "Sutton Place, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Sutton_Place,_Manhattan",
+          "evidence": "Sutton Place first became fashionable around 1920"
+        },
+        {
+          "title": "Sutton Place, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Sutton_Place,_Manhattan",
+          "evidence": "The 26-story River House was architected in 1929 and constructed in 1931"
+        },
+        {
+          "title": "Sutton Place, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Sutton_Place,_Manhattan",
+          "evidence": "runs from 53rd Street to 59th Street and is bounded on the east by the East River"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "times-square",
+      "name_1950": "Times Square",
+      "name_today": null,
+      "point": [
+        -73.9858,
+        40.7575
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Times_Square — article coordinates (Wikipedia API)",
+      "note": "Called Longacre Square until 1904, when it was renamed for the newly built New York Times tower.",
+      "sources": [
+        {
+          "title": "Times Square — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Times_Square",
+          "evidence": "Formerly known as Longacre Square, Times Square was renamed in 1904 after The New York Times moved its headquarters"
+        },
+        {
+          "title": "Times Square — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Times_Square",
+          "evidence": "The area is bounded by West 42nd Street, West 47th Street, 7th Avenue, and Broadway."
+        }
+      ],
+      "confidence": "high"
+    }
+  ]
+}
