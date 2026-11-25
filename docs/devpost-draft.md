@@ -41,7 +41,7 @@ Kiro wrote and implemented the specs. Claude Code acted as coordinator and revie
 
 **Headless Kiro CLI.** Every task ran through `kiro-cli chat --v3 --mode spec` with a per-task brief. Model policy: Opus 5.5 for specs and hard geometry, Sonnet 5.5 for implementation, Haiku for chores. Credits are logged per task in `docs/kiro-workflow.md`: about 3,000 of 4,000 used by 25 Nov. [TBD: final total]
 
-**MCP server** (`app/mcp/`, registered in `.kiro/settings/mcp.json`): a local stdio server with four read-only tools, `resolve_address`, `list_district_pages`, `read_page_region` and `get_cached_reading`. It makes no paid calls, and a module-graph test proves there is no path from the server to the Anthropic SDK. Crops obey the same name-side limit and suppression masks as the web app, and readings never include race. Kiro used it to audit its own evidence: it pulled line crops and compared the ink with the cached readings. [TBD: audit result]
+**MCP server** (`app/mcp/`, registered in `.kiro/settings/mcp.json`): a local stdio server with four read-only tools, `resolve_address`, `list_district_pages`, `read_page_region` and `get_cached_reading`. It makes no paid calls, and a module-graph test proves there is no path from the server to the Anthropic SDK. Crops obey the same name-side limit and suppression masks as the web app, and readings never include race. Kiro used it to audit its own evidence: it pulled line crops and compared the ink with the cached readings: 9 of 10 matched, none mismatched, and one surname was flagged unclear ("Pazineta" or "Pazinets"), with no correction made. See `docs/reader-findings.md`.
 
 ## Accuracy (measured against hand-made answer keys)
 | What | Result |
