@@ -8,9 +8,9 @@
 //
 // This file reads no environment variable. All I/O (fetch, cache, clock, log) is injected.
 
-import sharp from "sharp";
 import type { ReaderCache } from "./cache";
 import { ImageDecodeError, decodeSemaphore, fetchPage, type FetchLike } from "./images";
+import { decodeGray } from "./decodeGray";
 import { computeGeometry, type GrayImage } from "./lineGeometry";
 import { safeLog, type ReaderLogger } from "./log";
 import type { Page } from "./pageIndex";
@@ -19,24 +19,7 @@ import { attemptTimeout, canStart, type Deadline, type ImageMemo } from "./pageO
 /** The one S3 attempt of a geometry fetch gives up after this long (Req 19.11). */
 export const GEOMETRY_FETCH_TIMEOUT_MS = 8000;
 
-/**
- * Decodes image bytes to one grayscale channel, row-major, 0 = black. Runs inside the 4-decode semaphore of
- * `images.ts`, so the raw-pixel memory of all decodes together stays bounded. Throws `ImageDecodeError` when the
- * bytes cannot be decoded.
- */
-export async function decodeGray(bytes: Uint8Array): Promise<GrayImage> {
-  return decodeSemaphore.run(async () => {
-    try {
-      const { data, info } = await sharp(bytes).removeAlpha().grayscale().raw().toBuffer({ resolveWithObject: true });
-      if (info.channels !== 1 || info.width < 1 || info.height < 1 || data.length !== info.width * info.height) {
-        throw new Error("not a single-channel raster");
-      }
-      return { width: info.width, height: info.height, data: new Uint8Array(data.buffer, data.byteOffset, data.byteLength) };
-    } catch (err) {
-      throw new ImageDecodeError(err instanceof Error ? err.message : "undecodable image");
-    }
-  });
-}
+export { decodeGray };
 
 /** What `ensurePageGeometry` needs. Deliberately has no model, guard or attempt ledger. */
 export interface GeometryDeps {

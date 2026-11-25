@@ -41,6 +41,29 @@ cp .env.example .env             # only for scripts that call Claude (these cost
 
 One step uses the network on purpose and is never run by tests, hooks or the harness: `npm --prefix app run geocode:refresh` sends 64 free US Census Geocoder requests and rewrites `tests/fixtures/geocode_cache.json`. Run it yourself, explicitly, when the fixture geocodes need rebuilding.
 
+## MCP server
+
+A read-only MCP server over the census data. It makes no paid call and needs no Anthropic key.
+
+**Kiro** already has both servers registered in `.kiro/settings/mcp.json`:
+- `census-mcp` is live. `resolve_address` calls the Census geocoder, and `read_page_region` fetches page images from the NARA bucket and caches them in `data/cache/pages`.
+- `census-mcp-fixtures` sets `READER_FIXTURES=1` and runs offline. It is seeded with the fixture reading for ED 31-533 sheet 7 and uses page images from `app/tests/fixtures/ui/pages` only. It makes no network calls and writes nothing.
+
+**Claude Code:**
+
+```bash
+claude mcp add census-mcp -- npm --prefix app run mcp
+claude mcp add census-mcp-fixtures -e READER_FIXTURES=1 -- npm --prefix app run mcp
+```
+
+Tools:
+- `resolve_address`: address to enumeration district (ED) and candidate pages.
+- `list_district_pages`: the pages known for an ED.
+- `read_page_region`: a crop of a page image.
+- `get_cached_reading`: a cached household reading for a page, if one exists.
+
+Only `read_page_region` fetches page images (from the NARA bucket), and only `resolve_address` calls the Census geocoder. The crop audit uses `census-mcp-fixtures`.
+
 ## Data and credits
 - 1950 Census population schedules, enumeration-district descriptions and maps: U.S. National Archives (public domain), via the AWS Open Data Registry (`nara-1950-census`).
 - TIGER/Line street, railroad and water files: U.S. Census Bureau (public domain).

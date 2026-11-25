@@ -1,0 +1,280 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Add dependencies and build the skeleton": [
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605145843
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605151433
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605602562
+      }
+    ],
+    "2.1 Implement `resolve_address`": [
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605145843
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605606499
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605696636
+      }
+    ],
+    "2.2 Implement `list_district_pages`": [
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605145845
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605698009
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605741255
+      }
+    ],
+    "3.1 Implement `read_page_region`": [
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605145845
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605742697
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605892114
+      }
+    ],
+    "4.1 Implement `get_cached_reading`": [
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605145846
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605895992
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605998781
+      }
+    ],
+    "5. Module-graph money guard": [
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605145847
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795606001727
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795606045994
+      }
+    ],
+    "6.1 Write the tool tests with a Fetch_Spy": [
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605145847
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795606049048
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795606148673
+      }
+    ],
+    "6.2 Write the protocol smoke test": [
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605145848
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795606049052
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795606148677
+      }
+    ],
+    "6.3 Check the regression script time": [
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605145849
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795606150858
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795606295365
+      }
+    ],
+    "7.1 Create `.kiro/settings/mcp.json` and check it": [
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605145849
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795606049528
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795606148914
+      }
+    ],
+    "7.2 Add the README \"MCP server\" section": [
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605145850
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795606049773
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795606149205
+      }
+    ],
+    "8. LAST: MCP crop audit, run by Kiro through the MCP server": [
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605145850
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605149995
+      }
+    ],
+    "3.2 Write property test for withheld and suppressed targets": [
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605149999
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605895996
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605998539
+      }
+    ],
+    "4.2 Write property test for the cached-reading allowlist": [
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605150004
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795606001722
+      },
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795606045896
+      }
+    ],
+    "1. Dependencies, `mcp` script, server skeleton and validation": [
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605602564
+      }
+    ],
+    "2. `resolve_address` and `list_district_pages`": [
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605741256
+      }
+    ],
+    "3. `read_page_region` with suppression and withheld gating": [
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605892116
+      }
+    ],
+    "4. `get_cached_reading` with an allowlisted output": [
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795605998781
+      }
+    ],
+    "7. Registration and README": [
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795606149206
+      }
+    ],
+    "6. Offline tool tests, protocol smoke test and regression time": [
+      {
+        "executionId": "69312a52-7955-4ea8-be62-fddf4405e179",
+        "chatSessionId": "sess_73e106bd-f301-47da-8857-beac1a094290",
+        "timestamp": 1795606295366
+      }
+    ]
+  }
+}

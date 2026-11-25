@@ -14,116 +14,12 @@ import {
   type PageOpDeps,
   type PageStop,
 } from "./pageOps";
-import { READ_REQUEST, canonicalJson } from "./prompts";
+import { LEGIBILITY_RANK, parseCachedReadingValue, parseReadingValue, raise } from "./parse";
+import { READ_REQUEST } from "./prompts";
 import type { HouseholdReading, Legibility, LineSegment, PersonRecord } from "./types";
 
-const LEGIBILITY_RANK: Record<Legibility, number> = { clear: 0, unclear: 1, illegible: 2 };
+export { parseCachedReadingValue, parseReadingValue };
 
-const STRING_FIELDS = [
-  "surname",
-  "given_name",
-  "relationship",
-  "sex",
-  "age_as_written",
-  "birthplace",
-  "occupation",
-  "industry",
-] as const;
-
-function isLegibility(v: unknown): v is Legibility {
-  return v === "clear" || v === "unclear" || v === "illegible";
-}
-
-function isObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
-
-/**
- * Rebuilds a person from exactly the 11 Person_Record fields (Req 7.14, design decision D10).
- * A field that is missing or has the wrong type is replaced by its uncertain value and the
- * person's legibility is raised to at least `unclear`. Nothing is converted, corrected or guessed:
- * a string field becomes "" (the existing "cannot be read" form), `surname_from_ditto` becomes
- * false (no ditto mark recorded, so no surname is ever filled in from another line), and an
- * invalid legibility becomes `unclear`. The caller has already checked that `line` is an integer
- * and that legibility is not the marker `unknown`.
- */
-function repairPerson(o: Record<string, unknown>, line: number): PersonRecord {
-  let failed = false;
-  const str = (f: (typeof STRING_FIELDS)[number]): string => {
-    const v = o[f];
-    if (typeof v === "string") return v;
-    failed = true;
-    return "";
-  };
-  const surname = str("surname");
-  const given_name = str("given_name");
-  const relationship = str("relationship");
-  const sex = str("sex");
-  const age_as_written = str("age_as_written");
-  const birthplace = str("birthplace");
-  const occupation = str("occupation");
-  const industry = str("industry");
-  let surname_from_ditto = false;
-  if (typeof o.surname_from_ditto === "boolean") surname_from_ditto = o.surname_from_ditto;
-  else failed = true;
-  let legibility: Legibility = "unclear";
-  if (isLegibility(o.legibility)) legibility = o.legibility;
-  else failed = true;
-  if (failed) legibility = raise(legibility, "unclear");
-  return {
-    line,
-    surname,
-    given_name,
-    surname_from_ditto,
-    relationship,
-    sex,
-    age_as_written,
-    birthplace,
-    occupation,
-    industry,
-    legibility,
-  };
-}
-
-/**
- * Parses an already-parsed value (fresh model output) into a Household_Reading.
- *
- * Returns null (reject the whole reading) ONLY when the value is structurally invalid: not an
- * object, `persons` missing or not an array, an entry that is not an object, an entry whose `line`
- * is not an integer, or any entry whose legibility is the marker `unknown` (Req 7.13; the marker
- * belongs to adapted old recordings and must never reach a user).
- *
- * Otherwise every person with an integer line 1..30 is kept: the first entry of a repeated line
- * wins, extra keys are discarded, a bad field is repaired by `repairPerson` (Req 7.14), and persons
- * are sorted by line. Integer lines outside 1..30 are dropped.
- */
-export function parseReadingValue(value: unknown): HouseholdReading | null {
-  if (!isObject(value) || !Array.isArray(value.persons)) return null;
-  const byLine = new Map<number, PersonRecord>();
-  for (const item of value.persons) {
-    if (!isObject(item)) return null;
-    const line = item.line;
-    if (typeof line !== "number" || !Number.isInteger(line)) return null;
-    if (item.legibility === "unknown") return null;
-    if (line < 1 || line > 30) continue;
-    if (!byLine.has(line)) byLine.set(line, repairPerson(item, line));
-  }
-  const persons = [...byLine.values()].sort((a, b) => a.line - b.line);
-  return { v: 1, persons };
-}
-
-/**
- * Strict validity of a value read back from the Reader_Cache (Req 10.9). The value must be
- * parsing-stable: parsing it changes nothing. A wrong-typed field, an extra key, a dropped or
- * repeated line, unsorted lines or legibility `unknown` all make it invalid, so the lenient repair
- * of fresh model output is never applied to a cached value. Returns the reading, or null (a miss).
- */
-export function parseCachedReadingValue(value: unknown): HouseholdReading | null {
-  const parsed = parseReadingValue(value);
-  if (parsed === null) return null;
-  const input = (value as { persons: unknown[] }).persons;
-  return canonicalJson(parsed.persons) === canonicalJson(input) ? parsed : null;
-}
 
 /**
  * Parses the text of a Read_Model reply. Returns null for unparseable text, a structurally
@@ -141,9 +37,6 @@ export function parseReading(text: string | null, stopReason?: string | null): H
   return parseReadingValue(value);
 }
 
-function raise(current: Legibility, floor: Legibility): Legibility {
-  return LEGIBILITY_RANK[floor] > LEGIBILITY_RANK[current] ? floor : current;
-}
 
 const isEmpty = (s: string): boolean => s.trim() === "";
 

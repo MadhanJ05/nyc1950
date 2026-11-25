@@ -32,16 +32,13 @@ import { parseCachedReadingValue } from "../reader/read";
 import { parseScan } from "../reader/scan";
 import type { CoveredCity, PageGeometry } from "../reader/types";
 import { fixtureFetch, fixturePageBytes } from "./fetch";
+import { FIXTURE_PAGE, HEADER_FILE, HOUSEHOLD_FILE } from "./paths";
 import type { FixtureWorld } from "./mode";
 import { loadScenarios, scenarioEds, type ScenarioFile } from "./scenarios";
 
 /** The recording the scans come from (read only), relative to the repository root. */
 export const RECORDING_FILE = ["tests", "baselines", "pages_haiku_nyc_boston.json"] as const;
-export const HOUSEHOLD_FILE = ["tests", "fixtures", "ui", "household_31-533_7.json"] as const;
-export const HEADER_FILE = ["tests", "fixtures", "ui", "header_31-533_7.json"] as const;
-
-/** The page the Household_Fixture and the Header_Fixture belong to: ED 31-533 sheet 7. */
-export const FIXTURE_PAGE = { ed: "31-533", file: "43290879-New_York-009353-0008.jpg" } as const;
+export { FIXTURE_PAGE, HEADER_FILE, HOUSEHOLD_FILE };
 
 const CITIES: readonly CoveredCity[] = ["manhattan", "boston"];
 

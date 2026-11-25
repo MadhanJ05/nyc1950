@@ -8,7 +8,7 @@
 import { readFile as fsReadFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
-import { decodeGray } from "./geometryOps";
+import { decodeGray } from "./decodeGray";
 import { ImageDecodeError, pageUrl } from "./images";
 import { GEOMETRY_VERSION, computeGeometry, lineBoxPct, lineCropPixelBox, type PixelBox } from "./lineGeometry";
 import { ReaderUnavailableError, type Page } from "./pageIndex";

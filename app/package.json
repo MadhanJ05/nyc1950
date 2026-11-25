@@ -21,16 +21,19 @@
     "paid:eval-reader": "tsx scripts/paid-eval-reader.ts",
     "preread": "tsx scripts/preread-showcase.ts",
     "screens": "tsx scripts/screens.ts",
-    "suggest:build": "tsx scripts/suggest-build.ts"
+    "suggest:build": "tsx scripts/suggest-build.ts",
+    "mcp": "tsx mcp/server.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.13.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "flatbush": "4.7.0",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "sharp": "0.35.5",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

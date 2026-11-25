@@ -26,37 +26,14 @@ import {
   type PageStop,
 } from "./pageOps";
 import { HEADER_REQUEST } from "./prompts";
+import { isCanonicalHeader, parseHeaderValue } from "./parse";
 import type { PageHeader } from "./types";
+
+export { isCanonicalHeader, parseHeaderValue };
 
 /** Model calls per Page and request: the first try and one retry (Req 18.9). */
 export const HEADER_MAX_TRIES = 2;
 
-const FIELDS = ["date_started", "sheet_number", "enumerator_name"] as const;
-
-function isObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
-
-/** A string that holds at least one non-whitespace character is kept unchanged. Anything else is null. */
-function fieldOf(v: unknown): string | null {
-  return typeof v === "string" && v.trim() !== "" ? v : null;
-}
-
-/**
- * Rebuilds a Page_Header from exactly its three fields (Req 18.6). Returns null only when the value is not a
- * JSON object. Per field: a missing field, a value that is neither a string nor null, and a string that is
- * empty or only whitespace become null; every other string is kept unchanged (not trimmed). Every other key
- * is discarded.
- */
-export function parseHeaderValue(value: unknown): PageHeader | null {
-  if (!isObject(value)) return null;
-  return {
-    v: 1,
-    date_started: fieldOf(value.date_started),
-    sheet_number: fieldOf(value.sheet_number),
-    enumerator_name: fieldOf(value.enumerator_name),
-  };
-}
 
 /**
  * Parses the text of a Header_Model reply. Returns null (a failed attempt) for a reply cut off at the output
@@ -74,22 +51,6 @@ export function parseHeader(text: string | null, stopReason?: string | null): Pa
   return parseHeaderValue(value);
 }
 
-/**
- * Strict validity of a value read back from the Reader_Cache (Req 10.9 style): `{kind: "header", v: 1}` plus
- * exactly the three fields, each a string with a non-whitespace character or null. Parsing it must change
- * nothing, so an extra key, a wrong type or a whitespace-only string makes it a miss. Returns the header or
- * null.
- */
-export function isCanonicalHeader(value: unknown): PageHeader | null {
-  if (!isObject(value) || value.kind !== "header" || value.v !== 1) return null;
-  const keys = Object.keys(value);
-  if (keys.length !== FIELDS.length + 2 || !FIELDS.every((f) => Object.prototype.hasOwnProperty.call(value, f))) {
-    return null;
-  }
-  const parsed = parseHeaderValue(value);
-  if (parsed === null) return null;
-  return FIELDS.every((f) => parsed[f] === value[f]) ? parsed : null;
-}
 
 // ---------- readHeader ----------
 

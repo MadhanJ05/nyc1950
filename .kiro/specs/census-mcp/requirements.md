@@ -8,17 +8,20 @@ The server reuses existing modules (`resolve()` in `app/src/lib/resolver/resolve
 
 Terms follow the sibling specs `district-resolver`, `page-reader` and `experience`.
 
-Assumptions (the coordinator may overrule them):
+Decisions (settled by the coordinator):
 
-- A `box` region that reaches right of the Name_Side_Limit is rejected, because the web app lets only the whole-page image show that area.
-- A `line` region on a suppressed line returns a text result, as the Line_Crop route returns HTTP 404 for it.
-- `get_cached_reading` omits the Person_Records of suppressed lines and the Header_Reading of a page whose header is suppressed.
-- The local cache is the file-backed store the offline tools already use. The Reader_Cache is read through its `get` methods only.
-- The audit of Requirement 10 reads the surname in the crop with the model's own vision, and records `match`, `mismatch` or `unclear` for each line.
+- A `box` region that reaches right of the Name_Side_Limit is rejected with an MCP error, because the web app lets only the whole-page image show that area. Only `{ page: true }` shows the full width.
+- A `line` region on a suppressed line returns the Withheld_Note text and no image, as the Line_Crop route returns HTTP 404 for it.
+- `get_cached_reading` leaves out the Person_Records of suppressed lines, and drops the Header_Reading of a page whose header is suppressed.
+- The Reader_Cache uses Upstash when configured and otherwise one process-local `MemoryKv`, built directly in `server.ts` and not through `src/lib/reader/bind.ts`. It is read through its `get` methods only.
+- Outside Fixture_Mode, a page image fetched from the NARA_Bucket may be written to `data/cache/pages` (gitignored).
+- With `offline: true` and no cached geocode, `resolve_address` returns what `resolve()` gives; there is no new status.
+- Properties 4 and 5 (suppression and the no-race allowlist) are required, not optional.
+- The audit of Requirement 10 reads the surname in the crop with Kiro's own vision, and records `match`, `mismatch` or `unclear` for each line. If fewer than 10 people qualify, the audit states the count.
 
 ## Glossary
 
-- **Census_MCP**: The local stdio MCP server in `app/mcp/` (entry `app/mcp/server.ts`), started with `npm --prefix app run mcp` through `tsx`.
+- **Census_MCP**: The local stdio MCP server in `app/mcp/` (entry `app/mcp/server.ts`), started with `npm --prefix app run mcp` through `tsx` (script `"mcp": "tsx mcp/server.ts"`, run with `app/` as the working directory).
 - **MCP_Client**: Any program that speaks the Model Context Protocol to the Census_MCP, such as Kiro or Claude Code.
 - **Tool**: One of the four MCP tools of the Census_MCP: `resolve_address`, `list_district_pages`, `read_page_region` and `get_cached_reading`.
 - **Read_Only_Tool**: A Tool that changes no file, cache entry or remote state. All four Tools are Read_Only_Tools. The only write is the Local_Page_Cache fill of Requirement 5.4.
@@ -43,6 +46,7 @@ Assumptions (the coordinator may overrule them):
 - **Offline_Option**: The boolean input `offline` of `resolve_address`. When `true`, the Tool uses no network at all.
 - **Fixture_Pages**: The page images in `app/tests/fixtures/ui/pages/`.
 - **Fetch_Spy**: A test double for `fetch` that records every request URL and method and answers from fixtures.
+- **Fixture_Mode**: The mode of the Census_MCP that `fixtureMode(env)` from `app/src/lib/fixtures/mode.ts` reports as `on` (`READER_FIXTURES=1`, `VERCEL_ENV` not `production`). The Census_MCP then seeds a process-local `MemoryKv` with the fixture Household_Reading, Header_Reading and Page_Geometry of ED 31-533 sheet 7 (page `43290879-New_York-009353-0008`), makes no network request, writes no file, and reads page images only from the Fixture_Pages and the Local_Page_Cache.
 - **Crop_Audit**: The development check of Requirement 10, recorded in `docs/reader-findings.md` under the heading "MCP crop audit".
 
 ## Requirements
@@ -59,6 +63,7 @@ Assumptions (the coordinator may overrule them):
 4. THE `app/package.json` SHALL pin `@modelcontextprotocol/sdk` to an exact version with no range prefix.
 5. THE Census_MCP SHALL reuse the existing resolver, Page_Index, image, Line_Geometry, Reader_Cache and Suppression_List modules, and SHALL add no new abstraction layer.
 6. THE Census_MCP SHALL write nothing to standard output except MCP protocol messages.
+7. THE Census_MCP SHALL resolve every data path (Local_Page_Cache, offline resolver dataset, Suppression_List, geocode cache, Page_Index, Fixture_Pages) from the location of its own files, not from the working directory, so that it behaves the same when started from the repository root or from `app/`.
 
 ### Requirement 2: Input validation and errors
 
@@ -103,7 +108,7 @@ Assumptions (the coordinator may overrule them):
 1. WHEN `read_page_region` is called with a valid `city`, `ed`, `file` and Region, THE Census_MCP SHALL return one JPEG image content and one text block that gives the ED ID, file name, Region, pixel size and, for a `line` Region, the line number, the Line_Band and the Geometry_Source (`detected` or `calibrated`).
 2. WHEN the Region is `{ line: N }`, THE Census_MCP SHALL cut the Line_Band of line N from the Page's Line_Geometry, using the cached Page_Geometry when present and otherwise the Line_Geometry computed from the image.
 3. WHEN the Region is `{ page: true }`, THE Census_MCP SHALL return the whole Page scaled to at most 1,600 px on the long edge.
-4. THE Census_MCP SHALL read the image from the Local_Page_Cache first and, WHEN the file is absent there, SHALL fetch it from the NARA_Bucket with an unsigned GET and write it to the Local_Page_Cache.
+4. OUTSIDE Fixture_Mode, THE Census_MCP SHALL read the image from the Local_Page_Cache first and, WHEN the file is absent there, SHALL fetch it from the NARA_Bucket with an unsigned GET and write it to the Local_Page_Cache. IN Fixture_Mode, it SHALL read images only from the Fixture_Pages and the Local_Page_Cache, with no network request and no write.
 5. IF the image cannot be fetched or decoded, THEN THE Census_MCP SHALL return a Tool_Error.
 6. THE Census_MCP SHALL produce every image through `app/src/lib/images/pageImage.ts` and the Line_Geometry module, so that crop boxes and JPEG settings equal those of the web routes.
 
@@ -150,11 +155,11 @@ Assumptions (the coordinator may overrule them):
 
 #### Acceptance Criteria
 
-1. THE file `.kiro/settings/mcp.json` SHALL register the Census_MCP for this workspace with the command that runs `npm --prefix app run mcp`.
-2. THE `autoApprove` list of that registration SHALL contain only the four Read_Only_Tools.
-3. THE `README.md` SHALL have a section that shows how to add the Census_MCP to Kiro and to Claude Code, and states that it makes no paid call.
+1. THE file `.kiro/settings/mcp.json` SHALL register two servers for this workspace, both with the command that runs `npm --prefix app run mcp`: `census-mcp` (live) and `census-mcp-fixtures`, whose `env` sets `READER_FIXTURES` to `"1"` (Fixture_Mode, offline).
+2. THE `autoApprove` list of each registration SHALL contain only the four Read_Only_Tools.
+3. THE `README.md` SHALL have a section that shows how to add the Census_MCP to Kiro and to Claude Code, explains both registrations (live and Fixture_Mode), and states that it makes no paid call.
 4. THE Census_MCP tests SHALL run offline, using a Fetch_Spy and the Fixture_Pages, and SHALL assert the requests recorded by the Fetch_Spy for each Tool.
-5. THE Census_MCP tests SHALL include one protocol smoke test, through the SDK's in-memory or stdio transport, that lists the four Tools and calls each of them once.
+5. THE Census_MCP tests SHALL include one protocol smoke test, through the SDK's in-memory or stdio transport, that lists the four Tools and calls each of them once, and one test SHALL spawn the real entry once over stdio (`npm --prefix app run mcp` from the repository root), list the Tools and close it, within 5 s.
 6. THE Census_MCP tests SHALL cover the Withheld_Page text result, a Suppression_Mask on a `detected` Page, the absence of a race field in `get_cached_reading`, and the validation errors of Requirement 2.
 7. WHEN `bash scripts/regression-check.sh` runs with the Census_MCP tests included, THE script SHALL finish in at most 50 s.
 
@@ -166,7 +171,18 @@ Assumptions (the coordinator may overrule them):
 
 1. WHEN the Census_MCP is implemented, Kiro SHALL select 10 people on Pages that have a cached Household_Reading, a cached `detected` Page_Geometry and no suppressed line, using `list_district_pages` and `get_cached_reading`.
 2. FOR EACH of the 10 people, Kiro SHALL call `read_page_region` with the person's `line` Region and `get_cached_reading` for the Page, and SHALL compare the surname in the crop with the cached surname as written.
-3. THE Crop_Audit SHALL be done through the Census_MCP Tools only, and Kiro SHALL run no script and no Claude call for it.
+3. THE Crop_Audit SHALL be done through the Census_MCP Tools only (the `census-mcp-fixtures` registration: ED 31-533 sheet 7, 14 lines; it MAY be re-run on the live `census-mcp` once showcase pages are cached), and Kiro SHALL run no script and no Claude call for it.
 4. THE Crop_Audit SHALL write a table to `docs/reader-findings.md` under the heading "MCP crop audit", with one row per person: ED ID, file name, line number, Geometry_Source, cached surname, and the result `match`, `mismatch` or `unclear`, and with exactly 10 rows.
 5. THE Crop_Audit table SHALL contain no race value and SHALL name no person from a suppressed line.
-6. IF fewer than 10 people qualify under criterion 1, THEN THE Crop_Audit SHALL record the people that qualify and SHALL state the count and the reason.
+6. IF fewer than 10 people qualify under criterion 1 (expected on the fixture page), THEN THE Crop_Audit SHALL record the people that qualify and SHALL state the count and the reason.
+
+### Requirement 11: Fixture_Mode
+
+**User Story:** As a developer, I want a mode with recorded data and no network, so that I can try every Tool offline and test it without cost.
+
+#### Acceptance Criteria
+
+1. WHEN `fixtureMode(env)` reports `on`, THE Census_MCP SHALL seed one process-local `MemoryKv` at startup with the fixture Household_Reading and Header_Reading of ED 31-533 sheet 7, read directly from the fixture JSON files, and with that page's Page_Geometry computed from the Fixture_Page the way the app's Fixture_Mode does.
+2. WHILE Fixture_Mode is `on`, THE Census_MCP SHALL make no network request and write no file, and SHALL take page images only from the Fixture_Pages and the Local_Page_Cache.
+3. IF `fixtureMode(env)` reports `refused`, THEN THE Census_MCP SHALL fail to start with a message on standard error.
+4. THE seeding SHALL be one function that a test can call, and the module graph of Requirement 8.2 SHALL still contain neither `@anthropic-ai/sdk` nor the reader's model client module.

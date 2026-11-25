@@ -7,7 +7,6 @@
 // The cache logs only keys, never values (Req 10.8, 12.7).
 
 import { consoleLogger, type LogEvent } from "./log";
-import { isCanonicalHeader } from "./header";
 import { GEOMETRY_VERSION, LINE_COUNT } from "./lineGeometry";
 import {
   canonicalJson,
@@ -18,8 +17,7 @@ import {
   SCAN_MODEL,
   SCAN_PROMPT_VERSION,
 } from "./prompts";
-import { parseCachedReadingValue } from "./read";
-import { parseScan } from "./scan";
+import { isCanonicalHeader, parseCachedReadingValue, parseScan } from "./parse";
 import type { HouseholdReading, PageGeometry, PageHeader, PageScan } from "./types";
 
 /** The store commands the reader needs, nothing more. Bindings: MemoryKv, UpstashKv, FileKv. */
