@@ -63,3 +63,5 @@
 | 2026-11-25 | Experience group 11 spec (Sonnet 5.5): Polish requirements 30-35, design 17-20, 20 subtasks (vignette seam, door cards, Home_Print artifact, server-rendered cached records, temp-dir cleanup); the executor needs an explicit 'Execute task 11' run | ~38 |
 | 2026-11-25 | Experience group 11 (Sonnet 5.5): vignette seam, equal door cards, Home_Print artifact, server-rendered cached records (Record perf 90 to 94-95, LCP 3.6 to 3.0 s), temp-dir cleanup. Kiro stopped short of loosening the Record bar and asked | ~87 |
 | 2026-11-25 | Group 11 review (Sonnet 5.5): Home_Print redesign (border trim, warm duotone, 720 px bleed, overlap e2e at 4 widths), Record bar set to the measured 94 / 3.2 s, all temp-dir leaks closed (0 leftovers) | ~25 |
+| 2026-11-25 | census-mcp task 9 (Sonnet 5.5): `evidence-auditor` custom agent, read-only files plus the four census-mcp-fixtures tools, validated with `kiro-cli agent validate`; requirement 12 | ~2.1 |
+| 2026-11-25 | Crop audit re-run with `kiro-cli chat --agent evidence-auditor` (Sonnet 5.5): 8 match, 1 mismatch, 1 unclear; the agent declined the regression script for lack of a shell | ~1.2 |

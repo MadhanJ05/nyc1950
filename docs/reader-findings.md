@@ -256,3 +256,16 @@ Only this page has cached people in the district, and it holds exactly 10, so al
 | 31-533 | 43290879-New_York-009353-0008.jpg | 10 | detected | Reeko | Julia | match | Ditto arrow stands for the surname, so the given name was judged: the initial is written like the "J" of Joseph on line 9. |
 
 Result: 9 match, 0 mismatch, 1 unclear. The two ditto lines (2 and 10) were judged on the given name.
+
+### Re-run through the `evidence-auditor` agent (25 Nov 2026)
+
+The audit was re-run in a fresh Kiro session with the custom agent `.kiro/agents/evidence-auditor.json` (census-mcp requirement 12). The agent can read repository files and call the four `census-mcp-fixtures` tools, and nothing else. It used 1 `get_cached_reading` and 10 `read_page_region` `{ line: N }` calls, wrote no files, and declined to run the regression script because it has no shell. That refusal shows the restriction holds. It used about 1.2 credits.
+
+Result: 8 match, 1 mismatch, 1 unclear. Two lines differ from the first audit:
+
+| line | cached | first audit | auditor agent | coordinator, looking at the same crop |
+|---|---|---|---|---|
+| 5 | Pazineta, Michael | unclear | mismatch: the last letter is s/t-like, not "a" | The ink reads "Pazinets". Mismatch is fair. |
+| 8 | Fields, Betty | match | unclear: the fourth letter has a crossbar, "l" or "t" | It is written "Fietds" with a crossed letter. Unclear is fair. |
+
+As before, no cached reading was corrected. The record page shows the ink beside every name, so a reader can judge these two lines themselves. Two independent passes disagreeing on 2 of 10 hard letters is the kind of uncertainty the evidence crops exist to expose.
