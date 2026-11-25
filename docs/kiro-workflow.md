@@ -62,3 +62,4 @@
 | 2026-11-25 | census-mcp task 8 (Sonnet 5.5, fresh session with the server loaded): crop audit through census-mcp-fixtures only, 10 lines, 9 match, 0 mismatch, 1 unclear | ~3 |
 | 2026-11-25 | Experience group 11 spec (Sonnet 5.5): Polish requirements 30-35, design 17-20, 20 subtasks (vignette seam, door cards, Home_Print artifact, server-rendered cached records, temp-dir cleanup); the executor needs an explicit 'Execute task 11' run | ~38 |
 | 2026-11-25 | Experience group 11 (Sonnet 5.5): vignette seam, equal door cards, Home_Print artifact, server-rendered cached records (Record perf 90 to 94-95, LCP 3.6 to 3.0 s), temp-dir cleanup. Kiro stopped short of loosening the Record bar and asked | ~87 |
+| 2026-11-25 | Group 11 review (Sonnet 5.5): Home_Print redesign (border trim, warm duotone, 720 px bleed, overlap e2e at 4 widths), Record bar set to the measured 94 / 3.2 s, all temp-dir leaks closed (0 leftovers) | ~25 |
