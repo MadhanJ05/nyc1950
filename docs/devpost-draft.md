@@ -26,7 +26,8 @@ Kiro wrote and implemented the specs. Claude Code acted as coordinator and revie
 **Specs** (`.kiro/specs/`): requirements in EARS form, then a design, then tasks.
 - `district-resolver`: 15 tasks. Outlines, geocoding, block rule, evaluation harness.
 - `page-reader`: about 29 tasks. Scan, match, read, evidence, cost guard, cache, line geometry, street snapping.
-- `experience`: [TBD] the interface.
+- `experience`: 29 requirements and 10 task groups (74 subtasks): the reading reels, the record, the page viewer, the etched map, the share card, the removal flow, and the e2e, axe and Lighthouse gates. Every group was reviewed from screenshots at 390 px and 1440 px before the next one started.
+- `census-mcp`: 11 requirements and 8 tasks for the project's own MCP server (below).
 - Specs changed as we learned. Two live smoke tests produced new tasks (24–29), written back into the spec before any code.
 
 **Steering** (`.kiro/steering/`): six files, including:
@@ -36,11 +37,11 @@ Kiro wrote and implemented the specs. Claude Code acted as coordinator and revie
 
 **Hooks** (`.kiro/hooks/`):
 - **Guard** (PreToolUse, 66 tests): blocks secrets, publishing, paid API scripts, edits to answer keys and baselines, and writes outside the repo. Every decision is logged.
-- **Self-check** (agent-type Stop hook): at the end of every turn Kiro runs the full offline regression (pytest, vitest, typecheck, resolver and reader accuracy harnesses, about 15 s) and fixes what it broke. We found that a command-type Stop hook's result never reaches a headless agent, while an agent-type hook does.
+- **Self-check** (agent-type Stop hook): at the end of every turn Kiro runs the full offline regression (pytest, vitest, typecheck, resolver and reader accuracy harnesses, about 37 s) and fixes what it broke. We found that a command-type Stop hook's result never reaches a headless agent, while an agent-type hook does.
 
-**Headless Kiro CLI.** Every task ran through `kiro-cli chat --v3 --mode spec` with a per-task brief. Model policy: Opus 5.5 for specs and hard geometry, Sonnet 5.5 for implementation, Haiku for chores. Credits are logged per task in `docs/kiro-workflow.md` ([TBD] total of 4,000).
+**Headless Kiro CLI.** Every task ran through `kiro-cli chat --v3 --mode spec` with a per-task brief. Model policy: Opus 5.5 for specs and hard geometry, Sonnet 5.5 for implementation, Haiku for chores. Credits are logged per task in `docs/kiro-workflow.md`: about 3,000 of 4,000 used by 25 Nov. [TBD: final total]
 
-**MCP server** [TBD, in scope]: `resolve_address`, `list_district_pages`, `read_page_region`.
+**MCP server** (`app/mcp/`, registered in `.kiro/settings/mcp.json`): a local stdio server with four read-only tools, `resolve_address`, `list_district_pages`, `read_page_region` and `get_cached_reading`. It makes no paid calls, and a module-graph test proves there is no path from the server to the Anthropic SDK. Crops obey the same name-side limit and suppression masks as the web app, and readings never include race. Kiro used it to audit its own evidence: it pulled line crops and compared the ink with the cached readings. [TBD: audit result]
 
 ## Accuracy (measured against hand-made answer keys)
 | What | Result |
@@ -65,7 +66,10 @@ Kiro wrote and implemented the specs. Claude Code acted as coordinator and revie
 ## Accomplishments
 - A real lookup of 74 E 7th St, Manhattan, found the household in 61 s from cold and read the sheet header: "April 27 · sheet 7 · enumerator Sidney Kluger".
 - No confident-wrong district on any answer-key address.
-- [TBD: showcase coverage, Lighthouse scores, latency]
+- Lighthouse 100 for performance, accessibility, best practices and SEO on Home (mobile). [TBD: Record after server rendering]
+- Zero axe violations across 66 page states. 78 end-to-end tests run fully offline, with a guard that fails any non-local request.
+- Address suggestions answer in 17.7 ms at p95 with the CPU throttled 4×. The index is local, so what you type about your home never leaves the page.
+- [TBD: showcase coverage]
 
 ## What we learned
 - Spec-driven development pays off when the ground truth is messy. Every surprise from a live test became a numbered requirement before it became code.
