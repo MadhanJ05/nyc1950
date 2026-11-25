@@ -1,0 +1,843 @@
+# Design Document: experience
+
+## Overview
+
+This design adds the user-facing Web_App on top of the two existing back-end specs (`district-resolver`, `page-reader`). It reuses their modules unchanged wherever possible. New server code is limited to:
+
+- three image routes (Strip, Page_Image, Share_Card);
+- one form route (`/api/removal`);
+- a lookup rate limit;
+- two additive result fields;
+- a fixture binding.
+
+Everything else is client UI, two offline build scripts (Suggestion_Builder, Map_Builder) and test tooling.
+
+Sources for the visual system: `.kiro/steering/design-system.md` and `docs/design-direction.md` (tokens, fonts, motion). `docs/design-preview/index.html` is used only for layout, type scale and copy tone. Its own colour names (`--night`, `--film`) and its lamp keyframe (opacity down to .93, a 7% change) are not used: Requirement 26.2 caps the flicker below 3%.
+
+### Key design decisions
+
+| Decision | Choice | Why |
+|---|---|---|
+| Fixture binding | `bindReader(env)` and the resolver route's `buildDeps()` switch to fixture overrides when `env.READER_FIXTURES === "1"` | Route files keep `bindReader(process.env)`, as `tests/reader/bindings.test.ts` requires. One switch point per back end |
+| States that the fixture data can't reach | A Fixture_Scenario can hold canned route responses (a "script") | Budget, outage and cap states can't be produced honestly from recorded data with a null model. The real code path is used for `found`, `not_found`, the suppressed line, calibrated geometry, the Withheld_Page and `rate_limited` |
+| One image source for masks | Page_Image and Strip routes read the **cached** Page_Geometry (`cache.getGeometry`) | The mask is drawn exactly where the Evidence says the line is. No cached geometry together with a suppressed line makes the page withheld, and no S3 request is made (accepted implicit choice) |
+| Cache-served test | Run the existing pure `progress()` and `readPlan()` over cached scans, then check the cached reading and header of each read-plan Page | Reuses the reader's own decision logic, so "cache-served" means the same thing as "the reader will make no model call" |
+| Share card data | A cache-only resolve (geocode cache and dataset, no geocoder fetch), then cached scans, `findLineMatches` and cached geometry | The share card needs the ED without a Lookup. See Open points |
+| Map and suggestion data | Static files under `app/public/` with hashed names | Free, served from the CDN, loaded on demand |
+| Motion | CSS only (keyframes, transitions, the View Transitions API with a fallback for the Page_Viewer) | Requirement 26.5; no Motion library |
+| New packages | `@playwright/test`, `@axe-core/playwright`, `@testing-library/react`, `@testing-library/dom`, `@testing-library/user-event`, `jsdom`, `lighthouse`, `chrome-launcher` | Requirement 28.11 list. `chrome-launcher` is Lighthouse's own peer |
+
+### Open points for the coordinator (conflicts found, not resolved silently)
+
+1. **Share_Card reads beyond the Reader_Cache and the Suppression_List (Req 17.6).**
+   - It must know the ED, and without a Lookup only a resolve gives it. This design reads the resolver's geocode cache, with no network, and fetches one page image from S3 (up to 8 s) to cut the crop. The Reader_Cache holds no pixels.
+   - When the geocode cache misses, the card falls back to the text-only card (Req 17.5).
+   - Suggested wording for 17.6: "reads only the Reader_Cache, the geocode cache, the Suppression_List and one page image".
+2. **Boston fixture page file.** Requirement glossary Fixture_Page_Images names `43290879-Massachusetts-061177-0023.jpg` for ED 15-1029 image 10. The NYC_Boston_Recording key `bos_15-1029_i10` records file `43290879-Massachusetts-170358-0011.jpg`. The fixture image must be the file the recording and the Page_Index give for that page. The implementation task checks this against `data/ref/page_index.json` and uses the recorded file.
+3. **Fixture worlds.** The two Fixture_Page_Images and the single Household_Fixture can't show `detected`, `calibrated` and withheld states for persons from one fixed cache, because Geometry_Source and suppressions are per Page. Fixture_Mode therefore has three "worlds", chosen by `READER_FIXTURE_WORLD` (`main`, the default; `calibrated`; `withheld`). The E2E_Suite starts `next start` once per world on one build. All three run in Fixture_Mode, with the same refusal rules.
+4. **Lookup window.** The "last 60 minutes" limit of Req 29.1 is counted in six 10-minute buckets, so the effective window is 50 to 60 minutes. This is simpler and atomic on Upstash. An exact sliding window would need sorted sets, which `KvStore` does not have.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    Home[Home / SearchApp] --> Orc[Lookup_Orchestrator]
+    Orc -->|POST| R[/api/resolve/]
+    Orc -->|POST| L[/api/reader/lookup/]
+    Orc -->|POST| S[/api/reader/scan/]
+    Orc -->|POST| RD[/api/reader/read/]
+    Reel -->|GET| ST[/api/reader/strip/:ed/:file/]
+    Ev[Evidence_Figure] -->|GET| LC[/api/reader/line/... existing/]
+    Ev -->|GET thumb| PI[/api/reader/page/:ed/:file/]
+    PV[Page_Viewer] -->|GET preview, full| PI
+    Combo[Suggestion_Combobox] -->|GET once| SI[(public/suggest/index.HASH.json)]
+    Map[Then_And_Now_Map] -->|GET on demand| MT[(public/map/ED.HASH.json)]
+    Form[Removal_Form] -->|POST| RM[/api/removal/]
+  end
+  subgraph Server[Next.js route handlers, Node runtime]
+    R --> Resolver[lib/resolver/handler.ts]
+    L --> Lim[lib/reader/lookupLimit.ts] --> H[lib/reader/handlers.ts]
+    S --> H
+    RD --> H
+    ST --> IMG[lib/images/pageImage.ts]
+    PI --> IMG
+    OG[record/.../opengraph-image.tsx] --> Share[lib/images/shareCard.ts]
+    RM --> Rem[lib/removal/*]
+  end
+  H & IMG & Share & Rem --> KV[(Upstash KV / MemoryKv)]
+  IMG & Share & H --> S3[(NARA S3)]
+  Fix[lib/fixtures/*] -.READER_FIXTURES=1.-> H & IMG & Resolver & Rem
+```
+
+### Search flow state machine (Lookup_Orchestrator)
+
+```mermaid
+stateDiagram-v2
+  [*] --> resolving: submit
+  resolving --> notCovered: status not_covered
+  resolving --> invalid: invalid_request (back to Home form)
+  resolving --> disambiguate: needs_disambiguation
+  resolving --> notPlaced: not_placed
+  resolving --> service: geocoder_unavailable / 429 / net error x2
+  resolving --> starting: confident | candidates
+  starting --> scanning: lookup 200 with next
+  starting --> service: 429 rate_limited / 503
+  scanning --> scanning: scan 200 with next (one request in flight)
+  scanning --> reading: result + non-empty read_plan
+  scanning --> done: result, no read_plan
+  reading --> reading: read 200, remaining non-empty (next <=4)
+  reading --> done: remaining empty
+  done --> record: outcome found | found_unconfirmed
+  done --> picker: not_found | incomplete, 2-4 candidates
+  done --> notPlaced: not_found, 1 candidate
+  done --> service: budget_exhausted (result kept)
+  resolving --> cancelled: cancel
+  starting --> cancelled: cancel
+  scanning --> cancelled: cancel
+  reading --> cancelled: cancel
+  cancelled --> [*]: back to Home, inputs kept
+```
+
+Rules applied to every transition:
+
+- **Retry:** each request gets one retry after 2 s on a network error or HTTP 500, then `network_error`.
+- **Timeout:** a 65 s client timeout through `AbortController`.
+- **Cancel:** cancelling aborts the controller and bumps a `searchId`. A response that carries an older `searchId` is dropped.
+- **Notices** (`cap_pages`, `cap_calls`, `reader_unavailable`, `header_failed`, `budget_exhausted`) are added to `state.notices` and shown with whatever result exists.
+- **429:** no automatic retry.
+
+### Implementation groups (each independently testable and visible)
+
+| # | Group | Delivers | Visible check |
+|---|---|---|---|
+| 1 | Shell, tokens, fonts | `layout.tsx`, `styles/tokens.css`, `Shell`, `Footer`, `FixtureBadge`, grain, surfaces | `/` and a blank Record_Surface page render with fonts and footer |
+| 2 | Home + suggestions | `suggest-build.ts`, `suggest.ts`, `Combobox`, `AddressForm`, `TryChips`, doors | Type "74 e 7" and see `74 E 7th St, Manhattan` |
+| 3 | Record in Fixture_Mode | fixture binding, Req 9 fields, orchestrator, `RecordView`, `PersonRow`, `EvidenceFigure` (Line_Crop only) | `/record/manhattan/74-E-7th-St` shows 10 persons with crops |
+| 4 | Reels | Strip route, `ReadingScreen`, `Reel`, `LedgerLine` | The reel runs over the ED 31-533 strips, then the found line lights up |
+| 5 | Page viewer | Page_Image route, masks, withheld, `PageViewer`, thumbnails | Open the line, zoom, mask visible in `main` world, withheld note in `withheld` world |
+| 6 | Map | `pipeline/build_map_tiles.py`, `ThenAndNowMap`, re-run Suggestion_Builder for Vanished_Streets | District outline over streets; dashed oxblood segment |
+| 7 | Remaining screens and states | `DistrictPicker`, `NotPlaced`, `NotCovered`, `Disambiguate`, `ServiceState`, exhibitions, How it works | Every Fixture_Scenario reaches its screen |
+| 8 | Share card | `opengraph-image.tsx`, `shareCard.ts` | `/record/.../opengraph-image` renders a crop |
+| 9 | Removal + lookup limit | `/report`, `/api/removal`, `scripts/removals.ts`, `lookupLimit.ts` | Submit the form; 11th new lookup gives 429 |
+| 10 | Perf, a11y, e2e | `scripts/e2e.sh`, Playwright, axe, budgets, Lighthouse | Screenshot_Set in `tests/results/tmp/ui/` |
+
+Group 2 runs before the Map_Builder exists. Without Map_Tiles the Suggestion_Builder classifies every non-current, non-typo 1950 name as Undecided_Street and lists it in its report. Group 6 re-runs the builder with the tiles, and the Vanished_Street flags appear then.
+
+## Components and Interfaces
+
+### File layout (new or changed)
+
+```
+app/
+  src/app/
+    layout.tsx                       CHANGED: fonts, tokens.css, <Shell>
+    page.tsx                         CHANGED: Home (server) -> <SearchApp mode="home">
+    record/[city]/[slug]/page.tsx    server: heading, metadata, <SearchApp mode="record">
+    record/[city]/[slug]/opengraph-image.tsx   Share_Card (also used for twitter:image)
+    erased/[hood]/page.tsx           Exhibition_Page (generateStaticParams: west-end, san-juan-hill; revalidate 3600)
+    how-it-works/page.tsx            static, figures from baselines at build
+    report/page.tsx                  Removal_Form
+    api/reader/strip/[ed]/[file]/route.ts      NEW
+    api/reader/page/[ed]/[file]/route.ts       NEW
+    api/removal/route.ts                       NEW
+    styles/tokens.css, styles/base.css
+  src/components/                    one folder per component, Component.tsx + Component.module.css
+    Shell, Footer, FixtureBadge, Grain, SearchApp, AddressForm, Combobox, TryChips, Door,
+    ReadingScreen, Reel, LedgerLine, RecordView, FactsList, HeaderBlock, HouseholdGroup, PersonRow,
+    EvidenceFigure, PageViewer (dynamic import), ThenAndNowMap (dynamic import), DistrictPicker,
+    NotPlaced, NotCovered, Disambiguate, ServiceState, StreetIndex, Footnotes, RemovalForm
+  src/lib/ui/                        browser-safe pure logic (no Node imports)
+    orchestrator.ts                  state machine, injected fetch + clock
+    recordUrl.ts                     slug encode/decode
+    suggest.ts                       query over the Suggestion_Index
+    households.ts                    Household_Group grouping, No_Person_Lines, callback sheets
+    evidence.ts                      Evidence_Figure choice + captions + alt text
+    messages.ts                      fixed texts of every state
+    personLabel.ts                   accessible text of a Person_Row
+  src/lib/images/
+    pageImage.ts                     withheld test, masks, strip/thumb/preview/full renders (sharp)
+    shareCard.ts                     crop selection for the Share_Card
+  src/lib/reader/
+    lookup.ts                        CHANGED: Req 9 fields (units, geometry_source); buildLookupRecord split out
+    handlers.ts                      CHANGED: handleLookup calls lookupLimit before startLookup
+    lookupLimit.ts                   NEW: Client_Key, cache-served test, bucket counters
+    bind.ts                          CHANGED: fixture switch and refusal
+    types.ts                         CHANGED: SegmentOut.units, SegmentOut.geometry_source
+  src/lib/removal/ validate.ts, store.ts, clientKey.ts (shared with lookupLimit)
+  src/lib/fixtures/ mode.ts, bind.ts, scenarios.ts, fetch.ts, script.ts
+  src/lib/content/ exhibition.ts (md parser for erased-neighborhoods.md), baselines.ts, assetVersions.ts
+  scripts/suggest-build.ts           Suggestion_Builder
+  scripts/removals.ts                Removal_List_Script
+  scripts/budget-check.mjs, scripts/lighthouse-check.mjs
+  scripts/copy-data.mjs              CHANGED: + erased-neighborhoods.md, content_flags.json, baselines used by How it works
+  public/suggest/index.<hash>.json   generated, committed
+  public/map/<ed>.<hash>.json        generated, committed; manifest public/map/manifest.json
+  assets/fonts/InstrumentSerif-Regular.ttf   OFL, for next/og only
+  tests/ui/**/*.test.ts(x)           Component_Tests (jsdom environment per file)
+  tests/fixtures/ui/                 scenarios.json, household_31-533_7.json, header_31-533_7.json, pages/*.jpg
+  e2e/*.spec.ts, playwright.config.ts
+pipeline/build_map_tiles.py          Map_Builder (reuses tiger2.load / index_network)
+data/ref/content_flags.json          { "schema_version": 1, "slum_label_verified": false }
+scripts/e2e.sh                       build once, start per world, Playwright, budgets, Lighthouse
+```
+
+### 1. Shell, tokens, fonts (Req 1, 25.6)
+
+- `tokens.css` declares the nine colours and `--ease: cubic-bezier(.2,.7,.1,1)` on `:root`. A test greps every `*.module.css`, `*.css` and `*.tsx` file for `#hex`, `rgb(` and `hsl(` outside `tokens.css` and fails on any hit (Req 1.1).
+- **Fonts:** `next/font/google` with `Instrument_Serif({weight:"400", style:["normal","italic"]})`, `Inter_Tight({variable})` and `IBM_Plex_Mono({weight:["400","500"]})`, all `display: "swap"`. Each exposes a CSS variable (`--f-display`, `--f-text`, `--f-data`). Fonts are self-hosted at build, so there is no runtime font request (Req 1.2).
+- **Surfaces:** `<body data-surface="room|paper">` is set by each screen through `<Surface kind>`. The Reading_Room has a `--ink` ground and a radial vignette `radial-gradient(circle at 50% 30%, var(--lamp-soft), transparent 60%)`. That is a light source, not a decorative gradient. The Record_Surface has a `--paper` ground plus `<Grain>`.
+- **`<Grain>`:** an inline `<svg>` with `feTurbulence` (`baseFrequency .9`, 2 octaves) at `opacity: .04`, `aria-hidden` (Req 1.4).
+- **Lamp flicker:** `@keyframes lamp` changes opacity between 1 and .975, in 4 steps over 8 s, so each change is at most 2.5% and changes come at most once per second (Req 26.2). It is disabled under reduced motion.
+- **Shell:**
+  - a skip link to `#main`;
+  - `<header>` with the wordmark and nav (How it works, the two exhibitions);
+  - `<main id="main">`;
+  - `<Footer>` with the credits text of Req 1.7, "Built with Kiro" and the `/report` link;
+  - `<FixtureBadge>`, rendered when the server sees Fixture_Mode (`lib/fixtures/mode.ts`).
+  - `<html lang="en">`.
+- **Focus:** `:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px }`. On the paper surface a `box-shadow: 0 0 0 4px var(--sepia)` outer ring is added (Req 25.3).
+
+**Type scale** (from the preview, adapted):
+
+| Element | Size and style |
+|---|---|
+| Question | `clamp(40px, 7vw, 96px)` display |
+| Address heading | `clamp(36px, 5vw, 64px)` |
+| Names | 28 px display |
+| Body | 16–18 px Inter Tight |
+| Refs | 12.5 px Plex Mono, `letter-spacing .08em`, uppercase small caps |
+
+- **Contrast checks:** `--smoke` (#8C8478) on `--ink` is about 5.3:1, so it may be used for text on the Reading_Room. On `--paper` it is about 3.2:1, so secondary text there uses `--sepia` (Req 25.2).
+- **Amber usage:** `--lamp` text never sits on `--paper`. The primary button is `--lamp` ground with `--ink` text.
+
+### 2. Suggestion_Builder and Suggestion_Index (Req 3)
+
+`app/scripts/suggest-build.ts` (tsx, offline):
+
+1. **Inputs:** `data/ref/street_names.json` `cities`, `data/ref/aliases.json`, `app/data/{manhattan,boston}.geojson` and `app/public/map/manifest.json` with its tiles, when present. There is no fetch, and a test greps the file for `fetch(`.
+2. **Current_Streets** per city: `cities[city]` plus the `new` names of Alias_Table entries.
+3. **Street_1950_Names:** every Side of every ED feature of the city, with Mentioning_Districts.
+4. **Classify** each 1950 name:
+   - If it Street_Matches a Current_Street (existing `streetMatch` from `match.ts`), it is that Current_Street (Req 3.9).
+   - Else, if it is a Typo_Name by the glossary rule (existing `similarityRatio` and the Street_Snap threshold constant from `streets.ts`, with the digit rule), it is excluded.
+   - Else, if every Mentioning_District has a null Outline or no tile, it is an Undecided_Street.
+   - Else it is a Vanished_Street when no tile street whose `normalize(name)` equals its Street_Key has a vertex or segment within 150 m of the district outline. The distance uses the existing `segmentToRingDistance` from `resolver/geometry.ts`.
+5. **Write** `app/public/suggest/index.<sha8>.json` and `app/public/suggest/current.json` (`{"file":"index.<sha8>.json"}`). Old index files are deleted. The output is sorted with stable key order and has no timestamp, so it is byte-identical across runs (Req 3.12).
+6. **Size:** gzip the bytes. Over 250 KB means exit 1 with nothing written (Req 3.11).
+7. **Report** to `tests/results/tmp/suggest-report.json`. It covers counts, the names of each class and a `west_end` list from `data/ref/west_end_streets.json` (kind `street`) with each outcome (Req 3.10, 3.13).
+
+**Format** (one array per city, so the client loads a single file):
+
+```json
+{ "v": 1,
+  "cities": {
+    "manhattan": { "label": "Manhattan",
+      "streets": [ ["E 7th St", "e|7|st", 0, "also: ..."], ["Amsterdam Ave", "|amsterdam|ave", 0, ""] ] },
+    "boston": { "label": "Boston", "streets": [ ["Chambers St", "|chambers|st", 1, ""] ] } } }
+```
+
+Each entry is `[display, matchKey, vanished(0|1), alsoText]`. `matchKey` is `dir|core|type` of the existing `normalize()`, with the ordinal suffix stripped from every digit token of the core (`7th` becomes `7`). An alias pair produces one entry for the Current_Street, with the other name in `alsoText`, plus a second matchKey row pointing at the same display (Req 3.4).
+
+### 3. Suggestion_Combobox (Req 4)
+
+`lib/ui/suggest.ts`, `query(index, text, cityHint?) → Suggestion[]`:
+
+1. **House number:** parse a leading house number with `^\s*(\d+[A-Za-z]?(?:\s*1\/2)?)\s+(.*)$`. The house number is kept verbatim.
+2. **Normalize** the rest with `normalize()` (imported from `lib/resolver/streetKey.ts`, browser-safe) and strip ordinals → `q`.
+3. **Score** each entry:
+   - 0: exact key, or key equal when the query has no direction (`dir` is ignored when `q.dir === ""`);
+   - 1: the display name, lower-cased with ordinals stripped, starts with the query text; or the key core starts with `q.core` and the type matches or is empty;
+   - 2: the core contains `q.core` as a token prefix.
+   - Ties go by city (the city hint first), then alphabetically.
+   - Keep 8 (Req 4.2–4.5).
+4. **Output** `{ house, street, city, cityLabel, vanished, also }`. The UI composes `"74 E 7th St, Manhattan"`.
+
+**`<Combobox>`** follows the APG 1.2 "list autocomplete" pattern:
+
+- `role="combobox"` on the input with `aria-expanded`, `aria-controls`, `aria-activedescendant` and `aria-autocomplete="list"`;
+- a `<ul role="listbox">` of `<li role="option" id>`;
+- a polite live region "8 suggestions" (Req 4.7).
+
+| Key | Behaviour |
+|---|---|
+| Arrow Up / Down | Move the active option, wrapping at the ends |
+| Enter | Fill both fields and close; focus stays in the field |
+| Escape | Close and keep the typed text |
+
+- **Loading:** the index is fetched on first `focus` (`/suggest/current.json`, then the hashed file). On failure the field stays a plain input (Req 4.11).
+- **Privacy:** no other network call. The component never calls `fetch` with the typed text; a component test asserts that the mocked fetch is called with the two static paths only (Req 4.1).
+- **Vanished_Label:** the listbox popup is always `--paper` with `--sepia` text, so the oxblood label is legible on it, including on the dark Home screen (Req 4.6).
+- **Speed:** the query is a linear scan of about 3–5 k entries with precomputed keys, well under 5 ms. The E2E_Suite measures Req 4.12 with CDP `Emulation.setCPUThrottlingRate(4)` over `e2e/data/suggest-queries.json` (50 queries).
+
+### 4. Address_Form and Home (Req 2)
+
+- **Fields:**
+  - street (the Combobox);
+  - city/neighborhood (a text input with a `<datalist>` of Coverage_Alias names, which keeps native semantics);
+  - submit "Read 1950".
+- **Validation** (client, before the Search):
+  - an empty street gives an inline error with `aria-describedby`;
+  - the city text is mapped through `lib/ui/messages.ts` `cityParam()`: five digits become `zip`, otherwise `city`;
+  - an empty city with a selected Suggestion takes the Suggestion's city (Req 2.3–2.6).
+  - The server's `invalid_request` errors map onto the same inline slots (Req 15.4).
+- **Try_Chips** fill both fields and focus the submit button (Req 2.2).
+- **Placeholder:** cycles every 4 s with a `setInterval`, unless `matchMedia("(prefers-reduced-motion: reduce)")` matches (Req 2.7).
+- **Doors:** `<Door>` for each Exhibition_Page shows the name, the city and the door sentence from the Exhibition_Text. Its heading is in `--oxblood` on a `--paper` card, since oxblood on ink fails contrast (Req 18.9, 1.5).
+
+### 5. Lookup_Orchestrator (Req 5)
+
+`lib/ui/orchestrator.ts` exports `createSearch(input, deps: { fetch, sleep, now }, onState)`. It is a pure state machine with injected I/O, so the component tests run it without a DOM.
+
+**`SearchState`:**
+
+```ts
+type Phase = "resolving" | "starting" | "scanning" | "reading" | "done" | "cancelled" | "failed";
+interface SearchState {
+  searchId: number; phase: Phase; input: { address: string; city?: string; zip?: string };
+  resolve: ResolveResponse | null;
+  started: LookupStarted | null;
+  progress: Progress | null; inFlight: string[];          // pages of the scan request in flight (reel highlight)
+  result: LookupResult | null; notices: Notice[];
+  service: ServiceState | null;                           // budget_exhausted | rate_limited | reader_unavailable | source_unavailable | geocoder_unavailable | network_error
+  ledger: { ed: string; scanned: number; total: number; sides: string[] } | null;
+}
+```
+
+**Lookup request:**
+
+- `house_number` and `street` come from the same leading-number regex as the suggestions. When the address has no leading number, the orchestrator sends no lookup and shows the Not_Placed_Screen with the resolver's message.
+- `city` is `resolve.city`.
+- `eds` are the `candidates.map(c => c.ed).slice(0, 4)`.
+
+**Batching:**
+
+- Scan: exactly `next.pages`.
+- Read: `read_plan` in slices of 4, then `remaining` until it is empty (Req 5.2–5.4).
+
+**Persistence:**
+
+- On `found` or `found_unconfirmed`: `history.pushState({}, "", recordUrl(city, address))`, and the `SearchApp` switches to `RecordView` in place (Req 5.9).
+- Nothing is written to storage (Req 5.11). A test spies on `Storage.prototype.setItem` and `document.cookie`.
+
+**Direct Record_URL:** the server component decodes the slug and renders the `<h1>` and the facts placeholder. The client starts the same Search with a compact `<ProgressLine>` inside the reserved household area (Req 5.10, 8.20).
+
+### 6. Record_URL (Req 17.1)
+
+`lib/ui/recordUrl.ts`:
+
+- `encodeSlug(address)`: trim, collapse whitespace, `-` → `--`, space → `-`, then `encodeURIComponent` per character. Case is kept, so the decoded heading reads as typed.
+- `decodeSlug(slug)` is the inverse.
+- `recordUrl(city, address)` = `/record/${city}/${encodeSlug(address)}`.
+- The URL carries no Lookup_Id or person value.
+
+### 7. Reading_Screen, Reel, Strip route (Req 6, 7)
+
+- **`<ReadingScreen>`:**
+  - `<LedgerLine>`: `DISTRICT 31-533 · SHEET 9 OF 27 · E 7th St · 1st Ave · …` (Req 6.3);
+  - `<Reel>`;
+  - a button "Cancel the search";
+  - a polite live region updated through a 5 s throttle (Req 6.8).
+- **`<Reel>`:**
+  - renders `started.eds[current].pages` as `<img width=90 height=480 loading="lazy" decoding="async">` in a CSS-animated track (`transform: translateX`, `animation: reel 40s linear infinite`);
+  - pages in `inFlight` get a `data-lit` attribute (lamp glow through `box-shadow 0 0 0 2px var(--lamp)`, plus a `--lamp-soft` overlay);
+  - when the scan ends with matches, the animation pauses;
+  - under reduced motion it is a static wrapped stack with an outline only (Req 6.9);
+  - `onError` swaps in an empty `<span>` of the same size (Req 6.10).
+- **Found moment:** when the first read response has a `detected` person, that person's Line_Crop is shown in a `--lamp` outlined frame for 900 ms before the record transition (Req 6.6). The pause is skipped under reduced motion.
+- **Strip route** `GET /api/reader/strip/<ed>/<file>?g=<GEOMETRY_VERSION>&s=<supVersion>`:
+  1. Bind with `bindReader(process.env)` (fixtures included).
+  2. Run `pageIndex.page(ed, file)`; if it is missing, return 404 `not_found` with no S3 request.
+  3. Load suppressions (a failure gives 503) and the cached geometry, then apply `withheld(page, suppressions, geometry)`. A withheld page gives 410 `withheld` with `no-store` (Req 7.7).
+  4. Run `fetchPage(page, { timeoutMs: 8000, maxAttempts: 1 })`. A failure gives 502 `source_unavailable` with `no-store`.
+  5. `renderStrip(bytes, geometry, suppressedLines)`:
+     - sharp `extract` of `BOX_STRIP` = [5, 17, 13, 52]%, so x runs from 5% to 18%, inside the Name_Side_Limit;
+     - masks composited (see 9);
+     - grayscale, resized to height 600, JPEG quality 55;
+     - if the result is over 20 KB, re-encode at quality 40, then height 480.
+  6. Return the JPEG with `Cache-Control: public, max-age=31536000, immutable` and `nosniff` when `g` and `s` are current, else `no-store`. This mirrors the existing Line_Crop route.
+
+### 8. Record_Page (Req 8, 10)
+
+**Component tree:**
+
+```
+<RecordView result resolve address>
+  <AddressHeading>  h1 address as submitted + Vanished_Address_Label + resolver message (8.19)
+  <StatusBanner>    found_unconfirmed statement (8.13), notices, service states with partial results (16.1–16.8)
+  <FactsList>       dl: CITY, DISTRICT, SHEET S · LINES a–b per segment, DATE as written (8.1)
+  <HeaderBlock>     Header_Crop img + "The enumerator signed the sheet: NAME" (8.2, 8.3, 16.8)
+  <CallbackNote>    (8.16)
+  for match: <MatchSection>  street_note + written_streets (8.12)
+     for group of households(match): <HouseholdGroup label=unit>   (8.4)
+        for person: <PersonRow> + <EvidenceFigure>                 (8.5–8.11, 10.x)
+     withheld statement (8.14), No_Person_Lines (8.15)
+  <ThenAndNowMap> (dynamic)   <SidesText>
+  <ReportLink "Report an error or request removal">               (8.18)
+```
+
+**`lib/ui/households.ts`:**
+
+- `groupHouseholds(segment[]) → { label: string | null, persons: PersonOut[] }[]` implements the Household_Group rule over the lines of all segments of one match, in segment then line order. It uses `segment.units`. Lines before the first unit form the group labelled `null`, shown as "unit not written".
+- `noPersonLines(segment)`: the lines from `first_line` to `last_line` minus the person lines and `suppressed_lines`, only when `status` is `read` or `no_persons`.
+- `callbackSheets(segments)`: segments whose `header.sheet_number` matches `^\d+$` with a value of 71 or more.
+
+**`<PersonRow>`:**
+
+- **Renders when** `validPerson(p)`: `evidence.ed`, `evidence.file` and an integer `evidence.line` 1–30 are present. Otherwise it returns `null` (Req 8.10). This is the single gate. `RecordView` filters through it before counting, so the summary counts and the screen-reader text match what is shown.
+- **Name:** `Surname, Given` in the display font, or "illegible" when `legibility === "illegible"`.
+- **Notes:** ditto and unclear notes (Req 8.6–8.8).
+- **Fields:** a `<dl>` of exactly relationship, age, birthplace, occupation and industry, with empty fields omitted. `sex` is not shown; it is not in the Req 8.5 list. No other field is read from the object: the component destructures exactly these keys (Req 8.9).
+- **Accessible text:** a visually hidden `<p>` from `personLabel()` (Req 25.5).
+- **Develop effect:** the CSS animation `develop` runs opacity .35 → 1 over 500 ms with `var(--ease)` and `animation-delay: calc(var(--i) * 60ms)` (Req 8.11).
+
+**`<EvidenceFigure>`**, decided by `lib/ui/evidence.ts` `chooseEvidence(ev, segment, withheld)`:
+
+| Condition | Shows | Image size |
+|---|---|---|
+| Page withheld (segment `geometry_source` not `detected` and any suppressed line on the page, known from a 410 or a `withheld` flag, see below) | Withheld_Note, no `<img>` | — |
+| `evidence.geometry_source === "detected"` | `line_crop_url`, caption `SHEET S · LINE N` | `width=800 height=60` (the crop is 1600 px wide, aspect from the band; CSS `aspect-ratio` fixed at 40:3 with `object-fit: contain`) |
+| `calibrated` | `/api/reader/page/<ed>/<file>?size=thumb&g&s`, Calibrated_Caption | `width=144 height=360` |
+
+- The figure is a `<button aria-label="Open sheet S, line N on the page">` (Req 10.3).
+- **Alt text** from `evidenceAlt(person)`: `Line N: SURNAME, GIVEN, RELATIONSHIP, age AGE, born BIRTHPLACE`, built from those Person_Record fields only (Req 10.5).
+- **Errors:** an image `onError` triggers one `fetch(src, {method:"HEAD"})` to read the status. 502 shows the retry text; 410 shows the Withheld_Note (Req 10.7, 10.9).
+- **Low confidence:** `match.low_confidence` adds the caption note (Req 10.8).
+
+**Withheld flag:** the client cannot see the Suppression_List. The Record server component passes `suppressionVersion` only. The record therefore uses two signals: a segment whose `suppressed_lines` is non-empty and whose `geometry_source !== "detected"` is withheld at render time; any other page that answers 410 becomes withheld on error. Both paths request no further image of that page.
+
+**Asset versions:** `lib/content/assetVersions.ts` returns `{ g: GEOMETRY_VERSION, s: sha256(suppressions.json).slice(0, 8) }` on the server. Home and the Record page pass it to the client as a prop. Strip and page URLs carry both values.
+
+### 9. Page_Image route and masking (Req 11, 12, 22.5, 23)
+
+`GET /api/reader/page/<ed>/<file>?size=thumb|preview|full&g&s` → `lib/images/pageImage.ts`.
+
+```ts
+export const NAME_SIDE_LIMIT = 0.525;
+export function withheld(page, sup: SuppressionSet, geo: PageGeometry | null): boolean
+  // some line 1..30 with suppressionKey(page.ed, page.file, line) in sup  AND  (geo === null || geo.source !== "detected")
+export function maskRects(page, sup, geo, W, H): PixelBox[]
+  // detected only: for each suppressed line, band top..bottom over x 0..W (full width); header suppressed: BOX_HEADER box
+export async function renderPage(bytes, size, rects): Promise<Uint8Array>
+```
+
+**Order of work:**
+
+1. Look up the page index: a missing page or a bad size gives 404.
+2. Load suppressions: a failure gives 503 `reader_unavailable`, with no image (Req 12.9).
+3. Get the cached geometry, then run `withheld`. True gives 410 `withheld` with `no-store`, for every size and with no S3 request.
+4. Run `fetchPage` (8 s, one attempt): a failure or decode error gives 502 with `no-store`.
+5. Decode, composite the `--paper-2` (`#E9E1D2`) rectangles at full resolution before any resize, then resize and encode:
+
+| Size | Region | Long edge or height | JPEG quality |
+|---|---|---|---|
+| `preview` | Whole page | ≤ 1600 px long edge | 70 |
+| `full` | Whole page | ≤ 4000 px long edge | 80 |
+| `thumb` | x 0 to `floor(W × 0.525)`, full height | 360 px high | 60 |
+
+**Headers:** `public, max-age=31536000, immutable` when `g` and `s` are current, else `no-store` (Req 12.6). A new suppression changes `s`, so old URLs fall out of use. The immutable copies already in caches are not served by any current page, because every rendered URL carries the new `s`.
+
+**Line_Crop route (existing):** it already returns 404 for a suppressed line and crops 6%–52.5% (`xRightPct`). The Withheld_Page rule changes nothing there, because `renderLineCrop` uses the geometry it detects. Requirement 23.1 is guarded by a property test on `bandPixelBox` (Property 1).
+
+**`<PageViewer>`:**
+
+- It is loaded with `next/dynamic` on first activation (Req 27.6).
+- It is a native `<dialog>` opened with `showModal()`, which gives the focus trap and Escape. Focus returns to the opener on `close` (Req 11.6).
+- The accessible name comes from `aria-labelledby` pointing at "District ED · sheet S · line N".
+- It renders an `<img>` inside a transform container. Pan and zoom are custom (pointer events, wheel, pinch through two pointers, keys `+ - 0` and the arrows), with the scale clamped from 1 to 6. The `full` image is swapped in when `scale × fitWidth > 1600` (Req 11.1, 11.4, 11.5).
+- **Outline:** for `detected` evidence, an absolutely positioned `<div>` at `line_box_pct` with a 2 px `--lamp` border, and the view centred on it. For `calibrated`, no outline and the Calibrated_Caption instead (Req 11.2, 11.3).
+- **Transition:** `document.startViewTransition` with `view-transition-name` on the opener's image, 450 ms, where supported. Otherwise a 300 ms CSS scale and fade. Under reduced motion it is instant (Req 11.7).
+- **Errors:** 502 shows the retry text and a button. 410 shows the Withheld_Note and no retry (Req 11.9, 11.10).
+- **Credit and link** to the Evidence `image_url` (Req 11.8).
+
+### 10. Map_Builder and Then_And_Now_Map (Req 13)
+
+**`pipeline/build_map_tiles.py`** (Python, reuses `tiger2.load(county)`, which already parses the edges and featnames zips):
+
+- **Scope:** for each ED with a non-null outline in `data/outlines/*.geojson`, take the bbox of the outline expanded by 150 m.
+- **Edges kept:** those with MTFCC `S1100`–`S1740` (roads), `R1011` (rail) and `H*` (water edges as hairlines), clipped to the bbox.
+- **Simplification:** Douglas–Peucker at 2 m.
+- **Quantization:** to a 4096 grid over the bbox, delta-encoded.
+- **Output:** `app/public/map/<ed>.<sha8>.json` plus `manifest.json` (`{ "<ed>": "<file>" }`), written with sorted keys and fixed float formatting. It is deterministic (Req 13.3).
+- **Limits:** if any tile is over 30 KB gzip or the total is over 20 MB, exit 1 and print the 10 largest files (Req 13.2).
+- **Tests:** a pytest test in `tests/test_map_tiles.py` on a synthetic network.
+
+**Tile format:**
+
+```json
+{ "v": 1, "ed": "31-533", "bbox": [-73.987, 40.722, -73.979, 40.728], "q": 4096,
+  "streets": [ { "n": "E 7th St", "c": 1, "l": [[x0, y0, dx1, dy1, ...]] } ] }
+```
+
+`c` is the street class: 0 primary/secondary (S1100, S1200), 1 local (S1400), 2 other road, 3 rail, 4 water.
+
+**`<ThenAndNowMap>`** (a client component, dynamic):
+
+- It fetches the manifest and then only the tile of the shown ED or EDs (Req 13.4).
+- It draws an SVG with an equirectangular projection scaled by `cos(lat)`, `viewBox` 0 0 1000 1000 × aspect, and fixed `width`/`height` attributes.
+- **Strokes:** `--sepia` at widths 1.2, 0.7, 0.5, 0.5 dashed and 0.6 by class (Req 13.5).
+- **Outline:** `Candidate.geometry` filled with `--lamp-soft`. The stroke is `--sepia` 1.5 px with a `--lamp` 3 px under-stroke. `--lamp` alone on paper is about 1.7:1, below 3:1, so the sepia edge carries the contrast and the lamp carries the meaning (Req 13.6, 1.6).
+- **Address:** a `map_position` point gets a dot and a label. A segment with `address_exists_today === false` is a dashed `--oxblood` path with the Vanished_Address_Label (Req 13.7–13.9).
+- **No geometry:** with a null geometry, a text block with the Sides and the fixed sentence replaces the SVG (Req 13.10).
+- **Accessibility:** `role="img"`, `aria-label="1950 district ED, bounded by …"`, and a legend `<ul>` (Req 13.11, 13.12).
+
+### 11. Other screens (Req 14, 15, 16, 18, 19)
+
+- **`<DistrictPicker>`:**
+  - one map with all candidate outlines, each with a text label;
+  - a `<ul>` of buttons, each with the ED, its Sides and "Try reading again" when `unchecked_pages` names that ED;
+  - `aria-pressed` on the selected item, and the matching outline gets `data-selected` (a thicker sepia stroke);
+  - the why-sentence from `messages.ts` (Req 14).
+- **`<NotPlaced>`, `<NotCovered>`, `<Disambiguate>`:** follow Req 15 texts from `messages.ts`. `Disambiguate` buttons start a new Search with `{ address, zip: match.zip }`.
+- **`<ServiceState kind>`:** one component and one message table. `budget_exhausted` computes the next UTC midnight with `Intl.DateTimeFormat` in the visitor's zone. It renders above any partial result (Req 16).
+- **Exhibition_Page** (`erased/[hood]/page.tsx`, a server component):
+  - **Text:** `lib/content/exhibition.ts` parses `data/erased-neighborhoods.md`, copied by copy-data, into `{ intro: Para[], footnotes: { n, text, url }[], further: Link[], door: string }`. Footnote markers `[^n]` become `<sup><a href="#fn-n">`.
+  - **Slum label:** when `content_flags.json` has `slum_label_verified !== true`, the parser drops the paragraph sentence that equals the Slum_Label_Sentence and any footnote referenced only by it (Req 18.10, 18.11).
+  - **Street_Index:** the streets are the union of the Sides of the hood's Showcase_EDs (`data/ref/showcases.json`), sorted. House numbers come from `bindReader(process.env)` → `cache.getScans` for every page of those EDs → the existing `interpretPages` with context → for each line with a written house, `streetMatch(effective, street)` → sorted unique house numbers → links `recordUrl(city, "N Street")`. With no cached scan, the fixed sentence and the ED list are shown (Req 18.4–18.8).
+  - **Caching:** `export const revalidate = 3600`. In Fixture_Mode the fixture cache serves it.
+  - **Display:** no motion classes; the component test asserts the absence of `animation` and `transition` declarations in its module CSS (Req 18.3). It shows no persons.
+- **How_It_Works_Page:**
+  - `lib/content/baselines.ts` reads `tests/baselines/reader_baseline.json` and `tests/baselines/resolver_tiger_nyc_boston.json`, copied by copy-data, at build time;
+  - it returns `{ label, count, total, source }[]`; a missing figure fails the build (Req 19.2);
+  - the rest is static prose (Req 19.1, 19.3–19.5).
+
+### 12. Share_Card (Req 17)
+
+**`record/[city]/[slug]/opengraph-image.tsx`:**
+
+- `size` = 1200 × 630, `contentType` = `image/png`.
+- It returns an `ImageResponse` with `headers: { "cache-control": "public, max-age=86400" }`.
+- Font: `assets/fonts/InstrumentSerif-Regular.ttf`, read through `readFile` (as in the Next 16 docs).
+- `page.tsx` `generateMetadata` sets the title and `twitter.card = "summary_large_image"`. Next adds the og/twitter image tags from the file convention (Req 17.2).
+
+**`lib/images/shareCard.ts`, `shareCrop(city, address, deps)`:**
+
+1. Decode the slug and run `handleResolve` with the geocode cache and a `fetchGeocode` that rejects (cache-only). Anything other than `confident` or `candidates` gives `null`.
+2. Look up the cached scans of the candidate EDs' pages (`cache.getScans`), then run `interpretPages` and `findLineMatches` (existing) for the house and street. No match gives `null`.
+3. Take the first `exact` match segment whose page has a cached geometry with source `detected`. The crop rectangle runs from the band top of `first_line` to the band bottom of `last_line` (at most 6 lines), x 6%–52.5%.
+4. If any line in that y-range is suppressed, or the page's header is suppressed and the crop overlaps `BOX_HEADER`, return `null` (Req 17.5).
+5. Run `fetchPage` (8 s, one attempt), extract, grayscale and resize to 1200 wide. Any failure gives `null`.
+
+A `null` result renders the text-only card on `--ink` (Req 17.5). The card's JSX holds only the title, the product name and the image. No typed name appears (Req 17.3). It makes no model call and starts no Lookup (Req 17.6).
+
+### 13. Removal flow (Req 20–22) and lookup limit (Req 29)
+
+**`lib/removal/clientKey.ts`:**
+
+```ts
+export function clientIp(req: Request): string   // x-real-ip, else first x-forwarded-for entry, else "unknown"
+export function clientKey(ip: string, secret: string): string  // HMAC-SHA-256 hex, node:crypto
+```
+
+**`/report` page:**
+
+- A server component reads `searchParams` (`url`, `ed`, `file`, `line`, all prefilled) and renders `<RemovalForm>` with native controls:
+  - a `<fieldset>` of radios for remove or error;
+  - inputs and a textarea with `maxLength`;
+  - a hidden honeypot `website` field with `tabIndex=-1`, `autocomplete="off"` and a visually hidden wrapper.
+- It submits with `fetch` JSON and maps errors to fields. The 90-day text sits above the button (Req 20).
+- The person report action links to `/report?url=&ed=&file=&line=`.
+- No owner email appears anywhere.
+
+**`POST /api/removal`** (`lib/removal/validate.ts`, `store.ts`):
+
+- **Request checks:** method, `application/json`, and an 8,192-byte body limit (reusing the reader's `readLimited` pattern) (Req 21.1).
+- **Field rules:**
+  - `type` is `remove` or `error`;
+  - `url` is 1–300 characters and starts with `/record/`, or is a free-text address of 1–300 characters;
+  - `ed`, `file` and `line` are all present or all absent, and when present they must be in the Page_Index with line 1–30;
+  - `message` is ≤ 2000 characters;
+  - `contact` is ≤ 200 characters;
+  - `website` is the honeypot.
+- A non-empty honeypot returns 202 and stores nothing (Req 21.4).
+- **Rate limits**, checked before storing:
+  - `rm:v1:rl:<clientKey>:<floor(now/600s)>` (get) of 5 or more gives 429;
+  - `rm:v1:day:<YYYY-MM-DD>` (get) of 100 or more gives 429.
+- **Store:**
+  - `n = incrBy("rm:v1:day:<day>", 1, 90d + 1d)`;
+  - `set("rm:v1:req:<day>:<n>", json, 90 × 86400)`, holding `{ v: 1, id: randomUUID(), created, type, url, ed, file, line, message, contact }`;
+  - `incrBy(rl key, 1, 600)`.
+  - Return 202 `{ "ok": true }` with no identifier (Req 21.2, 21.5, 21.6).
+- **Unavailable:** no `REMOVAL_HASH_SECRET` or a store error gives 503 (Req 21.7).
+- **Logs:** `{ code, ms }` only (Req 21.8).
+- The route reads `process.env` itself, like the resolver route, and builds the store through the same `upstashCredentials` and `MemoryKv` rule as `bindReader`. In Fixture_Mode it uses an in-memory store.
+
+**`scripts/removals.ts`** (tsx, reads `UPSTASH_*` or `KV_REST_API_*` from the environment, no model):
+
+- **list:** for each of the last 91 days, get the day counter, `mget` the request keys and print them oldest first (Req 22.1).
+- **`--approve <id>`:** find the request by `id` and print `{"ed":…,"file":…,"line":…}`. It edits no file (Req 22.2).
+- **`--delete <id>`:** `set(key, "", 1)`, which expires it at once, since `KvStore` has no `del` (Req 22.3).
+
+**Lookup limit** (`lib/reader/lookupLimit.ts`, called at the top of `handleLookup` after validation and before `startLookup`):
+
+```ts
+export async function admitLookup(req: Request, v: LookupRequest, deps: ReaderDeps & { secret?: string }): Promise<"ok" | "rate_limited" | "unavailable">
+  1. record = buildLookupRecord(v, deps)             // pure part split out of startLookup; nothing stored
+  2. inputs = { scans: (await loadLookupInputs-like getScans), attempts: {}, counters: zero }
+  3. p = progress(record, inputs)
+     cacheServed = p.next === null &&
+       every page of readPlan(p.matches, record.request.eds) has cache.getReading != null
+       and (cache.getHeader != null or header suppressed)
+  4. cacheServed -> "ok"   (no counter read or written, 29.3)
+  5. no secret -> "unavailable" (503, 29.5)
+  6. key = clientKey(clientIp(req), secret); buckets b-5..b (b = floor(now/600s)):
+     sum(mget("rd:v1:rl:lookup:<key>:<bi>")) >= 10 -> "rate_limited" (429, no S3, no model, no Lookup, 29.1)
+  7. incrBy("rd:v1:rl:lookup:<key>:<b>", 1, 3900) -> "ok"
+```
+
+- `startLookup` then uses the same `buildLookupRecord`, so the record checked is the record stored.
+- `secret` reaches `ReaderDeps` through `bindReader` as `env.REMOVAL_HASH_SECRET`. It is a new optional field, so the existing handler tests that don't set it keep working through Cache_Served_Lookups. New-lookup tests set it.
+- In Fixture_Mode the store is the in-memory one, so the same code path is used (Req 29.6). The `rate_limited` scenario uses a street whose ED has no fixture scans, and the fixture boot pre-seeds the counters of the fixture client key (`127.0.0.1` with the fixture secret `fixture-only-not-a-secret`) with 10 for that scenario. The fixture client key adds the request's street, so only that scenario is limited.
+
+### 14. Additive reader fields (Req 9)
+
+- `types.ts`: `SegmentOut` gains `units: { line: number; unit: string }[]` and `geometry_source: "detected" | "calibrated" | null`.
+- `lookup.ts`: `assembleResult` already interprets each page (`interpretPages` returns `entries` after `unitSplit` and `applyApartmentRule`). It passes the entries of each segment's page into `buildSegment`, which emits `units` for the lines in `first_line..last_line` with a non-empty `unit.trim()`, minus `suppressed_lines` (Req 9.5).
+- `geometry_source` is `pr?.geometry?.source ?? null` for plan pages. For non-plan pages it is the cached geometry if it was loaded, else `null`.
+- No existing field changes. The existing reader tests and `eval:reader` run unchanged (Req 9.3, 9.4).
+- The orchestrator treats a missing `units` as `[]`, so old cached client bundles keep working.
+
+### 15. Fixture_Mode (Req 24)
+
+**`lib/fixtures/mode.ts`:**
+
+```ts
+export type FixtureMode = "off" | "on" | "refused";
+export function fixtureMode(env): FixtureMode  // READER_FIXTURES==="1" ? (VERCEL_ENV==="production" ? "refused" : "on") : "off"
+```
+
+**`bindReader(env)`:**
+
+- `refused` → `safeLog({ code: "fixture_refused" })` and `{ ok: false }`, so every reader and image route answers 503 `reader_unavailable` (Req 24.2).
+- `on` → `bindReader(sanitizedEnv, fixtureOverrides(world))`:
+  - `sanitizedEnv` drops `ANTHROPIC_API_KEY` and the Upstash variables, so the model is `null` and the store is memory (Req 24.1);
+  - `fixtureOverrides` supplies `memoryStore` (seeded), `fetch` (fixture fetch), `suppressions` (per world) and `now`.
+
+The resolver route's `buildDeps` and `/api/removal` apply the same `fixtureMode`. The resolver gets a read-only `FileGeocodeCache` of `tests/fixtures/geocode_cache.json`, copied as `app/data/geocode_cache.json`, and a `fetchGeocode` that rejects.
+
+**Seeded fixture cache** (`lib/fixtures/bind.ts`, built once per process):
+
+- **Scans:** every page in `tests/baselines/pages_haiku_nyc_boston.json`, through the existing `parseScan`, is put into the cache with `cache.putScan` under its real key. Every other page of each scenario ED gets `{ v: 1, entries: [] }` (Req 24.3, 24.4).
+- **ED 31-533 sheet 7:** the Household_Fixture through `putReading` and the Header_Fixture through `putHeader`.
+- **Geometry:** in world `main`, it is computed at boot from the fixture image with `computeGeometry` (expected `detected`, Req 24.11). In worlds `calibrated` and `withheld` it is `calibratedGeometry()`.
+- **Suppressions:**
+  - `main`: one line of sheet 7 outside lines 1–10, within the segment of the `suppressed` scenario's house number. That house number is chosen from the recording during implementation and recorded in `scenarios.json`.
+  - `withheld`: a line of sheet 7 within 1–10, which makes the page withheld.
+  - `calibrated`: none.
+- **Fixture fetch:** maps `pageUrl(folder, file)` of the two Fixture_Page_Images to the local bytes. Any other URL resolves to `new Response(null, { status: 503 })`, so routes answer 502 (Req 24.10). No socket is opened.
+
+**Fixture_Scenarios** (`app/tests/fixtures/ui/scenarios.json`):
+
+```json
+{ "v": 1, "scenarios": [
+  { "id": "found", "world": "main", "address": "74 E 7th St", "city": "Manhattan",
+    "resolve": { "...": "canned ResolveResponse, ED 31-533 confident, geometry from manhattan.geojson" } },
+  { "id": "budget_exhausted", "world": "main", "address": "…", "city": "Manhattan",
+    "resolve": { "...": "…" }, "script": { "lookup": {"status": 200, "body": {}}, "scan": [{"status": 200, "body": {"…": "result with notices [budget_exhausted]"}}] } }
+] }
+```
+
+- `resolve` is canned when present. Otherwise the real resolver runs against the geocode cache.
+- `script` makes the fixture layer answer the reader routes with the listed responses for lookups whose request matches the scenario's house and street. It is used only for `found_unconfirmed`, `incomplete`, `budget_exhausted`, `reader_unavailable` and `source_unavailable`, where recorded data with a null model can't produce the state honestly.
+- `not_covered`, `not_placed`, `needs_disambiguation` and `geocoder_unavailable` use canned resolve responses.
+- `rate_limited` uses the real limiter (see 13).
+- The list covers every scenario of Req 24.6. A test checks this.
+
+**Fixture files:** the Household_Fixture and Header_Fixture JSON carry the exact `source` string of Req 24.5. Fixture_Mode never opens `tests/fixtures/*_key*.json` or `tests/baselines/reader_baseline.json` (Req 24.8). A test greps `lib/fixtures`.
+
+### 16. Performance (Req 27)
+
+- **Home first load:** the shell, the `SearchApp` with the orchestrator, the `Combobox` and the form. `Reel`, `ReadingScreen`, `RecordView`, `PageViewer` and `ThenAndNowMap` are `next/dynamic` imports. `ReadingScreen` is preloaded on input focus (Req 27.6).
+- **Record first load:** the shell, `SearchApp` and `RecordView`. The map and viewer stay dynamic.
+- **Layout stability:** the household section has a `min-height` from the expected line count when known (`--rows × 112px`), else a fixed 640 px placeholder. It is placed below the heading and facts, so nothing above it moves. Every image has width and height attributes (Req 8.20, 10.6, 27.5).
+- **`scripts/budget-check.mjs`:** reads `.next/app-build-manifest.json` (or the Next 16 equivalent `.next/server/app/**/page_client-reference-manifest.js`), sums the gzip sizes of the first-load chunks of `/` and `/record/[city]/[slug]`, excludes `/suggest/*.json`, and fails above 120 KB and 150 KB (Req 27.1, 27.2).
+- **`scripts/lighthouse-check.mjs`:** runs `lighthouse` (node API, mobile preset, `chrome-launcher` with Playwright's Chromium) on `/` and `/record/manhattan/74-E-7th-St`. It saves the JSON to `tests/results/tmp/lighthouse/` and fails below 95 in any category, at LCP ≥ 2.0 s or at CLS ≥ 0.05 (Req 27.3, 27.4).
+
+## Data Models
+
+| File / shape | Owner | Notes |
+|---|---|---|
+| `SegmentOut.units`, `SegmentOut.geometry_source` | reader `types.ts` | Req 9, additive |
+| `public/suggest/index.<sha8>.json` | Suggestion_Builder | ≤ 250 KB gzip, deterministic |
+| `public/map/<ed>.<sha8>.json`, `manifest.json` | Map_Builder | ≤ 30 KB gzip each, ≤ 20 MB total |
+| `data/ref/content_flags.json` | coordinator | `{ "schema_version": 1, "slum_label_verified": false }` |
+| `tests/fixtures/ui/household_31-533_7.json` | fixture | `{ "source": "…", "reading": HouseholdReading }` lines 1–10 |
+| `tests/fixtures/ui/header_31-533_7.json` | fixture | `{ "source": "…", "header": { "v": 1, "date_started": "April 27", "sheet_number": "7", "enumerator_name": "Sidney Kluger" } }` |
+| `tests/fixtures/ui/scenarios.json` | fixture | see 15 |
+| KV `rm:v1:req:<day>:<n>` | removal | JSON, TTL 90 d |
+| KV `rm:v1:day:<day>` | removal | counter, TTL 91 d |
+| KV `rm:v1:rl:<clientKey>:<bucket10m>` | removal | counter, TTL 600 s |
+| KV `rd:v1:rl:lookup:<clientKey>:<bucket10m>` | reader | counter, TTL 3900 s |
+
+**Caching headers**
+
+| Response | Cache-Control |
+|---|---|
+| Strip, Page_Image with current `g` and `s` | `public, max-age=31536000, immutable` |
+| Strip, Page_Image with a stale `g` or `s`, and every 4xx/5xx | `no-store` |
+| Share_Card | `public, max-age=86400` |
+| `/suggest/*`, `/map/*` (hashed names, `next.config.ts` `headers()`) | `public, max-age=31536000, immutable`; `current.json` and `manifest.json` get `max-age=300` |
+| Existing Line_Crop and Header_Crop | unchanged |
+
+**Size budgets:** Suggestion_Index ≤ 250 KB gzip; Map_Tile ≤ 30 KB gzip; tiles ≤ 20 MB total; Strip ≤ 20 KB; Home JS ≤ 120 KB gzip; Record JS ≤ 150 KB gzip; fixture page images ≤ 1.5 MB each.
+
+## Correctness Properties
+
+*A property is a characteristic or behavior that should hold true across all valid executions of a system—essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+
+The privacy properties (1–4) are required. The others guard the pure logic where 100 generated inputs find more than a few examples would.
+
+### Property 1: No page-derived image outside the viewer crosses the Name_Side_Limit
+
+*For any* page size W × H (W, H from 200 to 6000 px), any PageGeometry (detected or calibrated, bands with fractions in [0, 1]) and any line 1–30, the source pixel boxes used by the Strip render (`BOX_STRIP`), the `thumb` render, the Share_Card crop and the Line_Crop (`bandPixelBox`) all have `right ≤ floor(W × 0.525)`. Rendering any of the first three from a synthetic image whose pixels right of `0.525 × W` are pure white and left of it pure black yields no pixel of value 255 in the output, apart from mask pixels.
+
+**Validates: Requirements 7.6, 12.3, 17.4, 23.1, 23.2**
+
+### Property 2: Suppressed lines are masked or the page is withheld
+
+*For any* Page, any Suppression_List over its lines and header, and any cached geometry (null, calibrated or detected):
+
+- if some line of the Page is suppressed and the geometry is not `detected`, `withheld()` is true, and the Strip and Page_Image handlers return 410 for every size without calling `fetch`;
+- otherwise, every suppressed line's full-width band (and the header box when the header is suppressed) is covered by a `--paper-2` rectangle in every output size. Sampling each mask rectangle of the rendered image gives the mask colour.
+
+**Validates: Requirements 7.5, 7.7, 12.4, 12.5, 12.11, 22.5**
+
+### Property 3: Fixture_Mode is refused in production
+
+*For any* environment object, `fixtureMode(env)` is `"refused"` exactly when `READER_FIXTURES === "1"` and `VERCEL_ENV === "production"`. When it is refused, `bindReader(env)` returns `{ ok: false }`, the reader and image handlers answer 503 `reader_unavailable`, and the `fixture_refused` log code is emitted. When it is `"on"`, the bound deps have `model === null` and a fetch that opens no network socket.
+
+**Validates: Requirements 24.1, 24.2**
+
+### Property 4: No person is rendered without ED, page and line
+
+*For any* LookupResult (generated persons with valid or broken Evidence, any Legibility, any field strings including race-like words placed in fields other than the five shown), every rendered Person_Row in `RecordView` has a visible `SHEET … · LINE n` reference, a district reference and an Evidence_Figure or Withheld_Note. The number of rendered rows equals the number of persons with valid Evidence. No rendered text, `alt` or `aria-label` contains a value from a field outside `surname`, `given_name`, `relationship`, `age_as_written`, `birthplace`, `occupation`, `industry`, the line, the ED or the sheet.
+
+**Validates: Requirements 8.5, 8.9, 8.10, 10.5, 23.3, 25.5**
+
+### Property 5: Record_URL slug round trip
+
+*For any* address string (printable Unicode including `-`, `/`, `#` and multiple spaces), `decodeSlug(encodeSlug(a))` equals `a` after whitespace normalization. The URL contains only `/record/<city>/` and the slug.
+
+**Validates: Requirements 5.9, 17.1**
+
+### Property 6: Household grouping partitions the persons in order
+
+*For any* match whose segments carry persons and `units`, `groupHouseholds` returns groups whose concatenation is exactly the persons in segment then line order. Each group's label is the Written_Unit of its first line, or null only for a first group that starts before any unit. A new group starts exactly at each line with a unit.
+
+**Validates: Requirements 8.4, 9.1**
+
+### Property 7: Suggestions honour the matching rules
+
+*For any* generated index of streets and any query built from one of its streets by optional changes (house-number prefix, ordinal removed or added, type spelled out or abbreviated, `Mount` ↔ `Mt`, direction dropped), `query` returns at most 8 results. The target street is among them whenever fewer than 8 entries score 0. Every result carries the typed house number verbatim. Results are ordered by score (exact key, then prefix, then other).
+
+**Validates: Requirements 4.2, 4.3, 4.4, 4.5**
+
+### Property 8: Suggestion_Builder is deterministic and classifies consistently
+
+*For any* small synthetic input (current streets, alias pairs, ED sides with and without outlines, tile streets at generated distances), two runs produce byte-identical output. No Typo_Name appears. Every Street_1950_Name that Street_Matches a current street appears only as that current street with flag 0. A name is flagged vanished only if no same-key tile street lies within 150 m of any outline of its Mentioning_Districts.
+
+**Validates: Requirements 3.5, 3.6, 3.7, 3.8, 3.9, 3.12**
+
+### Property 9: Orchestrator request discipline
+
+*For any* scripted sequence of server responses (random `next` batches, read plans, notices, 500s, network errors, cancel at a random step), the orchestrator:
+
+- has at most one scan request in flight;
+- sends scan pages equal to the last `next.pages`;
+- sends read requests of at most 4 pages, all from the read plan;
+- retries a failed request at most once, then ends in `network_error`;
+- never retries a 429;
+- after cancel, issues no request and applies no response state.
+
+**Validates: Requirements 5.2, 5.3, 5.4, 5.6, 5.8, 16.4**
+
+### Property 10: Lookup limit counts only new lookups
+
+*For any* sequence of lookup requests from a set of client keys, each request generated as cache-served or new, the limiter returns `rate_limited` for a new lookup exactly when that client already has 10 admitted new lookups in the current six buckets. It never limits a cache-served lookup. It never changes the count of another client. A `rate_limited` answer is produced with no `fetch` call and no stored Lookup record.
+
+**Validates: Requirements 29.1, 29.2, 29.3**
+
+### Property 11: Removal route validation stores nothing on rejection
+
+*For any* request body (random fields, lengths around the limits, honeypot set or empty, ED/file/line in or out of the Page_Index) and any rate-limit counter state, the store holds a new Removal_Request exactly when every field is valid, the honeypot is empty and both limits are below their caps. Every stored request has a TTL of 90 days. No log line contains a field value.
+
+**Validates: Requirements 21.2, 21.3, 21.4, 21.5, 21.8**
+
+### Property 12: Units field is additive and excludes suppressed lines
+
+*For any* interpreted page and segment and any Suppression_List, `units` lists exactly the lines in the segment range with a non-empty post-rule unit that are not suppressed. Removing `units` and `geometry_source` from the new SegmentOut gives an object deep-equal to the SegmentOut built by the unchanged code.
+
+**Validates: Requirements 9.1, 9.2, 9.3, 9.5**
+
+## Error Handling
+
+| Where | Condition | Response / UI |
+|---|---|---|
+| Strip, Page_Image | ED or file not in the Page_Index, bad size | 404 `not_found`, no S3 |
+| Strip, Page_Image | Withheld_Page | 410 `withheld`, `no-store`, no S3 → Withheld_Note |
+| Strip, Page_Image | S3 failure, timeout > 8 s, decode error | 502 `source_unavailable`, `no-store` → "The page image couldn't be loaded right now" + retry (Reel: blank strip) |
+| Page_Image | Suppression_List unloadable | 503 `reader_unavailable`, no image |
+| Any reader/image route | Fixture refused, store misconfigured | 503 `reader_unavailable`; log `fixture_refused` / `reader_unavailable` |
+| `/api/reader/lookup` | New_Lookup over the limit | 429 `rate_limited` → `rate_limited` state, no auto-retry |
+| `/api/reader/lookup` | New_Lookup without `REMOVAL_HASH_SECRET` | 503 `reader_unavailable` |
+| Orchestrator | Network error / 500 | one retry after 2 s, then `network_error` |
+| Orchestrator | 65 s timeout | treated as a network error |
+| Share_Card | Any missing data, suppression in the crop, S3 failure | Text-only card, 200 |
+| `/api/removal` | Invalid field | 400 `invalid_request` + `invalid_fields`; nothing stored |
+| `/api/removal` | Honeypot | 202, nothing stored |
+| `/api/removal` | 5 per 10 min per client, 100 per day | 429 |
+| `/api/removal` | No secret, KV down | 503 |
+| Suggestion_Index | Fetch fails | Plain text field, form still submits |
+| Map tile | Fetch fails | Sides as text + "The map couldn't be loaded"; the record is unaffected |
+| Builders | Size limit exceeded | Exit 1, nothing written, report printed |
+
+Every displayed error text comes from `lib/ui/messages.ts`. API `message` bodies are used only as fallback text. ED IDs and file names are the only identifiers shown (Req 16.9). Logs carry fixed codes, IDs of pages and durations, never field values, IPs or secrets.
+
+## Testing Strategy
+
+**Unit and component tests (vitest, Component_Tests)**
+
+- **Files and environment:** files live in `app/tests/ui/**`, `app/tests/images/**`, `app/tests/removal/**` and `app/tests/fixtures/**`. Files that render React use `// @vitest-environment jsdom`; everything else stays `node`. `vitest.config.ts` adds `tests/**/*.test.tsx` to `include`. The existing `noAnthropic` setup applies to all.
+- **Examples** (a few each, not exhaustive):
+  - every Service_State message;
+  - `found_unconfirmed` banner, ditto, unclear and illegible notes;
+  - Callback_Note at sheet 71 and not at sheet 70;
+  - `No_Person_Lines` with and without detected geometry;
+  - Evidence choice (detected vs calibrated vs withheld);
+  - Combobox keyboard (arrows wrap, Enter, Escape) and ARIA attributes;
+  - index-load failure;
+  - placeholder fixed under reduced motion;
+  - Exhibition slum-label flag false/true;
+  - How it works figures read from baselines;
+  - `Amsterdan Ave` excluded and West End report present on the committed inputs (Req 28.2), run on the committed generated report, so the test does not rebuild tiles;
+  - removal honeypot, 503 without secret;
+  - lookup limit 10th/11th/cache-served/second client (Req 29.7);
+  - the Fixture_Page_Images give `detected` geometry (Req 24.11);
+  - the colour-literal grep (Req 1.1);
+  - no `fetch(` in builders and fixtures.
+- **Run time:** sharp-based tests use small synthetic images (≤ 400 × 300) and are kept in one file per route. The target is ≤ 10 s added to the regression check (Req 28.9). `scripts/regression-check.sh` keeps running `vitest --run` only (Req 28.7).
+
+**Property-based tests (fast-check 4.11, already a dependency)**
+
+- **One test per property:** each of Properties 1–12 is implemented by a single `fc.assert` test with `numRuns: QUICK ? 20 : 100` and the repository's existing `PROPERTY_QUICK` / `PROPERTY_SEED` pattern. Full runs use the minimum of 100 iterations.
+- **Tag:** each test starts with a comment `// Feature: experience, Property N: <title>`.
+- **Mocking:** properties 2, 3, 10 and 11 run the real handlers with `MemoryKv`, injected fetch spies and generated suppression sets. Property 1 checks the pure box functions on all generated inputs. It then renders a small number of generated images (`numRuns` capped at 20 for the sharp part even in full mode, since each render costs about 20 ms), so the run stays within budget.
+- **Python:** `tests/test_map_tiles.py` (pytest) covers the Map_Builder determinism and size limit on a synthetic network. It is an example-based test; Requirement 13.3 is checked by running the builder twice.
+
+**E2E_Suite (`scripts/e2e.sh`, separate from the regression check)**
+
+1. `npm --prefix app run build` with `READER_FIXTURES=1`.
+2. `next start` for each world (`main` :3101, `calibrated` :3102, `withheld` :3103).
+3. Playwright, Chromium only, `@axe-core/playwright`:
+   - every Fixture_Scenario at 390×844 and 1440×900, saving `tests/results/tmp/ui/<screen>-<state>-<width>.png`, and axe with zero violations on each (Req 25.7, 28.4);
+   - keyboard-only Search for 74 E 7th St, Page_Viewer open/close with focus return, Removal_Form submit (Req 28.5);
+   - suggestion latency under 4× CPU throttling (Req 4.12);
+   - the layout shift observer from result arrival to the last develop animation end, < 0.01 (Req 27.5);
+   - the Name_Side_Limit ratios of every strip, thumbnail and share crop in `found`, from image natural sizes against the page width (Req 23.4);
+   - `page.route("**/*")` aborts and records any request whose host is not `127.0.0.1` or `localhost`, and the run fails on any (Req 28.6).
+4. `node app/scripts/budget-check.mjs`, then `node app/scripts/lighthouse-check.mjs` against the `main` server.
+5. The servers are stopped by a `trap`.
+
+None of these steps makes an Anthropic call or needs an API key. Fixture_Mode drops the key, and the existing `noAnthropic` guard stays on in vitest (Req 28.10).
+
+**Why some criteria are not property tests:** visual and motion criteria (Req 1.3–1.8, 2.7, 6.1–6.9 styling, 11.7, 13.5, 18.3, 26) are UI rendering. They are checked by example component tests, the Screenshot_Set (reviewed by the coordinator) and axe. Performance criteria (Req 27) are checked by the Budget_Check and Lighthouse_Check, not by unit tests.

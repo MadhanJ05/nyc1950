@@ -26,7 +26,7 @@ Where sources disagree, the text uses the figure two sources share and the notes
 
 ## San Juan Hill, Manhattan
 
-> San Juan Hill ran from West 59th Street to West 65th Street, between Amsterdam Avenue and West End Avenue.[^wp] Its residents were mostly African-American, Afro-Caribbean and Puerto Rican,[^wp][^abhm] and it had a Japanese American community too.[^wp] In 1940 officials had labelled it a "slum."[^wp] The densest blocks, West 61st to 64th Street, were cleared first for the Amsterdam Houses, a public housing project of 1,080 apartments that opened in December 1948.[^lw][^nycha]
+> San Juan Hill ran from West 59th Street to West 65th Street, between Amsterdam Avenue and West End Avenue.[^wp] Its residents were mostly African-American, Afro-Caribbean and Puerto Rican,[^wp][^abhm] and it had a Japanese American community too.[^wp] In the 1940s the New York City Housing Authority labelled it a slum.[^wp] The densest blocks, West 61st to 64th Street, were cleared first for the Amsterdam Houses, a public housing project of 1,080 apartments that opened in December 1948.[^lw][^nycha]
 >
 > So when the census taker came in April 1950, San Juan Hill was caught between two clearances. The second, the Lincoln Square renewal project, began construction in 1959.[^wp] It displaced more than 7,000 families and about 800 businesses[^wp][^abhm] to make way for Lincoln Center and a campus of Fordham University.[^abhm] Thelonious Monk grew up here, in the Phipps Houses on West 63rd Street,[^wp] one of the last tenement buildings left standing.[^wp]
 
@@ -35,7 +35,7 @@ Where sources disagree, the text uses the figure two sources share and the notes
 - 7,000 families and 800 businesses: Wikipedia and the NPR article (reposted by ABHM) agree. That figure covers the whole Lincoln Square project, which reached beyond San Juan Hill to West 70th Street. The text doesn't say all of them lived in San Juan Hill.
 - Wikipedia's figures of "over 17,000 residents" (undated) and "1,100 families" for the Amsterdam Houses (tagged citation needed) are not used.
 - Thelonious Monk is in the source as a public figure, with the street but not the house number. If his household appears on a page we read, the record page shows it the same way as any other household: the ink line is the evidence. There is no special treatment and no claim beyond what the page says.
-- Wikipedia's 1940 "slum" label: the search summary attributes it to the New York City Housing Authority ("the worst slum section in the City of New York"). Check the exact wording before quoting it on the page.
+- The "slum" label was checked on 24 Nov 2026. Secondary sources agree that NYCHA called the area a slum in the 1940s. They disagree on the exact wording ("the worst slum district of New York City" in Wikipedia, "the worst slum section in the City of New York" in Untapped Cities), and no primary NYCHA document was found. So the page states the fact without a quotation and attributes the label to NYCHA. It never uses the word in its own voice.
 
 [^wp]: Wikipedia, "San Juan Hill, Manhattan." https://en.wikipedia.org/wiki/San_Juan_Hill,_Manhattan
 [^abhm]: America's Black Holocaust Museum, "Revisiting San Juan Hill, the neighborhood destroyed to make way for Lincoln Center" (repost of NPR, 7 Oct 2022). https://www.abhmuseum.org/revisiting-san-juan-hill-the-neighborhood-destroyed-to-make-way-for-lincoln-center
