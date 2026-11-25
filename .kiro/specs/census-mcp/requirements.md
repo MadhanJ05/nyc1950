@@ -186,3 +186,14 @@ Decisions (settled by the coordinator):
 2. WHILE Fixture_Mode is `on`, THE Census_MCP SHALL make no network request and write no file, and SHALL take page images only from the Fixture_Pages and the Local_Page_Cache.
 3. IF `fixtureMode(env)` reports `refused`, THEN THE Census_MCP SHALL fail to start with a message on standard error.
 4. THE seeding SHALL be one function that a test can call, and the module graph of Requirement 8.2 SHALL still contain neither `@anthropic-ai/sdk` nor the reader's model client module.
+
+### Requirement 12: Evidence_Auditor agent
+
+**User Story:** As the project owner, I want a restricted Kiro agent for the crop audit, so that the audit can be re-run without giving the auditor any power to change data or reach the live services.
+
+#### Acceptance Criteria
+
+1. THE Evidence_Auditor SHALL be a workspace agent in `.kiro/agents/evidence-auditor.json` that passes `kiro-cli agent validate` and appears in `kiro-cli agent list`, with a one-line description of its purpose.
+2. THE Evidence_Auditor SHALL have only the read-only file tools (`read`, `glob`, `grep`) limited to the repository and the four `census-mcp-fixtures` tools, and SHALL have no shell, no web and no write tool, and no access to the live `census-mcp` (it SHALL NOT include `.kiro/settings/mcp.json`).
+3. THE Evidence_Auditor prompt SHALL require, for each person in a cached reading, a `read_page_region` Line_Crop compared with the cached name and reported as `match`, `mismatch` or `unclear` with a short reason, and SHALL forbid correcting a reading, extracting or mentioning race, and requesting a region past the Name_Side_Limit (x1 52.5%).
+4. THE Evidence_Auditor SHALL end its report with a Markdown table in the format of the "MCP crop audit" table in `docs/reader-findings.md`.

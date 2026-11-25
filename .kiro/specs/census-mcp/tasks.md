@@ -95,6 +95,11 @@ Property tests are optional (`*`) except Properties 4 and 5, which guard suppres
   - Write a table under the heading "MCP crop audit" in `docs/reader-findings.md` with exactly 10 rows (fewer only with the count and the reason stated): ED ID, file name, line number, Geometry_Source, cached surname, and `match`, `mismatch` or `unclear`. No race value, no person from a suppressed line, and no surname corrections. Limit the work to those 10 lines
   - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6_
 
+- [x] 9. Evidence_Auditor agent
+  - Add `.kiro/agents/evidence-auditor.json` (format taken from `kiro-cli agent create`): read, glob and grep limited to the repo, the four `census-mcp-fixtures` tools only, `includeMcpJson` false, and a prompt with the audit rules. No shell, web or write tool
+  - Check with `kiro-cli agent validate --path .kiro/agents/evidence-auditor.json` and `kiro-cli agent list`; document `kiro-cli chat --agent evidence-auditor` in the README
+  - _Requirements: 12.1, 12.2, 12.3, 12.4_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. Properties 4 and 5 are not optional.

@@ -66,6 +66,8 @@ Tools:
 
 Only `read_page_region` fetches page images (from the NARA bucket), and only `resolve_address` calls the Census geocoder. The crop audit uses `census-mcp-fixtures`.
 
+To run the crop audit, use `kiro-cli chat --agent evidence-auditor`. The agent (`.kiro/agents/evidence-auditor.json`) can only read files in the repository and call the four `census-mcp-fixtures` tools. It has no shell, web or write tool and cannot reach the live `census-mcp`, so an audit cannot change data, spend money or fetch anything from the network.
+
 ## Data and credits
 - 1950 Census population schedules, enumeration-district descriptions and maps: U.S. National Archives (public domain), via the AWS Open Data Registry (`nara-1950-census`).
 - TIGER/Line street, railroad and water files: U.S. Census Bureau (public domain).
