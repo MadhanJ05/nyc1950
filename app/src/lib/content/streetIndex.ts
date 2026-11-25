@@ -10,6 +10,7 @@ import type { PageIndex } from "@/lib/reader/pageIndex";
 import type { KnownStreetsLoader } from "@/lib/reader/streetNames";
 import type { CoveredCity } from "@/lib/reader/types";
 import { getDataset, streetKeyString } from "@/lib/resolver/dataset";
+import { nonStreetReason } from "@/lib/ui/nonStreet";
 import { recordUrl } from "@/lib/ui/recordUrl";
 import { HOOD_INFO, type Hood } from "./exhibition";
 
@@ -25,7 +26,7 @@ export interface StreetIndex {
   city: CoveredCity;
   districts: ShowcaseEd[];
   /** Alphabetical. `houses` is empty for a street with no cached number. */
-  streets: { street: string; houses: { house: string; href: string }[] }[];
+  streets: { street: string; /** The name as shown: title case, never the all-caps of the source. */ display: string; houses: { house: string; href: string }[] }[];
   /** True when at least one Page_Scan of the neighborhood's EDs is in the cache. */
   anyCached: boolean;
 }
@@ -42,6 +43,38 @@ export interface StreetIndexInput {
 /** The statement of Req 18.6, shown while no Page_Scan of the neighborhood is cached. */
 export const UNREAD_STATEMENT = "The pages of these districts haven't been read yet. You can still search any address on these streets.";
 
+/** Title case for a name written in one case only; a mixed-case name ("McLean", "W. 58th") is kept as written. */
+export function titleCase(name: string): string {
+  const n = name.trim();
+  if (n !== n.toUpperCase() && n !== n.toLowerCase()) return n;
+  return n.toLowerCase().replace(/(^|[\s(-])([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase());
+}
+
+/**
+ * The compact boundary of a district for its row, "Bounded by Green, Chardon, Cambridge, Lynde": the streets of the description's "Bounded by" clause, in order, joined
+ * by commas. House-number limits are left out. A project description with no such
+ * clause gives the project's name; anything else gives "" (the row then shows the district number only). Never raw text.
+ */
+export function boundedBy(description: string): string {
+  const d = description.replace(/\s+/g, " ");
+  let clause: string | undefined;
+  const m = /\bBounded by\b(.*?)(?:\.?;?\s*This Enumeration District|$)/i.exec(d) ?? /\)\s*by\b(.*?)(?:\.?;?\s*This Enumeration District|$)/i.exec(d);
+  if (m) clause = m[1];
+  else {
+    const p = /comprising part of ([^.;]+?(?:Project|Houses)\b)/i.exec(d);
+    return p ? p[1]!.trim() : "";
+  }
+  const names: string[] = [];
+  for (const raw of clause!.split(/[;,]/)) {
+    const name = raw
+      .replace(/\b(?:from|to)\b.*$/i, "")
+      .replace(/^[\s.]+|[\s.]+$/g, "")
+      .replace(/^(?:and)\s+/i, "");
+    if (name !== "" && !/^\d+$/.test(name) && !names.includes(name)) names.push(name);
+  }
+  return names.length > 0 ? `Bounded by ${names.map(titleCase).join(", ")}` : "";
+}
+
 const houseOrder = (a: string, b: string): number => {
   const na = parseInt(a, 10);
   const nb = parseInt(b, 10);
@@ -56,6 +89,7 @@ export async function buildStreetIndex(input: StreetIndexInput): Promise<StreetI
   const byKey = new Map<string, string>();
   for (const d of districts) {
     for (const side of d.sides) {
+      if (nonStreetReason(side) !== null) continue;
       const key = streetKeyString(side) ?? side.trim().toLowerCase();
       if (key !== "" && !byKey.has(key)) byKey.set(key, side.trim());
     }
@@ -104,7 +138,7 @@ export async function buildStreetIndex(input: StreetIndexInput): Promise<StreetI
       for (const [text, houses] of housesByText) {
         if (streetMatch(text, street, city, aliases)) for (const h of houses) found.add(h);
       }
-      return { street, houses: [...found].sort(houseOrder).map((house) => ({ house, href: recordUrl(city, `${house} ${street}`) })) };
+      return { street, display: titleCase(street), houses: [...found].sort(houseOrder).map((house) => ({ house, href: recordUrl(city, `${house} ${street}`) })) };
     }),
   };
 }

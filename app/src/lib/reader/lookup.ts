@@ -134,20 +134,15 @@ export interface StartLookupDeps {
 }
 
 /**
- * Creates the Lookup record for a request that has already passed `validateLookupRequest` and stores it for
- * 24 h. Makes no S3 request and no model call (Req 1.3). The response lists the candidate EDs in request
- * order with their Pages from image index 1, and the first scan batch (the first 16 Pages of the first ED).
- * Throws when the store cannot be written: no Lookup_Id is issued without a stored record.
+ * The Lookup record of a request that has already passed `validateLookupRequest`. Pure: nothing is stored, no S3
+ * request, no model call. `startLookup` stores it; `admitLookup` (lookupLimit.ts) judges it before it is stored.
  */
-export async function startLookup(
-  request: LookupRequest,
-  deps: StartLookupDeps,
-): Promise<{ record: LookupRecord; started: LookupStarted }> {
+export function buildLookupRecord(request: LookupRequest, deps: Pick<StartLookupDeps, "pageIndex" | "now" | "randomId">): LookupRecord {
   const street_key = normalize(canonicalStreet(request.street));
   if (street_key === null) throw new Error("startLookup: street has no Street_Key (validate first)");
   const id = (deps.randomId ?? randomLookupId)();
   if (!isLookupId(id)) throw new Error("startLookup: randomId must return 22 base64url characters");
-  const record: LookupRecord = {
+  return {
     v: 1,
     id,
     created_ms: deps.now(),
@@ -158,6 +153,20 @@ export async function startLookup(
       pages: deps.pageIndex.pages(request.city, ed).map((p) => ({ file: p.file, image_index: p.image_index })),
     })),
   };
+}
+
+/**
+ * Creates the Lookup record for a request that has already passed `validateLookupRequest` and stores it for
+ * 24 h. Makes no S3 request and no model call (Req 1.3). The response lists the candidate EDs in request
+ * order with their Pages from image index 1, and the first scan batch (the first 16 Pages of the first ED).
+ * Throws when the store cannot be written: no Lookup_Id is issued without a stored record.
+ */
+export async function startLookup(
+  request: LookupRequest,
+  deps: StartLookupDeps,
+): Promise<{ record: LookupRecord; started: LookupStarted }> {
+  const record = buildLookupRecord(request, deps);
+  const id = record.id;
   await deps.store.set(lookupKey(id), JSON.stringify(record), LOOKUP_TTL_SEC);
   const first = progress(record, emptyInputs());
   const started: LookupStarted = {

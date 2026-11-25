@@ -71,10 +71,10 @@
   overflow-wrap: anywhere;
 }
 
-/* Count and Share stay on one line; only the file name (last column) may break anywhere. */
+/* Count and Share stay on one line; the Measure column wraps at word breaks only. */
 .figures th,
 .figures td {
-  overflow-wrap: break-word;
+  overflow-wrap: normal;
 }
 
 .figures th:nth-child(2),
@@ -84,8 +84,11 @@
   white-space: nowrap;
 }
 
-.figures th:nth-child(4),
-.figures td:nth-child(4) {
+/* One footnote under the table names the files the figures were read from; long paths may break there. */
+.note {
+  margin: 8px 0 16px;
+  font-size: var(--text-small);
+  color: var(--surface-fg-2);
   overflow-wrap: anywhere;
 }
 

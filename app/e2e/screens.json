@@ -709,18 +709,13 @@
     "world": "main",
     "actions": [
       {
-        "do": "respond",
-        "url": "**/api/resolve",
-        "status": 429
-      },
-      {
         "do": "focus",
         "selector": "input[name=\"address\"]"
       },
       {
         "do": "type",
         "selector": "input[name=\"address\"]",
-        "text": "74 E 7th St"
+        "text": "105 E 24th St"
       },
       {
         "do": "focus",
@@ -748,7 +743,7 @@
         "ms": 400
       }
     ],
-    "note": "Fixture_Scenario rate_limited: Service_State rate_limited: no script. Reached through the real limiter (Req 29): the 11th New_Lookup of one client within 60 minutes answers HTTP. The 429 is a local page.route on /api/resolve because the real limiter (Req 29) is a later task."
+    "note": "Fixture_Scenario rate_limited: Service_State rate_limited: no script. Reached through the real limiter (Req 29): the address resolves for real to ED 31-52, which has no fixture scans, so the lookup is a New_Lookup and the seeded counter answers HTTP 429. No page.route fake."
   },
   {
     "screen": "scenario",
@@ -1082,5 +1077,73 @@
         "images": true
       }
     ]
+  },
+  {
+    "screen": "report",
+    "state": "empty",
+    "path": "/report",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "form"
+      },
+      {
+        "do": "wait",
+        "images": true
+      }
+    ],
+    "note": "The Removal_Form with nothing prefilled."
+  },
+  {
+    "screen": "report",
+    "state": "prefilled",
+    "path": "/report?url=%2Frecord%2Fmanhattan%2F74-E-7th-St&ed=31-533&file=43290879-New_York-009353-0008.jpg&line=3",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "form"
+      },
+      {
+        "do": "wait",
+        "images": true
+      }
+    ],
+    "note": "Opened from a person's report link: record URL, ED 31-533, page file and line 3 of the fixture page (74 E 7th St) prefilled."
+  },
+  {
+    "screen": "report",
+    "state": "thanks",
+    "path": "/report?url=%2Frecord%2Fmanhattan%2F74-E-7th-St&ed=31-533&file=43290879-New_York-009353-0008.jpg&line=3",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "form"
+      },
+      {
+        "do": "click",
+        "selector": "input[name=\"type\"] >> nth=0"
+      },
+      {
+        "do": "type",
+        "selector": "textarea[name=\"message\"]",
+        "text": "Please remove this person from the results."
+      },
+      {
+        "do": "click",
+        "selector": "button[type=\"submit\"]"
+      },
+      {
+        "do": "wait",
+        "selector": "[role=\"status\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "The real form, submitted to the real /api/removal route (Fixture_Mode memory store; scripts/screens.sh sets a fake REMOVAL_HASH_SECRET). No page.route fake."
   }
 ]

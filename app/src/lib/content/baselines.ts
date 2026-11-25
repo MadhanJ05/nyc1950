@@ -14,7 +14,7 @@ export interface BaselineFigure {
 }
 
 export const READER_BASELINE = "reader_baseline.json";
-export const RESOLVER_BASELINE = "resolver_tiger_nyc_boston.json";
+export const RESOLVER_BASELINE = "resolver_runtime.json";
 const BASELINE_DIR = "tests/baselines";
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -36,30 +36,49 @@ function figure(label: string, count: unknown, total: unknown, file: string, whe
   return { label, count, total, source: `${BASELINE_DIR}/${file}` };
 }
 
-/** A resolver figure: the records of one city (id prefix) and how many have `hit: true`. */
-function resolverFigure(label: string, prefix: string, rows: unknown[], file: string): BaselineFigure {
-  const own = rows.filter((r) => isRecord(r) && typeof r.id === "string" && r.id.startsWith(prefix));
-  const hits = own.filter((r) => isRecord(r) && r.hit === true).length;
-  return figure(label, hits, own.length, file, `${prefix}* records`);
+type Rows = { hit: boolean; confident: boolean }[];
+
+/** The records of one city of `resolver_runtime.json`: `results` is keyed by id, `counts.<city>` holds the hits and the total. */
+function cityRows(resolver: unknown, city: "manhattan" | "boston", prefix: string, file: string): { rows: Rows; hits: number; total: number } {
+  const counts = pick(resolver, ["counts", city], file) as Record<string, unknown>;
+  const results = pick(resolver, ["results"], file);
+  if (!isRecord(counts) || !isRecord(results)) throw new Error(`baselines: ${file} is malformed`);
+  const rows: Rows = Object.entries(results)
+    .filter(([id, r]) => id.startsWith(prefix) && isRecord(r))
+    .map(([, r]) => ({ hit: (r as Record<string, unknown>).hit === true, confident: (r as Record<string, unknown>).status === "confident" }));
+  return { rows, hits: counts.hits as number, total: counts.total as number };
 }
 
 /**
- * The four figures, from the parsed baseline files. Throws when one is missing: the House number and Name figures from
- * the Sonnet reader (house_ok of house_entries on the strip scans, surname_close of the scored surnames), the two
- * resolver figures as hits of the records of each city.
+ * The figures, from the parsed baseline files. Throws when one is missing. House numbers: house_ok of house_entries on the
+ * Sonnet strip scans. Names: surname_close and given_close of the Sonnet households, added. Resolver: from
+ * `resolver_runtime.json`, per city the addresses whose district was found (`counts`) and those placed in a single district
+ * (`confident` with `hit`), then the confident placements that were wrong, computed from `results`.
  */
 export function baselineFigures(reader: unknown, resolver: unknown): BaselineFigure[] {
   const R = READER_BASELINE;
   const X = RESOLVER_BASELINE;
   const scans = pick(reader, ["scans", "sonnet_strip", "counts"], R) as Record<string, unknown>;
   const surname = pick(reader, ["households", "sonnet", "fields", "surname_close"], R) as Record<string, unknown>;
-  if (!isRecord(scans) || !isRecord(surname)) throw new Error(`baselines: ${R} is malformed`);
-  if (!Array.isArray(resolver)) throw new Error(`baselines: ${X} is not a list of records`);
+  const given = pick(reader, ["households", "sonnet", "fields", "given_close"], R) as Record<string, unknown>;
+  if (!isRecord(scans) || !isRecord(surname) || !isRecord(given)) throw new Error(`baselines: ${R} is malformed`);
+  const names = [surname.correct, given.correct, surname.scored, given.scored];
+  const nameCount = names.every(isCount) ? (names[0] as number) + (names[1] as number) : NaN;
+  const nameTotal = names.every(isCount) ? (names[2] as number) + (names[3] as number) : NaN;
+  const man = cityRows(resolver, "manhattan", "man", X);
+  const bos = cityRows(resolver, "boston", "bos", X);
+  const single = (c: { rows: Rows }) => c.rows.filter((r) => r.confident && r.hit).length;
+  const confident = [...man.rows, ...bos.rows].filter((r) => r.confident);
+  const wrong = confident.filter((r) => !r.hit).length;
+  const w = "households.sonnet.fields.{surname,given}_close";
   return [
     figure("House numbers read correctly", scans.house_ok, scans.house_entries, R, "scans.sonnet_strip.counts"),
-    figure("Surnames, close match", surname.correct, surname.scored, R, "households.sonnet.fields.surname_close"),
-    resolverFigure("Manhattan addresses placed in the right district", "man", resolver, X),
-    resolverFigure("Boston addresses placed in the right district", "bos", resolver, X),
+    figure("Names read correctly, surnames and given names, close match", nameCount, nameTotal, R, w),
+    figure("Manhattan test addresses whose 1950 district was found", man.hits, man.total, X, "counts.manhattan"),
+    figure("Manhattan test addresses placed in a single district", single(man), man.total, X, "results man*"),
+    figure("Boston test addresses whose 1950 district was found", bos.hits, bos.total, X, "counts.boston"),
+    figure("Boston test addresses placed in a single district", single(bos), bos.total, X, "results bos*"),
+    figure("Single-district placements that were wrong", wrong, confident.length, X, "results"),
   ];
 }
 
@@ -77,7 +96,7 @@ export async function loadBaselineFigures(dir = dataDir()): Promise<BaselineFigu
   // Literal file names, so that the bundler traces these two files and not the whole project.
   const [reader, resolver] = await Promise.all([
     read(READER_BASELINE, readFile(path.join(dir, "reader_baseline.json"), "utf8")),
-    read(RESOLVER_BASELINE, readFile(path.join(dir, "resolver_tiger_nyc_boston.json"), "utf8")),
+    read(RESOLVER_BASELINE, readFile(path.join(dir, "resolver_runtime.json"), "utf8")),
   ]);
   return baselineFigures(reader, resolver);
 }

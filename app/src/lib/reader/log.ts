@@ -28,6 +28,8 @@ export const LOG_CODES = [
   "evidence_invalid",
   "invalid_request",
   "reader_unavailable",
+  // A New_Lookup was refused by the per-client limit (experience Req 29.1). Carries nothing else.
+  "rate_limited",
   // Fixture_Mode was requested in production and refused (experience Req 24.2). Carries nothing else.
   "fixture_refused",
   "source_unavailable",

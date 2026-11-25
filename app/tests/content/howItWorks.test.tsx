@@ -13,7 +13,9 @@ const APP = join(__dirname, "..", "..");
 const REPO = join(APP, "..");
 const TMP = join(REPO, "tests", "results", "tmp");
 const READER = "reader_baseline.json";
-const RESOLVER = "resolver_tiger_nyc_boston.json";
+const RESOLVER = "resolver_runtime.json";
+const R_ = `tests/baselines/${READER}`;
+const X_ = `tests/baselines/${RESOLVER}`;
 const readJson = (f: string) => JSON.parse(readFileSync(join(REPO, "tests", "baselines", f), "utf8"));
 
 /** A data dir holding the two baseline files, optionally changed by the callers. */
@@ -29,25 +31,24 @@ function dataDir(edit?: (reader: any, resolver: any) => void): string {
 }
 
 describe("baseline figures", () => {
-  it("reads four figures with count, total and source from the committed baseline files", async () => {
+  it("reads the figures from reader_baseline.json and resolver_runtime.json", async () => {
     const f = await loadBaselineFigures(dataDir());
-    expect(f).toHaveLength(4);
+    expect(f).toHaveLength(7);
     const reader = readJson(READER);
     const counts = reader.scans.sonnet_strip.counts;
     expect([f[0].count, f[0].total]).toEqual([counts.house_ok, counts.house_entries]);
     const sn = reader.households.sonnet.fields.surname_close;
-    expect([f[1].count, f[1].total]).toEqual([sn.correct, sn.scored]);
-    const rows = readJson(RESOLVER) as { id: string; hit?: boolean }[];
-    for (const [i, p] of [[2, "man"], [3, "bos"]] as const) {
-      const own = rows.filter((r) => r.id.startsWith(p));
-      expect([f[i].count, f[i].total]).toEqual([own.filter((r) => r.hit === true).length, own.length]);
-    }
-    expect(f.map((x) => x.source)).toEqual([
-      `tests/baselines/${READER}`,
-      `tests/baselines/${READER}`,
-      `tests/baselines/${RESOLVER}`,
-      `tests/baselines/${RESOLVER}`,
-    ]);
+    const gv = reader.households.sonnet.fields.given_close;
+    expect([f[1].count, f[1].total]).toEqual([sn.correct + gv.correct, sn.scored + gv.scored]);
+    const res = readJson(RESOLVER);
+    expect([f[2].count, f[2].total]).toEqual([res.counts.manhattan.hits, res.counts.manhattan.total]);
+    expect([f[4].count, f[4].total]).toEqual([res.counts.boston.hits, res.counts.boston.total]);
+    const own = (p: string) => Object.entries(res.results).filter(([id]) => id.startsWith(p)).map(([, r]: any) => r);
+    expect(f[3].count).toBe(own("man").filter((r: any) => r.status === "confident" && r.hit).length);
+    expect(f[5].count).toBe(own("bos").filter((r: any) => r.status === "confident" && r.hit).length);
+    const conf = [...own("man"), ...own("bos")].filter((r: any) => r.status === "confident");
+    expect([f[6].count, f[6].total]).toEqual([conf.filter((r: any) => !r.hit).length, conf.length]);
+    expect(f.map((x) => x.source)).toEqual([R_, R_, X_, X_, X_, X_, X_]);
   });
 
   it("computes the share from the count and the total", () => {
@@ -62,8 +63,10 @@ describe("baseline figures", () => {
     ["surname_close removed", (r) => delete r.households.sonnet.fields.surname_close],
     ["surname count not a number", (r) => (r.households.sonnet.fields.surname_close.correct = "67")],
     ["scans removed", (r) => delete r.scans],
-    ["no Manhattan records", (_r, x) => x.splice(0, x.length, ...x.filter((y: { id: string }) => !y.id.startsWith("man")))],
-    ["no Boston records", (_r, x) => x.splice(0, x.length, ...x.filter((y: { id: string }) => !y.id.startsWith("bos")))],
+    ["given_close removed", (r) => delete r.households.sonnet.fields.given_close],
+    ["Manhattan counts removed", (_r, x) => delete x.counts.manhattan],
+    ["Boston total zero", (_r, x) => (x.counts.boston.total = 0)],
+    ["results removed", (_r, x) => delete x.results],
   ])("fails when a figure is missing or invalid: %s", async (_name, edit) => {
     await expect(loadBaselineFigures(dataDir(edit))).rejects.toThrow(/baselines:/);
   });
@@ -71,7 +74,7 @@ describe("baseline figures", () => {
   it("fails when a baseline file is missing, and when the resolver file is not a list", async () => {
     mkdirSync(TMP, { recursive: true });
     await expect(loadBaselineFigures(mkdtempSync(join(TMP, "how-it-works-empty-")))).rejects.toThrow(/cannot read/);
-    expect(() => baselineFigures(readJson(READER), {})).toThrow(/not a list/);
+    expect(() => baselineFigures(readJson(READER), {})).toThrow(/baselines:/);
   });
 
   it("is copied by copy-data as required files", () => {
@@ -84,7 +87,7 @@ describe("baseline figures", () => {
 describe("the page text", () => {
   const sentinel = [
     { label: "House numbers read correctly", count: 7771, total: 8882, source: "tests/baselines/a.json" },
-    { label: "Surnames, close match", count: 6663, total: 9994, source: "tests/baselines/a.json" },
+    { label: "Surnames, close match", count: 6663, total: 9994, source: "tests/baselines/b.json" },
   ];
   const html = renderToStaticMarkup(<HowItWorksView figures={sentinel} />);
   const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -94,7 +97,8 @@ describe("the page text", () => {
     expect(text).toContain("7771 of 8882");
     expect(text).toContain(sharePercent(sentinel[0]));
     expect(text).toContain("6663 of 9994");
-    expect(text).toContain("tests/baselines/a.json");
+    expect(text).toMatch(/Measured in .*tests\/baselines\/a\.json.*tests\/baselines\/b\.json/);
+    expect(html.match(/<table[\s\S]*<\/table>/)![0]).not.toContain("tests/baselines");
   });
 
   it("types no number in the prose except the years 1950, 2024 and the 72-year rule", () => {

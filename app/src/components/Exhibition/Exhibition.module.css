@@ -54,9 +54,18 @@
   color: var(--oxblood);
 }
 
-.sources,
-.further,
 .districts {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: var(--text-small);
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+
+.sources,
+.further {
   display: grid;
   gap: 10px;
   font-size: var(--text-small);
@@ -73,22 +82,36 @@
   max-width: 38em;
 }
 
+/* One column at 390 px, two from 640 px, three from 960 px. */
 .streets {
-  display: grid;
-  gap: 14px;
+  column-count: 1;
+  column-gap: 32px;
   margin-top: 8px;
+}
+
+@media (min-width: 640px) {
+  .streets {
+    column-count: 2;
+  }
+}
+
+@media (min-width: 960px) {
+  .streets {
+    column-count: 3;
+  }
 }
 
 .street {
   display: grid;
   gap: 4px;
+  break-inside: avoid;
+  margin-bottom: 14px;
 }
 
 .streetName {
   font-family: var(--f-data);
   font-size: var(--text-ref);
-  letter-spacing: .06em;
-  text-transform: uppercase;
+  letter-spacing: .02em;
 }
 
 .houses {

@@ -26,6 +26,7 @@
 
 import type { KvStore, ReaderCache } from "./cache";
 import { headerSuppressionKey, renderLineCrop, suppressionKey, type LineCropRender, type SuppressionSet } from "./evidence";
+import { admitLookup } from "./lookupLimit";
 import { readHeader, type ReadHeaderResult } from "./header";
 import { ensurePageGeometry } from "./geometryOps";
 import { BOX_HEADER, fetchPage, makeCrop, type FetchLike } from "./images";
@@ -97,15 +98,25 @@ export interface ReaderDeps {
   log: ReaderLogger;
   /** A fresh 22-character base64url Lookup_Id. Default: 128 random bits. */
   randomId?: () => string;
+  /**
+   * `REMOVAL_HASH_SECRET`, trimmed: the key of the Client_Key HMAC. `bindReader` always sets the field: a string, or
+   * `null` when the variable is unset or blank, and then a New_Lookup is answered 503 `reader_unavailable` (experience
+   * Req 29.5; a Cache_Served_Lookup never needs it). Absent (`undefined`) means no limiter is configured: only
+   * `ReaderDeps` built by hand (tests that do not test the limit) leave it out, and no New_Lookup is counted or refused.
+   */
+  secret?: string | null;
+  /** What the Client_Key is made of. Default: the caller's address. Fixture_Mode replaces it with a fixed value per street. */
+  limitIdentity?: (req: Request, streetKey: string) => string;
 }
 
 // ---------- responses ----------
 
-export type ErrorCode = "invalid_request" | "reader_unavailable" | "source_unavailable" | "not_found" | "withheld" | "internal";
+export type ErrorCode = "invalid_request" | "rate_limited" | "reader_unavailable" | "source_unavailable" | "not_found" | "withheld" | "internal";
 
 /** Fixed texts, so no error message (and nothing it might contain) reaches a client. */
 const MESSAGES: Record<ErrorCode, string> = {
   invalid_request: "The request is not valid.",
+  rate_limited: "Too many requests right now. Please wait a minute and try again.",
   reader_unavailable: "The page reader is not available right now. Please try again later.",
   source_unavailable: "The census page image could not be loaded right now. Please try again later.",
   not_found: "No such page or line.",
@@ -337,6 +348,22 @@ export async function handleLookup(req: Request, deps: ReaderDeps): Promise<Resp
     const pageIndex = await staticData(deps.pageIndex);
     const v = validateLookupRequest(body.value, pageIndex);
     if (!v.ok) return rejected(deps, v.invalid_fields);
+
+    // New_Lookup limit (experience Req 29): before anything is stored, fetched or paid for.
+    const aliases = await staticData(deps.aliases);
+    const admission = await admitLookup(req, v.value, deps, {
+      pageIndex,
+      aliases,
+      known: (record, inputs) => knownSetsOf(deps, record)(inputs),
+    });
+    if (admission === "rate_limited") {
+      log(deps, { code: "rate_limited" });
+      return errorResponse("rate_limited", 429);
+    }
+    if (admission === "unavailable") {
+      log(deps, { code: "reader_unavailable" });
+      return errorResponse("reader_unavailable", 503);
+    }
 
     let started;
     try {

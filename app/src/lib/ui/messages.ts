@@ -245,8 +245,22 @@ export const NOT_PLACED_TEXT = {
   exhibitionsLead: "Two neighborhoods are read street by street. You can browse them:",
   /** Req 15.2: one Candidate, and its pages did not hold the address. */
   notFoundInEd: (address: string, ed: string): string => `${address} was not found on the pages of district ${ed}.`,
+  /** The lead when the resolver gives no reason of its own: the two reasons of the design (Req 15.1). */
+  defaultReason: "It may lie outside the districts we cover, or it was not found on the pages we have read.",
   anotherAddress: "Try another address",
 } as const;
+
+/** The resolver's opening sentence, which only repeats the heading. */
+const NOT_PLACED_OPENING = /^\s*we couldn['\u2019]t place this address\.?\s*/i;
+
+/**
+ * The one lead of the Not_Placed_Screen (Req 15.1): the Resolve_Response message without its opening sentence (the
+ * heading says it already), or the default reason when nothing else remains. It never repeats the heading.
+ */
+export function notPlacedLead(message: string): string {
+  const rest = message.replace(NOT_PLACED_OPENING, "").trim();
+  return rest !== "" ? rest : NOT_PLACED_TEXT.defaultReason;
+}
 
 export const NOT_COVERED_TEXT = {
   /** Req 15.3. */

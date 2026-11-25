@@ -1630,14 +1630,12 @@
     {
       "id": "rate_limited",
       "world": "main",
-      "address": "74 E 7th St",
+      "address": "105 E 24th St",
       "city": "Manhattan",
-      "house_number": "74",
-      "street": "E 7th St",
-      "eds": [
-        "31-533"
-      ],
-      "expect": "Service_State rate_limited: no script. Reached through the real limiter (Req 29): the 11th New_Lookup of one client within 60 minutes answers HTTP 429."
+      "house_number": "105",
+      "street": "E 24th St",
+      "eds": [],
+      "expect": "Service_State rate_limited: no script, no canned resolve. The address resolves for real to ED 31-52, which has no fixture scans (eds is empty so nothing seeds it), so the lookup is a New_Lookup. Fixture boot seeds the limit already reached for this street (Req 29), so the real limiter answers HTTP 429."
     },
     {
       "id": "not_found_candidates",

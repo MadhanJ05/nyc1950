@@ -48,6 +48,7 @@ const ENV_VARS = [
   "READER_DAILY_BUDGET_USD",
   "READER_MAX_PAGES",
   "READER_MAX_CALLS",
+  "REMOVAL_HASH_SECRET",
   "VERCEL",
   "NODE_ENV",
 ] as const;
@@ -150,6 +151,8 @@ beforeEach(() => {
     saved[k] = process.env[k];
     delete process.env[k];
   }
+  // The New_Lookup limit (experience Req 29.5) needs a key; an obvious fake.
+  process.env.REMOVAL_HASH_SECRET = "test-only-not-a-real-secret";
   vi.spyOn(process, "cwd").mockReturnValue(CWD);
   for (const m of ["log", "info", "warn", "error", "debug"] as const) vi.spyOn(console, m).mockImplementation(() => undefined);
   net = installNet();

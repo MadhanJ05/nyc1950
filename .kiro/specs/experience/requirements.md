@@ -351,7 +351,7 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 4. WHEN the Record_Page or the District_Picker shows a district, THE Web_App SHALL load only the Map_Tile of that ED, on demand.
 5. THE Then_And_Now_Map SHALL draw the streets as `--sepia` hairlines whose width depends on street class, with no tile provider, no map brand and no external request.
 6. THE Then_And_Now_Map SHALL draw the 1950 district outline from the Candidate `geometry` with a `--lamp-soft` fill and an edge whose contrast against the map background is at least 3:1.
-7. WHEN the Resolve_Response `map_position` is a point, THE Then_And_Now_Map SHALL mark the address with a dot and label it with the address as submitted.
+7. WHEN the Resolve_Response `map_position` is a point, THE Then_And_Now_Map SHALL mark the address with a dot and label it with the address as submitted, and no district label SHALL sit on the dot or its label (the mark, its label, the district labels and the Street_Labels share one collision list).
 8. WHERE a Vanished_Segment exists, THE Then_And_Now_Map SHALL draw it dashed in `--oxblood` with the Vanished_Address_Label.
 9. WHERE the Resolve_Response `address_exists_today` is false and no Vanished_Segment exists, THE Then_And_Now_Map SHALL show the Vanished_Address_Label with no dashed line, and SHALL still draw the 1950 district outline when the Candidate `geometry` is not null.
 10. WHEN the Candidate `geometry` is null, THE Then_And_Now_Map SHALL show the Boundary_Text Sides as text (once: the Record_Page SHALL NOT repeat them for that district below the map) with the statement "This district's outline couldn't be rebuilt from its 1950 description" and SHALL draw no outline.
@@ -379,7 +379,7 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 
 #### Acceptance Criteria
 
-1. WHEN the Resolve_Response Status is `not_placed`, THE Web_App SHALL show the Not_Placed_Screen with the heading "We couldn't place this address in 1950", the Resolve_Response message, and links to both Exhibition_Pages.
+1. WHEN the Resolve_Response Status is `not_placed`, THE Web_App SHALL show the Not_Placed_Screen with the heading "We couldn't place this address in 1950", ONE lead sentence that gives the reason (the Resolve_Response message without its opening sentence, which only repeats the heading, or, when nothing remains, the statement that the address may lie outside the districts covered or was not found on the pages read), and links to both Exhibition_Pages.
 2. WHEN a Search ends with Lookup_Outcome `not_found` and the Resolve_Response has exactly 1 Candidate, THE Web_App SHALL show the Not_Placed_Screen with the statement that the address was not found on the pages of that ED, and the ED's Sides.
 3. WHEN the Resolve_Response Status is `not_covered`, THE Web_App SHALL show "We only cover Manhattan and Boston for now" with the two Try_Chips and SHALL start no reader request.
 4. WHEN the Resolve_Response Status is `invalid_request`, THE Address_Form SHALL show an inline error on each field named in `invalid_fields` and SHALL keep the visitor's input.
@@ -425,9 +425,9 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 1. THE Exhibition_Page SHALL show the Exhibition_Text of its neighborhood verbatim, except as stated in criterion 10, with each footnote marker linked to its numbered source and each source linked to its URL.
 2. THE Exhibition_Page SHALL show the "Further reading" list of `docs/content/erased-neighborhoods.md`.
 3. THE Exhibition_Page SHALL use no animation, sound, parallax or effect beyond the shared focus and hover styles.
-4. THE Exhibition_Page SHALL show the Street_Index, listing every street named in the Boundary_Text Sides of the neighborhood's Showcase_EDs in alphabetical order.
+4. THE Exhibition_Page SHALL show the Street_Index, listing every street named in the Boundary_Text Sides of the neighborhood's Showcase_EDs in alphabetical order, in title case, in two or three columns on a wide screen and one at 390 px, without the names that the Suggestion_Builder's non-street rules reject (a river, a boundary of a play ground, an "extended" stub, or several streets joined in one entry).
 5. WHERE cached Page_Scans exist for Pages of the neighborhood's Showcase_EDs, THE Street_Index SHALL list under each street the house numbers whose Effective_Street has an exact Street_Match with that street, each linked to its Record_URL.
-6. WHILE no cached Page_Scan exists for any Page of the neighborhood's Showcase_EDs, THE Street_Index SHALL show the statement "The pages of these districts haven't been read yet. You can still search any address on these streets." and the list of Showcase_EDs with their Boundary_Text.
+6. WHILE no cached Page_Scan exists for any Page of the neighborhood's Showcase_EDs, THE Street_Index SHALL show the statement "The pages of these districts haven't been read yet. You can still search any address on these streets." and one compact row per Showcase_ED, such as "District 15-168 · Bounded by Green, Chardon, Cambridge, Lynde", built from the "Bounded by" clause of its Boundary_Text and never showing the raw description.
 7. THE Exhibition_Page SHALL show no person, name or household that does not come from a Household_Reading in the Reader_Cache, and SHALL show no placeholder or sample person.
 8. THE Exhibition_Page SHALL build the Street_Index without any model call.
 9. THE Home SHALL link to each Exhibition_Page through a door showing the neighborhood name, the city and one sourced sentence from the Exhibition_Text.
@@ -441,7 +441,7 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 #### Acceptance Criteria
 
 1. THE How_It_Works_Page SHALL explain the five steps (address, district, pages, reading, record) in plain language.
-2. THE How_It_Works_Page SHALL show the measured accuracy figures (house numbers, names close match, Manhattan resolver, Boston resolver) read at build time from the Baseline_Files, each with its count, total and measurement source file, and SHALL contain no accuracy figure typed by hand.
+2. THE How_It_Works_Page SHALL show the measured accuracy figures (house numbers, names close match, Manhattan resolver, Boston resolver) read at build time from the Baseline_Files, each with its count and total, with the measurement source files named once in a footnote under the table, and SHALL contain no accuracy figure typed by hand. The resolver figures SHALL be read from `tests/baselines/resolver_runtime.json` (`counts`, and `results` for the number placed in a single district and the number of confident but wrong placements) and the names figure SHALL add the surname and given-name close matches of `tests/baselines/reader_baseline.json`.
 3. THE How_It_Works_Page SHALL credit the National Archives 1950 census, the AWS Open Data bucket `nara-1950-census`, the U.S. Census Geocoder, Census TIGER/Line 2024 and Anthropic Claude, and SHALL describe the use of Kiro specs, steering and hooks.
 4. THE How_It_Works_Page SHALL explain the privacy rules: public record under the 72-year rule, no race as text, removal on request, and that typed addresses are not stored with a person.
 5. THE How_It_Works_Page SHALL state that a removal hides the person on this site only, and that the original page image stays public at the U.S. National Archives.

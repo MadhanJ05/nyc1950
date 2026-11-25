@@ -40,7 +40,7 @@ const REQ_24_6: { name: string; id: string; check: (s: Scenario) => boolean }[] 
   { name: "not_covered", id: "not_covered", check: (s) => s.resolve?.status === "not_covered" },
   { name: "needs_disambiguation", id: "needs_disambiguation", check: (s) => s.resolve?.status === "needs_disambiguation" },
   { name: "budget_exhausted", id: "budget_exhausted", check: (s) => s.script !== undefined },
-  { name: "rate_limited", id: "rate_limited", check: (s) => s.script === undefined && s.resolve === undefined },
+  { name: "rate_limited", id: "rate_limited", check: (s) => s.script === undefined && s.resolve === undefined && s.eds.length === 0 },
   { name: "reader_unavailable", id: "reader_unavailable", check: (s) => s.script?.lookup?.status === 503 },
   { name: "source_unavailable", id: "source_unavailable", check: (s) => s.script?.scan?.[0]?.status === 502 },
   { name: "geocoder_unavailable", id: "geocoder_unavailable", check: (s) => s.resolve?.status === "geocoder_unavailable" },
@@ -245,6 +245,21 @@ describe("canned resolve scenarios", () => {
 
   it("answers geocoder_unavailable with HTTP 503 like the real handler", async () => {
     expect((await resolve(await scenario("geocoder_unavailable"))).status).toBe(503);
+  });
+});
+
+describe("rate_limited", () => {
+  it("resolves for real to an ED with no fixture scans, and the real limiter answers 429 with no network", async () => {
+    const s = await scenario("rate_limited");
+    const { body } = await resolve(s);
+    const eds = body.candidates.map((c) => c.ed);
+    expect(eds).toEqual(["31-52"]);
+    const all = (await loadScenarios()).scenarios.flatMap((x) => x.eds);
+    expect(all).not.toContain("31-52");
+    const run = await drive(s, eds);
+    expect(run.lookupStatus).toBe(429);
+    const res = await lookupPost(post("/api/reader/lookup", { house_number: s.house_number, street: s.street, city: "manhattan", eds }));
+    expect(await res.json()).toMatchObject({ error: "rate_limited" });
   });
 });
 

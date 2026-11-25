@@ -14,7 +14,7 @@ import { HomeSearch } from "../../src/components/HomeSearch/HomeSearch";
 import { SearchApp } from "../../src/components/SearchApp/SearchApp";
 import type { LookupResult, LookupStarted, ScanResponse } from "../../src/lib/reader/types";
 import type { ResolveResponse } from "../../src/lib/resolver/types";
-import { DISAMBIGUATE_TEXT, EXHIBITION_LINKS, INVALID_TEXT, NOT_COVERED_TEXT, NOT_PLACED_TEXT, TRY_EXAMPLES, exampleText } from "../../src/lib/ui/messages";
+import { DISAMBIGUATE_TEXT, EXHIBITION_LINKS, INVALID_TEXT, NOT_COVERED_TEXT, NOT_PLACED_TEXT, TRY_EXAMPLES, exampleText, notPlacedLead } from "../../src/lib/ui/messages";
 import { placementFor, placementOf } from "../../src/lib/ui/placement";
 import { VERSIONS } from "./recordFixture";
 
@@ -131,6 +131,12 @@ describe("placementFor (Req 15.1 to 15.5)", () => {
 });
 
 describe("not_placed (Req 15.1, 15.6)", () => {
+  it("builds one lead: the message without its opening sentence, else the default reason", () => {
+    expect(notPlacedLead("We couldn't place this address. No 1950 district names this street.")).toBe("No 1950 district names this street.");
+    expect(notPlacedLead("We couldn't place this address.")).toBe(NOT_PLACED_TEXT.defaultReason);
+    expect(notPlacedLead("")).toBe(NOT_PLACED_TEXT.defaultReason);
+  });
+
   it("shows the heading, the resolver message and links to both Exhibition_Pages, with no person and no reader request", async () => {
     const s = scenario("not_placed");
     answerWith(s.resolve);
@@ -138,7 +144,9 @@ describe("not_placed (Req 15.1, 15.6)", () => {
     await submit(s.address, s.city);
     await screen.findByRole("heading", { name: NOT_PLACED_TEXT.heading });
     expect(screen.queryByText("Hero")).toBeNull();
-    expect(screen.getByText(s.resolve.message)).toBeTruthy();
+    expect(screen.getByText(notPlacedLead(s.resolve.message))).toBeTruthy();
+    expect(document.querySelectorAll(`[data-resolve-message]`)).toHaveLength(1);
+    expect(notPlacedLead(s.resolve.message)).not.toMatch(/couldn.t place/i);
     const links = within(document.querySelector("[data-exhibition-links]") as HTMLElement).getAllByRole("link");
     expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual(EXHIBITION_LINKS.map((l) => [l.label, l.href]));
     expect(screen.getByText(NOT_PLACED_TEXT.kind)).toBeTruthy();
@@ -153,7 +161,7 @@ describe("not_placed (Req 15.1, 15.6)", () => {
     const user = await submit(s.address, s.city);
     await user.click(await screen.findByRole("button", { name: NOT_PLACED_TEXT.anotherAddress }));
     expect(screen.getByText("Hero")).toBeTruthy();
-    expect(screen.queryByText(s.resolve.message)).toBeNull();
+    expect(screen.queryByText(notPlacedLead(s.resolve.message))).toBeNull();
   });
 
   it("shows it in record mode too", async () => {

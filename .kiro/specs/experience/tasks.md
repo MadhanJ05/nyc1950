@@ -165,7 +165,7 @@ Property tests are optional (`*`) except the four privacy properties (Properties
     - Required. Add the page handler, all three sizes, line and header masks to `suppression.property.test.ts`
     - **Validates: Requirements 12.4, 12.5, 12.11, 22.5**
   - [x] 5.4 Build the Page_Viewer
-    - `PageViewer` (dynamic import, native `<dialog>` with `showModal()`, `aria-labelledby` naming ED, sheet and line, focus returned to the opener, pointer/touch/wheel/pinch/keys pan and zoom clamped 1–6×, `0` resets, `full` swapped in above preview resolution, Line_Outline at `line_box_pct` and centred for `detected`, Calibrated_Caption for `calibrated`, View Transition with a 300 ms CSS fallback and instant under reduced motion, 502 retry, 410 Withheld_Note with no retry, credit and `image_url` link). `EvidenceFigure` opens it
+    - `PageViewer` (dynamic import, native `<dialog>` with `showModal()`, `aria-labelledby` naming ED, sheet and line, focus returned to the opener, pointer/touch/wheel/pinch/keys pan and zoom clamped 1–6×, `0` resets, `full` swapped in above preview resolution, Line_Outline at `line_box_pct` and centred for `detected`, Calibrated_Caption for `calibrated`, FLIP zoom from the line into the page over 450 ms with no View Transitions API, instant under reduced motion, 502 retry, 410 Withheld_Note with no retry, credit and `image_url` link). `EvidenceFigure` opens it
     - _Requirements: 10.4, 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.8, 11.9, 11.10, 26.3, 27.6_
   - [ ]* 5.5 Write component tests for the Page_Viewer
     - Keys `+ - 0`, zoom clamp, Escape closes and focus returns, outline only for `detected`, 410 shows no retry
@@ -175,7 +175,7 @@ Property tests are optional (`*`) except the four privacy properties (Properties
 
 - [x] 6. Map
   - [x] 6.1 Implement the Map_Builder and commit the tiles
-    - `pipeline/build_map_tiles.py`: reuse `tiger2.load(county)`; for each ED with a non-null outline, clip road, rail and water edges to the bbox plus 150 m, Douglas–Peucker at 2 m, quantize to 4096 with delta encoding, write `app/public/map/<ed>.<sha8>.json` and `manifest.json` deterministically; exit 1 with the 10 largest files above 30 KB gzip per tile or 20 MB total
+    - `pipeline/build_map_tiles.py`: reuse `tiger2.load(county)`; for each ED with a non-null outline, clip road, rail and water edges to the Frame_Box (the outline's bbox grown to at least 500 m across or 1.6 times its size, never less than 150 m beyond the outline, aspect 0.6 to 1.2), Douglas–Peucker at 2 m, quantize to 4096 with delta encoding, write `app/public/map/<ed>.<sha8>.json` and `manifest.json` deterministically; exit 1 with the 10 largest files above 30 KB gzip per tile or 20 MB total
     - Add the `/map/*` cache headers to `next.config.ts`. TIGER inputs come from `data/fetch_data.sh` (free)
     - _Requirements: 13.1, 13.2, 13.3_
   - [ ]* 6.2 Write pytest tests for the Map_Builder
@@ -210,7 +210,7 @@ Property tests are optional (`*`) except the four privacy properties (Properties
     - One test per Service_State text and per notice
     - _Requirements: 16.1, 16.2, 16.4, 16.5, 16.6, 16.7, 28.1_
   - [x] 7.6 Build the Exhibition_Pages and Home doors
-    - `data/ref/content_flags.json` (`slum_label_verified: false`); `copy-data.mjs` copies it and `erased-neighborhoods.md`; `lib/content/exhibition.ts` parses intro, footnotes, further reading and door sentence, and drops the Slum_Label_Sentence and its sole footnotes while the flag is not `true`
+    - `data/ref/content_flags.json` (`slum_label_verified: true`, verified by the coordinator); `copy-data.mjs` copies it and `erased-neighborhoods.md`; `lib/content/exhibition.ts` parses intro, footnotes, further reading and door sentence, and drops the Slum_Label_Sentence and its sole footnotes while the flag is not `true`
     - `erased/[hood]/page.tsx` (`generateStaticParams`, `revalidate = 3600`, no motion CSS, Street_Index from cached scans through `interpretPages` and `streetMatch`, the fixed sentence and ED list when nothing is cached, no persons). `Door` components on Home with oxblood headings on paper cards
     - _Requirements: 2.1, 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8, 18.9, 18.10, 18.11_
   - [ ]* 7.7 Write exhibition tests
@@ -224,7 +224,7 @@ Property tests are optional (`*`) except the four privacy properties (Properties
 
 - [x] 8. Share card
   - [x] 8.1 Implement the Share_Card
-    - `assets/fonts/InstrumentSerif-Regular.ttf` (OFL). `lib/images/shareCard.ts` `shareCrop()`: cache-only `handleResolve`, cached scans, `interpretPages` and `findLineMatches`, first exact segment on a `detected` page, band crop x 6%–52.5% of at most 6 lines, `null` when any line in range or an overlapping header is suppressed, one `fetchPage` (8 s, one attempt)
+    - `assets/fonts/InstrumentSerif-Regular.ttf` (OFL). `lib/images/shareCard.ts` `shareCrop()`: cache-only `handleResolve`, cached scans, `interpretPages` and `findLineMatches`, first exact segment on a `detected` page, band crop x 6%–36% (the Share_Crop_Limit) of at most 6 lines, `null` when any line in range or an overlapping header is suppressed, one `fetchPage` (8 s, one attempt)
     - `record/[city]/[slug]/opengraph-image.tsx` (1200 × 630, title, product name, crop or the text-only `--ink` card, `max-age=86400`); `generateMetadata` sets the title and `summary_large_image`
     - _Requirements: 17.2, 17.3, 17.4, 17.5, 17.6, 17.7_
   - [x] 8.2 Extend Properties 1 and 2 to the share crop
@@ -234,32 +234,32 @@ Property tests are optional (`*`) except the four privacy properties (Properties
   - [x] 8.3 Checkpoint: share card screenshots and regression check
     - Add `sharecard-found` and `sharecard-textonly` (the `opengraph-image` URLs) to `screens.json`. Run `bash scripts/screens.sh` and `bash scripts/regression-check.sh`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 9. Removal flow and lookup rate limit
-  - [ ] 9.1 Implement the Removal_Route
+- [x] 9. Removal flow and lookup rate limit
+  - [x] 9.1 Implement the Removal_Route
     - `lib/removal/clientKey.ts` (`clientIp`, HMAC `clientKey`), `validate.ts` (field rules, Page_Index check, honeypot), `store.ts` (10-minute and daily limits, `rm:v1:*` keys with 90-day TTL, counter TTL 600 s); `api/removal/route.ts` (POST, JSON, 8,192-byte limit, 202/400/429/503, logs `{ code, ms }` only, memory store in Fixture_Mode)
     - _Requirements: 21.1, 21.2, 21.3, 21.4, 21.5, 21.6, 21.7, 21.8_
-  - [ ] 9.2 Write Removal_Route tests
+  - [x] 9.2 Write Removal_Route tests
     - Validation errors, honeypot 202 with nothing stored, 6th request in 10 minutes and the 101st of the day give 429, 503 without secret, TTL of 90 days on stored requests
     - _Requirements: 21.2, 21.3, 21.4, 21.5, 21.7, 28.3_
   - [ ]* 9.3 Write property test for removal validation
     - **Property 11: Removal route validation stores nothing on rejection**
     - **Validates: Requirements 21.2, 21.3, 21.4, 21.5, 21.8**
-  - [ ] 9.4 Build the Removal_Form page
+  - [x] 9.4 Build the Removal_Form page
     - `report/page.tsx` with `searchParams` prefill and `RemovalForm` (native radios, inputs and textarea with `maxLength`, visible labels, hidden honeypot, 90-day statement above the button, thank-you text with no identifier, inline errors keeping input, no owner email). Person_Row gains its report action linking to `/report?url=&ed=&file=&line=`
     - _Requirements: 8.18, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7_
-  - [ ] 9.5 Write the Removal_List_Script
+  - [x] 9.5 Write the Removal_List_Script
     - `app/scripts/removals.ts`: list the last 91 days oldest first, `--approve <id>` prints the Suppression_List entry only, `--delete <id>` expires the key at once; credentials from the environment only; no model import
     - _Requirements: 22.1, 22.2, 22.3, 22.4_
-  - [ ] 9.6 Implement the New_Lookup limit
+  - [x] 9.6 Implement the New_Lookup limit
     - Split the pure `buildLookupRecord` out of `startLookup` with no behaviour change; `lib/reader/lookupLimit.ts` `admitLookup()` (cache-served test with `progress()` and `readPlan()`, 503 without secret, six 10-minute buckets, limit 10, TTL 3900 s); call it from `handleLookup` before `startLookup`; `bindReader` passes `REMOVAL_HASH_SECRET` as the optional `secret`; fixture boot pre-seeds the counter for the `rate_limited` scenario
     - _Requirements: 16.4, 29.1, 29.2, 29.3, 29.4, 29.5, 29.6_
-  - [ ] 9.7 Write lookup limit tests
+  - [x] 9.7 Write lookup limit tests
     - 10th admitted and 11th limited New_Lookup for one Client_Key, a Cache_Served_Lookup after the limit, a second Client_Key not limited, no fetch and no stored Lookup on 429, existing handler tests unchanged
     - _Requirements: 29.1, 29.3, 29.7_
   - [ ]* 9.8 Write property test for the lookup limit
     - **Property 10: Lookup limit counts only new lookups**
     - **Validates: Requirements 29.1, 29.2, 29.3**
-  - [ ] 9.9 Checkpoint: removal screenshots and regression check
+  - [x] 9.9 Checkpoint: removal screenshots and regression check
     - Add `report-empty`, `report-prefilled`, `report-thanks` and `service-rate-limited` to `screens.json`. Run `bash scripts/screens.sh` and `bash scripts/regression-check.sh`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 10. Performance, accessibility and E2E

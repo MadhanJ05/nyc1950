@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { RecordView } from "../../src/components/RecordView/RecordView";
 import type { ResolveResponse } from "../../src/lib/resolver/types";
 import { foundResult, VERSIONS } from "./recordFixture";
-import { ThenAndNowMap, type MapDistrict } from "../../src/components/ThenAndNowMap/ThenAndNowMap";
+import { ThenAndNowMap, collisions, type MapDistrict } from "../../src/components/ThenAndNowMap/ThenAndNowMap";
 import { decodeLine, framePoints, makeFrame, parseTile, positionPoints, type MapTile } from "../../src/lib/ui/mapGeometry";
 import { MAP_TEXT, VANISHED_ADDRESS_LABEL } from "../../src/lib/ui/messages";
 import type { MapPosition } from "../../src/lib/resolver/types";
@@ -209,5 +209,24 @@ describe("RecordView with the map", () => {
     const all = container.querySelectorAll("[data-sides]");
     expect(all).toHaveLength(1);
     expect(all[0]!.closest("[data-map-null]")).not.toBeNull();
+  });
+});
+
+describe("one collision list (district labels, address mark and callout)", () => {
+  it("keeps a district label off the mark and its callout when the district centre is where the address is", () => {
+    const d = district();
+    const fr = makeFrame(framePoints([d.geometry], POINT))!;
+    for (const w of [390, 720]) {
+      const { obstacles, districtLabels } = collisions(fr, w, { point: POINT as Extract<MapPosition, { kind: "point" }>, segment: null, showLabels: true, drawn: [d] });
+      const u = 1000 / w;
+      const mark = obstacles[0]!;
+      for (const l of districtLabels) {
+        const box = { x: (l.xPct / 100) * fr.w - 36 * u, y: (l.yPct / 100) * fr.h - 12 * u, w: 72 * u, h: 24 * u };
+        const hit = box.x < mark.x + mark.w && mark.x < box.x + box.w && box.y < mark.y + mark.h && mark.y < box.y + box.h;
+        expect(hit, `plate ${w}px`).toBe(false);
+      }
+      // the mark box and every placed district label are in the list that the street labels avoid
+      expect(obstacles).toHaveLength(1 + districtLabels.length);
+    }
   });
 });

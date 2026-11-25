@@ -81,8 +81,11 @@ function validateConfig(url: string | undefined, token: string | undefined): { b
   return { base: parsed.toString().replace(/\/+$/, ""), token: token!.trim() };
 }
 
+/** Namespaces this store may touch: the reader cache and the removal requests (`lib/removal/store.ts`). Never `geo:v1:`. */
+const ALLOWED_PREFIXES = [KEY_PREFIX, "rm:v1:"] as const;
+
 function checkKey(key: unknown): asserts key is string {
-  if (typeof key !== "string" || !key.startsWith(KEY_PREFIX)) throw new UpstashKvError("key_outside_namespace");
+  if (typeof key !== "string" || !ALLOWED_PREFIXES.some((p) => key.startsWith(p))) throw new UpstashKvError("key_outside_namespace");
 }
 
 function checkInt(n: unknown): asserts n is number {

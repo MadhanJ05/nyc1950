@@ -51,7 +51,7 @@ export function HowItWorksView({ figures }: { figures: readonly BaselineFigure[]
           How accurate it is
         </h2>
         <p className={styles.text}>
-          These figures were measured against answer keys written by hand from the original pages. Each is shown with its count, its total and the file it was measured in. Names are counted as a close match, which allows a small difference in spelling.
+          These figures were measured against answer keys written by hand from the original pages. Each is shown with its count and its total. Names are counted as a close match, which allows a small difference in spelling.
         </p>
         <table className={styles.figures}>
           <caption className="label">Measured accuracy</caption>
@@ -60,7 +60,6 @@ export function HowItWorksView({ figures }: { figures: readonly BaselineFigure[]
               <th scope="col">Measure</th>
               <th scope="col">Count</th>
               <th scope="col">Share</th>
-              <th scope="col">Measured in</th>
             </tr>
           </thead>
           <tbody>
@@ -71,13 +70,18 @@ export function HowItWorksView({ figures }: { figures: readonly BaselineFigure[]
                   {f.count} of {f.total}
                 </td>
                 <td className="ref">{sharePercent(f)}</td>
-                <td className="ref">
-                  <code>{f.source}</code>
-                </td>
               </tr>
             ))}
           </tbody>
         </table>
+        <p className={styles.note}>
+          Measured in {[...new Set(figures.map((f) => f.source))].map((src, i) => (
+            <span key={src}>
+              {i > 0 ? ", " : ""}
+              <code>{src}</code>
+            </span>
+          ))}.
+        </p>
         <p className={styles.text}>
           A reading can still be wrong. That is why every person comes with the handwritten line to check it against.
         </p>

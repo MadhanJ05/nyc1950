@@ -52,7 +52,7 @@ for world in $WORLDS; do
   # next start runs from app/ (it reads ./.next and ./data). `exec` makes the background PID the server itself.
   # Fixture_Mode (experience Req 24): READER_FIXTURES=1 serves recorded data with no network and no model call, and
   # drops the Anthropic key and the Upstash variables. VERCEL_ENV is unset so that the mode is not refused.
-  ( cd "$REPO/app" && unset VERCEL_ENV && READER_FIXTURES=1 READER_FIXTURE_WORLD="$world" \
+  ( cd "$REPO/app" && unset VERCEL_ENV && READER_FIXTURES=1 READER_FIXTURE_WORLD="$world" REMOVAL_HASH_SECRET=test-only-not-a-real-secret \
       exec node_modules/.bin/next start -H 127.0.0.1 -p "$PORT" ) \
     >"$LOGDIR/next-start-$world.log" 2>&1 &
   SERVER_PID=$!

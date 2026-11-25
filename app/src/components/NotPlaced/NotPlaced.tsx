@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PlacementScreen, placementStyles as styles } from "@/components/PlacementScreen/PlacementScreen";
-import { EXHIBITION_LINKS, MAP_TEXT, NOT_PLACED_TEXT } from "@/lib/ui/messages";
+import { EXHIBITION_LINKS, MAP_TEXT, NOT_PLACED_TEXT, notPlacedLead } from "@/lib/ui/messages";
 
 /**
  * The Couldn't place it screen (experience Req 15.1, 15.2, 15.6). An honest, kind miss: the resolver's message, or the
@@ -31,11 +31,11 @@ export function NotPlaced({
           <p className={styles.lead} data-not-found-in-ed="">
             {NOT_PLACED_TEXT.notFoundInEd(address, district.ed)}
           </p>
-        ) : message ? (
+        ) : (
           <p className={styles.lead} data-resolve-message="">
-            {message}
+            {notPlacedLead(message)}
           </p>
-        ) : undefined
+        )
       }
     >
       {district && district.sides.length > 0 && (

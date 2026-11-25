@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Exhibition as ExhibitionData } from "@/lib/content/exhibition";
-import { UNREAD_STATEMENT, type StreetIndex } from "@/lib/content/streetIndex";
+import { boundedBy, UNREAD_STATEMENT, type StreetIndex } from "@/lib/content/streetIndex";
 import styles from "./Exhibition.module.css";
 
 const shown = (url: string): string => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
@@ -66,11 +66,15 @@ export function ExhibitionView({ exhibition, index }: { exhibition: ExhibitionDa
             </p>
             {index.districts.length > 0 && (
               <ul className={styles.districts} aria-label="Districts of this neighborhood">
-                {index.districts.map((d) => (
-                  <li key={d.ed}>
-                    <span className="ref">District {d.ed}</span> {d.boundary}
-                  </li>
-                ))}
+                {index.districts.map((d) => {
+                  const bounds = boundedBy(d.boundary);
+                  return (
+                    <li key={d.ed}>
+                      <span className="ref">District {d.ed}</span>
+                      {bounds !== "" && ` · ${bounds}`}
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </>
@@ -79,9 +83,9 @@ export function ExhibitionView({ exhibition, index }: { exhibition: ExhibitionDa
           <ul className={styles.streets}>
             {index.streets.map((s) => (
               <li key={s.street} className={styles.street}>
-                <span className={styles.streetName}>{s.street}</span>
+                <span className={styles.streetName}>{s.display}</span>
                 {s.houses.length > 0 && (
-                  <ul className={styles.houses} aria-label={`House numbers on ${s.street}`}>
+                  <ul className={styles.houses} aria-label={`House numbers on ${s.display}`}>
                     {s.houses.map((h) => (
                       <li key={h.house}>
                         <Link href={h.href}>{h.house}</Link>

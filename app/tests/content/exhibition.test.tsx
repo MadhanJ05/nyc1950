@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ExhibitionView } from "@/components/Exhibition/Exhibition";
 import { HOODS, SLUM_LABEL_SENTENCE, parseExhibition, type Seg } from "@/lib/content/exhibition";
-import { UNREAD_STATEMENT, buildStreetIndex, type ShowcaseEd } from "@/lib/content/streetIndex";
+import { UNREAD_STATEMENT, boundedBy, buildStreetIndex, titleCase, type ShowcaseEd } from "@/lib/content/streetIndex";
 import { createReaderCache } from "@/lib/reader/cache";
 import { MemoryKv } from "@/lib/reader/kv/memory";
 import type { PageIndex } from "@/lib/reader/pageIndex";
@@ -110,5 +110,25 @@ describe("the Street_Index", () => {
     const html = renderToStaticMarkup(<ExhibitionView exhibition={exhibition} index={index} />);
     expect(html).toContain('href="/record/manhattan/');
     expect(html).not.toContain("haven&#x27;t been read");
+  });
+});
+
+describe("the exhibition fallback rows and street list", () => {
+  it("builds a compact row from the Bounded by clause, never the raw description", () => {
+    const boston = "Boston city - That part of Ward 3 (Tract H-4 - part) Bounded by Green; Chardon; Cambridge; Lynde. This Enumeration District consists of the following blocks: 7, 20";
+    expect(boundedBy(boston)).toBe("Bounded by Green, Chardon, Cambridge, Lynde");
+    const man = "Manhattan borough - That part of Assembly District 3 (Tract 149 - part) Bounded by W. 65th from and including dwelling at house number 148; Broadway, Columbus Ave.; W. 64th to and excluding dwelling at house number 151.; This Enumeration District consists of the following block: 4 - part";
+    expect(boundedBy(man)).toBe("Bounded by W. 65th, Broadway, Columbus Ave, W. 64th");
+    const project = "Manhattan borough - That part of Assembly District 3 (Tract 151 - part), comprising part of Amsterdam Housing Project. See boundaries shown on Map #23.; This Enumeration District consists of the following block: 1";
+    expect(boundedBy(project)).toBe("Amsterdam Housing Project");
+    expect(boundedBy("Manhattan borough - nothing useful")).toBe("");
+  });
+
+  it("drops non-street sides with the Suggestion_Builder rules and shows title case", async () => {
+    const sides = ["Hudson River", "West boundary of play ground", "W. 58th extended", "Amsterdam Ave.. W. 64th. West End Ave", "AMSTERDAM AVE., W. 64TH, WEST END AVE", "COLUMBUS AVE", "W. 59th"];
+    const d: ShowcaseEd = { ed: "31-345", boundary: "", sides };
+    const index = await buildStreetIndex({ city: "manhattan", districts: [d], pageIndex: null, cache: null, aliases: { manhattan: [], boston: [] } });
+    expect(index.streets.map((s) => s.display)).toEqual(["Columbus Ave", "W. 59th"]);
+    expect(titleCase("McLean")).toBe("McLean");
   });
 });

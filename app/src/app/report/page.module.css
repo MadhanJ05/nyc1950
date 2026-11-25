@@ -1,0 +1,15 @@
+.page {
+  display: grid;
+  gap: clamp(28px, 4vw, 44px);
+  padding-block: clamp(40px, 9vh, 104px) clamp(56px, 10vh, 120px);
+}
+
+.head {
+  display: grid;
+  gap: 16px;
+}
+
+.title {
+  font-size: var(--text-h2);
+  max-width: 16ch;
+}

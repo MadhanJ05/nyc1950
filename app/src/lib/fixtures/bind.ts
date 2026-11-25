@@ -23,7 +23,11 @@ import { decodeGray } from "../reader/geometryOps";
 import { parseHeaderValue } from "../reader/header";
 import { MemoryKv } from "../reader/kv/memory";
 import { calibratedGeometry, computeGeometry } from "../reader/lineGeometry";
+import { BUCKET_MS, COUNTER_TTL_SEC, NEW_LOOKUP_LIMIT, lookupLimitKey } from "../reader/lookupLimit";
 import { loadPageIndex, type PageIndex } from "../reader/pageIndex";
+import { canonicalStreet } from "../reader/validate";
+import { format as formatStreetKey, normalize } from "../resolver/streetKey";
+import { clientKey } from "../removal/clientKey";
 import { parseCachedReadingValue } from "../reader/read";
 import { parseScan } from "../reader/scan";
 import type { CoveredCity, PageGeometry } from "../reader/types";
@@ -171,6 +175,27 @@ class FixtureKv extends MemoryKv {
 
 export type FixtureStore = MemoryKv;
 
+/** The secret of the Client_Key in Fixture_Mode. Not a secret: it protects nothing. */
+export const FIXTURE_SECRET = "fixture-only-not-a-secret";
+/** The address every Fixture_Mode request is counted under. */
+export const FIXTURE_CLIENT = "127.0.0.1";
+/** The identity of the Client_Key in Fixture_Mode: one fixed client per street, so only the `rate_limited` street is limited. */
+export const fixtureLimitIdentity = (_req: Request, streetKey: string): string => `${FIXTURE_CLIENT}|${streetKey}`;
+
+/**
+ * Puts the `rate_limited` Fixture_Scenario of the file into the New_Lookup counter: the limit already reached for its
+ * street, in the current 10-minute bucket (it drops out of the six-bucket window after 50 to 60 minutes). Goes through
+ * the same key function as the limiter. Nothing is written when the file has no such scenario.
+ */
+export async function seedLookupLimit(store: KvStore, scenarios: ScenarioFile, nowMs: number): Promise<void> {
+  const scenario = scenarios.scenarios.find((s) => s.id === "rate_limited");
+  if (scenario === undefined) return;
+  const streetKey = normalize(canonicalStreet(String(scenario.street)));
+  if (streetKey === null) return;
+  const key = lookupLimitKey(clientKey(fixtureLimitIdentity(new Request("http://fixture.invalid/"), formatStreetKey(streetKey)), FIXTURE_SECRET), Math.floor(nowMs / BUCKET_MS));
+  await store.incrBy(key, NEW_LOOKUP_LIMIT, COUNTER_TTL_SEC);
+}
+
 const STORE_KEY = Symbol.for("previous-occupants.fixtures.memoryKv");
 interface Held {
   world: FixtureWorld;
@@ -189,7 +214,9 @@ export function fixtureStore(world: FixtureWorld = "main", io: SeedIo = defaultS
   let seeding: Promise<void> | null = null;
   const store: FixtureKv = new FixtureKv(() => {
     if (seeding === null) {
-      seeding = seedFixtureCache(createReaderCache(store.view()), world, io);
+      seeding = seedFixtureCache(createReaderCache(store.view()), world, io).then(async () =>
+        seedLookupLimit(store.view(), await io.scenarios(), Date.now()),
+      );
       seeding.catch(() => undefined); // each waiting call still sees the rejection; this only avoids an unhandled one
     }
     return seeding;
@@ -214,6 +241,8 @@ export function fixtureOverrides(world: FixtureWorld): BindOverrides {
   return {
     memoryStore: fixtureStore(world),
     fetch: fixtureFetch,
+    secret: FIXTURE_SECRET,
+    limitIdentity: fixtureLimitIdentity,
     suppressions: () => fixtureSuppressions(world),
   };
 }

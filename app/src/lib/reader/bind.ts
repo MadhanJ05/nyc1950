@@ -69,6 +69,10 @@ export interface BindOverrides {
   makeClient?: (apiKey: string) => ModelClient;
   /** Replaces the process-wide `MemoryKv`. */
   memoryStore?: KvStore;
+  /** Replaces `env.REMOVAL_HASH_SECRET` as the key of the New_Lookup limit's Client_Key (Fixture_Mode, tests). */
+  secret?: string | null;
+  /** Replaces the address as the identity of the Client_Key (Fixture_Mode). */
+  limitIdentity?: ReaderDeps["limitIdentity"];
 }
 
 const MEMORY_KEY = Symbol.for("previous-occupants.reader.memoryKv");
@@ -189,6 +193,9 @@ function bindWith(env: ReaderEnv, overrides: BindOverrides): Binding {
       fetch: overrides.fetch ?? globalFetch,
       now,
       log,
+      // The New_Lookup limit's key (experience Req 29.5). Trimmed; blank is unset. Never logged.
+      secret: overrides.secret !== undefined ? overrides.secret : present(env.REMOVAL_HASH_SECRET) ? env.REMOVAL_HASH_SECRET.trim() : null,
+      limitIdentity: overrides.limitIdentity,
     },
   };
 }

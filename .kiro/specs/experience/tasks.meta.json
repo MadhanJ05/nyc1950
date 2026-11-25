@@ -468,6 +468,204 @@
         "chatSessionId": "sess_b7949fdd-daac-4cea-bcc5-13cd4be5d740",
         "timestamp": 1795597885775
       }
+    ],
+    "9.1 Implement the Removal_Route": [
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795598098211
+      },
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795598103017
+      },
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795598641033
+      }
+    ],
+    "9.2 Write Removal_Route tests": [
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795598098213
+      },
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795598646422
+      },
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795599121740
+      }
+    ],
+    "9.4 Build the Removal_Form page": [
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795598098215
+      },
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795598646430
+      },
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795599121750
+      }
+    ],
+    "9.5 Write the Removal_List_Script": [
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795598098216
+      },
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795598646436
+      },
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795599121760
+      }
+    ],
+    "9.6 Implement the New_Lookup limit": [
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795598098218
+      },
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795598646440
+      },
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795599253843
+      }
+    ],
+    "9.7 Write lookup limit tests": [
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795598098219
+      },
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795599255357
+      },
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795599312714
+      }
+    ],
+    "9.9 Checkpoint: removal screenshots and regression check": [
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795598098221
+      },
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795599312975
+      },
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795599844729
+      }
+    ],
+    "10.1 Set up the E2E_Suite with scenarios and axe": [
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795598098222
+      },
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795599847550
+      }
+    ],
+    "10.2 Write the flow and measurement specs": [
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795598098224
+      },
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795599847712
+      }
+    ],
+    "10.3 Write the Budget_Check": [
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795598098225
+      },
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795599848743
+      }
+    ],
+    "10.4 Write the Lighthouse_Check": [
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795598098226
+      },
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795599849379
+      }
+    ],
+    "10.5 Write `scripts/e2e.sh`": [
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795598098228
+      },
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795599850110
+      }
+    ],
+    "10.6 Final checkpoint: E2E run and regression check": [
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795598098229
+      },
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795599850589
+      }
+    ],
+    "9. Removal flow and lookup rate limit": [
+      {
+        "executionId": "af7505dc-0ad3-4b9f-8777-b7ca585d3ae1",
+        "chatSessionId": "sess_6accdc58-cffb-4ff4-9e64-5c848f4a256a",
+        "timestamp": 1795599844731
+      }
     ]
   }
 }

@@ -1,0 +1,146 @@
+/* The Removal_Form: one calm column of native controls on the paper surface. No motion. */
+.form {
+  display: grid;
+  gap: 28px;
+  max-width: 38rem;
+}
+
+.group {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-weight: 600;
+  color: var(--surface-fg-strong);
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.choice input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--surface-fg-strong);
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+}
+
+.label {
+  font-weight: 600;
+  color: var(--surface-fg-strong);
+}
+
+.hint {
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
+
+.input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  background: transparent;
+  color: var(--surface-fg-strong);
+  border: 1px solid var(--surface-fg-2);
+  border-radius: 2px;
+  font-family: var(--f-text);
+  /* Never below 16 px, so phones do not zoom on focus. */
+  font-size: 1.0625rem;
+  line-height: 1.4;
+}
+
+.input:hover {
+  border-color: var(--surface-fg-strong);
+}
+
+.textarea {
+  resize: vertical;
+  min-height: 9rem;
+}
+
+.input[aria-invalid="true"],
+.choice input[aria-invalid="true"] {
+  border-color: var(--surface-fg-strong);
+}
+
+.triple {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+/* Not colour alone: a rule and the sentence. */
+.error {
+  padding-left: 12px;
+  border-left: 2px solid var(--surface-fg-strong);
+  color: var(--surface-fg-strong);
+  font-size: var(--text-small);
+  line-height: 1.4;
+}
+
+.retention {
+  max-width: 36em;
+  padding-top: 20px;
+  border-top: 1px solid var(--surface-rule);
+  font-size: var(--text-small);
+  line-height: 1.55;
+}
+
+.submit {
+  min-height: 52px;
+  padding: 0 32px;
+  background: var(--lamp);
+  color: var(--ink);
+  border: 0;
+  border-radius: 2px;
+  font-family: var(--f-text);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.submit:hover {
+  background: color-mix(in srgb, var(--lamp) 86%, var(--paper));
+}
+
+.submit:disabled {
+  cursor: default;
+  opacity: .7;
+}
+
+.thanks {
+  display: grid;
+  gap: 16px;
+  max-width: 36rem;
+  font-size: var(--text-lede);
+  line-height: 1.45;
+}
+
+.thanks a {
+  font-size: var(--text-body);
+  color: var(--surface-fg-strong);
+}
+
+@media (min-width: 720px) {
+  .triple {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  }
+}

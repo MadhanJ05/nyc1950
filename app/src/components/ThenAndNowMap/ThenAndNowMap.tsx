@@ -139,12 +139,16 @@ export function ThenAndNowMap({
   }, [hasFrame]);
 
   const sidesKey = drawn.flatMap((d) => d.sides).join("\n");
+  // One collision list for the address mark, its callout, the district labels and the street labels (see `collisions`).
+  const placed = useMemo(() => {
+    if (frame === null) return null;
+    return collisions(frame, plateW, { point, segment, showLabels, drawn });
+  }, [frame, plateW, point, segment, showLabels, drawn]);
   const labels = useMemo(() => {
-    if (frame === null || current === null) return [];
-    const obstacles = markObstacles(frame, plateW, { point, segment, showLabels, drawn });
-    return placeLabels(current.tiles, frame, { sides: sidesKey === "" ? [] : sidesKey.split("\n"), plateWidthPx: plateW, obstacles });
+    if (frame === null || current === null || placed === null) return [];
+    return placeLabels(current.tiles, frame, { sides: sidesKey === "" ? [] : sidesKey.split("\n"), plateWidthPx: plateW, obstacles: placed.obstacles });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [frame, current, plateW, sidesKey, point, segment, showLabels, drawn]);
+  }, [frame, current, plateW, sidesKey, placed]);
 
   return (
     <div className={styles.root} data-map-root="">
@@ -195,15 +199,11 @@ export function ThenAndNowMap({
               </g>
             </svg>
             <div className={styles.marks} aria-hidden="true">
-              {showLabels &&
-                drawn.map((d) => {
-                  const c = centre(d.geometry, frame);
-                  return c === null ? null : (
-                    <span key={d.ed} className={`ref ${styles.edLabel}`} style={{ left: `${c[0]}%`, top: `${c[1]}%` }}>
-                      {d.ed}
-                    </span>
-                  );
-                })}
+              {placed?.districtLabels.map((d) => (
+                <span key={d.ed} className={`ref ${styles.edLabel}`} data-ed-label="" style={{ left: `${d.xPct}%`, top: `${d.yPct}%` }}>
+                  {d.ed}
+                </span>
+              ))}
               {point !== null && (
                 <Mark frame={frame} at={[point.lon, point.lat]} kind="point">
                   <AddressLabel address={address} vanished={vanished} />
@@ -265,11 +265,22 @@ export function ThenAndNowMap({
   );
 }
 
+/** Where a district label sits, in percent of the plate. */
+export interface DistrictLabelAt {
+  ed: string;
+  xPct: number;
+  yPct: number;
+}
+
+const overlaps = (a: Obstacle, b: Obstacle): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
 /**
- * Boxes (viewBox units) that street labels must stay clear of: the address mark with its label (the label is HTML,
- * so its size is in CSS pixels) and the ED labels of the District_Picker.
+ * The ONE collision list of the map (viewBox units), built in this order: the address mark with its callout (the callout is
+ * HTML, so its size is in CSS pixels), then the district labels, each moved off everything already in the list (they try
+ * their centre, then rings around it, and are left out when no spot is free), then, by the caller, the street labels, which
+ * avoid all of it. So no district label sits on the mark or its callout, nor on another district label.
  */
-function markObstacles(
+export function collisions(
   frame: Frame,
   plateW: number,
   m: {
@@ -278,27 +289,47 @@ function markObstacles(
     showLabels: boolean;
     drawn: readonly MapDistrict[];
   },
-): Obstacle[] {
+): { obstacles: Obstacle[]; districtLabels: DistrictLabelAt[] } {
   const u = VIEW_W / Math.max(plateW, 1);
-  const out: Obstacle[] = [];
+  const obstacles: Obstacle[] = [];
   if (m.point !== null) {
     const [x, y] = frame.project([m.point.lon, m.point.lat]);
     const end = alignOf((x / frame.w) * 100) === "end";
     const w = 250 * u;
-    out.push({ x: end ? x - 14 * u - w : x - 8 * u, y: y - 30 * u, w: w + 22 * u, h: 60 * u });
+    obstacles.push({ x: end ? x - 14 * u - w : x - 8 * u, y: y - 30 * u, w: w + 22 * u, h: 60 * u });
   }
   if (m.segment !== null) {
     const [x, y] = frame.project(midpoint(positionPoints(m.segment)));
-    out.push({ x: x - 130 * u, y: y - 60 * u, w: 260 * u, h: 70 * u });
+    obstacles.push({ x: x - 130 * u, y: y - 60 * u, w: 260 * u, h: 70 * u });
   }
+  const districtLabels: DistrictLabelAt[] = [];
   if (m.showLabels) {
+    const W = 72 * u;
+    const H = 24 * u;
+    const rings = [0, 30, 60, 90, 130].map((r) => r * u);
     for (const d of m.drawn) {
       const c = centre(d.geometry, frame);
       if (c === null) continue;
-      out.push({ x: (c[0] / 100) * frame.w - 36 * u, y: (c[1] / 100) * frame.h - 12 * u, w: 72 * u, h: 24 * u });
+      const cx = (c[0] / 100) * frame.w;
+      const cy = (c[1] / 100) * frame.h;
+      let spot: [number, number] | null = null;
+      search: for (const r of rings) {
+        for (let k = 0; k < (r === 0 ? 1 : 8); k++) {
+          const a = (k * Math.PI) / 4;
+          const x = cx + r * Math.cos(a);
+          const y = cy + r * Math.sin(a);
+          const box = { x: x - W / 2, y: y - H / 2, w: W, h: H };
+          if (box.x < 0 || box.y < 0 || box.x + W > frame.w || box.y + H > frame.h) continue;
+          if (obstacles.some((o) => overlaps(box, o))) continue;
+          spot = [x, y];
+          obstacles.push(box);
+          break search;
+        }
+      }
+      if (spot !== null) districtLabels.push({ ed: d.ed, xPct: (spot[0] / frame.w) * 100, yPct: (spot[1] / frame.h) * 100 });
     }
   }
-  return out;
+  return { obstacles, districtLabels };
 }
 
 function AddressLabel({ address, vanished }: { address: string; vanished: boolean }) {

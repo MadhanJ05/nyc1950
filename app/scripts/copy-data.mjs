@@ -24,7 +24,7 @@ export const DATA_FILES = [
   { src: "data/ref/showcases.json", required: true },
   // How_It_Works_Page (experience task 7.8): the measured accuracy figures, read at build time by lib/content/baselines.ts.
   { src: "tests/baselines/reader_baseline.json", required: true },
-  { src: "tests/baselines/resolver_tiger_nyc_boston.json", required: true },
+  { src: "tests/baselines/resolver_runtime.json", required: true },
   // Fixture_Mode (experience task 3.4): the committed geocode cache, read only by /api/resolve when READER_FIXTURES=1.
   // Optional: only Fixture_Mode reads it, so a build without it still works.
   { src: "tests/fixtures/geocode_cache.json", required: false },

@@ -43,7 +43,7 @@ Input to Spec 2 (page reader). Measured against hand-made answer keys in `tests/
 - **Evidence:** every person shown needs the handwritten line as proof. A line crop is cut from the page image using the line's vertical position. Lines are evenly spaced between the line-1 and line-30 rows, and scans vary slightly in offset.
 - **Race:** never extract race. The household prompt must not ask for column 9, and the response schema must not contain it.
 - **Caching:** cache every address-column scan (per page) and household reading (per page and line range). Repeat lookups cost $0, and pre-read showcase streets are just a warm cache.
-- **Showcase pre-reads** (West End: 21 districts / 552 pages; San Juan Hill: 19 districts / 647 pages): use the Message Batches API (50% off). About $0.55 with Haiku for the address scans. The owner has approved this spend.
+- **Showcase pre-reads** (West End: 21 districts / 552 pages; San Juan Hill: 20 districts / 647 pages): use the Message Batches API (50% off). About $0.55 with Haiku for the address scans. The owner has approved this spend.
 - **Model IDs:** `claude-haiku-5-5` (scan), `claude-sonnet-5-5` (households), with structured outputs (`output_config.format` JSON schema).
 
 ## NYC_Boston_Key before -> after
