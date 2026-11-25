@@ -121,6 +121,16 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 - **Budget_Check**: The script that measures the gzipped first-load JavaScript of Home and of the Record_Page from the production build output.
 - **Lighthouse_Check**: The script that runs Lighthouse (mobile preset) on Home and on the Record_Page of the `found` Fixture_Scenario in Fixture_Mode and saves the reports to `tests/results/tmp/lighthouse/`.
 - **Regression_Check**: The existing script `scripts/regression-check.sh`. It sets `PROPERTY_QUICK=1`.
+- **Lamp_Vignette**: The radial lamp glow painted on the Reading_Room surface behind Home and the Reading_Screen.
+- **Door_Card**: One of the two Exhibition_Page doors on Home (Requirement 18.9).
+- **Home_Print**: The photographic-print image of the printed header band of the Fixture_Page_Image ED 31-533 sheet 7 (`app/tests/fixtures/ui/pages/43290879-New_York-009353-0008.jpg`), shown on Home at a viewport width of 1100 px or more.
+- **Print_Builder**: The small deterministic `sharp` script that crops the Home_Print from the Fixture_Page_Image and writes its AVIF and WebP files to `app/public/home/`.
+- **Print_Crop_Box**: The source box of the Home_Print in the Fixture_Page_Image, in pixels, committed as constants of the Print_Builder.
+- **Print_Caption**: The text "Population Schedule, Form P1 · District 31-533, sheet 7 · April 27, 1950".
+- **Cached_Record_Source**: The data the Web_App's server may read to build a Server_Rendered_Record: the offline resolver data, the resolver's Geocode_Cache, the Reader_Cache, the Suppression_List and the Suppression-masked page images those caches already hold (in Fixture_Mode, the Fixture_Data).
+- **Server_Rendered_Record**: A Record_Page whose final state (heading, facts list, Header_Crop, Household_Groups with Evidence_Figures, Then_And_Now_Map and Report_Link) is rendered on the server from the Cached_Record_Source, with no Reading_Screen, no Reel and no client-side Lookup.
+- **Luminance_Step**: The absolute difference in luma (0 to 255, Rec. 709 weights) between two vertically neighbouring pixel rows of a sampled pixel column of a page screenshot.
+- **Direct_Load**: The first navigation of a browser tab to a Record_URL, before any client action.
 
 ## Requirements
 
@@ -130,7 +140,7 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 
 #### Acceptance Criteria
 
-1. THE Web_App SHALL define the Design_Tokens as CSS custom properties with the values of `.kiro/steering/design-system.md` and SHALL use no other colour value in its stylesheets and SVGs, except inside page-derived images.
+1. THE Web_App SHALL define the Design_Tokens as CSS custom properties with the values of `.kiro/steering/design-system.md` and SHALL use no other colour value in its stylesheets and SVGs, except inside page-derived images and except transparent or darkened mixes of the Design_Tokens (for the Home_Print's shadow and the Lamp_Vignette).
 2. THE Web_App SHALL load the Display_Font, Text_Font and Data_Font through `next/font/google` and SHALL make no request to a font host at runtime.
 3. THE Web_App SHALL render Home and the Reading_Screen on the Reading_Room surface and every other screen on the Record_Surface.
 4. THE Web_App SHALL render the paper grain as an inline SVG `feTurbulence` texture at an opacity between 3% and 5%, with no image download.
@@ -152,7 +162,7 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 5. WHEN the visitor submits the Address_Form with an empty city-or-neighborhood field and the Suggestion selected in the street-address field names a Covered_City, THE Address_Form SHALL use that Covered_City.
 6. WHEN the visitor submits a valid Address_Form, THE Lookup_Orchestrator SHALL start a Search with a Resolve_Request whose `address` is the street-address text, whose `city` is the city text when the city text is not a ZIP code, and whose `zip` is the city text when it is a ZIP code.
 7. THE Home SHALL cycle the street-address field placeholder through the two Try_Chip examples at most once every 4 seconds, and SHALL show a fixed placeholder when `prefers-reduced-motion: reduce` is set.
-8. WHILE a Search is running, THE Home SHALL collapse its eyebrow, heading and intro paragraph (height and opacity, 400 ms, the Design_Tokens easing; instantly when `prefers-reduced-motion: reduce` is set) and SHALL make the collapsed block inert; WHEN the Search ends without a record or is cancelled, THE Home SHALL show them again. THE Home SHALL keep the Address_Form's field values and focus unchanged throughout: the form state is not moved out of the Address_Form.
+8. WHILE a Search is running, THE Home SHALL collapse its eyebrow, heading, intro paragraph and Home_Print (height and opacity, 400 ms, the Design_Tokens easing; instantly when `prefers-reduced-motion: reduce` is set) and SHALL make the collapsed block inert; WHEN the Search ends without a record or is cancelled, THE Home SHALL show them again. THE Home SHALL keep the Address_Form's field values and focus unchanged throughout: the form state is not moved out of the Address_Form.
 
 ### Requirement 3: Build the suggestion index
 
@@ -209,7 +219,7 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 7. THE Lookup_Orchestrator SHALL send each request with a client timeout of 65 seconds.
 8. WHEN the visitor activates the cancel control, THE Lookup_Orchestrator SHALL send no further request for that Search, SHALL ignore the response of any request in flight, and SHALL return to Home with the address and city still filled in.
 9. WHEN a Search ends with Lookup_Outcome `found` or `found_unconfirmed`, THE Lookup_Orchestrator SHALL show the Record_Page and SHALL set the browser URL to the Record_URL without a full page load.
-10. WHEN a visitor opens a Record_URL directly, THE Web_App SHALL render the address heading on the server and SHALL run a Search for that address with a compact progress indicator in place of the household section.
+10. WHEN a visitor opens a Record_URL directly and the Web_App cannot build a Server_Rendered_Record for it (Requirement 33), THE Web_App SHALL render the address heading on the server and SHALL run a Search for that address with a compact progress indicator in place of the household section.
 11. THE Lookup_Orchestrator SHALL keep all Search state in the browser tab and SHALL store no address, result or person value in `localStorage`, `sessionStorage`, cookies or analytics.
 
 ### Requirement 6: The reels
@@ -270,7 +280,7 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 17. WHERE a summary sentence is shown, THE Record_Page SHALL build it only from counts in the result (persons, Household_Groups, Line_Matches, sheets) and from Header_Reading values as written.
 18. THE Record_Page SHALL show the Report_Link on every Record_Page with the text "Report an error or request removal".
 19. WHEN the Resolve_Response `address_exists_today` is false, THE Record_Page SHALL show the Vanished_Address_Label next to the address heading and the Resolve_Response message.
-20. THE Record_Page SHALL reserve the space of the household section before the result arrives so that the arrival of the result moves no element above it.
+20. WHILE the Record_Page is rendered by the client flow, THE Record_Page SHALL reserve the space of the household section and of the facts list (`.meta`, by a minimum height) before the result arrives so that the arrival of the result moves no element above it. WHILE the Record_Page is a Server_Rendered_Record, THE Record_Page SHALL apply no such reserved minimum height and SHALL size the facts list and the household section to their content.
 
 ### Requirement 9: Additive reader result fields
 
@@ -550,8 +560,8 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 
 1. THE Budget_Check SHALL fail WHEN the gzip-compressed first-load JavaScript of Home exceeds 170 KB, excluding the Suggestion_Index data file and `noModule` scripts. Rationale (amended from 120 KB): a bare Next 16.4.6 + React 19.3.1 page with no app code measures 135.4 KB gzip, so 120 KB is unreachable; LCP < 2.0 s and CLS < 0.05 in the Lighthouse_Check remain the real performance bar.
 2. THE Budget_Check SHALL fail WHEN the gzip-compressed first-load JavaScript of the Record_Page exceeds 170 KB (amended from 150 KB, same rationale as criterion 1).
-3. THE Lighthouse_Check SHALL fail WHEN any of the performance, accessibility, best-practices or SEO scores of Home is below 95, or WHEN the accessibility, best-practices or SEO score of the `found` Record_Page is below 95 or its performance score is below 90 (mobile preset, Fixture_Mode, production build). Rationale (amended for the Record_Page performance score, coordinator-approved): the Record_Page LCP element is the enumerator-signature image, which is the evidence itself and can start only after the JavaScript has downloaded, hydrated and run the resolve, lookup, scan and read chain; measured 3.62 s, performance 90, CLS 0 on Lighthouse's simulated mobile throttling.
-4. THE Lighthouse_Check SHALL fail WHEN the Largest Contentful Paint of Home is 2.0 s or more, or of the `found` Record_Page is 4.0 s or more (amended from 2.0 s for the Record_Page, same rationale as criterion 3), or the Cumulative Layout Shift of either page is 0.05 or more.
+3. THE Lighthouse_Check SHALL fail WHEN any of the performance, accessibility, best-practices or SEO scores of Home is below 100, or WHEN the performance, accessibility, best-practices or SEO score of the cached `found` Record_Page (a Server_Rendered_Record, Requirement 33) is below 95 (mobile preset, Fixture_Mode, production build). Rationale (amended 26 Nov 2026, replaces the earlier Record_Page performance floor of 90): the earlier floor of 90 existed only because the client flow had to run the resolve, lookup, scan and read chain before the enumerator-signature image could start (measured LCP 3.62 s); a Server_Rendered_Record removes that chain, so the original bar returns.
+4. THE Lighthouse_Check SHALL fail WHEN the Largest Contentful Paint of Home is 1.2 s or more, or of the cached `found` Record_Page is 2.5 s or more (amended from 2.0 s for Home and from 4.0 s for the Record_Page, same rationale as criterion 3), or the Cumulative Layout Shift of either page is 0.05 or more. THE Lighthouse_Check SHALL also fail WHEN the Cumulative Layout Shift of Home is not 0.
 5. THE E2E_Suite SHALL measure the layout shift from the moment the `found` result arrives until the last name has developed, and SHALL fail WHEN that shift is 0.01 or more.
 6. THE Web_App SHALL load the Suggestion_Index, the Map_Tile, the Strip_Images and the Page_Viewer code only after Home's first render.
 
@@ -589,3 +599,85 @@ The coordinator approved this reader change on 25 Nov 2026. It adds a status to 
 5. IF `REMOVAL_HASH_SECRET` is not set, THEN THE page reader SHALL return HTTP 503 `reader_unavailable` for New_Lookups.
 6. WHILE Fixture_Mode is on, THE page reader SHALL apply the limit of criterion 1 with an in-memory store, so that the `rate_limited` Fixture_Scenario is reached through the same code path.
 7. THE Component_Tests SHALL cover the 10th and 11th New_Lookup of one Client_Key within 60 minutes, a Cache_Served_Lookup after the limit is reached, and a second Client_Key that is not limited.
+
+### Requirement 30: Lamp vignette without a seam
+
+**User Story:** As a visitor, I want the dark reading room to be one smooth surface, so that no hard edge cuts across the page.
+
+#### Acceptance Criteria
+
+1. THE Lamp_Vignette SHALL fade to the `--ink` ground at a luminance equal to that of `--ink` before the edge of its box, at every page height and in every Home state (default, suggestions open, Search running, error, Not_Placed_Screen link back), so that no edge of the Lamp_Vignette box is visible.
+2. THE Lamp_Vignette SHALL be sized or positioned so that it ends no sooner than the bottom of the page content and no seam appears at 900 px high at a 1440 px viewport, at 844 px high at a 390 px viewport, or in the Home state with suggestions open at 390 px.
+3. WHEN the E2E_Suite takes the screenshots `home-default`, `home-suggestions` and `reading-scanning` at both Viewports, THE E2E_Suite SHALL sample one pixel column that crosses no content box (outside the heading, the form, the doors, the Home_Print, the Reel and the footer text boxes) over the full page height and SHALL fail on any Luminance_Step greater than 3 between neighbouring rows of that column.
+4. WHILE `prefers-reduced-motion: reduce` is not set, THE Lamp_Vignette flicker SHALL keep the limits of Requirement 26.2 and SHALL not move the fade-out edge into the visible area.
+
+### Requirement 31: Equal door cards
+
+**User Story:** As a visitor, I want the two neighborhood doors to look like a matched pair, so that neither seems more important.
+
+#### Acceptance Criteria
+
+1. WHILE the viewport is 600 px wide or more, THE Home SHALL lay out the two Door_Cards in one row with equal heights, whatever the length of the sentence in either card.
+2. WHILE the viewport is narrower than 600 px, THE Home SHALL stack the two Door_Cards in one column, each at the full width of the content column.
+3. WHEN the E2E_Suite runs the `home-default` scenario at 1440 px, THE E2E_Suite SHALL fail WHEN the heights of the two Door_Cards differ by 1 px or more.
+
+### Requirement 32: Home_Print, a real 1950 artifact under the lamp
+
+**User Story:** As a visitor, I want to see one real piece of the 1950 census on the first screen, so that the question has a physical object behind it.
+
+#### Acceptance Criteria
+
+1. THE Print_Builder SHALL crop the Home_Print from the Fixture_Page_Image `43290879-New_York-009353-0008.jpg` with the Print_Crop_Box, so that the crop holds the State, County and E.D. boxes ("31-533"), the form title line "FORM P1 · U.S. DEPARTMENT OF COMMERCE · 1950 CENSUS OF POPULATION AND HOUSING", the date "April 27" and "SHEET NUMBER 7", and ends above the "FOR HEAD OF HOUSEHOLD" row.
+2. THE Print_Builder SHALL write the Home_Print to `app/public/home/` as an AVIF file and a WebP fallback, each at most 40 KB, with no network request, and FOR ALL runs on the same inputs SHALL produce byte-identical files.
+3. THE Component_Tests SHALL verify that the bottom edge of the Print_Crop_Box lies above the first population line of the Fixture_Page_Image (the top of the "FOR HEAD OF HOUSEHOLD" row) and that the crop includes no pixel of any population line, so that no person's name, age, occupation or race column appears in the Home_Print.
+4. WHERE the viewport is 1100 px wide or more, THE Home SHALL show the Home_Print beside the heading and the Address_Form, rotated by about -2.5 degrees, with a soft, warm, low shadow and no border, so that it reads as a photographic print lying on a table.
+5. WHERE the Home_Print is shown, THE Lamp_Vignette centre SHALL move to a point between the heading and the Home_Print, so that the heading and the Home_Print share one light, and the Lamp_Vignette SHALL fall on the Home_Print.
+6. WHERE the Home_Print is shown, THE Home SHALL let the Home_Print extend past the right edge of the viewport, and the Home_Print SHALL overlap no part of the heading, the Address_Form or the Door_Cards and SHALL cause no horizontal scroll at any viewport width.
+7. WHERE the Home_Print is shown, THE Home SHALL show the Print_Caption below or beside it in the Data_Font in small caps in `--sepia` on the `--ink` ground.
+8. THE Home_Print SHALL have a real `alt` text that describes it as the printed header of a 1950 census population schedule for district 31-533, sheet 7, dated April 27, and SHALL contain no person's name.
+9. WHILE the viewport is narrower than 1100 px, THE Home SHALL neither render the Home_Print nor download any Home_Print file, using a `<picture>` element with a media condition or a CSS rule that triggers no download.
+10. WHEN Home first renders and `prefers-reduced-motion: reduce` is not set, THE Home_Print SHALL develop in over 600 ms with the Design_Tokens easing, from 0% opacity and a slight blur to 100% opacity and no blur, and SHALL then stay still; WHILE `prefers-reduced-motion: reduce` is set, THE Home_Print SHALL show its final state at once.
+11. WHEN a Search starts, THE Home_Print SHALL fade out together with the hero collapse of Requirement 2.8, and WHEN the Search is cancelled or ends in an error or a screen other than the Record_Page, THE Home_Print SHALL return.
+12. THE Home_Print SHALL have its box reserved by explicit `width` and `height` attributes or an aspect ratio, so that its loading moves no element and Home's Cumulative Layout Shift is 0.
+13. THE Home SHALL keep the heading as its Largest Contentful Paint element, or SHALL load the Home_Print with high fetch priority, so that Home's Largest Contentful Paint is below 1.2 s in the Lighthouse_Check.
+14. THE Home SHALL keep the first-load JavaScript budget of Requirement 27.1 and SHALL add no JavaScript for the Home_Print beyond what is needed to hide it during a Search.
+15. THE Home_Print SHALL be the only page-derived image shown on Home, and THE Web_App SHALL show no race information as text in the Print_Caption, the `alt` text or any other text of the Home_Print.
+
+### Requirement 33: Server-rendered cached records
+
+**User Story:** As a visitor who opens a shared link, I want the page to open on the answer, so that I don't wait through a search that has already been done.
+
+#### Acceptance Criteria
+
+1. WHEN a visitor makes a Direct_Load of a Record_URL, and the Cached_Record_Source alone resolves the address to one district through the offline resolver data and the Geocode_Cache, and the Reader_Cache holds a Lookup result for that address with Lookup_Outcome `found` or `found_unconfirmed`, THE Web_App SHALL render the final Record_Page state on the server as a Server_Rendered_Record.
+2. THE Server_Rendered_Record SHALL contain the address heading, the facts list, the Header_Crop, the Household_Groups with their Evidence_Figures and Line_Crops, the Then_And_Now_Map, the notes of Requirement 8 that apply, and the Report_Link, in the same markup that the client flow produces for the same result.
+3. THE Server_Rendered_Record SHALL show no Reading_Screen and no Reel, and THE client SHALL run no resolve, lookup, scan or read request for it.
+4. THE Server_Rendered_Record SHALL make no model call, SHALL construct no model client, SHALL call `fetch` for nothing outside the cache and store reads of the Cached_Record_Source, and SHALL fetch no Page_Image beyond what the cache already holds.
+5. THE client SHALL hydrate the Server_Rendered_Record's markup without a mismatch warning and without replacing the markup.
+6. IF the server cannot build a Server_Rendered_Record, because the address does not resolve to one district offline, no cached Lookup result exists, a cached Page_Scan or Household_Reading is missing, or the Cached_Record_Source cannot be read, THEN THE Web_App SHALL fall back to the client flow of Requirement 5.10 exactly as it was, with no change of behaviour and no error shown.
+7. WHILE Fixture_Mode is on, THE Fixture_Data SHALL count as the Cached_Record_Source, so that the `found` Fixture_Scenario is a Server_Rendered_Record.
+8. WHEN a visitor starts a Search from Home, THE Lookup_Orchestrator SHALL run the full Reading_Room sequence of Requirements 5 and 6 unchanged, including for an address that has a cached record.
+9. THE Component_Tests SHALL verify that the server path of criterion 1 never constructs the reader's model client and never calls `fetch` for anything outside the cache and store reads, with `fetch` and the model client replaced by recorders.
+10. THE E2E_Suite SHALL verify that a Direct_Load of the `found` Record_URL, before any client action, shows the household and the Line_Crops, shows no Reel and sends no request to `/api/resolve` or `/api/reader/*`, and SHALL save the screenshot `record-found-direct`.
+11. THE E2E_Suite SHALL measure the layout shift of a Direct_Load of the cached `found` Record_Page from navigation start until the last name has developed, and SHALL fail WHEN that shift is 0.01 or more (Requirement 27.5 continues to apply to the client flow).
+12. WHEN the suppression list names a line of a Server_Rendered_Record, THE Web_App SHALL apply the same withholding rules as in the client flow (Requirements 8.14, 10.9 and 22.5).
+
+### Requirement 34: Test hygiene
+
+**User Story:** As the builder, I want the tests to clean up after themselves, so that the scratch folder does not fill with leftovers.
+
+#### Acceptance Criteria
+
+1. WHEN a Component_Test creates a temporary directory under `tests/results/tmp/` (including the prefixes `ds-bad-`, `refresh-`, `ds-index-`, `route-no_coverage-`, `copy-data-` and `ds-`), THE Component_Test SHALL remove that directory in `afterEach`, `finally` or fixture teardown, also when the test fails.
+2. WHEN the Regression_Check has finished, THE Regression_Check SHALL leave no directory with one of the prefixes of criterion 1 under `tests/results/tmp/` that the Component_Tests created.
+3. THE Component_Tests SHALL contain a check that fails WHEN a temporary directory with one of those prefixes remains after the suite.
+
+### Requirement 35: Checkpoint for the polish items
+
+**User Story:** As the coordinator, I want one checkpoint that proves the polish items work together, so that I can review the screens and approve.
+
+#### Acceptance Criteria
+
+1. WHEN the polish items of Requirements 30 to 34 are complete, THE Regression_Check SHALL pass and SHALL finish in at most 50 seconds.
+2. WHEN the polish items of Requirements 30 to 34 are complete, THE script `scripts/e2e.sh` SHALL pass, including the Budget_Check and the Lighthouse_Check with the amended bars of Requirement 27.
+3. THE Screenshot_Set SHALL contain `home-default`, `home-suggestions`, `reading-scanning` and `record-found` at both Viewports, and `record-found-direct` (Requirement 33.10) at both Viewports.

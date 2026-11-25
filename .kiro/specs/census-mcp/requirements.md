@@ -123,7 +123,7 @@ Decisions (settled by the coordinator):
 3. IF the Region is a `line` Region for a suppressed line, THEN THE Census_MCP SHALL return a text result that contains the Withheld_Note and SHALL return no image.
 4. IF the Region is `{ header: true }` and the header of the Page is on the Suppression_List, THEN THE Census_MCP SHALL return a text result that contains the Withheld_Note and SHALL return no image.
 5. IF the Suppression_List cannot be loaded, THEN THE Census_MCP SHALL return a Tool_Error and SHALL return no image.
-6. THE Census_MCP SHALL return no pixel right of the Name_Side_Limit for any Region other than `{ page: true }`.
+6. THE Census_MCP SHALL return no pixel right of the Name_Side_Limit for any Region other than `{ page: true }` and `{ header: true }`, and for a `{ header: true }` Region SHALL return the web header crop, which spans x from 68% to 100% of the page width, covers the date, the enumerator's signature and the sheet number, and contains no population line.
 
 ### Requirement 7: get_cached_reading
 

@@ -41,6 +41,8 @@ cp .env.example .env             # only for scripts that call Claude (these cost
 
 One step uses the network on purpose and is never run by tests, hooks or the harness: `npm --prefix app run geocode:refresh` sends 64 free US Census Geocoder requests and rewrites `tests/fixtures/geocode_cache.json`. Run it yourself, explicitly, when the fixture geocodes need rebuilding.
 
+The 50 s regression budget relies on `PROPERTY_QUICK=1`, which `scripts/regression-check.sh` sets. A plain `vitest` run takes about 70 s.
+
 ## MCP server
 
 A read-only MCP server over the census data. It makes no paid call and needs no Anthropic key.

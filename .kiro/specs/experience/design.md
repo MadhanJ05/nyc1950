@@ -26,6 +26,8 @@ Sources for the visual system: `.kiro/steering/design-system.md` and `docs/desig
 | Map and suggestion data | Static files under `app/public/` with hashed names | Free, served from the CDN, loaded on demand |
 | Motion | CSS only, plus the Web Animations API for the Page_Viewer's FLIP zoom (keyframes, transitions) | Requirement 26.5; no Motion library |
 | New packages | `@playwright/test`, `@axe-core/playwright`, `@testing-library/react`, `@testing-library/dom`, `@testing-library/user-event`, `jsdom`, `lighthouse`, `chrome-launcher` | Requirement 28.11 list. `chrome-launcher` is Lighthouse's own peer |
+| Cached-record resolve | The Record server component runs `resolve()` (`lib/resolver/resolve.ts`) with a `fetchGeocode` that rejects, so a geocode cache hit answers with no network and a miss falls through to the client flow | Same cache-only pattern `shareCrop` already uses (design section 12, step 1); no new resolver code |
+| Home_Print pipeline | `scripts/build-home-print.ts` (sharp, offline) crops and re-encodes the Home_Print once at build/commit time into `app/public/home/` | Zero runtime cost, deterministic, reuses the `Print_Builder` naming of the requirements glossary |
 
 ### Open points for the coordinator (conflicts found, not resolved silently)
 
@@ -121,6 +123,7 @@ Rules applied to every transition:
 | 8 | Share card | `opengraph-image.tsx`, `shareCard.ts` | `/record/.../opengraph-image` renders a crop |
 | 9 | Removal + lookup limit | `/report`, `/api/removal`, `scripts/removals.ts`, `lookupLimit.ts` | Submit the form; 11th new lookup gives 429 |
 | 10 | Perf, a11y, e2e | `scripts/e2e.sh`, Playwright, axe, budgets, Lighthouse | Screenshot_Set in `tests/results/tmp/ui/` |
+| 11 | Polish: vignette, doors, Home_Print, cached records | `vignetteLuma.ts`, `.doors` breakpoint, `build-home-print.ts`, `<HomePrint>`, `lib/record/cachedRecord.ts`, `RecordView` `rendering` prop, tmp-dir cleanup | `home-default` at 1440 px shows equal Door_Cards and the Home_Print under one light with no scrollbar; a Direct_Load of `/record/manhattan/74-E-7th-St` shows the household with no `/api/*` request |
 
 Group 2 runs before the Map_Builder exists. Without Map_Tiles the Suggestion_Builder classifies every non-current, non-typo 1950 name as Undecided_Street and lists it in its report. Group 6 re-runs the builder with the tiles, and the Vanished_Street flags appear then.
 
@@ -146,7 +149,7 @@ app/
     Shell, Footer, FixtureBadge, Grain, SearchApp, AddressForm, Combobox, TryChips, Door,
     ReadingScreen, Reel, LedgerLine, RecordView, FactsList, HeaderBlock, HouseholdGroup, PersonRow,
     EvidenceFigure, PageViewer (dynamic import), ThenAndNowMap (dynamic import), DistrictPicker,
-    NotPlaced, NotCovered, Disambiguate, ServiceState, StreetIndex, Footnotes, RemovalForm
+    NotPlaced, NotCovered, Disambiguate, ServiceState, StreetIndex, Footnotes, RemovalForm, HomePrint
   src/lib/ui/                        browser-safe pure logic (no Node imports)
     orchestrator.ts                  state machine, injected fetch + clock
     recordUrl.ts                     slug encode/decode
@@ -155,9 +158,11 @@ app/
     evidence.ts                      Evidence_Figure choice + captions + alt text
     messages.ts                      fixed texts of every state
     personLabel.ts                   accessible text of a Person_Row
+    vignetteLuma.ts                  NEW: pure model of the Lamp_Vignette gradient, for Property 13
   src/lib/images/
     pageImage.ts                     withheld test, masks, strip/thumb/preview/full renders (sharp)
     shareCard.ts                     crop selection for the Share_Card
+    homePrint.ts                     NEW: Print_Crop_Box constants, shared by the Print_Builder and its test
   src/lib/reader/
     lookup.ts                        CHANGED: Req 9 fields (units, geometry_source); buildLookupRecord split out
     handlers.ts                      CHANGED: handleLookup calls lookupLimit before startLookup
@@ -167,12 +172,15 @@ app/
   src/lib/removal/ validate.ts, store.ts, clientKey.ts (shared with lookupLimit)
   src/lib/fixtures/ mode.ts, bind.ts, scenarios.ts, fetch.ts, script.ts
   src/lib/content/ exhibition.ts (md parser for erased-neighborhoods.md), baselines.ts, assetVersions.ts
+  src/lib/record/ cachedRecord.ts    NEW: Server_Rendered_Record build, cache-only resolve + assemble (Req 33)
   scripts/suggest-build.ts           Suggestion_Builder
   scripts/removals.ts                Removal_List_Script
   scripts/budget-check.mjs, scripts/lighthouse-check.mjs
+  scripts/build-home-print.ts        NEW: Print_Builder (sharp, offline, deterministic)
   scripts/copy-data.mjs              CHANGED: + erased-neighborhoods.md, content_flags.json, baselines used by How it works
   public/suggest/index.<hash>.json   generated, committed
   public/map/<ed>.<hash>.json        generated, committed; manifest public/map/manifest.json
+  public/home/print.avif, public/home/print.webp   generated, committed; each <= 40 KB (Req 32.2)
   assets/fonts/InstrumentSerif-Regular.ttf   OFL, for next/og only
   tests/ui/**/*.test.ts(x)           Component_Tests (jsdom environment per file)
   tests/fixtures/ui/                 scenarios.json, household_31-533_7.json, header_31-533_7.json, pages/*.jpg
@@ -186,9 +194,10 @@ scripts/e2e.sh                       build once, start per world, Playwright, bu
 
 - `tokens.css` declares the nine colours and `--ease: cubic-bezier(.2,.7,.1,1)` on `:root`. A test greps every `*.module.css`, `*.css` and `*.tsx` file for `#hex`, `rgb(` and `hsl(` outside `tokens.css` and fails on any hit (Req 1.1).
 - **Fonts:** `next/font/google` with `Instrument_Serif({weight:"400", style:["normal","italic"]})`, `Inter_Tight({variable})` and `IBM_Plex_Mono({weight:["400","500"]})`, all `display: "swap"`. Each exposes a CSS variable (`--f-display`, `--f-text`, `--f-data`). Fonts are self-hosted at build, so there is no runtime font request (Req 1.2).
-- **Surfaces:** `<body data-surface="room|paper">` is set by each screen through `<Surface kind>`. The Reading_Room has a `--ink` ground and a radial vignette `radial-gradient(circle at 50% 30%, var(--lamp-soft), transparent 60%)`. That is a light source, not a decorative gradient. The Record_Surface has a `--paper` ground plus `<Grain>`.
+- **Surfaces:** `<body data-surface="room|paper">` is set by each screen through `<Surface kind>`. The Reading_Room has a `--ink` ground and a `[data-surface="room"]::before` Lamp_Vignette: `radial-gradient(ellipse 62% 78% at 50% -6%, var(--lamp-soft), transparent 55%)`, `height: min(100svh, 1000px)`, pinned to the top of the document (`inset: 0 0 auto 0`). That is a light source, not a decorative gradient. The Record_Surface has a `--paper` ground plus `<Grain>`.
+- **Lamp_Vignette, no seam (Req 30).** The gradient's last stop is `transparent 55%` rather than `72%`: by the ellipse's own vertical radius (78% of the box height), the colour is already indistinguishable from `--ink` well inside the box, so a band of at least 22% of the box height along its bottom edge, and a matching margin at its left and right edges, is plain `transparent` (the `--ink` body colour showing through) before the hard clip at `inset`'s edge. There is no edge inside the box where the gradient itself is still visibly non-ink. The box height (`min(100svh, 1000px)`) covers the tallest of the three sampled states (844 px at 390 × 844, 900 px at 1440 × 900, and Home with suggestions open at 390 px, which adds the listbox below the fold and does not grow the hero above it) with margin to spare, so Req 30.2's "ends no sooner than the bottom of the page content" holds for all three without the box needing to track content height. `pure/vignetteLuma.ts` (`lib/ui/vignetteLuma.ts`) models the same four-stop gradient (`0%` lamp-soft, ellipse edge at `78%` of height faded by the browser's radial math, `transparent` from `55%`) as a pure function of `(y, boxHeight)` returning the ink-relative alpha, used by Property 13 below; the component itself still renders the literal CSS, which this module mirrors for the test, not vice versa.
 - **`<Grain>`:** an inline `<svg>` with `feTurbulence` (`baseFrequency .9`, 2 octaves) at `opacity: .04`, `aria-hidden` (Req 1.4).
-- **Lamp flicker:** `@keyframes lamp` changes opacity between 1 and .975, in 4 steps over 8 s, so each change is at most 2.5% and changes come at most once per second (Req 26.2). It is disabled under reduced motion.
+- **Lamp flicker:** `@keyframes lamp-flicker` (`styles/base.css`, `animation: lamp-flicker 16s step-end infinite`) steps opacity `1 → .985 → .975 → .99 → 1` at 0%, 25%, 50%, 75%, each step at most 1.5%, one change every 4 s, inside the 3%-per-second-or-fewer limit of Req 26.2. It is disabled under reduced motion (`animation: none`).
 - **Shell:**
   - a skip link to `#main`;
   - `<header>` with the wordmark and nav (How it works, the two exhibitions);
@@ -284,6 +293,7 @@ Each entry is `[display, matchKey, vanished(0|1), alsoText]`. `matchKey` is `dir
 - **Try_Chips** fill both fields and focus the submit button (Req 2.2).
 - **Placeholder:** cycles every 4 s with a `setInterval`, unless `matchMedia("(prefers-reduced-motion: reduce)")` matches (Req 2.7).
 - **Doors:** `<Door>` for each Exhibition_Page shows the name, the city and the door sentence from the Exhibition_Text. Its heading is in `--oxblood` on a `--paper` card, since oxblood on ink fails contrast (Req 18.9, 1.5).
+- **Equal Door_Cards (Req 31).** `.doors` (`app/page.module.css`) switches from the content-driven `repeat(auto-fit, minmax(...))` track to an explicit breakpoint so the row-vs-stack change happens at exactly 600 px, not wherever two 19rem cards happen to fit: `grid-template-columns: 1fr; @media (min-width: 600px) { grid-template-columns: 1fr 1fr; }`. CSS Grid's default `align-items: stretch` already makes both row items the height of the tallest, with no extra rule needed, since `<Door>` itself sets no fixed or `align-self` height; `.door`'s own `align-content: start` only controls its *children's* packing, not the grid item's own block size. The `home-default` screenshot entry at 1440 px asserts the two card boxes' `getBoundingClientRect().height` differ by less than 1 px (Req 31.3).
 
 ### 5. Lookup_Orchestrator (Req 5)
 
@@ -320,7 +330,7 @@ interface SearchState {
 - On `found` or `found_unconfirmed`: `history.pushState({}, "", recordUrl(city, address))`, and the `SearchApp` switches to `RecordView` in place (Req 5.9).
 - Nothing is written to storage (Req 5.11). A test spies on `Storage.prototype.setItem` and `document.cookie`.
 
-**Direct Record_URL:** the server component decodes the slug and renders the `<h1>` and the facts placeholder. The client starts the same Search with a compact `<ProgressLine>` inside the reserved household area (Req 5.10, 8.20).
+**Direct Record_URL:** `page.tsx` tries `cachedRecord` first (section 18, Req 33); when it returns a record, the whole screen is server-rendered with no client Search. Otherwise the server component decodes the slug and renders the `<h1>` and the facts placeholder exactly as before, and the client starts the same Search with a compact `<ProgressLine>` inside the client-flow reserved household area (Req 5.10, 8.20).
 
 ### 6. Record_URL (Req 17.1)
 
@@ -661,9 +671,78 @@ The resolver route's `buildDeps` and `/api/removal` apply the same `fixtureMode`
 
 - **Home first load:** the shell, the `SearchApp` with the orchestrator, the `Combobox` and the form. `Reel`, `ReadingScreen`, `RecordView`, `PageViewer` and `ThenAndNowMap` are `next/dynamic` imports. `ReadingScreen` is preloaded on input focus (Req 27.6).
 - **Record first load:** the shell, `SearchApp` and `RecordView`. The map and viewer stay dynamic.
-- **Layout stability:** the household section has a `min-height` from the expected line count when known (`--rows × 112px`), else a fixed 640 px placeholder. It is placed below the heading and facts, so nothing above it moves. Every image has width and height attributes (Req 8.20, 10.6, 27.5).
+- **Layout stability:** the household section has a `min-height` from the expected line count when known (`--rows × 112px`), else a fixed 640 px placeholder; the facts block (`.meta`) reserves 21.75 rem. Both reservations apply only to the client flow. The Server_Rendered_Record (Req 33) sizes `.meta` and `.body` to their content instead: `<RecordView>` takes a `rendering: "client" | "server"` prop and sets `data-rendering={rendering}` on its root; `RecordView.module.css` scopes the two `min-height` rules to `.record:not([data-rendering="server"]) .meta` and `.record:not([data-rendering="server"]) .body`, so a Server_Rendered_Record (which arrives with its full result already laid out, never through the `pending` placeholder) never reserves space it does not need, while the client flow (home or a Direct_Load that falls back to Requirement 5.10) keeps the existing reservation so the arriving result moves nothing (Req 8.20, 27.5). Every image has width and height attributes (Req 10.6).
 - **`scripts/budget-check.mjs`:** reads `.next/app-build-manifest.json` (or the Next 16 equivalent `.next/server/app/**/page_client-reference-manifest.js`), sums the gzip sizes of the first-load chunks of `/` and `/record/[city]/[slug]`, excludes `/suggest/*.json`, and fails above 170 KB for each page (Req 27.1, 27.2; the framework floor is 135.4 KB on a page with no app code).
-- **`scripts/lighthouse-check.mjs`:** runs `lighthouse` (node API, mobile preset, `chrome-launcher` with Playwright's Chromium) on `/` and `/record/manhattan/74-E-7th-St`. It saves the JSON to `tests/results/tmp/lighthouse/` and applies a per-page threshold table (exported `THRESHOLDS`, used by the exported `verdict`): Home fails below 95 in any category or at LCP ≥ 2.0 s; the Record page fails below 95 in accessibility, best-practices or SEO, below 90 in performance, or at LCP ≥ 4.0 s (its LCP element is the enumerator-signature image, the evidence itself, which starts only after the JS hydrates and runs the resolve/lookup/scan/read chain; measured 3.62 s, perf 90); both fail at CLS ≥ 0.05 (Req 27.3, 27.4).
+- **`scripts/lighthouse-check.mjs`:** runs `lighthouse` (node API, mobile preset, `chrome-launcher` with Playwright's Chromium) on `/` and the cached `found` Record_URL, served as a Server_Rendered_Record (Requirement 33) under `main`-world Fixture_Mode. It saves the JSON to `tests/results/tmp/lighthouse/` and applies a per-page threshold table (exported `THRESHOLDS`, used by the exported `verdict`): Home fails below 100 in any of performance, accessibility, best-practices or SEO, at LCP ≥ 1.2 s, or at CLS ≠ 0; the Record page fails below 95 in any of those four categories, at LCP ≥ 2.5 s, or at CLS ≥ 0.05 (Req 27.3, 27.4). The Record bar is restored to its pre-SSR value because a Server_Rendered_Record removes the resolve/lookup/scan/read chain that the client flow needs before its first image can start (the chain gave the client flow's Record page a measured LCP of 3.62 s and a performance score of 90 under the old, now-superseded 90/4.0 s bar); the cached page's LCP element (the Header_Crop, or the heading when no Header_Crop exists) is present in the server HTML and needs no script to appear. The mobile preset's viewport (360–412 px wide) is under the Home_Print's 1100 px breakpoint, so Home's run fetches no Home_Print asset and its LCP element stays the heading text (Req 32.13).
+
+### 17. Home_Print (Req 32)
+
+**`scripts/build-home-print.ts`** (tsx, offline, the Print_Builder): reads `app/tests/fixtures/ui/pages/43290879-New_York-009353-0008.jpg`, extracts the Print_Crop_Box, and writes `app/public/home/print.avif` and `app/public/home/print.webp`. No network request; the same input bytes always give the same output bytes (`sharp`'s encoders are deterministic for fixed options), which is what Req 32.2's "byte-identical" requirement needs — the test runs the script twice and diffs the files.
+
+- **`lib/images/homePrint.ts`** exports the shared constants: `PRINT_CROP_BOX = { left: 0, top: 0, width: 2400, height: 760 }` (the fixture image is 2400 × 2869; the box holds the State/County/Hotel boxes, the Confidential note, "Date"/"April 27", "FORM P1 · U.S. DEPARTMENT OF COMMERCE · 1950 CENSUS OF POPULATION AND HOUSING", "S.R.D. NUMBER 31-533", "SHEET NUMBER 7", and the "FOR ALL PERSONS"/"FOR PERSONS 14 YEARS AND OVER" column headings down to the numbered column-index row, ending about 60 px above the first visible stroke of line 1's "Peostak John" entry — measured against this fixture, with margin). `PRINT_ASPECT = PRINT_CROP_BOX.width / PRINT_CROP_BOX.height` (≈ 3.16) is what the `<HomePrint>` component uses for its reserved box.
+- **Encode:** grayscale (it is already a sepia scan; `sharp` is told `.grayscale()` so the re-encoders don't keep a colour profile that could tint it), resized so the AVIF and WebP each land at or under 40 KB (quality search starting at 55, stepping down by 5 until the size limit is met, same pattern as the Strip route's quality fallback). The build fails with a clear message if 40 KB is not reachable at quality 20, rather than silently shipping a bad image.
+- **Test (Req 32.3):** a Component_Test crops `PRINT_CROP_BOX` from the fixture and asserts its bottom edge lies above the first row of the "FOR HEAD OF HOUSEHOLD" population grid (found by locating that row's top edge the same way `computeGeometry` locates bands, on this one fixture image, not through the general geometry detector) and that no pixel of any population line falls inside the box.
+
+**`<HomePrint>`** (`src/components/HomePrint`), rendered by Home only, beside the heading and the Address_Form:
+
+```html
+<picture className={styles.frame}>
+  <source media="(min-width: 1100px)" type="image/avif" srcSet="/home/print.avif" />
+  <source media="(min-width: 1100px)" type="image/webp" srcSet="/home/print.webp" />
+  <img alt="The printed header of a 1950 census population schedule for district 31-533, sheet 7, dated April 27."
+       width="632" height="200" className={styles.print} />
+</picture>
+```
+
+- **No download below 1100 px (Req 32.9).** The fallback `<img>` carries no `src` and no `srcSet`. The `<picture>` element's own algorithm picks a `<source>`'s `srcset` only when that source's `media` matches and its `type` is supported; when neither `(min-width: 1100px)` source matches, the browser falls through to the `<img>`, which has nothing to fetch, so zero bytes move. This needs no media-query CSS and no JavaScript, so it cannot be defeated by a style recalculation.
+- **No horizontal scroll (Req 32.6).** `<HomePrint>` sits inside `.printWrap` (`position: relative`), itself inside `.hero`, which gets `overflow-x: clip` once the print is shown (`@media (min-width: 1100px) { .hero { overflow-x: clip; } }` — plain `.hero` stays unclipped below 1100 px, where nothing bleeds). The `<picture>` is `position: absolute; right: -14%; top: ...`, rotated `-2.5deg`, so its right edge runs past the viewport edge while `overflow-x: clip` on the ancestor stops that overflow from affecting `document.documentElement.scrollWidth`. The frame's left edge and its drop shadow are kept clear of the heading, the Address_Form and the Door_Cards by the `.hero` grid's own column gap (a fixed `max-width` on the text column leaves the Home_Print its own space). The E2E_Suite asserts `scrollWidth <= innerWidth` on `home-default` at 1440 px wide (Req 32.6).
+- **Shadow:** `filter: drop-shadow(0 18px 30px rgba(14,13,11,.55))` (a transparent mix of `--ink`, which Req 1.1 allows for this one case), soft and low, as if the print were lying flat under the lamp.
+- **Shared light (Req 32.5).** `[data-surface="room"]` gets `--lamp-x: 50%` by default and `--lamp-x: 38%` under `@media (min-width: 1100px)`, so the Lamp_Vignette (section 1) recentres to a point between the heading and the Home_Print once the print is shown; its ellipse (62% of the box width) still reaches the print's left two-thirds, so the print visibly sits in the same light as the heading rather than in a second, separate glow.
+- **Develop-in (Req 32.10):** `@keyframes printDevelop { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: blur(0); } }`, `animation: printDevelop 600ms var(--ease) forwards` on `.print`, run once on mount; `prefers-reduced-motion: reduce` sets `animation: none` so it shows its final state at once.
+- **Hero collapse tie-in (Req 32.11):** `.hero:has([data-collapsed]) .printWrap` gets `opacity: 0; transition: opacity 400ms var(--ease)` — the same selector and duration that already collapses the eyebrow, heading and lede (section 4, Req 2.8), so the print fades out with them while a Search runs and returns under the same rule when the Search is cancelled or ends off the Record_Page.
+- **CLS (Req 32.12):** the `<img>`'s `width`/`height` attributes (632 × 200, `PRINT_ASPECT`) reserve its box before either format decodes; `.frame` itself additionally gets `aspect-ratio: var(--print-aspect)` as a second guard for the case where only one of the two attributes survives a markup transform. Combined with the `<picture>` having nothing to fetch below 1100 px, Home's layout never shifts at any width, which is what the stricter CLS-must-be-0 bar of the amended Req 27.4 needs.
+- **LCP (Req 32.13):** no `fetchPriority` override is added. The heading is server-rendered text that paints before any image decodes, and — as noted in section 16 — the Lighthouse_Check's mobile viewport never loads the Home_Print at all, so the heading is the LCP element in the measured run; a desktop visitor who does load the print still sees the heading paint first, since text layout never waits on an image decode.
+- **Caption (Req 32.7, 32.15):** `<p className={styles.caption}>` holds the fixed `Print_Caption` text in the Data_Font, small caps, `--sepia` on `--ink`; it states no race information, matching the rule that governs the Home_Print's `alt` text too.
+
+### 18. Server-rendered cached records (Req 33)
+
+**Why a cache-only resolve is possible:** `resolve()` (`lib/resolver/resolve.ts`) already separates the geocode lookup from everything after it — `deps.cache.get(key)` is tried first, and only a miss calls `deps.fetchGeocode`. The Share_Card (section 12, step 1) already runs `handleResolve` with a `fetchGeocode` that rejects, so a cache hit answers with the full Decision pipeline (`decideFromGeocode`, coverage, block rule, ZIP filter, side-point tie-break) and no network, and a cache miss falls straight through to `geocoder_unavailable`-shaped failure inside `resolve()`'s own `fetchGeographies` handling (`fetched.ok === false`) with nothing thrown. `lib/record/cachedRecord.ts` reuses that same `fetchGeocode` stub, so building a Server_Rendered_Record never needs a new resolver code path — only a decision about what counts as "resolves to one district": a `confident` `ResolveResponse` with exactly one Candidate.
+
+**`cachedRecord(city, address, deps): Promise<CachedRecord | null>`:**
+
+1. Build the Lookup_Request the same way the orchestrator does (`parseAddress`, `MAX_EDS`) and run `handleResolve` with the committed geocode cache and a rejecting `fetchGeocode`. Anything other than Status `confident` gives `null` (Req 33.1, 33.6: several Candidates or no match cannot be a Server_Rendered_Record, since there is no Lookup to key the cache lookup on without a single district).
+2. Build the same `LookupRecord` the client's `/api/reader/lookup` would (`buildLookupRecord`, deterministic from the request, no store write). Look it up with the reader's own cache-served test (`lib/reader/lookupLimit.ts`'s `cacheServed`, exported for this use): every Page the record's `progress()` would still need to scan must already have a cached scan, and every Page of its `readPlan()` must already have a cached reading (and a cached header, or a suppressed one). Anything less gives `null` (Req 33.1: "the Reader_Cache holds a Lookup result ... found or found_unconfirmed" means the cache can answer the whole Lookup, not merely that some record once existed).
+3. Run `assembleResult` (the same function `handlers.ts` calls after a scan or read finishes) over that record with the real `cache`, `pageIndex`, `aliases`, `suppressions` and a `store` that is read-only in practice (the inputs are already cache-complete, so no counter or attempt write is reachable). This is the same code the client flow uses to build its `LookupResult`, so the Household_Groups, Evidence and notices are byte-identical to what a client Search would have produced (Req 33.2).
+4. Keep the result only when `outcome` is `found` or `found_unconfirmed`; anything else gives `null` (Req 33.1).
+5. Return `{ resolve, result }`. No step here constructs a `ModelClient`: the deps passed in have `model: null` fixed at the call site (`page.tsx`), the same way Fixture_Mode's `bindReader` already guarantees a null model (section 15), so this path cannot make an Anthropic call even if the cache turns out incomplete partway through (Req 33.4).
+
+**`record/[city]/[slug]/page.tsx`:**
+
+```tsx
+const cached = await cachedRecord(city, address, cachedRecordDeps(fixtureMode(process.env)));
+return (
+  <Shell surface="paper">
+    {cached
+      ? <RecordView rendering="server" address={address} city={city} result={cached.result} resolve={cached.resolve} … />
+      : <SearchApp mode="record" versions={versions} initial={{ city, address }} />}
+  </Shell>
+);
+```
+
+- `cachedRecordDeps` binds `cache`, `pageIndex`, `aliases`, `suppressions` and the geocode cache exactly as `bindReader`/`buildDeps` already do outside Fixture_Mode, and to the Fixture_Data when Fixture_Mode is on (Req 33.7) — `cachedRecord` takes the same shape of deps the reader routes take, so Fixture_Mode needs no separate wiring.
+- **No stray `fetch` (Req 33.4, 33.9).** `cachedRecordDeps` gives `cachedRecord` no `fetch` binding for S3 or the model at all — only the store/cache reads and the one in-process `fetchGeocode` stub that always rejects. A Component_Test replaces the KV client and `fetch` (global) with recorders and asserts both see nothing beyond the cache/store keys `cachedRecord` is documented to read, for a generated cache-complete scenario (Req 33.9).
+- **Exact fallback (Req 33.6).** When `cachedRecord` returns `null` for any reason — multiple Candidates, no cached scan, no cached reading, a store read that throws — `page.tsx` renders the same `<SearchApp mode="record">` it always rendered before this feature, unchanged, which runs the client flow of Requirement 5.10 (the compact `<ProgressLine>` in the client-sized `.meta`/`.body` reservation). No error is shown and no behaviour changes for every address that was already falling back today.
+- **Hydration (Req 33.5).** `<RecordView rendering="server">` renders deterministically from `cached.result`/`cached.resolve` alone — no `Date.now()`, no random ID, no `useEffect`-driven state before paint — so React's hydration of the server markup matches on the first client render with no mismatch warning. `<SearchApp mode="record">` is not mounted at all on this path (not even to immediately become idle), so there is no orchestrator instance to accidentally start a Search (Req 33.3).
+- **Client never searches (Req 33.8 contrast).** This section only changes what a *Direct_Load* of a Record_URL does. A Search started from Home (or from the Address_Form on the Record_Page itself) always goes through the full Reading_Room sequence of Requirements 5 and 6, including for an address that has a cached, servable record — `cachedRecord` is called from `page.tsx` only, never from the client orchestrator.
+- **Suppressions (Req 33.12).** `assembleResult` is given the real `suppressions()` loader in step 3 above, so a Server_Rendered_Record applies the same `withheld()`/mask/`suppressed_lines` rules `buildResult` always applies; nothing here bypasses them.
+
+### 19. Test hygiene (Req 34)
+
+A small shared helper, `tests/ui/tmpDir.ts` (`makeTmpDir(prefix)` / registered via `afterEach`), wraps `fs.mkdtempSync` under `tests/results/tmp/` and removes the directory in `afterEach` (also on a failing `expect`, since `afterEach` runs regardless of the test's outcome) for every prefix of Req 34.1 (`ds-bad-`, `refresh-`, `ds-index-`, `route-no_coverage-`, `copy-data-`, `ds-`). One Component_Test, run last, globs `tests/results/tmp/*` for those six prefixes and fails the suite when any match remains (Req 34.3), which is also what makes Req 34.2 (nothing left after the Regression_Check) checkable without a separate script.
+
+### 20. Checkpoint (Req 35)
+
+Requirements 30 to 34 touch the Lamp_Vignette, the Door_Cards, Home, the Record_Page and the test suite's own hygiene; none of them changes a server contract, so the checkpoint is the existing gates run once more after all five are implemented: `scripts/regression-check.sh` (Component_Tests only, ≤ 50 s, Req 35.1) and `scripts/e2e.sh` (Playwright, axe, `budget-check.mjs`, `lighthouse-check.mjs` with the restored bars of section 16, Req 35.2). The Screenshot_Set gains no new file names beyond what Requirements 30 to 33 already name (`home-default`, `home-suggestions`, `reading-scanning`, `record-found`, `record-found-direct`, each at both Viewports, Req 35.3); the E2E_Suite fails if any of them is missing.
 
 ## Data Models
 
@@ -680,6 +759,8 @@ The resolver route's `buildDeps` and `/api/removal` apply the same `fixtureMode`
 | KV `rm:v1:day:<day>` | removal | counter, TTL 91 d |
 | KV `rm:v1:rl:<clientKey>:<bucket10m>` | removal | counter, TTL 600 s |
 | KV `rd:v1:rl:lookup:<clientKey>:<bucket10m>` | reader | counter, TTL 3900 s |
+| `app/public/home/print.avif`, `print.webp` | Print_Builder | ≤ 40 KB each, deterministic, `PRINT_ASPECT` ≈ 3.16 |
+| `PRINT_CROP_BOX` (`lib/images/homePrint.ts`) | Print_Builder | `{ left: 0, top: 0, width: 2400, height: 760 }` on the fixture image |
 
 **Caching headers**
 
@@ -692,7 +773,7 @@ The resolver route's `buildDeps` and `/api/removal` apply the same `fixtureMode`
 | Existing Line_Crop | unchanged |
 | Existing Header_Crop route | gains 410 `withheld` (`no-store`, no S3 request) for a Withheld_Page, checked with `withheld()` after the 404 for a suppressed header; otherwise unchanged |
 
-**Size budgets:** Suggestion_Index ≤ 250 KB gzip; Map_Tile ≤ 30 KB gzip; tiles ≤ 20 MB total; Strip ≤ 20 KB; Home JS ≤ 120 KB gzip; Record JS ≤ 150 KB gzip; fixture page images ≤ 1.5 MB each.
+**Size budgets:** Suggestion_Index ≤ 250 KB gzip; Map_Tile ≤ 30 KB gzip; tiles ≤ 20 MB total; Strip ≤ 20 KB; Home JS ≤ 170 KB gzip; Record JS ≤ 170 KB gzip (Req 27.1, 27.2 — amended from 120/150 KB, section 16); Home_Print AVIF/WebP ≤ 40 KB each; fixture page images ≤ 1.5 MB each.
 
 ## Correctness Properties
 
@@ -782,6 +863,24 @@ The privacy properties (1–4) are required. The others guard the pure logic whe
 
 **Validates: Requirements 9.1, 9.2, 9.3, 9.5**
 
+### Property 13: The Lamp_Vignette fades to ink before its box edge
+
+*For any* box height used in practice (390 to 1440 px wide viewports, height capped at `min(100svh, 1000px)`) and any vertical position `y` from 0 to that height, `vignetteLuma(y, boxHeight)` (the pure model of the gradient's `transparent 55%` stop against its `78%`-tall ellipse) is exactly 0 (pure ink, no added luminance) for every `y` at or past 55% of the ellipse's reach before the box's own bottom edge, with at least a 100 px margin at every height in range. The same holds for the horizontal edges against the ellipse's `62%` width. No `y` or `x` strictly inside the box renders a luminance step greater than the model's smallest representable step at the box edge itself, which is what the E2E_Suite's pixel-column sampling (Req 30.3) checks on real screenshots.
+
+**Validates: Requirements 30.1, 30.2, 30.4**
+
+### Property 14: Server-rendered and client-rendered records agree, and touch nothing beyond the cache
+
+*For any* generated cache-complete Lookup scenario (a resolver geocode-cache hit with exactly one Candidate, scanned Pages covering the whole district, and cached Household_Readings and Headers covering its read plan, with `found` or `found_unconfirmed` reachable), `cachedRecord` returns a result deep-equal to the `LookupResult` `assembleResult` would build for the same record through the client's own handlers, and `RecordView` renders the same text content (names, facts, notices) whether given that result with `rendering="server"` or the client flow's result with `rendering="client"` — the two differ only in which `.meta`/`.body` CSS rules apply, never in content. Across the same generated scenarios, no call reaches the injected `fetch` or `ModelClient` recorders other than the fixed cache-only `fetchGeocode` stub, which always rejects without opening a socket.
+
+**Validates: Requirements 33.1, 33.2, 33.4, 33.5, 33.9**
+
+### Property 15: The cached-record fallback changes nothing it doesn't own
+
+*For any* generated Lookup scenario that is not cache-complete (several Candidates, a missing scan, a missing reading, a missing header with no suppression, or a store read that throws), `cachedRecord` returns `null`, and the Record_Page's rendered output for that address — the markup, the metadata and the absence of an error — is identical to what Requirement 5.10's client flow already produces for it, independent of whatever partial work `cachedRecord` did before returning `null`.
+
+**Validates: Requirements 33.6**
+
 ## Error Handling
 
 | Where | Condition | Response / UI |
@@ -803,6 +902,8 @@ The privacy properties (1–4) are required. The others guard the pure logic whe
 | Suggestion_Index | Fetch fails | Plain text field, form still submits |
 | Map tile | Fetch fails | Sides as text + "The map couldn't be loaded"; the record is unaffected |
 | Builders | Size limit exceeded | Exit 1, nothing written, report printed |
+| Print_Builder | 40 KB not reachable at quality 20 | Exit 1, nothing written |
+| Record_URL, Direct_Load | `cachedRecord` returns `null` for any reason | Fall back to the client flow of Req 5.10, unchanged, no error shown |
 
 Every displayed error text comes from `lib/ui/messages.ts`. API `message` bodies are used only as fallback text. ED IDs and file names are the only identifiers shown (Req 16.9). Logs carry fixed codes, IDs of pages and durations, never field values, IPs or secrets.
 
@@ -827,14 +928,19 @@ Every displayed error text comes from `lib/ui/messages.ts`. API `message` bodies
   - lookup limit 10th/11th/cache-served/second client (Req 29.7);
   - the Fixture_Page_Images give `detected` geometry (Req 24.11);
   - the colour-literal grep (Req 1.1);
-  - no `fetch(` in builders and fixtures.
+  - no `fetch(` in builders and fixtures;
+  - Print_Builder output is byte-identical across two runs and fails over 40 KB at quality 20 (Req 32.2);
+  - the Print_Crop_Box test of Req 32.3;
+  - `RecordView` drops the `.meta`/`.body` reservations when `rendering="server"` and keeps them when `rendering="client"` (Req 8.20, 33.2);
+  - `cachedRecord` returns `null` on each of: several Candidates, a missing scan, a missing reading, a missing header with no suppression (Req 33.6);
+  - the tmp-dir leftover check of Req 34.3.
 - **Run time:** sharp-based tests use small synthetic images (≤ 400 × 300) and are kept in one file per route. The target is ≤ 10 s added to the regression check (Req 28.9). `scripts/regression-check.sh` keeps running `vitest --run` only (Req 28.7).
 
 **Property-based tests (fast-check 4.11, already a dependency)**
 
-- **One test per property:** each of Properties 1–12 is implemented by a single `fc.assert` test with `numRuns: QUICK ? 20 : 100` and the repository's existing `PROPERTY_QUICK` / `PROPERTY_SEED` pattern. Full runs use the minimum of 100 iterations.
+- **One test per property:** each of Properties 1–15 is implemented by a single `fc.assert` test with `numRuns: QUICK ? 20 : 100` and the repository's existing `PROPERTY_QUICK` / `PROPERTY_SEED` pattern. Full runs use the minimum of 100 iterations.
 - **Tag:** each test starts with a comment `// Feature: experience, Property N: <title>`.
-- **Mocking:** properties 2, 3, 10 and 11 run the real handlers with `MemoryKv`, injected fetch spies and generated suppression sets. Property 1 checks the pure box functions on all generated inputs. It then renders a small number of generated images (`numRuns` capped at 20 for the sharp part even in full mode, since each render costs about 20 ms), so the run stays within budget.
+- **Mocking:** properties 2, 3, 10, 11 and 14 run the real handlers with `MemoryKv`, injected fetch spies and generated suppression sets (property 14 additionally spies the `ModelClient` constructor, which must never be called). Property 1 checks the pure box functions on all generated inputs. It then renders a small number of generated images (`numRuns` capped at 20 for the sharp part even in full mode, since each render costs about 20 ms), so the run stays within budget. Property 13 is pure arithmetic (`vignetteLuma`), so it runs the full 100 iterations at no extra cost. Properties 14 and 15 build their generated scenarios from the same cache-seeding helpers Fixture_Mode already uses (section 15), so "cache-complete" and "not cache-complete" are generated by toggling which of those seeding steps run, not by hand-built fixtures.
 - **Python:** `tests/test_map_tiles.py` (pytest) covers the Map_Builder determinism and size limit on a synthetic network. It is an example-based test; Requirement 13.3 is checked by running the builder twice.
 
 **E2E_Suite (`scripts/e2e.sh`, separate from the regression check)**
@@ -845,12 +951,18 @@ Every displayed error text comes from `lib/ui/messages.ts`. API `message` bodies
    - every Fixture_Scenario at 390×844 and 1440×900, saving `tests/results/tmp/ui/<screen>-<state>-<width>.png`, and axe with zero violations on each (Req 25.7, 28.4);
    - keyboard-only Search for 74 E 7th St, Page_Viewer open/close with focus return, Removal_Form submit (Req 28.5);
    - suggestion latency under 4× CPU throttling (Req 4.12);
-   - the layout shift observer from result arrival to the last develop animation end, < 0.01 (Req 27.5);
+   - the layout shift observer from result arrival to the last develop animation end, < 0.01, run against the client flow (Req 27.5);
    - the Name_Side_Limit ratios of every strip and thumbnail, and the Share_Crop_Limit ratio of the share crop, in `found`, from image natural sizes against the page width (Req 23.4);
-   - `page.route("**/*")` aborts and records any request whose host is not `127.0.0.1` or `localhost`, and the run fails on any (Req 28.6).
-4. `node app/scripts/budget-check.mjs`, then `node app/scripts/lighthouse-check.mjs` against the `main` server.
-5. The servers are stopped by a `trap`.
+   - `page.route("**/*")` aborts and records any request whose host is not `127.0.0.1` or `localhost`, and the run fails on any (Req 28.6);
+   - on `home-default`, `home-suggestions` and `reading-scanning` at both Viewports: a pixel column through no content box (`getBoundingClientRect()` of the heading, form, doors, Home_Print, Reel and footer, read from the page and excluded from the candidate columns), sampled top to bottom, converted to luma (Rec. 709: `0.2126R + 0.7152G + 0.0722B`), failing on any step over 3 between neighbouring rows (Req 30.3);
+   - on `home-default` at 1440 px: the two Door_Cards' `getBoundingClientRect().height` differ by less than 1 px (Req 31.3);
+   - on `home-default` at every width where the Home_Print shows (≥ 1100 px): `document.documentElement.scrollWidth <= window.innerWidth` (Req 32.6);
+   - a Direct_Load (`page.goto`, no prior navigation in the tab) of the `found` Record_URL: the household and its Line_Crops are visible, no `[data-reel]` is rendered, and no request to `/api/resolve` or `/api/reader/*` is made, saved as `record-found-direct` at both Viewports (Req 33.10);
+   - the layout shift of that same Direct_Load, from navigation start to the last develop animation end, < 0.01 (Req 33.11).
+4. `node app/scripts/budget-check.mjs`, then `node app/scripts/lighthouse-check.mjs` against the `main` server's cached `found` Record_URL and Home (Req 27.3, 27.4, restored bars — section 16).
+5. A final glob of `tests/results/tmp/` for the Req 34.1 prefixes fails the run if any directory a Component_Test created remains (Req 34.2).
+6. The servers are stopped by a `trap`.
 
 None of these steps makes an Anthropic call or needs an API key. Fixture_Mode drops the key, and the existing `noAnthropic` guard stays on in vitest (Req 28.10).
 
-**Why some criteria are not property tests:** visual and motion criteria (Req 1.3–1.8, 2.7, 6.1–6.9 styling, 11.7, 13.5, 18.3, 26) are UI rendering. They are checked by example component tests, the Screenshot_Set (reviewed by the coordinator) and axe. Performance criteria (Req 27) are checked by the Budget_Check and Lighthouse_Check, not by unit tests.
+**Why some criteria are not property tests:** visual and motion criteria (Req 1.3–1.8, 2.7, 6.1–6.9 styling, 11.7, 13.5, 18.3, 26, 31.1–31.2, 32.4–32.5, 32.7–32.11) are UI rendering. They are checked by example component tests, the Screenshot_Set (reviewed by the coordinator) and axe. Performance criteria (Req 27) are checked by the Budget_Check and Lighthouse_Check, not by unit tests. Test-hygiene criteria (Req 34) are checked by the shared teardown helper and the leftover-directory check (step 5 above), not by a property, since there is no "for all" input to vary.

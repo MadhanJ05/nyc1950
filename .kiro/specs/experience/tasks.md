@@ -281,6 +281,82 @@ Property tests are optional (`*`) except the four privacy properties (Properties
   - [x] 10.6 Final checkpoint: E2E run and regression check
     - Run `bash scripts/e2e.sh` (full Screenshot_Set in `tests/results/tmp/ui/`) and `bash scripts/regression-check.sh` (at most 50 s). Fix any axe violation, budget overrun or Lighthouse failure found. Ensure all tests pass, ask the user if questions arise.
 
+- [ ] 11. Polish
+  - [ ] 11.1 Fix the Lamp_Vignette seam
+    - Bug: the vignette box ends in a visible edge in some Home states. In `base.css` set the last gradient stop to `transparent 55%` and size the box `min(100svh, 1000px)` pinned to the top (`inset: 0 0 auto 0`), so the fade reaches `--ink` before the box edge at 1440×900, at 390×844 and with suggestions open at 390 px (design section 1)
+    - Add `app/src/lib/ui/vignetteLuma.ts`, the pure model of the same gradient as a function of `(y, boxHeight)` and `(x, boxWidth)`; the CSS stays the literal source and the module mirrors it
+    - Keep the flicker within Requirement 26.2 and keep the fade-out edge out of the visible area
+    - _Requirements: 30.1, 30.2, 30.4, 26.2_
+  - [ ]* 11.2 Write property test for the vignette fade
+    - **Property 13: The Lamp_Vignette fades to ink before its box edge**
+    - **Validates: Requirements 30.1, 30.2, 30.4**
+  - [ ] 11.3 Add the pixel-column luminance assertion to the E2E_Suite
+    - In `app/e2e/scenarios.spec.ts`, for `home-default`, `home-suggestions` and `reading-scanning` at both Viewports: read the `getBoundingClientRect()` of the heading, form, doors, Home_Print, Reel and footer text boxes, pick one pixel column that crosses none of them, sample it over the full page height from the screenshot, convert to luma (Rec. 709) and fail on any step greater than 3 between neighbouring rows
+    - Add the `home-suggestions` and `reading-scanning` entries to `screens.json` if a viewport is missing
+    - _Requirements: 30.3, 28.4_
+  - [ ] 11.4 Make the Door_Cards equal in height on desktop and stacked on mobile
+    - In `app/page.module.css` replace the `auto-fit` track of `.doors` with `grid-template-columns: 1fr` and `@media (min-width: 600px) { grid-template-columns: 1fr 1fr; }`; leave `<Door>` with no fixed height and no `align-self`
+    - Add the check to the `home-default` scenario at 1440 px: the two card boxes' `getBoundingClientRect().height` differ by less than 1 px
+    - _Requirements: 31.1, 31.2, 31.3_
+  - [ ] 11.5 Build the Home_Print with a deterministic Print_Builder
+    - `app/src/lib/images/homePrint.ts`: `PRINT_CROP_BOX = { left: 0, top: 0, width: 2400, height: 760 }` and `PRINT_ASPECT`. `app/scripts/build-home-print.ts` (tsx, `sharp`, no network): crop from `tests/fixtures/ui/pages/43290879-New_York-009353-0008.jpg`, grayscale, write `app/public/home/print.avif` and `print.webp`, each at most 40 KB (quality search from 55 down in steps of 5; exit 1 with nothing written when 40 KB is not reached at quality 20)
+    - Add an npm script `home-print:build` and commit the generated files
+    - _Requirements: 32.1, 32.2_
+  - [ ] 11.6 Write the Print_Builder tests
+    - `app/tests/images/homePrint.test.ts`: the bottom edge of `PRINT_CROP_BOX` lies above the top of the "FOR HEAD OF HOUSEHOLD" row of the fixture image, found the way `computeGeometry` finds bands on this one image, and no pixel of a population line falls inside the box; two builder runs give byte-identical files; each file is at most 40 KB
+    - _Requirements: 32.2, 32.3_
+  - [ ] 11.7 Compose the Home_Print on Home
+    - `HomePrint` component: a `<picture>` with AVIF and WebP `<source media="(min-width: 1100px)">` and a fallback `<img>` with no `src` and no `srcSet`, `width`/`height` from `PRINT_ASPECT`, a real `alt` for the printed header of district 31-533, sheet 7, dated April 27 (no person name, no race), the fixed Print_Caption in the Data_Font small caps in `--sepia`
+    - CSS: `.printWrap` absolutely placed inside `.hero`, rotated -2.5deg, soft low drop shadow with no border, bleeding past the right viewport edge under `overflow-x: clip` at 1100 px and up, clear of the heading, form and Door_Cards. Move the Lamp_Vignette centre to `--lamp-x: 38%` at 1100 px and up so the print sits in the same light
+    - Add `home-default` at 1440 px to the checks: `scrollWidth <= innerWidth`; add a check that a 390 px load requests no `/home/print.*`
+    - _Requirements: 32.4, 32.5, 32.6, 32.7, 32.8, 32.9, 32.12, 32.15_
+  - [ ] 11.8 Add the Home_Print motion and the hero collapse tie-in
+    - `@keyframes printDevelop` (opacity 0 and blur 6px to opacity 1 and no blur, 600 ms with `--ease`, once on mount); `animation: none` under `prefers-reduced-motion: reduce`
+    - `.hero:has([data-collapsed]) .printWrap` fades out over 400 ms with `--ease` together with the hero collapse of Requirement 2.8, and returns when the Search is cancelled or ends in an error or a screen other than the Record_Page
+    - _Requirements: 32.10, 32.11, 2.8, 26.3_
+  - [ ] 11.9 Verify the Home budgets with the Home_Print in place
+    - In `app/scripts/lighthouse-check.mjs` set the Home thresholds to 100 in performance, accessibility, best-practices and SEO, LCP below 1.2 s and CLS exactly 0 (exported `THRESHOLDS`, applied by `verdict`); update the offline vitest for `verdict`
+    - Keep the heading as the LCP element (no `fetchPriority` override on the print) and confirm with `budget-check.mjs` that Home first-load JS stays at or under 170 KB gzip with no JavaScript added for the print beyond the hero-collapse hook
+    - _Requirements: 32.12, 32.13, 32.14, 27.1, 27.3, 27.4_
+  - [ ] 11.10 Implement server-rendered cached records
+    - `app/src/lib/record/cachedRecord.ts` `cachedRecord(city, address, deps)`: `handleResolve` with the geocode cache and a rejecting `fetchGeocode`, accept only `confident` with one Candidate; `buildLookupRecord`, then the exported `cacheServed` test of `lookupLimit.ts`; `assembleResult` over the cached inputs; keep only `found` or `found_unconfirmed`. Construct no model client
+    - `RecordView` takes `rendering: "client" | "server"` and sets `data-rendering`; `record/[city]/[slug]/page.tsx` renders `<RecordView rendering="server">` when `cachedRecord` returns a record, with no `SearchApp`, no Reel and no client request, and with deterministic markup so that hydration matches. A Search started from Home keeps the full Reading_Room sequence
+    - Fixture_Mode data counts as the Cached_Record_Source, so the `found` scenario is a Server_Rendered_Record. Suppressions go through `assembleResult` as in the client flow
+    - _Requirements: 33.1, 33.2, 33.3, 33.4, 33.5, 33.7, 33.8, 33.12, 5.10_
+  - [ ] 11.11 Add the fallback to the client flow
+    - When `cachedRecord` returns `null` (several Candidates, missing scan, missing reading, missing header with no suppression, store read error), `page.tsx` renders the unchanged `<SearchApp mode="record">` of Requirement 5.10 with no error shown
+    - Add example tests: one per fallback cause returns `null`; the `.meta` and `.body` reservations are kept for `rendering="client"`
+    - _Requirements: 33.6, 5.10, 8.20_
+  - [ ]* 11.12 Write property test for server and client record agreement
+    - **Property 14: Server-rendered and client-rendered records agree, and touch nothing beyond the cache**
+    - **Validates: Requirements 33.1, 33.2, 33.4, 33.5, 33.9**
+  - [ ]* 11.13 Write property test for the cached-record fallback
+    - **Property 15: The cached-record fallback changes nothing it doesn't own**
+    - **Validates: Requirements 33.6**
+  - [ ] 11.14 Test that the server path stays inside the cache
+    - `app/tests/ui/cachedRecord.test.ts`: replace the global `fetch`, the KV client and the reader's model client constructor with recorders; for a cache-complete scenario assert that no model client is constructed and that no `fetch` happens except the always-rejecting geocode stub, and that the only store keys read are the documented cache keys
+    - _Requirements: 33.4, 33.9_
+  - [ ] 11.15 Scope the `.meta` and `.body` reservations to the client flow
+    - In `RecordView.module.css` apply `min-height` to `.meta` and `.body` only under `.record:not([data-rendering="server"])`, so a Server_Rendered_Record sizes both to their content and the client flow keeps its reservation
+    - _Requirements: 8.20, 27.5, 33.2_
+  - [ ] 11.16 Restore the Record_Page Lighthouse bar and verify it
+    - In `lighthouse-check.mjs` set the Record thresholds for the cached `found` Record_URL to 95 in performance, accessibility, best-practices and SEO, LCP below 2.5 s and CLS below 0.05, and run it against the `main` world as a Server_Rendered_Record; update the `verdict` test and the Record bar noted in `budget-check.mjs` comments
+    - Run `bash scripts/e2e.sh` and confirm the Record report passes; if it does not, fix the cause in the page rather than the threshold
+    - _Requirements: 27.3, 27.4, 33.1_
+  - [ ] 11.17 Add the Direct_Load E2E checks
+    - In `app/e2e/measurements.spec.ts` and `screens.json`: `page.goto` the `found` Record_URL with no prior navigation, assert the household and Line_Crops are visible, no `[data-reel]` exists and no request goes to `/api/resolve` or `/api/reader/*`; save `record-found-direct` at both Viewports
+    - Measure the layout shift from navigation start to the last develop animation end and fail at 0.01 or more
+    - _Requirements: 33.10, 33.11, 28.4_
+  - [ ] 11.18 Clean up temporary directories in the tests
+    - `app/tests/ui/tmpDir.ts` `makeTmpDir(prefix)` creates under `tests/results/tmp/` and removes the directory in `afterEach`, also after a failing `expect`. Switch every test that creates `ds-bad-`, `refresh-`, `ds-index-`, `route-no_coverage-`, `copy-data-` or `ds-` directories to it
+    - _Requirements: 34.1, 34.2_
+  - [ ] 11.19 Write the leftover-directory check
+    - A Component_Test that runs last (`app/tests/zz-tmp-leftovers.test.ts`) globs `tests/results/tmp/` for the six prefixes and fails when any directory remains; `scripts/e2e.sh` repeats the glob after its run
+    - _Requirements: 34.2, 34.3_
+  - [ ] 11.20 Checkpoint: E2E run, regression check and screenshot review
+    - Run `bash scripts/e2e.sh` and `bash scripts/regression-check.sh` (at most 50 s). Confirm the Screenshot_Set holds `home-default`, `home-suggestions`, `reading-scanning` and `record-found` at both Viewports and `record-found-direct` at both Viewports, and review each once. Ensure all tests pass, ask the user if questions arise.
+    - _Requirements: 35.1, 35.2, 35.3_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. The privacy property tests (Properties 1–4 in tasks 3.5, 3.14, 4.2, 4.3, 5.2, 5.3, 8.2) are required. So are the example tests that a requirement names explicitly (1.2, 2.3, 2.5, 3.6, 3.11, 3.15, 6.3, 7.5, 9.2, 9.7).
@@ -330,7 +406,14 @@ Property tests are optional (`*`) except the four privacy properties (Properties
     { "id": 33, "tasks": ["9.9"] },
     { "id": 34, "tasks": ["10.1", "10.3"] },
     { "id": 35, "tasks": ["10.2", "10.4", "10.5"] },
-    { "id": 36, "tasks": ["10.6"] }
+    { "id": 36, "tasks": ["10.6"] },
+    { "id": 37, "tasks": ["11.1", "11.5", "11.10", "11.18"] },
+    { "id": 38, "tasks": ["11.2", "11.3", "11.4", "11.6", "11.11", "11.19"] },
+    { "id": 39, "tasks": ["11.7", "11.12", "11.13", "11.14", "11.15"] },
+    { "id": 40, "tasks": ["11.8", "11.17"] },
+    { "id": 41, "tasks": ["11.9"] },
+    { "id": 42, "tasks": ["11.16"] },
+    { "id": 43, "tasks": ["11.20"] }
   ]
 }
 ```
