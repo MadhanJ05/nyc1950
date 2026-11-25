@@ -17,7 +17,7 @@ Kiroween 2026 hackathon entry, Frankenstein category. Deadline: 4 Dec 2026, 2 pm
   5. Result page with the handwritten evidence.
 - **Erased-neighborhood showcases:** Boston's West End (21 districts) and Manhattan's San Juan Hill (19 districts). Pre-read once, browsable by street.
 - **Addresses that no longer exist** (demolished blocks) must still work. That is a feature, not an error.
-- **Last-resort fallback:** "pick your district on the 1950 map" from 2–4 candidates.
+- **No picker, ever (owner rule, 25 Nov 2026):** the person types an address and gets one answer. Uncertain addresses are resolved by reading every candidate district automatically; a miss is one honest not-found answer with the pages read and the nearest numbers found. The 1950 map is for browsing, not a fallback choice.
 
 ## Out of scope
 1940 census, newspapers, fire-insurance maps, redlining overlays, other cities, pre-reading whole cities, user accounts, family trees, mobile apps, non-US addresses.
