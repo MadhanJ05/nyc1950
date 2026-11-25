@@ -1,0 +1,131 @@
+/* One person, set like a museum label: the name first, in the display serif; the ink beside it. */
+.person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px 32px;
+  align-items: start;
+  padding-block: 4px;
+}
+
+.text {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+/*
+ * The ink fade. Opacity only, so nothing moves (Req 8.11, 27.5): 35% to 100% over 500 ms with the token easing,
+ * 60 ms later for each row. `both` holds the 35% during the delay. base.css removes it under reduced motion.
+ */
+.name {
+  font-size: clamp(1.6rem, 1.4rem + 1vw, 2rem);
+  line-height: 1.1;
+  letter-spacing: -.005em;
+  overflow-wrap: anywhere;
+  animation: develop var(--dur-2) var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+@keyframes develop {
+  from {
+    opacity: .35;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.name[data-legibility="illegible"] {
+  font-style: italic;
+  color: var(--surface-fg);
+}
+
+/* relationship · age · born X */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 .6em;
+  font-size: var(--text-small);
+  color: var(--surface-fg);
+}
+
+.facts > div + div::before {
+  content: "\00b7";
+  margin-right: .6em;
+}
+
+.facts > div {
+  display: flex;
+  align-items: baseline;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.relationship dd {
+  font-weight: 600;
+  color: var(--surface-fg-strong);
+}
+
+.age dd {
+  font-family: var(--f-data);
+  font-size: var(--text-ref);
+  font-variant-numeric: tabular-nums;
+}
+
+.born dd::before {
+  content: "born ";
+}
+
+.work {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  font-size: var(--text-small);
+}
+
+.work dd {
+  margin: 0;
+}
+
+.work > div + div::before {
+  content: ",";
+  margin-right: .35em;
+}
+
+.work > div {
+  display: flex;
+}
+
+.notes {
+  display: grid;
+  gap: 2px;
+  color: var(--surface-fg);
+  font-style: normal;
+}
+
+.evidence {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.report {
+  justify-self: start;
+  font-size: var(--text-ref);
+}
+
+@media (min-width: 860px) {
+  .person {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    align-items: center;
+  }
+
+  /* A page thumbnail is tall (360 px): the name stays at its top instead of floating in the middle. */
+  .person:has([data-evidence="thumb"]) {
+    align-items: start;
+  }
+}

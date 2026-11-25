@@ -70,6 +70,157 @@
         "chatSessionId": "sess_8417879b-7ee6-4098-a929-45fff8828647",
         "timestamp": 1795581720135
       }
+    ],
+    "3.1 Add the additive reader fields": [
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795582192902
+      },
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795582829310
+      }
+    ],
+    "3.3 Add the fixture files, `fixtureMode` and the production refusal": [
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795582829321
+      },
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795583318089
+      }
+    ],
+    "3.7 Implement the pure record helpers": [
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795582829342
+      },
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795583318095
+      }
+    ],
+    "3.4 Implement the fixture cache, fetch and worlds": [
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795583321805
+      },
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795584041219
+      }
+    ],
+    "3.10 Implement the Lookup_Orchestrator": [
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795583321811
+      },
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795584041226
+      }
+    ],
+    "3.13 Build the Record_Page and wire the search": [
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795584047230
+      },
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795585656801
+      }
+    ],
+    "3.5 Write property test for the Fixture_Mode refusal": [
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795584047239
+      },
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795584922467
+      }
+    ],
+    "3.6 Write fixture tests": [
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795584047242
+      },
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795584922475
+      }
+    ],
+    "3.11 Write orchestrator example tests": [
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795584922857
+      },
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795584927247
+      }
+    ],
+    "3.14 Write property test for person evidence": [
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795584927252
+      },
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795585205445
+      }
+    ],
+    "3.15 Write record component tests": [
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795585656808
+      },
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795586004284
+      }
+    ],
+    "3.16 Checkpoint: record screenshots and regression check": [
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795586004288
+      },
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795586713909
+      }
+    ],
+    "3. Record page in Fixture_Mode": [
+      {
+        "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
+        "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
+        "timestamp": 1795586713911
+      }
     ]
   }
 }

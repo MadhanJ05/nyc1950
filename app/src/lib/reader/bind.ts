@@ -33,6 +33,8 @@
 // Secrets: the key, the Upstash URL and token are used only to build the bindings. A failure to bind logs a fixed
 // code and returns a fixed 503; no value, variable name or error message goes to a response body or a log line.
 
+import { fixtureOverrides } from "../fixtures/bind";
+import { fixtureMode, fixtureWorld } from "../fixtures/mode";
 import { loadAliases } from "./aliases";
 import { createReaderCache, type KvStore } from "./cache";
 import { createCostGuard, parseLimits } from "./cost";
@@ -50,7 +52,7 @@ import { upstashCredentials } from "../resolver/cache/upstash";
 export type ReaderEnv = Readonly<Record<string, string | undefined>>;
 
 /** Why the reader could not be bound. Fixed codes: they never carry a value. */
-export type BindFailure = "store_misconfigured" | "store_required_in_production";
+export type BindFailure = "store_misconfigured" | "store_required_in_production" | "fixture_refused";
 
 export type Binding = { ok: true; deps: ReaderDeps } | { ok: false; reason: BindFailure };
 
@@ -126,11 +128,35 @@ function bindStore(env: ReaderEnv, o: BindOverrides, log: ReaderLogger): { ok: t
   return { ok: true, store: o.memoryStore ?? sharedMemoryKv() };
 }
 
+/** Variables that Fixture_Mode never passes on: the model key, the Upstash pair (both spellings) and the money limit. */
+const FIXTURE_DROPPED_VARS = ["ANTHROPIC_API_KEY", ...STORE_VARS, "READER_DAILY_BUDGET_USD"] as const;
+
+/** The environment of a Fixture_Mode binding: no Anthropic key, no Upstash variable, no budget (Req 24.1). */
+export function sanitizedFixtureEnv(env: ReaderEnv): ReaderEnv {
+  const out: Record<string, string | undefined> = { ...env };
+  for (const k of FIXTURE_DROPPED_VARS) delete out[k];
+  return out;
+}
+
 /**
  * The `ReaderDeps` for one request, from the environment object the route passes in. Never throws: a failure is
  * `{ ok: false }` and the route answers 503 `reader_unavailable` (`readerUnavailableResponse`).
+ *
+ * Fixture_Mode (experience Req 24): `READER_FIXTURES=1` with `VERCEL_ENV=production` is refused (`fixture_refused` is
+ * logged, nothing is bound). Otherwise it binds the sanitized environment with the fixture overrides (memory store,
+ * no-network fetch). A caller's own overrides still win, for tests.
  */
 export function bindReader(env: ReaderEnv, overrides: BindOverrides = {}): Binding {
+  const mode = fixtureMode(env);
+  if (mode === "refused") {
+    safeLog(overrides.log ?? consoleLogger, { code: "fixture_refused" });
+    return { ok: false, reason: "fixture_refused" };
+  }
+  if (mode === "on") return bindWith(sanitizedFixtureEnv(env), { ...fixtureOverrides(fixtureWorld(env)), ...overrides });
+  return bindWith(env, overrides);
+}
+
+function bindWith(env: ReaderEnv, overrides: BindOverrides): Binding {
   const log = overrides.log ?? consoleLogger;
   const bound = bindStore(env, overrides, log);
   if (!bound.ok) {

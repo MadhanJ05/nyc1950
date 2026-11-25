@@ -4,7 +4,7 @@
 //   SCREENS_BASE_URL=http://127.0.0.1:3100 SCREENS_WORLD=main npm --prefix app run screens
 //
 // Reads app/e2e/screens.json, an array of
-//   { screen, state, path, world?, actions? }
+//   { screen, state, path, world?, actions?, target?, absent? }
 // and writes tests/results/tmp/ui/<screen>-<state>-<width>.png at 390x844 and 1440x900.
 //
 // `world` (default "main") selects which fixture world the server runs in (READER_FIXTURE_WORLD). This script
@@ -14,6 +14,13 @@
 //   { "do": "type",  "selector": "...", "text": "74 e 7" }   (focuses, then types key by key)
 //   { "do": "click", "selector": "..." }
 //   { "do": "wait",  "ms": 300 }  or  { "do": "wait", "selector": "..." }  (waits until visible)
+//   { "do": "wait",  "images": true }  scrolls down the page (images are lazy), waits until every <img> has finished
+//                    (a failed one is warned about, not fatal), scrolls back to the top, then waits until every CSS animation
+//                    (the ink-fade "develop") has finished, so the shot shows the settled page
+//
+// `target` (optional) is a selector: the screenshot is of that element only, not of the full page.
+// `absent` (optional) is a list of selectors that must match nothing when the shot is taken, otherwise the entry fails
+// (used to show that a withheld person leaks into no element and no image URL).
 //
 // Every request whose host is not 127.0.0.1 or localhost is aborted and counted. Any such request fails the run.
 
@@ -27,7 +34,7 @@ type Action =
   | { do: "focus"; selector: string }
   | { do: "type"; selector: string; text: string }
   | { do: "click"; selector: string }
-  | { do: "wait"; ms?: number; selector?: string };
+  | { do: "wait"; ms?: number; selector?: string; images?: boolean };
 
 interface Entry {
   screen: string;
@@ -35,6 +42,8 @@ interface Entry {
   path: string;
   world?: string;
   actions?: Action[];
+  target?: string;
+  absent?: string[];
 }
 
 const VIEWPORTS = [
@@ -73,13 +82,41 @@ async function runActions(page: Page, actions: Action[]): Promise<void> {
         await page.locator(a.selector).click({ timeout: ACTION_TIMEOUT_MS });
         break;
       case "wait":
-        if (a.selector) await page.locator(a.selector).waitFor({ state: "visible", timeout: ACTION_TIMEOUT_MS });
+        if (a.images) await waitForImagesAndFades(page);
+        else if (a.selector) await page.locator(a.selector).waitFor({ state: "visible", timeout: ACTION_TIMEOUT_MS });
         else await page.waitForTimeout(a.ms ?? 250);
         break;
       default:
         throw new Error(`unknown action: ${JSON.stringify(a)}`);
     }
   }
+}
+
+// Lazy evidence images load only near the viewport, so each one is scrolled to; then the page waits for them and for
+// every finished-able animation (the develop fade), and returns to the top for the full-page shot.
+async function waitForImagesAndFades(page: Page): Promise<void> {
+  // Scroll through the page in screen-sized steps so that every lazy image starts to load.
+  await page.evaluate(async () => {
+    const step = Math.max(200, window.innerHeight - 100);
+    for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 120));
+    }
+  });
+  // Every image has finished, loaded or not. A failed one is swapped for a text box by the app (after a HEAD check),
+  // so look again once the swap has had time to happen, and report what is still broken.
+  const allDone = () => Array.from(document.images).every((im) => im.complete);
+  await page.waitForFunction(allDone, undefined, { timeout: ACTION_TIMEOUT_MS });
+  await page.waitForTimeout(600);
+  await page.waitForFunction(allDone, undefined, { timeout: ACTION_TIMEOUT_MS });
+  const broken = await page.evaluate(() => Array.from(document.images).filter((im) => im.naturalWidth === 0).length);
+  if (broken > 0) console.warn(`  ${broken} image(s) did not load on ${page.url()}`);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForFunction(
+    () => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
+    undefined,
+    { timeout: ACTION_TIMEOUT_MS },
+  );
 }
 
 // Fonts loaded, two frames painted, then a short settle. Animations are cancelled by the screenshot call itself.
@@ -126,7 +163,12 @@ async function main(): Promise<number> {
           await page.goto(new URL(e.path, base).toString(), { waitUntil: "load" });
           await runActions(page, e.actions ?? []);
           await settle(page);
-          await page.screenshot({ path: file, fullPage: true, animations: "disabled", caret: "hide" });
+          for (const sel of e.absent ?? []) {
+            const n = await page.locator(sel).count();
+            if (n > 0) throw new Error(`"${sel}" matches ${n} element(s) but must match none`);
+          }
+          if (e.target) await page.locator(e.target).first().screenshot({ path: file, animations: "disabled", caret: "hide" });
+          else await page.screenshot({ path: file, fullPage: true, animations: "disabled", caret: "hide" });
           written += 1;
           console.log(`wrote ${path.relative(path.resolve(APP_DIR, ".."), file)}`);
         } catch (err) {

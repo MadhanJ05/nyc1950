@@ -1,0 +1,9 @@
+.search {
+  display: grid;
+  gap: 24px;
+  max-width: 62rem;
+}
+
+.status {
+  min-height: 3rem;
+}

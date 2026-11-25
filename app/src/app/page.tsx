@@ -1,13 +1,18 @@
 import Link from "next/link";
 import { HomeSearch } from "@/components/HomeSearch/HomeSearch";
+import { SearchApp } from "@/components/SearchApp/SearchApp";
 import { Shell } from "@/components/Shell/Shell";
+import { assetVersions } from "@/lib/content/assetVersions";
 import styles from "./page.module.css";
 
 // Home on the Reading_Room surface: the question, the address form and the way into the two exhibitions.
-// The doors (task 7.6) replace the plain links below; the form's submit starts a Search from task 3.13.
-export default function Home() {
+// The doors (task 7.6) replace the plain links below. SearchApp runs the Search that the form starts and, when it ends
+// with a record, shows the record in place of this hero.
+export default async function Home() {
+  const versions = await assetVersions();
   return (
     <Shell surface="room">
+      <SearchApp mode="home" versions={versions}>
       <section className={`wrap ${styles.hero}`} aria-labelledby="question">
         <p className={`label ${styles.eyebrow}`}>1950 census · Manhattan and Boston</p>
         <h1 id="question" className={styles.question}>
@@ -35,6 +40,7 @@ export default function Home() {
           </ul>
         </nav>
       </section>
+      </SearchApp>
     </Shell>
   );
 }

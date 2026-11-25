@@ -1,0 +1,36 @@
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px 28px;
+  padding-block: 26px;
+  border-bottom: 1px solid var(--surface-rule);
+}
+
+.unit {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding-top: 6px;
+}
+
+/* The unit as the enumerator wrote it, set large like a door number. */
+.written {
+  font-family: var(--f-display);
+  font-size: 2.125rem;
+  line-height: 1;
+  letter-spacing: -.01em;
+  color: var(--surface-fg-strong);
+  overflow-wrap: anywhere;
+}
+
+.people {
+  display: grid;
+  gap: 30px;
+  min-width: 0;
+}
+
+@media (min-width: 860px) {
+  .group {
+    grid-template-columns: 140px minmax(0, 1fr);
+  }
+}

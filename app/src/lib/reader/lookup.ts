@@ -26,7 +26,7 @@ import {
   validEvidence,
   type SuppressionSet,
 } from "./evidence";
-import { EMPTY_ALIASES, carryForward, findLineMatches, type AliasIndex, type PageSlot } from "./match";
+import { EMPTY_ALIASES, findLineMatches, interpretPages, type AliasIndex, type PageSlot } from "./match";
 import { calibratedGeometry } from "./lineGeometry";
 import type { Page, PageIndex } from "./pageIndex";
 import { LOOKUP_TTL_SEC, MAX_ATTEMPTS, lookupAttemptsKey } from "./pageOps";
@@ -51,6 +51,7 @@ import type {
   PageScan,
   PersonOut,
   Progress,
+  ScanEntry,
   SegmentOut,
 } from "./types";
 import { canonicalStreet } from "./validate";
@@ -301,6 +302,11 @@ export interface ProgressState {
   unchecked: UncheckedPage[];
   /** True when any Page of any candidate ED has a Page_Scan. */
   anyScanned: boolean;
+  /**
+   * The interpreted Scan_Entries (after the Unit_Split and the Apartment_Rule) of each scanned Page of the EDs in scope,
+   * by `<ed>|<file>`. The source of `SegmentOut.units` (experience Req 9.1). Not part of any response.
+   */
+  entries: ReadonlyMap<string, readonly ScanEntry[]>;
 }
 
 function slotState(ed: string, file: string, inputs: LookupInputs): "scanned" | "fetch_failed" | "scan_failed" | "unscanned" {
@@ -364,6 +370,7 @@ export function progress(
   const matches: LineMatch[] = [];
   const scope: string[] = [];
   const unchecked: UncheckedPage[] = [];
+  const entries = new Map<string, readonly ScanEntry[]>();
   let finished = false;
   let next: ProgressState["next"] = null;
   let currentEd: string | null = null;
@@ -371,7 +378,10 @@ export function progress(
 
   for (const { ed, slots } of eds) {
     scope.push(ed);
-    const found = findLineMatches(ed, carryForward(slots, ctxOf(ed)), request, aliases);
+    // interpretPages is carryForward plus the interpreted entries: the lines, and so the matches, are the same.
+    const interpreted = interpretPages(slots, ctxOf(ed));
+    for (const page of interpreted) entries.set(pageId(ed, page.file), page.entries);
+    const found = findLineMatches(ed, interpreted.map(({ entries: _entries, ...page }) => page), request, aliases);
     matches.push(...found);
     for (const s of slots) {
       if (s.state !== "scanned") unchecked.push({ ed, file: s.file, status: s.state });
@@ -403,6 +413,7 @@ export function progress(
     stop,
     unchecked,
     anyScanned: inputs.scans.size > 0,
+    entries,
   };
 }
 
@@ -517,11 +528,44 @@ export interface AssembleContext {
   onEvidenceInvalid?: (info: { ed: string; file: string; line: number }) => void;
 }
 
-function buildSegment(ed: string, seg: LineSegment, plan: ReadonlySet<string>, pr: PageRead | undefined, ctx: AssembleContext): SegmentOut {
+/**
+ * The Written_Units of a segment (experience Req 9.1, 9.5): `{ line, unit }` for each line of the segment whose interpreted
+ * Scan_Entry has a non-empty unit (blank after trimming counts as empty, as in the Apartment_Rule), in line order, minus
+ * the suppressed lines. The unit is returned exactly as stored.
+ */
+function segmentUnits(
+  seg: LineSegment,
+  entries: readonly ScanEntry[] | undefined,
+  suppressed: readonly number[],
+): SegmentOut["units"] {
+  const units: SegmentOut["units"] = [];
+  for (const e of entries ?? []) {
+    if (e.line < seg.first_line || e.line > seg.last_line) continue;
+    if (e.unit.trim() === "" || suppressed.includes(e.line)) continue;
+    units.push({ line: e.line, unit: e.unit });
+  }
+  return units.sort((a, b) => a.line - b.line);
+}
+
+function buildSegment(
+  ed: string,
+  seg: LineSegment,
+  plan: ReadonlySet<string>,
+  pr: PageRead | undefined,
+  ctx: AssembleContext,
+  entries: readonly ScanEntry[] | undefined,
+): SegmentOut {
   const suppressed_lines: number[] = [];
   for (let line = seg.first_line; line <= seg.last_line; line++) {
     if (ctx.suppressions.has(suppressionKey(ed, seg.file, line))) suppressed_lines.push(line);
   }
+  // Additive fields (Req 9): the Written_Units and the Geometry_Source. The source is the one the Evidence of this Page's
+  // people uses: the cached Page_Geometry, or the Calibrated_Geometry when a reading exists and none is cached (Req 19.12),
+  // so a Page whose geometry could not be obtained reads exactly like a Page with a cached Calibrated_Geometry. A Page
+  // with no reading (not in the read plan, pending, failed) and no cached geometry has no geometry yet: null.
+  const units = segmentUnits(seg, entries, suppressed_lines);
+  const geometry_source: SegmentOut["geometry_source"] =
+    pr?.geometry?.source ?? (pr?.reading != null ? calibratedGeometry().source : null);
   // `header` is null for a Page outside the read plan: only a Matched_Page has a header (Req 18.2, 18.12).
   // A Page on the Suppression_List as a header entry has no header on any segment, cached or fresh (Req 18.18).
   // The URL stays: the Header_Crop route answers 404 for it (Req 18.19). A header entry changes no person.
@@ -534,6 +578,8 @@ function buildSegment(ed: string, seg: LineSegment, plan: ReadonlySet<string>, p
     first_line: seg.first_line,
     last_line: seg.last_line,
     header_crop_url: headerCropUrl(ed, seg.file),
+    units,
+    geometry_source,
   };
   const header: PageHeader | null = inPlan && !headerHidden ? (pr?.header ?? null) : null;
 
@@ -587,7 +633,7 @@ export function buildResult(
     const { segments, ...rest } = m;
     const out: MatchOut = {
       ...rest,
-      segments: segments.map((s) => buildSegment(m.ed, s, plan, pages.get(pageId(m.ed, s.file)), ctx)),
+      segments: segments.map((s) => buildSegment(m.ed, s, plan, pages.get(pageId(m.ed, s.file)), ctx, state.entries.get(pageId(m.ed, s.file)))),
     };
     if (m.match_strength === "street_unconfirmed") out.street_note = "street not legible on the page";
     else if (m.match_strength === "street_snapped") {

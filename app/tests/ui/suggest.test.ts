@@ -169,13 +169,24 @@ describe("4.5 ties: the city hint first, then alphabetical", () => {
     ]);
   });
 
-  it("without a hint, ties go by display name, then city (Boston before Manhattan)", () => {
+  it("without a hint, Manhattan wins ties, then display name", () => {
     expect(pairs(query(real, "7th st")).slice(0, 4)).toEqual([
+      "manhattan:E 7th St",
       "boston:7th St",
       "boston:E 7th St",
-      "manhattan:E 7th St",
       "boston:W 7th St",
     ]);
+    // Same as an explicit Manhattan hint, and an explicit Boston hint still overrides.
+    expect(query(real, "7th st")).toEqual(query(real, "7th st", "manhattan"));
+    expect(pairs(query(real, "7th st", "boston"))[0]).toBe("boston:7th St");
+  });
+
+  it("without a hint, Manhattan beats Boston for the same street; hand-built index", () => {
+    const m = tiny([["Bremen St", "|bremen|st", 0, ""]], [["Bremen St", "|bremen|st", 0, ""]]);
+    expect(pairs(query(m, "bremen st"))).toEqual(["manhattan:Bremen St", "boston:Bremen St"]);
+    // The tie rule never lifts a lower score: Boston's exact "Aaa St" stays above Manhattan's prefix-only match.
+    const n = tiny([["Bremen Hts St", "|bremen hts|st", 0, ""]], [["Bremen St", "|bremen|st", 0, ""]]);
+    expect(pairs(query(n, "bremen st"))).toEqual(["boston:Bremen St", "manhattan:Bremen Hts St"]);
   });
 
   it("the city hint does not lift a lower score above a higher one; hand-built index", () => {

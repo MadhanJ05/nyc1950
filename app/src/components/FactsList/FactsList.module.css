@@ -1,0 +1,18 @@
+.facts {
+  display: grid;
+  gap: 6px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 0 18px;
+  align-items: baseline;
+}
+
+.row dd {
+  margin: 0;
+  font-family: var(--f-data);
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+}

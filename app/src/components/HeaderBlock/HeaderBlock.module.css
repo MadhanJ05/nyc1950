@@ -1,0 +1,35 @@
+.block {
+  display: grid;
+  gap: 18px;
+}
+
+.sig {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.img {
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 720 / 300;
+  object-fit: contain;
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  mix-blend-mode: multiply;
+  filter: grayscale(1) contrast(1.1);
+}
+
+.caption {
+  color: var(--surface-fg);
+  font-size: var(--text-small);
+}
+
+.caption strong {
+  font-weight: 600;
+  color: var(--surface-fg-strong);
+}
+
+.fallback {
+  color: var(--surface-fg);
+}

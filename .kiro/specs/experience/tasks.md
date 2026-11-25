@@ -68,35 +68,35 @@ Property tests are optional (`*`) except the four privacy properties (Properties
   - [x] 2.9 Checkpoint: Home screenshots and regression check
     - Add `home-default` and `home-suggestions` (actions: focus, type "74 e 7") to `screens.json`. Run `bash scripts/screens.sh` and `bash scripts/regression-check.sh`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 3. Record page in Fixture_Mode
-  - [ ] 3.1 Add the additive reader fields
+- [x] 3. Record page in Fixture_Mode
+  - [x] 3.1 Add the additive reader fields
     - `lib/reader/types.ts`: `SegmentOut.units` and `SegmentOut.geometry_source`. `lib/reader/lookup.ts`: pass the interpreted entries into `buildSegment`; emit `units` for lines in the segment range with a non-empty unit, minus suppressed lines; `geometry_source` from the plan page's geometry, else the cached geometry, else null
     - The existing reader tests and `eval:reader` must pass unchanged
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5_
   - [ ]* 3.2 Write property test for the additive fields
     - **Property 12: Units field is additive and excludes suppressed lines**
     - **Validates: Requirements 9.1, 9.2, 9.3, 9.5**
-  - [ ] 3.3 Add the fixture files, `fixtureMode` and the production refusal
+  - [x] 3.3 Add the fixture files, `fixtureMode` and the production refusal
     - `app/tests/fixtures/ui/household_31-533_7.json` and `header_31-533_7.json` with the exact `source` string; lines 1–10 transcribed from `docs/design-preview/index.html`
     - `app/tests/fixtures/ui/pages/`: `43290879-New_York-009353-0008.jpg` and `43290879-Massachusetts-170358-0011.jpg`, downloaded once from the public NARA S3 bucket and re-encoded to 2,400 px wide, quality about 80, at most 1.5 MB
     - `lib/fixtures/mode.ts` `fixtureMode(env)`. `lib/reader/bind.ts`: `refused` logs `fixture_refused` and returns `{ ok: false }`; `on` binds a sanitized env (no Anthropic key, no Upstash variables) with fixture overrides
     - `FixtureBadge` in `Shell`, shown when the server sees Fixture_Mode
     - _Requirements: 24.1, 24.2, 24.5, 24.7, 24.8, 24.9_
-  - [ ] 3.4 Implement the fixture cache, fetch and worlds
+  - [x] 3.4 Implement the fixture cache, fetch and worlds
     - `lib/fixtures/bind.ts`: seed `MemoryKv` once per process from `tests/baselines/pages_haiku_nyc_boston.json` through `parseScan`, empty scans for every other page of scenario EDs, the Household and Header fixtures, geometry per `READER_FIXTURE_WORLD` (`main`: `computeGeometry` on the fixture image; `calibrated`, `withheld`: `calibratedGeometry()`), and suppressions per world
     - `lib/fixtures/fetch.ts`: map the two fixture page URLs to local bytes, answer 503 for any other URL, open no socket
     - Resolver route `buildDeps()` and `copy-data.mjs`: read-only geocode cache from `tests/fixtures/geocode_cache.json` and a rejecting `fetchGeocode` in Fixture_Mode
     - `app/tests/fixtures/ui/scenarios.json` with `found` (74 E 7th St) and `suppressed` (main world, house number chosen from the recording), plus `lib/fixtures/scenarios.ts` for canned resolve responses
     - `scripts/screens.sh` and `screens.json` gain a `world` field; the script starts `next start` once per world from the one build
     - _Requirements: 24.1, 24.3, 24.4, 24.10_
-  - [ ] 3.5 Write property test for the Fixture_Mode refusal
+  - [x] 3.5 Write property test for the Fixture_Mode refusal
     - **Property 3: Fixture_Mode is refused in production**
     - Required privacy property. Generated env objects; check `fixtureMode`, `bindReader`, a 503 `reader_unavailable` from a reader handler, the `fixture_refused` log code, and `model === null` with a socket-free fetch when on
     - **Validates: Requirements 24.1, 24.2**
-  - [ ] 3.6 Write fixture tests
+  - [x] 3.6 Write fixture tests
     - `computeGeometry` returns `detected` on each Fixture_Page_Image; `lib/fixtures` never references `*_key*.json` or `reader_baseline.json`; no `fetch(` in `lib/fixtures` apart from the fixture fetch itself
     - _Requirements: 24.8, 24.11_
-  - [ ] 3.7 Implement the pure record helpers
+  - [x] 3.7 Implement the pure record helpers
     - `lib/ui/recordUrl.ts` (`encodeSlug`, `decodeSlug`, `recordUrl`), `households.ts` (`groupHouseholds`, `noPersonLines`, `callbackSheets`), `evidence.ts` (`validPerson`, `chooseEvidence`, captions, `evidenceAlt`), `personLabel.ts`, and the record and notice texts in `messages.ts`
     - _Requirements: 8.4, 8.10, 8.14, 8.15, 8.16, 10.1, 10.2, 10.3, 10.5, 17.1, 25.5_
   - [ ]* 3.8 Write property test for the Record_URL slug
@@ -105,28 +105,28 @@ Property tests are optional (`*`) except the four privacy properties (Properties
   - [ ]* 3.9 Write property test for household grouping
     - **Property 6: Household grouping partitions the persons in order**
     - **Validates: Requirements 8.4, 9.1**
-  - [ ] 3.10 Implement the Lookup_Orchestrator
+  - [x] 3.10 Implement the Lookup_Orchestrator
     - `lib/ui/orchestrator.ts` `createSearch(input, { fetch, sleep, now }, onState)`: resolve, lookup (house and street parsed with the suggestion regex, at most 4 EDs), one scan at a time with exactly `next.pages`, reads in slices of 4 until `remaining` is empty, one retry after 2 s on network error or 500, 65 s `AbortController` timeout, no retry on 429, cancel by `searchId`, notices collected, nothing written to storage or cookies
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.11, 16.4_
-  - [ ] 3.11 Write orchestrator example tests
+  - [x] 3.11 Write orchestrator example tests
     - Sequencing for `found`, retry then `network_error`, 429 with no retry, cancel mid-scan drops the late response, `Storage.prototype.setItem` and `document.cookie` never written
     - _Requirements: 5.3, 5.4, 5.6, 5.8, 5.11, 16.4, 28.1_
   - [ ]* 3.12 Write property test for the orchestrator
     - **Property 9: Orchestrator request discipline**
     - **Validates: Requirements 5.2, 5.3, 5.4, 5.6, 5.8, 16.4**
-  - [ ] 3.13 Build the Record_Page and wire the search
+  - [x] 3.13 Build the Record_Page and wire the search
     - `SearchApp` (modes `home` and `record`, runs the orchestrator, a compact `ProgressLine` until the reels exist, `history.pushState` to the Record_URL on `found`/`found_unconfirmed`)
     - `RecordView`, `AddressHeading` (with the Vanished_Address_Label and resolver message), `StatusBanner` (found_unconfirmed statement, notices), `FactsList`, `HeaderBlock` (Header_Crop and enumerator caption, or ED and image index when null, suppressed or `header_failed`), `CallbackNote`, `MatchSection` (street note, Written_Streets, withheld-lines statement, No_Person_Lines), `HouseholdGroup`, `PersonRow` (gate through `validPerson`; exactly the five fields; ditto, unclear and illegible notes; develop fade with 60 ms stagger; hidden accessible text), `EvidenceFigure` (Line_Crop for `detected`, thumbnail URL for `calibrated`, Withheld_Note, HEAD on error for 502/410, low-confidence note, fixed `width`/`height`), `ReportLink`
     - `record/[city]/[slug]/page.tsx`: server-rendered `h1` and reserved household area (`min-height`); `lib/content/assetVersions.ts` passes `{ g, s }` to the client. Home's form now starts a Search
     - _Requirements: 5.9, 5.10, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 8.10, 8.11, 8.12, 8.13, 8.14, 8.15, 8.16, 8.17, 8.18, 8.19, 8.20, 10.1, 10.2, 10.3, 10.5, 10.6, 10.7, 10.8, 10.9, 16.8, 25.5_
-  - [ ] 3.14 Write property test for person evidence
+  - [x] 3.14 Write property test for person evidence
     - **Property 4: No person is rendered without ED, page and line**
     - Required privacy property. Render `RecordView` in jsdom over generated results, including race-like words in fields outside the five shown
     - **Validates: Requirements 8.5, 8.9, 8.10, 10.5, 23.3, 25.5**
-  - [ ] 3.15 Write record component tests
+  - [x] 3.15 Write record component tests
     - Ditto, unclear and illegible notes; withheld-lines statement; No_Person_Lines with and without detected geometry; Callback_Note at sheet 71 and not at 70; Evidence choice detected/calibrated/withheld; `found_unconfirmed` banner
     - _Requirements: 8.6, 8.7, 8.8, 8.13, 8.14, 8.15, 8.16, 10.1, 10.2, 10.9, 28.1_
-  - [ ] 3.16 Checkpoint: record screenshots and regression check
+  - [x] 3.16 Checkpoint: record screenshots and regression check
     - Add `record-found` and `record-suppressed` (world `main`) and `record-calibrated` (world `calibrated`) to `screens.json`. Run `bash scripts/screens.sh` and `bash scripts/regression-check.sh`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 4. Reels

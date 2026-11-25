@@ -1,0 +1,31 @@
+.heading {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.address {
+  font-size: clamp(2.5rem, 1.2rem + 6vw, 5.25rem);
+  line-height: .98;
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+
+.where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 18px;
+  font-size: 1.125rem;
+  color: var(--surface-fg);
+}
+
+/* Oxblood on paper, for an address that no longer exists (Req 1.5). */
+.where .vanishedLabel {
+  color: var(--oxblood);
+}
+
+.message {
+  max-width: 48ch;
+  color: var(--surface-fg);
+}

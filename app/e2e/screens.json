@@ -1,15 +1,98 @@
 [
-  { "screen": "home", "state": "default", "path": "/" },
+  {
+    "screen": "home",
+    "state": "default",
+    "path": "/",
+    "world": "main"
+  },
   {
     "screen": "home",
     "state": "suggestions",
     "path": "/",
+    "world": "main",
     "actions": [
-      { "do": "focus", "selector": "input[name=\"address\"]" },
-      { "do": "type", "selector": "input[name=\"address\"]", "text": "74 e 7" },
-      { "do": "wait", "selector": "[role=\"listbox\"] [role=\"option\"]:first-child" },
-      { "do": "wait", "ms": 400 }
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "74 e 7"
+      },
+      {
+        "do": "wait",
+        "selector": "[role=\"listbox\"] [role=\"option\"]:first-child"
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
     ]
   },
-  { "screen": "howitworks", "state": "stub", "path": "/how-it-works" }
+  {
+    "screen": "howitworks",
+    "state": "stub",
+    "path": "/how-it-works",
+    "world": "main"
+  },
+  {
+    "screen": "record",
+    "state": "found",
+    "path": "/record/manhattan/74-E-7th-St",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-person][data-line=\"1\"]"
+      },
+      {
+        "do": "wait",
+        "images": true
+      }
+    ]
+  },
+  {
+    "screen": "record",
+    "state": "suppressed",
+    "path": "/record/manhattan/74-E-7th-St",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-person][data-line=\"1\"]"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "selector": "[data-withheld-lines]"
+      }
+    ],
+    "note": "Same address and world as record-found (74 E 7th St, main): the suppressed line 12 of sheet 7 is house 74 but lies outside the ten fixture persons. The shot frames the withheld-lines statement and the No_Person_Lines below the households (lines 11 and 13-14 are shown, line 12 is neither a person nor a crop), and the entry fails if any element or image URL for line 12 exists.",
+    "target": "[data-segment-extras]",
+    "absent": [
+      "[data-line=\"12\"]",
+      "[src*=\"/12?\"]",
+      "[src*=\"/12\"]"
+    ]
+  },
+  {
+    "screen": "record",
+    "state": "calibrated",
+    "path": "/record/manhattan/74-E-7th-St",
+    "world": "calibrated",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-person][data-line=\"1\"]"
+      },
+      {
+        "do": "wait",
+        "images": true
+      }
+    ]
+  }
 ]

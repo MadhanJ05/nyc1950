@@ -1,0 +1,42 @@
+{
+  "v": 1,
+  "notes": [
+    "Fixture_Scenarios of Fixture_Mode (experience Req 24.6). This file is data written for the interface, not an answer key.",
+    "`found` and `suppressed` both ask for 74 E 7th St. Sheet 7 of ED 31-533 is the one page with a recording and a reading. The recording (tests/baselines/pages_haiku_nyc_boston.json) writes house 74 on lines 1 to 14 and house 76 on lines 15 to 30. Fixture_Mode treats every other page of the ED as scanned with no entries, and a run of lines carries its house number onto the next page when that page is scanned, so the run of house 76 (lines 15 to 30) continues over the empty pages 8 and later (checked with the reader's own matcher), pages for which Fixture_Mode holds no reading. House 74 is the only house whose lines all end on sheet 7. The Household_Fixture holds lines 1 to 10, so the lines of house 74 outside it are 11 to 14.",
+    "`suppressed` hides line 12 of sheet 7 in world `main`: the recording reads it as house 74, unit 4D, confidence high, and it is outside lines 1 to 10, so no fixture person depends on it. In world `main` the page geometry is detected, so a suppressed line is masked instead of the page being withheld. The same suppression is in force for `found`, because both are lookups of the same address in the same world.",
+    "`withheld` hides line 6 of sheet 7 (inside lines 1 to 10) and the page geometry is calibrated, so the page is a Withheld_Page.",
+    "A scenario with `resolve` is answered by /api/resolve with that response and no geocode lookup. Without it the real resolver runs on tests/fixtures/geocode_cache.json (read only, no network)."
+  ],
+  "pages": [
+    { "ed": "31-533", "file": "43290879-New_York-009353-0008.jpg", "sheet": 7 },
+    { "ed": "15-1029", "file": "43290879-Massachusetts-170358-0011.jpg", "image_index": 10 }
+  ],
+  "worlds": {
+    "main": { "suppress": [{ "ed": "31-533", "file": "43290879-New_York-009353-0008.jpg", "line": 12 }] },
+    "calibrated": { "suppress": [] },
+    "withheld": { "suppress": [{ "ed": "31-533", "file": "43290879-New_York-009353-0008.jpg", "line": 6 }] }
+  },
+  "scenarios": [
+    {
+      "id": "found",
+      "world": "main",
+      "address": "74 E 7th St",
+      "city": "New York, NY",
+      "house_number": "74",
+      "street": "E 7th St",
+      "eds": ["31-533"],
+      "expect": "Lookup_Outcome found; ten persons on sheet 7 lines 1 to 10 read from the Household_Fixture."
+    },
+    {
+      "id": "suppressed",
+      "world": "main",
+      "address": "74 E 7th St",
+      "city": "New York, NY",
+      "house_number": "74",
+      "street": "E 7th St",
+      "eds": ["31-533"],
+      "suppressed_line": 12,
+      "expect": "Lookup_Outcome found; line 12 of sheet 7 is on suppressed_lines and has no unit; its page keeps geometry_source detected."
+    }
+  ]
+}

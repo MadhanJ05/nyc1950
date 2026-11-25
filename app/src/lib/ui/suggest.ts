@@ -26,8 +26,11 @@ export interface Suggestion {
 }
 
 export const MAX_SUGGESTIONS = 8;
+/** The city that wins ties when the caller gives no city hint. */
+const DEFAULT_CITY: SuggestCity = "manhattan";
 
-const HOUSE_RE = /^\s*(\d+[A-Za-z]?(?:\s*1\/2)?)\s+(.*)$/;
+/** Leading house number and the rest of the address. Shared with the Lookup_Orchestrator (Req 5.2). */
+export const HOUSE_RE = /^\s*(\d+[A-Za-z]?(?:\s*1\/2)?)\s+(.*)$/;
 const ORDINAL_TOKEN = /^(\d+)(?:st|nd|rd|th)$/;
 const ORDINAL_IN_TEXT = /\b(\d+)(?:st|nd|rd|th)\b/g;
 
@@ -139,8 +142,8 @@ function natural(a: string, b: string): number {
 
 /**
  * Suggestions for the text in the street-address field. `cityHint` is a city key of the index
- * (e.g. "manhattan"); entries of that city win ties. Returns at most 8, best score first, then the
- * hinted city, then alphabetical by display name.
+ * (e.g. "manhattan"); entries of that city win ties, and with no hint Manhattan wins them. Returns at most 8,
+ * best score first, then the hinted city, then alphabetical by display name.
  */
 export function query(index: SuggestIndex, text: string, cityHint?: string): Suggestion[] {
   if (typeof text !== "string") return [];
@@ -157,7 +160,8 @@ export function query(index: SuggestIndex, text: string, cityHint?: string): Sug
     tokens: core.split(" ").filter((t) => t !== ""),
     text: foldText(rest),
   };
-  const hint = cityHint?.toLowerCase();
+  // With no hint, Manhattan (the main city) wins ties.
+  const hint = cityHint ? cityHint.toLowerCase() : DEFAULT_CITY;
 
   const best = new Map<string, { row: Row; score: number }>();
   for (const r of rowsOf(index)) {

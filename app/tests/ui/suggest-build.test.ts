@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
-import { DEFAULT_PATHS, MAX_GZIP_BYTES, buildSuggestIndex, loadInputs, type BuildResult } from "../../scripts/suggest-build";
+import { DEFAULT_PATHS, MAX_GZIP_BYTES, buildSuggestIndex, loadInputs, nonStreetReason, type BuildResult } from "../../scripts/suggest-build";
 
 const OUTCOMES = ["current", "typo", "vanished", "undecided", "exists_today", "not_in_outlines"];
 
@@ -29,6 +29,48 @@ describe("Suggestion_Builder on the committed inputs", () => {
     expect(amsterdam.some((e) => e[3].includes("Amsterdan Ave"))).toBe(true);
     expect(first.report.cities.manhattan.vanished).not.toContain("Amsterdan Ave");
     expect(first.report.cities.manhattan.typo_names.map((t) => t.name)).not.toContain("Amsterdan Ave");
+  });
+
+  it("offers no river, limit, greenway, boundary or extended-stub name (group 2 review)", () => {
+    const absent: Record<string, string[]> = {
+      manhattan: ["East River (West Channel)", "Hudson River", "Upper Bay", "Borough limit", "Hudson River Greenway", "E. 72nd extended", "W. 125th extended", "Peck Slip extended", "West boundary of Baker Field"],
+      boston: ["Charles River", "Mystic River", "Neponset River", "Fort Point Channel", "City limits", "City limits (Charles River)", "Ward Line", "Franklin Park boundary line", "Kilmarnock extended"],
+    };
+    for (const [city, names] of Object.entries(absent)) {
+      const have = new Set(first.index.cities[city as "boston" | "manhattan"].streets.map((e) => e[0]));
+      for (const n of names) expect(have.has(n), `${city} offers ${n}`).toBe(false);
+    }
+    // Every name of every entry passes the non-street rules.
+    for (const [city, c] of Object.entries(first.index.cities)) {
+      for (const e of c.streets) expect(nonStreetReason(e[0]), `${city}: ${e[0]}`).toBeNull();
+    }
+    // The report lists what was left out.
+    expect(first.report.cities.manhattan.excluded_non_street.map((x) => x.name)).toContain("Hudson River");
+  });
+
+  it("keeps legitimate names, including streets that only look like non-streets", () => {
+    const has = (city: "boston" | "manhattan", n: string) => first.index.cities[city].streets.some((e) => e[0] === n);
+    for (const n of ["Broadway", "Park Ave", "Park Ave S", "E 7th St", "Bowery", "Pike Slip", "Harlem River Dr", "Wooster St Exd"]) {
+      expect(has("manhattan", n), `manhattan ${n}`).toBe(true);
+    }
+    // "Boundary", "River" and "Exn" inside a real street name are not exclusions; bare TIGER names stay.
+    for (const n of ["E Boundary Rd", "Charles River Ave", "Charles River Dam", "Eastern Ave Exn", "Broadway", "Bromley Park"]) {
+      expect(has("boston", n), `boston ${n}`).toBe(true);
+    }
+  });
+
+  it("keeps the West End streets that the 1950 pages write without a street type", () => {
+    const boston = new Set(first.index.cities.boston.streets.map((e) => e[0]));
+    for (const n of ["Chardon", "Barton", "McLean", "N. Russell", "S. Margin"]) expect(boston.has(n), n).toBe(true);
+  });
+
+  it("nonStreetReason gives a reason for non-streets only", () => {
+    for (const n of ["East River", "Hudson River", "Harlem River", "Charles River", "Mystic River", "Borough limit", "City limits", "Hudson River Greenway", "E. 99th extended", "Ward Line"]) {
+      expect(nonStreetReason(n), n).not.toBeNull();
+    }
+    for (const n of ["Broadway", "Park Avenue", "River St", "Riverside Dr", "E Boundary Rd", "Charles River Ave", "Greenwich St", "Wooster St Exd"]) {
+      expect(nonStreetReason(n), n).toBeNull();
+    }
   });
 
   it("reports every West End street name with an outcome (Req 3.13, 28.2)", () => {

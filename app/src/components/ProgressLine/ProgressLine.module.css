@@ -1,0 +1,33 @@
+.line {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.text {
+  color: var(--surface-fg-strong);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.sides {
+  color: var(--surface-fg-2);
+  max-width: 70ch;
+}
+
+/* 44 px touch target; a quiet text button. */
+.cancel {
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--surface-fg);
+  font-size: var(--text-small);
+  text-decoration: underline;
+  text-underline-offset: .22em;
+  cursor: pointer;
+}
+
+.cancel:hover {
+  color: var(--surface-fg-strong);
+}

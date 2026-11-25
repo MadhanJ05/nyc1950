@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { FixtureBadge } from "@/components/FixtureBadge/FixtureBadge";
 import { Footer } from "@/components/Footer/Footer";
 import { Surface, type SurfaceName } from "@/components/Surface/Surface";
+import { serverFixtureMode } from "@/lib/fixtures/serverMode";
 import styles from "./Shell.module.css";
 
 const NAV = [
@@ -15,9 +17,10 @@ export type NavKey = (typeof NAV)[number]["key"];
 /**
  * The frame of every screen: the surface, a skip link, the header with its navigation, `<main id="main">`
  * and the footer. The surface belongs to the screen (Home is the Reading_Room, the Record is paper), so each
- * page renders its own Shell.
+ * page renders its own Shell. It is a server component: it asks the server, at request time, whether Fixture_Mode
+ * is on and then shows the FixtureBadge (Req 24.7).
  */
-export function Shell({
+export async function Shell({
   surface,
   current,
   children,
@@ -27,9 +30,11 @@ export function Shell({
   current?: NavKey;
   children: ReactNode;
 }) {
+  const fixtures = await serverFixtureMode();
   return (
     <Surface surface={surface}>
       <div className={styles.frame}>
+        {fixtures === "on" ? <FixtureBadge /> : null}
         <a className={styles.skip} href="#main">
           Skip to content
         </a>

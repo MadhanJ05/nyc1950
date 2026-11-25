@@ -1,0 +1,55 @@
+.record {
+  display: grid;
+  gap: 0;
+  padding-block: 8px 72px;
+}
+
+/* Heading on the left, facts and the signed header on the right (desktop); stacked on a phone. */
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px 56px;
+  padding-block: 28px 40px;
+  border-bottom: 1px solid var(--surface-rule);
+  align-items: end;
+}
+
+/* Reserved: the facts and the signature take their place before the result arrives. */
+.meta {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  min-height: 9.5rem;
+}
+
+/* Reserved: the household area keeps its height until the result fills it (Req 8.20). */
+.body {
+  display: grid;
+  gap: 28px;
+  align-content: start;
+  padding-top: 32px;
+  min-height: min(70vh, 640px);
+}
+
+.summary {
+  font-family: var(--f-display);
+  font-size: clamp(1.3rem, 1.1rem + 1vw, 1.7rem);
+  line-height: 1.4;
+  max-width: 46ch;
+}
+
+.matches {
+  display: grid;
+  gap: 40px;
+}
+
+.report {
+  padding-top: 12px;
+  border-top: 1px solid var(--surface-rule);
+}
+
+@media (min-width: 860px) {
+  .head {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+}

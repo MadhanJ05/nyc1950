@@ -6,6 +6,7 @@
 import type { CoveredCity } from "../resolver/types";
 import type { StreetKey } from "../resolver/streetKey";
 import type { AliasIndex } from "./match";
+import type { PageGeometry } from "./lineGeometry";
 import type { KnownStreetSet } from "./streets";
 
 export type { CoveredCity, StreetKey };
@@ -216,6 +217,17 @@ export interface SegmentOut extends LineSegment {
   header: PageHeader | null;
   /** /api/reader/header/<ed>/<file> */
   header_crop_url: string;
+  /**
+   * Additive (experience Req 9.1, 9.5): one entry per line of the segment with a non-empty Written_Unit (the `unit` of the
+   * line's Scan_Entry after the Unit_Split and the Apartment_Rule, exactly as stored), in line order. No entry for a
+   * suppressed line. Empty when no line has a unit.
+   */
+  units: { line: number; unit: string }[];
+  /**
+   * Additive (experience Req 9.2): the Geometry_Source of the Page_Geometry of the segment's Page, or null when the Page has
+   * no Page_Geometry in the cache (or the Page is not in the read plan, so none was loaded).
+   */
+  geometry_source: PageGeometry["source"] | null;
 }
 export type StreetNote = "street not legible on the page" | "street read differently, matched to the nearest known street";
 export interface MatchOut extends Omit<LineMatch, "segments"> {

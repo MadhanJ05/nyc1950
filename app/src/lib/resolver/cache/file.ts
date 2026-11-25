@@ -7,18 +7,12 @@
 // migrated to data/ref/corner_cache.json by pipeline/migrate_corner_cache.py).
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   canonicalEntry,
   isGeographiesEntry,
   type GeocodeCache,
   type GeographiesEntry,
 } from "../geocodeCache";
-
-/** <repo>/tests/fixtures/geocode_cache.json, resolved from this file's location. */
-export const DEFAULT_GEOCODE_CACHE_PATH = fileURLToPath(
-  new URL("../../../../../tests/fixtures/geocode_cache.json", import.meta.url),
-);
 
 /**
  * What the file holds for a key:
@@ -37,8 +31,12 @@ export class FileCacheError extends Error {
 }
 
 export interface FileGeocodeCacheOptions {
-  /** Defaults to DEFAULT_GEOCODE_CACHE_PATH. */
-  path?: string;
+  /**
+   * Absolute path of the cache file. Required: this module sits in the app bundle (through Fixture_Mode), so it must
+   * not name a file outside app/. The callers build the path: Fixture_Mode from `<cwd>/data/geocode_cache.json`
+   * (copied by scripts/copy-data.mjs), the scripts from the repository root.
+   */
+  path: string;
   /** Default true. When true, `put` and `save` throw. */
   readOnly?: boolean;
 }
@@ -54,8 +52,8 @@ export class FileGeocodeCache implements GeocodeCache {
   readonly readOnly: boolean;
   private loading: Promise<Loaded> | null = null;
 
-  constructor(opts: FileGeocodeCacheOptions = {}) {
-    this.path = opts.path ?? DEFAULT_GEOCODE_CACHE_PATH;
+  constructor(opts: FileGeocodeCacheOptions) {
+    this.path = opts.path;
     this.readOnly = opts.readOnly ?? true;
   }
 

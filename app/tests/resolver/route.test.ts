@@ -189,8 +189,9 @@ describe("route module", () => {
     };
     walk(srcDir);
     const readers = files.filter((f) => /process\s*\.\s*env|import\s*\.\s*meta\s*\.\s*env/.test(readFileSync(f, "utf8")));
-    // Allowlist: the resolver route, and the 5 reader route files (page-reader task 9.2). Nothing else, in
-    // particular no file of `lib/`: the reader's `bind.ts` takes the environment as an argument.
+    // Allowlist: the resolver route, and the 5 reader route files (page-reader task 9.2), plus the one file that
+    // tells the Shell whether Fixture_Mode is on at request time (experience task 3.3, Req 24.7). Nothing else, in
+    // particular no other file of `lib/`: the reader's `bind.ts` takes the environment as an argument.
     const apiDir = (...p: string[]): string => path.join("app", "api", ...p);
     expect(readers.map((f) => path.relative(srcDir, f)).sort()).toEqual(
       [
@@ -200,6 +201,7 @@ describe("route module", () => {
         apiDir("reader", "read", "route.ts"),
         apiDir("reader", "line", "[ed]", "[file]", "[line]", "route.ts"),
         apiDir("reader", "header", "[ed]", "[file]", "route.ts"),
+        path.join("lib", "fixtures", "serverMode.ts"),
       ].sort(),
     );
   });

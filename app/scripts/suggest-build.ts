@@ -25,6 +25,14 @@
 //              of that district's Outline: entry with vanished 1
 //   exists_today  (design gap, decided here) a same-key road lies within 150 m, yet no Current_Street matches the name:
 //              entry with vanished 0, because the street is on today's map; counted in the report
+// Which names become entries (after classification; the report still counts every class). A name is NOT offered when
+//   (a) nonStreetReason() says it is not a street, whoever lists it: a body of water, city/borough/ward limits, a
+//       greenway, or an "extended" stub (a district boundary written as a street extension); or
+//   (b) it comes from the 1950 outlines (undecided / exists_today / vanished), has no street-type word, and is not a
+//       known street. A street-type word is a type the Street_Normalizer knows (St, Ave, Pl, ...) or one of
+//       EXTRA_TYPE_WORDS. A known street is a West End `street` of data/ref/west_end_streets.json (Boston only).
+//       A 1950 name that matches a Current_Street or Alias_Table name is already class `current`, so it is known.
+//   Current_Streets and alias names are TIGER-known and skip (b). Excluded names are listed in the report.
 // "Same Street_Key" is read as Street_Match without the Alias_Table (equal direction and core, equal type or no type
 // on either side), the rule the rest of the app uses to compare a 1950 name with a TIGER name.
 //
@@ -57,6 +65,35 @@ import {
 export const MAX_GZIP_BYTES = 250 * 1024;
 export const VANISHED_RADIUS_M = 150;
 export const CITIES: readonly SuggestCity[] = ["boston", "manhattan"];
+/**
+ * Names that are not streets, tested on every name (Current_Street, alias or 1950). The first matching rule gives the
+ * reason. Written to be narrow: "E Boundary Rd" and "Charles River Ave" are streets and do not match.
+ */
+export const NON_STREET_RULES: readonly { reason: string; re: RegExp }[] = [
+  // River, bay, channel, harbor, pond or brook as the last word, ignoring a trailing "(...)": "East River (West Channel)"
+  { reason: "water", re: /\b(river|bay|channel|harbor|pond|brook)\s*(\([^)]*\)\s*)?$/i },
+  { reason: "limits", re: /\b(borough|city|town|county|state)\s+(limits?|line)\b|\bward\s+line\b/i },
+  { reason: "boundary", re: /\b(north|south|east|west|northern|southern|eastern|western)\s+boundary\b|\bboundary\s+(of|line)\b|\bboundary$/i },
+  { reason: "greenway", re: /\bgreenway\b/i },
+  { reason: "extended", re: /\b(extended|extensions?)\b/i },
+];
+
+/** Last words that make a 1950 name a street although the Street_Normalizer has no such type (Bromley Park, Euston Path). */
+export const EXTRA_TYPE_WORDS: ReadonlySet<string> = new Set(["park", "pk", "path", "footway", "row", "slip", "walk", "wharf", "mews"]);
+
+/** Why `name` is not a street, or null. */
+export function nonStreetReason(name: string): string | null {
+  for (const r of NON_STREET_RULES) if (r.re.test(name)) return r.reason;
+  return null;
+}
+
+/** True when a normalized 1950 name ends in a street-type word. */
+function hasStreetTypeWord(k: StreetKey): boolean {
+  if (k.type !== "") return true;
+  const words = k.core.split(" ");
+  return EXTRA_TYPE_WORDS.has(words[words.length - 1]);
+}
+
 /** Map_Tile classes that are TIGER roads (0 primary/secondary, 1 local, 2 other road). 3 is rail, 4 is water. */
 const ROAD_CLASS_MAX = 2;
 
@@ -176,6 +213,8 @@ interface CityResult {
   entries: SuggestEntry[];
   groups: Group[];
   unnormalizable: string[];
+  /** Names left out of `entries` by the non-street rules, with the reason. */
+  excluded: { name: string; reason: string }[];
 }
 
 /** Metres-based test of one road polyline against the outlines of one district. */
@@ -210,7 +249,7 @@ function rawAliases(raw: unknown, city: SuggestCity): RawAlias[] {
   }));
 }
 
-function buildCity(city: SuggestCity, inputs: BuildInputs, aliasIndex: AliasIndex): CityResult {
+function buildCity(city: SuggestCity, inputs: BuildInputs, aliasIndex: AliasIndex, knownStreets: readonly string[]): CityResult {
   const aliasList = rawAliases(inputs.aliases, city).filter((a) => !a.vanished && a.new !== null);
 
   // ---- Current_Streets: the list plus the `new` names of the Alias_Table (Req 3.3)
@@ -355,6 +394,13 @@ function buildCity(city: SuggestCity, inputs: BuildInputs, aliasIndex: AliasInde
   }
 
   // ---- entries
+  const nonStreet = new Map<string, string>();
+  /** True when `display` is offered; otherwise records the reason. */
+  const offer = (display: string, reason: string | null): boolean => {
+    const why = nonStreetReason(display) ?? reason;
+    if (why !== null) nonStreet.set(display, why);
+    return why === null;
+  };
   const entries: SuggestEntry[] = [];
   const alsoByNew = new Map<string, string[]>();
   for (const a of aliasList) {
@@ -365,6 +411,7 @@ function buildCity(city: SuggestCity, inputs: BuildInputs, aliasIndex: AliasInde
     alsoByNew.set(nk, list);
   }
   for (const c of current) {
+    if (!offer(c.display, null)) continue;
     const olds = alsoByNew.get(c.matchKey);
     entries.push([c.display, c.matchKey, 0, olds === undefined ? "" : `also: ${olds.join(", ")}`]);
   }
@@ -375,16 +422,20 @@ function buildCity(city: SuggestCity, inputs: BuildInputs, aliasIndex: AliasInde
     const ok = matchKeyOf(a.old);
     if (nk === null || ok === null) continue;
     const display = current.find((c) => c.matchKey === nk)?.display;
-    if (display === undefined) continue;
+    if (display === undefined || nonStreetReason(display) !== null) continue;
     const also = `also: ${(alsoByNew.get(nk) ?? [a.old]).join(", ")}`;
     const row = `${display}\u0000${ok}`;
     if (aliasRows.has(row)) continue;
     aliasRows.add(row);
     entries.push([display, ok, 0, also]);
   }
+  // 1950 names: known streets are the West End streets (Boston). Everything else needs a street-type word.
+  const known = knownStreets.map((n) => keyOf(n)).filter((k): k is StreetKey => k !== null);
   for (const g of ordered) {
-    if (g.cls === "vanished") entries.push([g.names[0], g.matchKey, 1, ""]);
-    else if (g.cls === "undecided" || g.cls === "exists_today") entries.push([g.names[0], g.matchKey, 0, ""]);
+    if (g.cls !== "vanished" && g.cls !== "undecided" && g.cls !== "exists_today") continue;
+    const untyped = !hasStreetTypeWord(g.key) && !known.some((k) => keysMatch(g.key, k));
+    if (!offer(g.names[0], untyped ? "no street-type word and not a known street" : null)) continue;
+    entries.push([g.names[0], g.matchKey, g.cls === "vanished" ? 1 : 0, ""]);
   }
   entries.sort((x, y) => cmp(x[0], y[0]) || cmp(x[1], y[1]) || cmp(x[3], y[3]) || x[2] - y[2]);
   // exact duplicate rows add nothing
@@ -396,6 +447,7 @@ function buildCity(city: SuggestCity, inputs: BuildInputs, aliasIndex: AliasInde
     entries: unique,
     groups: ordered,
     unnormalizable: [...unnormalizable].sort(cmp),
+    excluded: [...nonStreet].map(([name, reason]) => ({ name, reason })).sort((a, b) => cmp(a.name, b.name)),
   };
 }
 
@@ -435,6 +487,8 @@ export interface CityReport {
   vanished: string[];
   typo_names: { name: string; similar_to: string }[];
   undecided: string[];
+  /** Names kept out of the index by the non-street rules, with the reason. */
+  excluded_non_street: { name: string; reason: string }[];
 }
 
 export interface BuildResult {
@@ -458,7 +512,7 @@ export function buildSuggestIndex(inputs: BuildInputs, westEndStreets: readonly 
   const idx = { v: SUGGEST_INDEX_VERSION, cities: {} } as SuggestIndex;
   let boston: CityResult | null = null;
   for (const city of CITIES) {
-    const r = buildCity(city, inputs, aliasIndex);
+    const r = buildCity(city, inputs, aliasIndex, city === "boston" ? westEndStreets : []);
     if (city === "boston") boston = r;
     idx.cities[city] = { label: SUGGEST_CITY_LABELS[city], streets: r.entries };
     const of = (c: StreetClass): Group[] => r.groups.filter((g) => g.cls === c);
@@ -481,6 +535,7 @@ export function buildSuggestIndex(inputs: BuildInputs, westEndStreets: readonly 
       vanished: vanished.map((g) => g.names[0]).sort(cmp),
       typo_names: typos.flatMap((g) => g.names.map((n) => ({ name: n, similar_to: g.to }))).sort((a, b) => cmp(a.name, b.name)),
       undecided: undecided.map((g) => g.names[0]).sort(cmp),
+      excluded_non_street: r.excluded,
     };
   }
 

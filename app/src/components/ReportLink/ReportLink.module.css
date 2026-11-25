@@ -1,0 +1,12 @@
+/* Secondary text on the paper surface; 44 px touch target. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--text-small);
+  color: var(--surface-fg);
+}
+
+.link:hover {
+  color: var(--surface-fg-strong);
+}

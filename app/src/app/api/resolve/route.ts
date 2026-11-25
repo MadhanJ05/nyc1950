@@ -13,7 +13,19 @@
 // data/manhattan.geojson, data/boston.geojson, data/coverage.json and, when present,
 // data/manhattan_block_rule.json. Each is read from `<cwd>/data` (19.2).
 //
+// Fixture_Mode (experience Req 24): READER_FIXTURES=1 serves recorded data only. The geocode cache is then the
+// read-only, committed `data/geocode_cache.json`, the geocoder rejects every call (no network), and a scenario with a
+// canned response is answered from the scenario list. With VERCEL_ENV=production the route refuses (503).
+//
 // Only the names Next.js allows are exported from a route file.
+import { fixtureMode } from "../../../lib/fixtures/mode";
+import {
+  fixtureGeocodeCache,
+  fixtureResolveResponse,
+  refusedResolveResponse,
+  rejectingGeocode,
+} from "../../../lib/fixtures/resolve";
+import { consoleLogger, safeLog } from "../../../lib/reader/log";
 import { createBlockRuleLoader } from "../../../lib/resolver/blockRule";
 import { MemoryGeocodeCache } from "../../../lib/resolver/cache/memory";
 import { UpstashConfigError, UpstashGeocodeCache, upstashCredentials } from "../../../lib/resolver/cache/upstash";
@@ -60,19 +72,29 @@ let loadBlockRule: ResolverDeps["blockRule"];
 // Late-bound so a test (or the platform) can replace `globalThis.fetch`.
 const fetchGeocode: FetchLike = (url, init) => globalThis.fetch(url, init);
 
-function buildDeps(): ResolverDeps {
+function buildDeps(fixtures: boolean): ResolverDeps {
   loadBlockRule ??= createBlockRuleLoader(); // <cwd>/data/manhattan_block_rule.json; null when absent (16.8)
   return {
     dataset: () => getDataset(),
     coverage: loadCoverage,
     blockRule: loadBlockRule,
-    cache: bindCache(),
-    fetchGeocode,
+    // Fixture_Mode (Req 24.1): the committed geocode cache, read only, and a geocoder that makes no request.
+    cache: fixtures ? fixtureGeocodeCache() : bindCache(),
+    fetchGeocode: fixtures ? rejectingGeocode : fetchGeocode,
   };
 }
 
 export async function POST(req: Request): Promise<Response> {
-  return handleResolve(req, buildDeps());
+  const mode = fixtureMode(process.env);
+  if (mode === "refused") {
+    safeLog(consoleLogger, { code: "fixture_refused" }); // Req 24.2
+    return refusedResolveResponse();
+  }
+  if (mode === "on") {
+    const canned = await fixtureResolveResponse(req);
+    if (canned !== null) return canned;
+  }
+  return handleResolve(req, buildDeps(mode === "on"));
 }
 
 const notAllowed = (): Response => methodNotAllowed();

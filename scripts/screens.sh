@@ -49,7 +49,10 @@ for world in $WORLDS; do
   PORT="$(free_port)" || exit 2
   echo "==== world $world on 127.0.0.1:$PORT ===="
   # next start runs from app/ (it reads ./.next and ./data). `exec` makes the background PID the server itself.
-  ( cd "$REPO/app" && READER_FIXTURE_WORLD="$world" exec node_modules/.bin/next start -H 127.0.0.1 -p "$PORT" ) \
+  # Fixture_Mode (experience Req 24): READER_FIXTURES=1 serves recorded data with no network and no model call, and
+  # drops the Anthropic key and the Upstash variables. VERCEL_ENV is unset so that the mode is not refused.
+  ( cd "$REPO/app" && unset VERCEL_ENV && READER_FIXTURES=1 READER_FIXTURE_WORLD="$world" \
+      exec node_modules/.bin/next start -H 127.0.0.1 -p "$PORT" ) \
     >"$LOGDIR/next-start-$world.log" 2>&1 &
   SERVER_PID=$!
   ready=0

@@ -24,6 +24,8 @@ export const LOG_CODES = [
   "evidence_invalid",
   "invalid_request",
   "reader_unavailable",
+  // Fixture_Mode was requested in production and refused (experience Req 24.2). Carries nothing else.
+  "fixture_refused",
   "source_unavailable",
   "not_found",
   "internal_error",

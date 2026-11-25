@@ -1,0 +1,106 @@
+/* The handwritten line, set like a print on a table: paper-2 mount, a hairline, multiply so the paper shows through. */
+.figure {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+
+.open {
+  all: unset;
+  display: block;
+  box-sizing: border-box;
+  cursor: zoom-in;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  transition:
+    box-shadow var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    transform var(--dur-1) var(--ease);
+}
+
+/* The thumbnail is narrow: the frame hugs it instead of stretching to the column. */
+.thumbOpen {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.open:hover {
+  border-color: var(--sepia);
+  transform: translateY(-1px);
+}
+
+/* The focus ring itself (lamp ring inside a sepia ring) comes from base.css; the border only follows it. */
+.open:focus-visible {
+  border-color: var(--sepia);
+}
+
+.img {
+  display: block;
+  width: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  filter: grayscale(1) contrast(1.06);
+}
+
+/* Fixed boxes: the image, its error text and the withheld note all take the same space. */
+.lineBox {
+  aspect-ratio: 40 / 3;
+}
+
+.thumbBox {
+  width: min(144px, 100%);
+  aspect-ratio: 144 / 360;
+}
+
+.box {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 8px;
+  border: 1px solid var(--rule);
+  background: var(--paper-2);
+}
+
+.text {
+  min-height: 3.75rem;
+  padding: 10px 14px;
+  font-size: var(--text-small);
+  color: var(--surface-fg);
+}
+
+.text p {
+  max-width: 44ch;
+}
+
+.retry {
+  min-height: 44px;
+  padding: 0 16px;
+  background: transparent;
+  border: 1px solid var(--sepia);
+  border-radius: 2px;
+  color: var(--surface-fg-strong);
+  cursor: pointer;
+}
+
+.retry:hover {
+  background: var(--paper-2);
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 14px;
+  color: var(--surface-fg);
+}
+
+.low {
+  flex-basis: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .open:hover {
+    transform: none;
+  }
+}

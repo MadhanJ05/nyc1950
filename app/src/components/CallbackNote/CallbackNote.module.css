@@ -1,0 +1,15 @@
+.note {
+  display: grid;
+  gap: 4px;
+  padding: 18px 22px;
+  background: var(--paper-2);
+  border: 1px solid var(--surface-rule);
+}
+
+.note p {
+  max-width: 60ch;
+}
+
+.sheets {
+  color: var(--surface-fg);
+}

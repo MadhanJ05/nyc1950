@@ -70,7 +70,7 @@ describe("resolver static checks", () => {
       "coverage.json",
       "manhattan_block_rule.json",
       "${city}.geojson", // manhattan.geojson / boston.geojson, see dataset.ts fileName()
-      "../../../../../tests/fixtures/geocode_cache.json", // cache/file.ts
+      // cache/file.ts no longer names a file: its callers pass the path (no path outside app/ in the bundle).
     ]);
     const found = new Set<string>();
     for (const f of files) {

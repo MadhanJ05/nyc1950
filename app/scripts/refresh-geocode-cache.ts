@@ -44,6 +44,8 @@ export const FIXTURE_FILES = [
   path.join(REPO_ROOT, "tests", "fixtures", "resolver_addresses_nyc_boston.json"),
 ];
 export const EXPECTED_FIXTURE_COUNT = 64;
+/** The committed cache the refresh writes (a script, so it may name a file outside app/). */
+export const GEOCODE_CACHE_PATH = path.join(REPO_ROOT, "tests", "fixtures", "geocode_cache.json");
 export const REQUEST_DELAY_MS = 250;
 
 /** One Fixture_Set address. The file format is `[id, state, city, truth_ed, address, "City, ST"]`. */
@@ -205,7 +207,7 @@ export async function main(): Promise<number> {
     console.error(`expected ${EXPECTED_FIXTURE_COUNT} fixture addresses, found ${fixtures.length}; no request sent`);
     return 2;
   }
-  const cache = new FileGeocodeCache({ readOnly: false });
+  const cache = new FileGeocodeCache({ path: GEOCODE_CACHE_PATH, readOnly: false });
   console.log(`Refreshing ${fixtures.length} addresses (Census Geocoder, network). Writes ${cache.path}`);
   let result: RefreshResult;
   try {

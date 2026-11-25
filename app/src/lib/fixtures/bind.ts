@@ -1,0 +1,219 @@
+// Fixture overrides of the reader binding (experience Req 24.1, 24.3, 24.4, 24.10; design section 15).
+//
+// This is the seam `bindReader` calls when Fixture_Mode is on. It supplies:
+//
+//   memoryStore   one in-memory store per process (and world), seeded once with
+//                   - every Page_Scan of the committed recording `tests/baselines/pages_haiku_nyc_boston.json`, through
+//                     the reader's own `parseScan`;
+//                   - an empty Page_Scan for every other page of each scenario ED (Req 24.4);
+//                   - the Household_Fixture and the Header_Fixture of ED 31-533 sheet 7;
+//                   - the Page_Geometry of that sheet: `computeGeometry` on the fixture image in world `main`, the
+//                     Calibrated_Geometry in worlds `calibrated` and `withheld`.
+//   fetch         the page-image source of Fixture_Mode: the two Fixture_Page_Images, 503 for any other URL.
+//   suppressions  the Suppression_List of the world, from `tests/fixtures/ui/scenarios.json`.
+//
+// The store is usable at once: every operation waits for the seeding to finish. Never reads the process environment
+// and never opens the file of an answer key or of the reader baseline (Req 24.8).
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import type { BindOverrides } from "../reader/bind";
+import { createReaderCache, type KvStore, type ReaderCache } from "../reader/cache";
+import { suppressionKey, type SuppressionSet } from "../reader/evidence";
+import { decodeGray } from "../reader/geometryOps";
+import { parseHeaderValue } from "../reader/header";
+import { MemoryKv } from "../reader/kv/memory";
+import { calibratedGeometry, computeGeometry } from "../reader/lineGeometry";
+import { loadPageIndex, type PageIndex } from "../reader/pageIndex";
+import { parseCachedReadingValue } from "../reader/read";
+import { parseScan } from "../reader/scan";
+import type { CoveredCity, PageGeometry } from "../reader/types";
+import { fixtureFetch, fixturePageBytes } from "./fetch";
+import type { FixtureWorld } from "./mode";
+import { loadScenarios, scenarioEds, type ScenarioFile } from "./scenarios";
+
+/** The recording the scans come from (read only), relative to the repository root. */
+export const RECORDING_FILE = ["tests", "baselines", "pages_haiku_nyc_boston.json"] as const;
+export const HOUSEHOLD_FILE = ["tests", "fixtures", "ui", "household_31-533_7.json"] as const;
+export const HEADER_FILE = ["tests", "fixtures", "ui", "header_31-533_7.json"] as const;
+
+/** The page the Household_Fixture and the Header_Fixture belong to: ED 31-533 sheet 7. */
+export const FIXTURE_PAGE = { ed: "31-533", file: "43290879-New_York-009353-0008.jpg" } as const;
+
+const CITIES: readonly CoveredCity[] = ["manhattan", "boston"];
+
+/** Reads of the seeding, injectable for tests. Paths are given relative to the app directory or the repository root. */
+export interface SeedIo {
+  /** Text of a file under the app directory (`<cwd>/...`). */
+  readApp(...segments: readonly string[]): Promise<string>;
+  /** Text of a file under the repository root (`<cwd>/../...`). */
+  readRepo(...segments: readonly string[]): Promise<string>;
+  pageIndex(): Promise<PageIndex>;
+  scenarios(): Promise<ScenarioFile>;
+  pageBytes(file: string): Promise<Uint8Array>;
+}
+
+export const defaultSeedIo: SeedIo = {
+  readApp: (...s) => readFile(path.join(process.cwd(), ...s), "utf8"),
+  readRepo: (...s) => readFile(path.join(process.cwd(), "..", ...s), "utf8"),
+  pageIndex: loadPageIndex,
+  scenarios: loadScenarios,
+  pageBytes: fixturePageBytes,
+};
+
+interface RecordedPage {
+  ed: string;
+  file: string;
+  response_text: string;
+  stop_reason?: string | null;
+}
+
+function recordedPages(text: string): RecordedPage[] {
+  const doc = JSON.parse(text) as { pages?: Record<string, unknown> };
+  const out: RecordedPage[] = [];
+  for (const v of Object.values(doc.pages ?? {})) {
+    const p = v as Partial<RecordedPage> | null;
+    if (p !== null && typeof p === "object" && typeof p.ed === "string" && typeof p.file === "string" && typeof p.response_text === "string") {
+      out.push({ ed: p.ed, file: p.file, response_text: p.response_text, stop_reason: p.stop_reason ?? null });
+    }
+  }
+  return out;
+}
+
+/** The ED's pages from the Page_Index, whichever covered city it belongs to. */
+function pagesOfEd(index: PageIndex, ed: string): { ed: string; file: string }[] {
+  for (const city of CITIES) {
+    const pages = index.pages(city, ed);
+    if (pages.length > 0) return pages.map((p) => ({ ed, file: p.file }));
+  }
+  return [];
+}
+
+/** The Page_Geometry the world serves for the fixture page. */
+export async function fixtureGeometry(world: FixtureWorld, pageBytes: (file: string) => Promise<Uint8Array>): Promise<PageGeometry> {
+  if (world !== "main") return calibratedGeometry();
+  const { geometry } = computeGeometry(await decodeGray(await pageBytes(FIXTURE_PAGE.file)));
+  return geometry;
+}
+
+/** Puts the Fixture_Data of `world` into the cache. Rejects when a fixture file is missing or malformed. */
+export async function seedFixtureCache(cache: ReaderCache, world: FixtureWorld, io: SeedIo = defaultSeedIo): Promise<void> {
+  const [recording, household, header, index, scenarios] = await Promise.all([
+    io.readRepo(...RECORDING_FILE),
+    io.readApp(...HOUSEHOLD_FILE),
+    io.readApp(...HEADER_FILE),
+    io.pageIndex(),
+    io.scenarios(),
+  ]);
+
+  // Pages without a recording: scanned, with no entries (Req 24.4). The recorded pages overwrite them below.
+  for (const ed of scenarioEds(scenarios)) {
+    for (const page of pagesOfEd(index, ed)) await cache.putScan(page, { v: 1, entries: [] });
+  }
+  for (const rec of recordedPages(recording)) {
+    const scan = parseScan(rec.response_text, rec.stop_reason);
+    if (scan === null) throw new Error("fixture recording holds an unreadable scan");
+    await cache.putScan({ ed: rec.ed, file: rec.file }, scan);
+  }
+
+  const reading = parseCachedReadingValue((JSON.parse(household) as { reading?: unknown }).reading);
+  const pageHeader = parseHeaderValue((JSON.parse(header) as { header?: unknown }).header);
+  if (reading === null || pageHeader === null) throw new Error("fixture household or header is malformed");
+  await cache.putReading(FIXTURE_PAGE, reading);
+  await cache.putHeader(FIXTURE_PAGE, pageHeader);
+  await cache.putGeometry(FIXTURE_PAGE, await fixtureGeometry(world, io.pageBytes));
+}
+
+/**
+ * The seeded store: a `MemoryKv` whose every operation waits for `ready`. The seeding itself goes through `inner`
+ * (a view of the same data that does not wait), which `createSeedView` builds.
+ */
+class FixtureKv extends MemoryKv {
+  constructor(private readonly ready: () => Promise<void>) {
+    super();
+  }
+  /** The operations of the plain store, without the wait. */
+  view(): KvStore {
+    const base = MemoryKv.prototype;
+    return {
+      get: (k) => base.get.call(this, k),
+      mget: (ks) => base.mget.call(this, ks),
+      set: (k, v, ttl) => base.set.call(this, k, v, ttl),
+      incrBy: (k, by, ttl) => base.incrBy.call(this, k, by, ttl),
+      hincrBy: (k, f, by, ttl) => base.hincrBy.call(this, k, f, by, ttl),
+      hgetall: (k) => base.hgetall.call(this, k),
+    };
+  }
+  override async get(key: string): Promise<string | null> {
+    await this.ready();
+    return super.get(key);
+  }
+  override async mget(keys: string[]): Promise<(string | null)[]> {
+    await this.ready();
+    return super.mget(keys);
+  }
+  override async set(key: string, value: string, ttlSec?: number): Promise<void> {
+    await this.ready();
+    return super.set(key, value, ttlSec);
+  }
+  override async incrBy(key: string, by: number, ttlSec?: number): Promise<number> {
+    await this.ready();
+    return super.incrBy(key, by, ttlSec);
+  }
+  override async hincrBy(key: string, field: string, by: number, ttlSec?: number): Promise<number> {
+    await this.ready();
+    return super.hincrBy(key, field, by, ttlSec);
+  }
+  override async hgetall(key: string): Promise<Record<string, string>> {
+    await this.ready();
+    return super.hgetall(key);
+  }
+}
+
+export type FixtureStore = MemoryKv;
+
+const STORE_KEY = Symbol.for("previous-occupants.fixtures.memoryKv");
+interface Held {
+  world: FixtureWorld;
+  store: FixtureKv;
+}
+
+/**
+ * The one in-memory store of Fixture_Mode in this process, seeded for `world`. On `globalThis` for the same reason as
+ * the reader's shared store: the bundler may give each route its own copy of this module. The world of a running
+ * server never changes; asking for another world builds a new store (tests do that).
+ */
+export function fixtureStore(world: FixtureWorld = "main", io: SeedIo = defaultSeedIo): FixtureStore {
+  const holder = globalThis as unknown as Record<symbol, Held | undefined>;
+  const held = holder[STORE_KEY];
+  if (held !== undefined && held.world === world) return held.store;
+  let seeding: Promise<void> | null = null;
+  const store: FixtureKv = new FixtureKv(() => {
+    if (seeding === null) {
+      seeding = seedFixtureCache(createReaderCache(store.view()), world, io);
+      seeding.catch(() => undefined); // each waiting call still sees the rejection; this only avoids an unhandled one
+    }
+    return seeding;
+  });
+  holder[STORE_KEY] = { world, store };
+  return store;
+}
+
+/** Drops the fixture store. For tests. */
+export function resetFixtureStore(): void {
+  delete (globalThis as unknown as Record<symbol, Held | undefined>)[STORE_KEY];
+}
+
+/** The Suppression_List of a world (`main`: line 12 of sheet 7; `calibrated`: none; `withheld`: line 6). */
+export async function fixtureSuppressions(world: FixtureWorld, io: Pick<SeedIo, "scenarios"> = defaultSeedIo): Promise<SuppressionSet> {
+  const file = await io.scenarios();
+  return new Set(file.worlds[world].suppress.map((s) => suppressionKey(s.ed, s.file, s.line)));
+}
+
+/** The overrides for `bindReader` in Fixture_Mode. */
+export function fixtureOverrides(world: FixtureWorld): BindOverrides {
+  return {
+    memoryStore: fixtureStore(world),
+    fetch: fixtureFetch,
+    suppressions: () => fixtureSuppressions(world),
+  };
+}

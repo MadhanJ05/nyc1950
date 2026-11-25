@@ -1,0 +1,138 @@
+{
+  "source": "transcribed from docs/design-preview/index.html (live test #2); not an answer key",
+  "reading": {
+    "v": 1,
+    "persons": [
+      {
+        "line": 1,
+        "surname": "Prostak",
+        "given_name": "John",
+        "surname_from_ditto": false,
+        "relationship": "Head",
+        "sex": "",
+        "age_as_written": "45",
+        "birthplace": "Poland",
+        "occupation": "General helper",
+        "industry": "restaurant",
+        "legibility": "clear"
+      },
+      {
+        "line": 2,
+        "surname": "Prostak",
+        "given_name": "Sylvia",
+        "surname_from_ditto": true,
+        "relationship": "Wife",
+        "sex": "",
+        "age_as_written": "50",
+        "birthplace": "Michigan",
+        "occupation": "",
+        "industry": "",
+        "legibility": "clear"
+      },
+      {
+        "line": 3,
+        "surname": "Fukman",
+        "given_name": "John",
+        "surname_from_ditto": false,
+        "relationship": "Head",
+        "sex": "",
+        "age_as_written": "57",
+        "birthplace": "Russia",
+        "occupation": "Presser",
+        "industry": "ladies’ cloak manufacturer",
+        "legibility": "clear"
+      },
+      {
+        "line": 4,
+        "surname": "Zuback",
+        "given_name": "John",
+        "surname_from_ditto": false,
+        "relationship": "Head",
+        "sex": "",
+        "age_as_written": "38",
+        "birthplace": "New Jersey",
+        "occupation": "Cook",
+        "industry": "restaurant",
+        "legibility": "clear"
+      },
+      {
+        "line": 5,
+        "surname": "Pazineta",
+        "given_name": "Michael",
+        "surname_from_ditto": false,
+        "relationship": "Lodger",
+        "sex": "",
+        "age_as_written": "36",
+        "birthplace": "Pennsylvania",
+        "occupation": "Presser",
+        "industry": "tailor shop",
+        "legibility": "clear"
+      },
+      {
+        "line": 6,
+        "surname": "Liptak",
+        "given_name": "Anna",
+        "surname_from_ditto": false,
+        "relationship": "Head",
+        "sex": "",
+        "age_as_written": "30",
+        "birthplace": "Czechoslovakia",
+        "occupation": "Elevator operator",
+        "industry": "office building",
+        "legibility": "clear"
+      },
+      {
+        "line": 7,
+        "surname": "Felix",
+        "given_name": "Fanny",
+        "surname_from_ditto": false,
+        "relationship": "Head",
+        "sex": "",
+        "age_as_written": "55",
+        "birthplace": "Russia",
+        "occupation": "",
+        "industry": "",
+        "legibility": "clear"
+      },
+      {
+        "line": 8,
+        "surname": "Fields",
+        "given_name": "Betty",
+        "surname_from_ditto": false,
+        "relationship": "Sister",
+        "sex": "",
+        "age_as_written": "50",
+        "birthplace": "Russia",
+        "occupation": "",
+        "industry": "",
+        "legibility": "clear"
+      },
+      {
+        "line": 9,
+        "surname": "Reeko",
+        "given_name": "Joseph",
+        "surname_from_ditto": false,
+        "relationship": "Head",
+        "sex": "",
+        "age_as_written": "57",
+        "birthplace": "Czechoslovakia",
+        "occupation": "",
+        "industry": "",
+        "legibility": "clear"
+      },
+      {
+        "line": 10,
+        "surname": "Reeko",
+        "given_name": "Julia",
+        "surname_from_ditto": true,
+        "relationship": "Wife",
+        "sex": "",
+        "age_as_written": "52",
+        "birthplace": "Pennsylvania",
+        "occupation": "",
+        "industry": "",
+        "legibility": "clear"
+      }
+    ]
+  }
+}

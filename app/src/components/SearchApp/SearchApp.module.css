@@ -1,0 +1,5 @@
+/* The Record shown in place of Home's hero: the paper surface, filling the main area. */
+.paper {
+  flex: 1;
+  min-height: 70vh;
+}
