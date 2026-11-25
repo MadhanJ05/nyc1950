@@ -101,7 +101,7 @@ let loaded: Promise<ScenarioFile> | null = null;
 export function loadScenarios(): Promise<ScenarioFile> {
   if (loaded === null) {
     const attempt = (async () => {
-      const text = await readFile(path.join(process.cwd(), ...SCENARIOS_FILE), "utf8");
+      const text = await readFile(path.join(/*turbopackIgnore: true*/ process.cwd(), ...SCENARIOS_FILE), "utf8");
       const file = parseScenarioFile(JSON.parse(text) as unknown);
       if (file === null) throw new Error("fixture scenarios file is not valid");
       return file;

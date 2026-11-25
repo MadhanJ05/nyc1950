@@ -262,25 +262,51 @@ describe("Evidence choice per person (Req 10.1, 10.2, 10.9)", () => {
     expect(row.querySelector("[data-evidence]")!.getAttribute("data-evidence")).toBe("line_crop");
   });
 
-  it("decides per person: calibrated evidence gets the thumbnail and no Line_Crop request, detected evidence beside it keeps its crop", () => {
+  it("decides per person: a calibrated person gets a text reference and a See-it button, a detected one beside it keeps its crop", () => {
     const seg = segment({ persons: [personOut(1), personOut(2, { evidence: { geometry_source: "calibrated" } })] });
     view(resultOf([seg]));
     const [detected, calibrated] = rows();
     expect(detected!.querySelector("[data-evidence]")!.getAttribute("data-evidence")).toBe("line_crop");
-    expect(calibrated!.querySelector("[data-evidence]")!.getAttribute("data-evidence")).toBe("thumb");
-    expect(calibrated!.querySelector("img")!.getAttribute("src")).toBe(
-      "/api/reader/page/31-533/43290879-New_York-009353-0008.jpg?size=thumb&g=geo-test&s=abcd1234",
-    );
-    expect(calibrated!.innerHTML).not.toContain("/api/reader/line/");
-    expect(calibrated!.textContent).toContain("Sheet 7 \u00b7 line 2 (line numbers are printed in the left margin)");
+    expect(calibrated!.querySelector("[data-evidence]")!.getAttribute("data-evidence")).toBe("calibrated");
+    expect(calibrated!.querySelector("img")).toBeNull();
+    expect(calibrated!.innerHTML).not.toContain("/api/reader/");
+    expect(calibrated!.textContent).toContain("Sheet 7 \u00b7 line 2");
+    expect(calibrated!.textContent).not.toContain("line numbers are printed");
+    expect(within(calibrated!).getByRole("button", { name: "See it on the page: sheet 7, line 2" }).textContent).toBe("See it on the page");
   });
 
-  it("names the page `image I` in the Calibrated_Caption and the button when the sheet number is null", () => {
-    const seg = segment({ header: null, geometry_source: "calibrated", persons: [personOut(3, { evidence: { geometry_source: "calibrated", image_index: 12 } })] });
+  it("shows the Name_Side_Thumbnail once per calibrated sheet, above the people, with the sheet and line range", () => {
+    const cal = (n: number) => personOut(n, { evidence: { geometry_source: "calibrated" } });
+    view(resultOf([segment({ geometry_source: "calibrated", first_line: 1, last_line: 14, persons: [cal(1), cal(2), cal(3)] })]));
+    const thumbs = document.querySelectorAll("[data-sheet-thumbnail]");
+    expect(thumbs).toHaveLength(1);
+    const img = thumbs[0]!.querySelector("img")!;
+    expect(img.getAttribute("src")).toBe("/api/reader/page/31-533/43290879-New_York-009353-0008.jpg?size=thumb&g=geo-test&s=abcd1234");
+    expect(img.getAttribute("width")).toBe("144");
+    expect(img.getAttribute("height")).toBe("360");
+    expect(thumbs[0]!.textContent).toContain("Sheet 7 \u00b7 lines 1\u201314 (line numbers are printed in the left margin)");
+    expect(document.querySelectorAll("[data-person] img")).toHaveLength(0);
+    // the thumbnail comes before the first person in the document
+    expect(thumbs[0]!.compareDocumentPosition(rows()[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("names the page `image I` in the sheet caption and the button names when the sheet number is null", () => {
+    const seg = segment({ header: null, geometry_source: "calibrated", first_line: 1, last_line: 3, persons: [personOut(3, { evidence: { geometry_source: "calibrated", image_index: 12 } })] });
     view(resultOf([seg]));
     const row = rows()[0]!;
-    expect(row.textContent).toContain("Sheet image 12 \u00b7 line 3 (line numbers are printed in the left margin)");
-    expect(within(row).getByRole("button", { name: "Open sheet image 12, line 3 on the page" })).toBeTruthy();
+    expect(row.textContent).toContain("Sheet image 12 \u00b7 line 3");
+    expect(within(row).getByRole("button", { name: "See it on the page: sheet image 12, line 3" })).toBeTruthy();
+    expect(document.querySelector("[data-sheet-thumbnail]")!.textContent).toContain("Sheet image 12 \u00b7 lines 1\u20133 (line numbers");
+  });
+
+  it("says `address read with low confidence` once per Match_Section, beside the sheet, and on no figure", () => {
+    const seg = segment({ persons: [personOut(1), personOut(2), personOut(3)] });
+    view(resultOf([seg], { low_confidence: true }));
+    const notes = [...document.querySelectorAll("[data-low-confidence]")];
+    expect(notes).toHaveLength(1);
+    expect(notes[0]!.textContent).toBe("SHEET 7 \u00b7 address read with low confidence");
+    expect((body().match(/address read with low confidence/g) ?? []).length).toBe(1);
+    expect(document.querySelector("figure")!.textContent).not.toContain("low confidence");
   });
 
   it("shows the Withheld_Note on every person of a Withheld_Page, requests no image of it, and keeps the reference", () => {

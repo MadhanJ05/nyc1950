@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { FixtureBadge } from "@/components/FixtureBadge/FixtureBadge";
 import { Footer } from "@/components/Footer/Footer";
 import { Surface, type SurfaceName } from "@/components/Surface/Surface";
-import { serverFixtureMode } from "@/lib/fixtures/serverMode";
+import { buildTimeFixtureMode, serverFixtureMode } from "@/lib/fixtures/serverMode";
 import styles from "./Shell.module.css";
 
 const NAV = [
@@ -23,14 +23,21 @@ export type NavKey = (typeof NAV)[number]["key"];
 export async function Shell({
   surface,
   current,
+  modeAt = "request",
   children,
 }: {
   surface: SurfaceName;
   /** The nav item of the current screen, marked with `aria-current="page"`. */
   current?: NavKey;
+  /**
+   * When the FixtureBadge is decided. `"request"` (default) reads the environment of the running server, which makes
+   * the page dynamic. `"build"` reads it while the page is prerendered, so Home and How it works stay static; a
+   * server that runs with READER_FIXTURES=1 must then have been built with it too.
+   */
+  modeAt?: "build" | "request";
   children: ReactNode;
 }) {
-  const fixtures = await serverFixtureMode();
+  const fixtures = modeAt === "build" ? buildTimeFixtureMode() : await serverFixtureMode();
   return (
     <Surface surface={surface}>
       <div className={styles.frame}>

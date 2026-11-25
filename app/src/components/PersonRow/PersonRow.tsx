@@ -1,7 +1,8 @@
 import type { CSSProperties } from "react";
 import { EvidenceFigure } from "@/components/EvidenceFigure/EvidenceFigure";
 import { ReportLink } from "@/components/ReportLink/ReportLink";
-import type { PersonOut, SegmentOut } from "@/lib/reader/types";
+import type { Evidence, PersonOut, SegmentOut } from "@/lib/reader/types";
+import type { ViewerOpen } from "@/lib/ui/pageViewer";
 import { sheetLabel, validPerson, type AssetVersions } from "@/lib/ui/evidence";
 import { RECORD_TEXT, SHOW_PERSON_REPORT } from "@/lib/ui/messages";
 import { displayName, personLabel } from "@/lib/ui/personLabel";
@@ -23,19 +24,23 @@ const STAGGER_ROWS = 15;
 export function PersonRow({
   person,
   segment,
-  lowConfidence,
   versions,
   index,
   recordPath,
+  onOpen,
+  onPreload,
 }: {
   person: PersonOut;
   segment: Pick<SegmentOut, "header" | "suppressed_lines" | "geometry_source">;
-  lowConfidence: boolean;
   versions: AssetVersions;
   /** Position among all rows of the record, for the develop stagger. */
   index: number;
   /** The Record_URL path, for the report link. */
   recordPath: string;
+  /** Opens the Page_Viewer. */
+  onOpen?: (req: ViewerOpen) => void;
+  /** Hover or focus of an opener: preloads the viewer. */
+  onPreload?: (evidence: Evidence) => void;
 }) {
   if (!validPerson(person)) return null;
   const { person: p, evidence } = person;
@@ -103,7 +108,7 @@ export function PersonRow({
         )}
       </div>
       <div className={styles.evidence}>
-        <EvidenceFigure person={person} segment={segment} lowConfidence={lowConfidence} versions={versions} />
+        <EvidenceFigure person={person} segment={segment} versions={versions} onOpen={onOpen} onPreload={onPreload} />
         <ReportLink
           className={styles.report}
           target={{ url: recordPath, ed: evidence.ed, file: evidence.file, line: evidence.line }}

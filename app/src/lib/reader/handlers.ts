@@ -30,6 +30,7 @@ import { readHeader, type ReadHeaderResult } from "./header";
 import { ensurePageGeometry } from "./geometryOps";
 import { BOX_HEADER, fetchPage, makeCrop, type FetchLike } from "./images";
 import { GEOMETRY_VERSION } from "./lineGeometry";
+import { isPageSize, maskRects, renderPage, renderStrip, suppressedLinesOf, headerSuppressed, withheld } from "../images/pageImage";
 import {
   assembleResult,
   loadLookup,
@@ -100,7 +101,7 @@ export interface ReaderDeps {
 
 // ---------- responses ----------
 
-export type ErrorCode = "invalid_request" | "reader_unavailable" | "source_unavailable" | "not_found" | "internal";
+export type ErrorCode = "invalid_request" | "reader_unavailable" | "source_unavailable" | "not_found" | "withheld" | "internal";
 
 /** Fixed texts, so no error message (and nothing it might contain) reaches a client. */
 const MESSAGES: Record<ErrorCode, string> = {
@@ -108,6 +109,7 @@ const MESSAGES: Record<ErrorCode, string> = {
   reader_unavailable: "The page reader is not available right now. Please try again later.",
   source_unavailable: "The census page image could not be loaded right now. Please try again later.",
   not_found: "No such page or line.",
+  withheld: "This page is withheld at the request of a person on it.",
   internal: "Something went wrong. Please try again.",
 };
 
@@ -628,6 +630,133 @@ export async function handleLineCrop(req: Request, deps: ReaderDeps, params: Lin
   }
 }
 
+/** 410 `withheld`: a Withheld_Page. `no-store`, so no cache keeps the answer, and no image. */
+function withheldResponse(deps: ReaderDeps): Response {
+  log(deps, { code: "withheld" });
+  return errorResponse("withheld", 410);
+}
+
+// ---------- GET /api/reader/strip/:ed/:file ----------
+
+export interface StripParams {
+  ed: string;
+  file: string;
+  /** The `g` and `s` of the request URL. */
+  g?: string | null;
+  s?: string | null;
+  /** The current Geometry_Version and Suppression_List version, for the caching decision. */
+  current: { g: string; s: string };
+}
+
+export const STRIP_CACHE_CONTROL = "public, max-age=31536000, immutable";
+
+/**
+ * The Strip_Image of one Page (experience Req 7). Makes no model call.
+ *
+ * 404 `not_found` with no S3 request: the ED or file is not in the Page_Index.
+ * 503: the Suppression_List cannot be loaded (no image is served without it).
+ * 410 `withheld` with `no-store` and no S3 request: the Page is a Withheld_Page.
+ * 502 `source_unavailable` with `no-store`: the fetch failed, took over 8 s or the image cannot be decoded.
+ * 200 `image/jpeg` otherwise, immutable only when `g` and `s` are the current versions, else `no-store`.
+ */
+export async function handleStrip(_req: Request, deps: ReaderDeps, params: StripParams): Promise<Response> {
+  try {
+    const pageIndex = await staticData(deps.pageIndex);
+    const page = pageIndex.page(String(params.ed), String(params.file));
+    if (page === undefined) return notFound(deps);
+
+    const suppressions = await staticData(deps.suppressions);
+    const geometry = await deps.cache.getGeometry(page);
+    if (withheld(page, suppressions, geometry)) return withheldResponse(deps);
+
+    const fetched = await fetchPage(page, { fetch: deps.fetch, timeoutMs: LINE_FETCH_TIMEOUT_MS, maxAttempts: 1 });
+    let jpeg: Uint8Array | null = null;
+    if (fetched.ok) {
+      try {
+        jpeg = await renderStrip(fetched.bytes, geometry, suppressedLinesOf(page, suppressions), headerSuppressed(page, suppressions));
+      } catch {
+        jpeg = null;
+      }
+    }
+    if (jpeg === null) {
+      log(deps, { code: "source_unavailable", ed: page.ed, file: page.file });
+      return errorResponse("source_unavailable", 502);
+    }
+    log(deps, { code: "strip", ed: page.ed, file: page.file });
+    const current = params.g === params.current.g && params.s === params.current.s;
+    return new Response(jpeg as BodyInit, {
+      status: 200,
+      headers: {
+        "content-type": "image/jpeg",
+        "cache-control": current ? STRIP_CACHE_CONTROL : "no-store",
+        "x-content-type-options": "nosniff",
+      },
+    });
+  } catch (err) {
+    return fromError(deps, err);
+  }
+}
+
+// ---------- GET /api/reader/page/:ed/:file?size=&g=&s= ----------
+
+export interface PageImageParams {
+  ed: string;
+  file: string;
+  /** The `size` of the request URL: `thumb`, `preview` or `full`. */
+  size?: string | null;
+  g?: string | null;
+  s?: string | null;
+  current: { g: string; s: string };
+}
+
+/**
+ * The Page_Image of one Page (experience Req 12). Makes no model call.
+ *
+ * 404 `not_found` with no S3 request: the ED or file is not in the Page_Index, or the size is unknown.
+ * 503: the Suppression_List cannot be loaded.
+ * 410 `withheld` with `no-store` and no S3 request, for every size: the Page is a Withheld_Page.
+ * 502 `source_unavailable` with `no-store`: the fetch failed, took over 8 s or the image cannot be decoded.
+ * 200 `image/jpeg` otherwise, immutable only when `g` and `s` are the current versions, else `no-store`.
+ */
+export async function handlePageImage(_req: Request, deps: ReaderDeps, params: PageImageParams): Promise<Response> {
+  try {
+    const pageIndex = await staticData(deps.pageIndex);
+    const page = pageIndex.page(String(params.ed), String(params.file));
+    const size = params.size;
+    if (page === undefined || !isPageSize(size)) return notFound(deps);
+
+    const suppressions = await staticData(deps.suppressions);
+    const geometry = await deps.cache.getGeometry(page);
+    if (withheld(page, suppressions, geometry)) return withheldResponse(deps);
+
+    const fetched = await fetchPage(page, { fetch: deps.fetch, timeoutMs: LINE_FETCH_TIMEOUT_MS, maxAttempts: 1 });
+    let jpeg: Uint8Array | null = null;
+    if (fetched.ok) {
+      try {
+        jpeg = await renderPage(fetched.bytes, size, (W, H) => maskRects(page, suppressions, geometry, W, H));
+      } catch {
+        jpeg = null;
+      }
+    }
+    if (jpeg === null) {
+      log(deps, { code: "source_unavailable", ed: page.ed, file: page.file });
+      return errorResponse("source_unavailable", 502);
+    }
+    log(deps, { code: "page_image", ed: page.ed, file: page.file });
+    const current = params.g === params.current.g && params.s === params.current.s;
+    return new Response(jpeg as BodyInit, {
+      status: 200,
+      headers: {
+        "content-type": "image/jpeg",
+        "cache-control": current ? STRIP_CACHE_CONTROL : "no-store",
+        "x-content-type-options": "nosniff",
+      },
+    });
+  } catch (err) {
+    return fromError(deps, err);
+  }
+}
+
 // ---------- GET /api/reader/header/:ed/:file ----------
 
 export interface HeaderCropParams {
@@ -641,6 +770,7 @@ export interface HeaderCropParams {
  *
  * 404, with no S3 request: the ED or Page is not in the Page_Index, or the header of the Page is on the
  * Suppression_List (an entry without a line; a person entry does not apply).
+ * 410 `withheld` with `no-store` and no S3 request: the Page is a Withheld_Page.
  * 502 `source_unavailable` with `no-store`: the S3 fetch failed or took over 8 s (no retry), or the image
  * could not be decoded. A later request can try again.
  * 200 `image/jpeg` with 30-day caching headers otherwise. The bytes are a pure function of the page image.
@@ -654,6 +784,9 @@ export async function handleHeaderCrop(_req: Request, deps: ReaderDeps, params: 
     // A header on the Suppression_List is a 404 with no S3 request (Req 18.19). A person entry does not apply.
     const suppressions = await staticData(deps.suppressions);
     if (suppressions.has(headerSuppressionKey(page.ed, page.file))) return notFound(deps);
+
+    // No image derived from a Withheld_Page is served, the Header_Crop included: 410 with no S3 request.
+    if (withheld(page, suppressions, await deps.cache.getGeometry(page))) return withheldResponse(deps);
 
     const fetched = await fetchPage(page, { fetch: deps.fetch, timeoutMs: LINE_FETCH_TIMEOUT_MS, maxAttempts: 1 });
     let jpeg: Uint8Array | null = null;

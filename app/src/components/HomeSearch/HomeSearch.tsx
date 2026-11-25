@@ -1,27 +1,29 @@
 "use client";
 
 import { AddressForm } from "@/components/AddressForm/AddressForm";
-import { ProgressLine } from "@/components/ProgressLine/ProgressLine";
+import dynamic from "next/dynamic";
 import { StatusBanner } from "@/components/StatusBanner/StatusBanner";
 import { useSearch } from "@/components/SearchApp/SearchApp";
 import { effectiveService } from "@/lib/ui/notices";
 import styles from "./HomeSearch.module.css";
 
+// The Reading_Screen is loaded on demand (Req 27.6) and warmed the first time the form gets focus.
+const loadReading = () => import("@/components/ReadingScreen/ReadingScreen").then((m) => m.ReadingScreen);
+const ReadingScreen = dynamic(loadReading, { ssr: false, loading: () => <div className={styles.reserve} aria-hidden="true" /> });
+
 /**
- * Home's client island: the Address_Form, which starts a Search, and under it the compact progress line or what a
+ * Home's client island: the Address_Form, which starts a Search, and under it the Reading_Screen or what a
  * Search that ended without a record has to say. A Search that ends with a record is shown by SearchApp in place
  * of the whole hero.
  */
 export function HomeSearch() {
-  const { state, running, start, cancel, retry } = useSearch();
-  const ended = state !== null && (state.phase === "done" || state.phase === "failed");
+  const { state, running, start, cancel, retry, versions, standIns, moment } = useSearch();
+  const ended = !running && state !== null && (state.phase === "done" || state.phase === "failed");
   return (
-    <div className={styles.search}>
+    <div className={styles.search} onFocusCapture={() => void loadReading()}>
       <AddressForm onSubmit={start} />
       {running && state && (
-        <div className={styles.status}>
-          <ProgressLine state={state} onCancel={cancel} />
-        </div>
+        <ReadingScreen state={state} moment={moment} onCancel={cancel} versions={versions} standIns={standIns} />
       )}
       {ended && (
         <div className={styles.status}>

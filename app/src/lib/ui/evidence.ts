@@ -32,12 +32,32 @@ export function sheetLabel(sheetNumber: string | null | undefined, imageIndex: n
   return typeof sheetNumber === "string" && sheetNumber.trim() !== "" ? sheetNumber : `image ${imageIndex}`;
 }
 
+/**
+ * A Withheld_Page as the client sees it: a line on the Page is suppressed and the Page_Geometry is not `detected`
+ * (a mask could not be placed). No image derived from such a page is requested, the Header_Crop included.
+ */
+export const isWithheldPage = (segment: Pick<SegmentOut, "suppressed_lines" | "geometry_source">): boolean =>
+  segment.suppressed_lines.length > 0 && segment.geometry_source !== "detected";
+
 /** Req 10.1: `SHEET S · LINE N`. */
 export const detectedCaption = (sheet: string, line: number): string => `SHEET ${sheet} \u00b7 LINE ${line}`;
 
 /** Calibrated_Caption: `Sheet S · line N (line numbers are printed in the left margin)`. */
 export const calibratedCaption = (sheet: string, line: number): string =>
   `Sheet ${sheet} \u00b7 line ${line} (line numbers are printed in the left margin)`;
+
+/** The text reference of a person on a calibrated page: `Sheet S · line N`. */
+export const sheetLineText = (sheet: string, line: number): string => `Sheet ${sheet} \u00b7 line ${line}`;
+
+/** `lines A\u2013B` (en dash), or `line A` when the range is one line. */
+export const lineRangeText = (first: number, last: number): string => (first === last ? `line ${first}` : `lines ${first}\u2013${last}`);
+
+/** Caption of the Name_Side_Thumbnail of a calibrated sheet: `Sheet 7 \u00b7 lines 1\u201314 (line numbers are printed in the left margin)`. */
+export const calibratedSheetCaption = (sheet: string, first: number, last: number): string =>
+  `Sheet ${sheet} \u00b7 ${lineRangeText(first, last)} (line numbers are printed in the left margin)`;
+
+/** Accessible name of the "See it on the page" button of a person on a calibrated page. */
+export const seeItName = (sheet: string, line: number): string => `${EVIDENCE_TEXT.seeItOnPage}: sheet ${sheet}, line ${line}`;
 
 /** Req 10.3: the accessible name of the Evidence_Figure button. */
 export const openPageName = (sheet: string, line: number): string => `Open sheet ${sheet}, line ${line} on the page`;
@@ -70,7 +90,7 @@ interface ChoiceBase {
 export type EvidenceChoice =
   | (ChoiceBase & { kind: "withheld"; note: string })
   | (ChoiceBase & { kind: "line_crop"; src: string; width: number; height: number; caption: string })
-  | (ChoiceBase & { kind: "thumb"; src: string; width: number; height: number; caption: string });
+  | (ChoiceBase & { kind: "calibrated"; caption: string; buttonName: string });
 
 /**
  * What the Evidence_Figure shows (design table of section 8).
@@ -91,12 +111,70 @@ export function chooseEvidence(
     reference: evidenceReference(ev.ed, sheet, ev.line),
     buttonName: openPageName(sheet, ev.line),
   };
-  const withheldPage = segment.suppressed_lines.length > 0 && segment.geometry_source !== "detected";
-  if (withheld || withheldPage) return { ...base, kind: "withheld", note: EVIDENCE_TEXT.withheldNote };
+  if (withheld || isWithheldPage(segment)) return { ...base, kind: "withheld", note: EVIDENCE_TEXT.withheldNote };
   if (ev.geometry_source === "detected") {
     return { ...base, kind: "line_crop", src: ev.line_crop_url, ...LINE_CROP_SIZE, caption: detectedCaption(sheet, ev.line) };
   }
-  return { ...base, kind: "thumb", src: thumbUrl(ev.ed, ev.file, versions), ...THUMB_SIZE, caption: calibratedCaption(sheet, ev.line) };
+  // Calibrated: the row shows text only. The Name_Side_Thumbnail is shown once per sheet (`calibratedSheets`).
+  return { ...base, kind: "calibrated", caption: sheetLineText(sheet, ev.line), buttonName: seeItName(sheet, ev.line) };
+}
+
+/** One calibrated sheet of a Match_Section: its Name_Side_Thumbnail is shown once, above the people of that sheet. */
+export interface CalibratedSheet {
+  ed: string;
+  file: string;
+  /** Sheet number as written, or `image I`. */
+  sheet: string;
+  firstLine: number;
+  lastLine: number;
+  src: string;
+  width: number;
+  height: number;
+  caption: string;
+  buttonName: string;
+  /** The Evidence of the first person of the sheet: what the Page_Viewer opens on (without an outline). */
+  evidence: Evidence;
+}
+
+/**
+ * The calibrated sheets of a Match_Section, in segment order, one per file: a segment that is not a Withheld_Page and
+ * has at least one valid person whose Evidence is not `detected`. The line range is the segment's, merged over
+ * segments of one file.
+ */
+export function calibratedSheets(
+  segments: readonly Pick<SegmentOut, "ed" | "file" | "image_index" | "header" | "first_line" | "last_line" | "suppressed_lines" | "geometry_source" | "persons">[],
+  versions?: AssetVersions,
+): CalibratedSheet[] {
+  const byFile = new Map<string, CalibratedSheet>();
+  for (const seg of segments) {
+    if (isWithheldPage(seg)) continue;
+    const first = seg.persons.find((p) => validPerson(p) && p.evidence.geometry_source !== "detected");
+    if (first === undefined) continue;
+    const sheet = sheetLabel(seg.header?.sheet_number, first.evidence.image_index);
+    const have = byFile.get(`${seg.ed}/${seg.file}`);
+    if (have !== undefined) {
+      have.firstLine = Math.min(have.firstLine, seg.first_line);
+      have.lastLine = Math.max(have.lastLine, seg.last_line);
+    } else {
+      byFile.set(`${seg.ed}/${seg.file}`, {
+        ed: seg.ed,
+        file: seg.file,
+        sheet,
+        firstLine: seg.first_line,
+        lastLine: seg.last_line,
+        src: thumbUrl(seg.ed, seg.file, versions),
+        ...THUMB_SIZE,
+        caption: "",
+        buttonName: "",
+        evidence: first.evidence,
+      });
+    }
+  }
+  return [...byFile.values()].map((c) => ({
+    ...c,
+    caption: calibratedSheetCaption(c.sheet, c.firstLine, c.lastLine),
+    buttonName: `Open sheet ${c.sheet} on the page, ${lineRangeText(c.firstLine, c.lastLine)}`,
+  }));
 }
 
 /**

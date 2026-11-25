@@ -3,6 +3,8 @@
 import { describe, expect, it } from "vitest";
 import {
   calibratedCaption,
+  calibratedSheetCaption,
+  calibratedSheets,
   chooseEvidence,
   detectedCaption,
   evidenceAlt,
@@ -81,17 +83,36 @@ describe("chooseEvidence", () => {
     });
   });
 
-  it("shows the thumbnail and the Calibrated_Caption for calibrated evidence, and no Line_Crop URL", () => {
+  it("gives calibrated evidence a text reference and a See-it button, and no image URL", () => {
     const ev = personOut(3, { evidence: { geometry_source: "calibrated" } }).evidence;
     const c = chooseEvidence(ev, segment({ geometry_source: "calibrated" }), false, versions);
     expect(c).toMatchObject({
-      kind: "thumb",
+      kind: "calibrated",
+      caption: "Sheet 7 \u00b7 line 3",
+      buttonName: "See it on the page: sheet 7, line 3",
+      reference: "SHEET 7 \u00b7 LINE 3 \u00b7 DISTRICT 31-533",
+    });
+    expect("src" in c).toBe(false);
+    expect(JSON.stringify(c)).not.toContain("/api/");
+  });
+
+  it("builds one calibrated sheet per file, with the line range, and none for a withheld or detected page", () => {
+    const cal = (n: number) => personOut(n, { evidence: { geometry_source: "calibrated" } });
+    const seg = segment({ geometry_source: "calibrated", first_line: 1, last_line: 14, persons: [cal(1), cal(3)] });
+    const [sheet, ...rest] = calibratedSheets([seg, { ...seg, first_line: 15, last_line: 20 }], versions);
+    expect(rest).toEqual([]);
+    expect(sheet).toMatchObject({
+      sheet: "7",
+      firstLine: 1,
+      lastLine: 20,
       src: "/api/reader/page/31-533/43290879-New_York-009353-0008.jpg?size=thumb&g=geo1&s=ab12cd34",
       width: 144,
       height: 360,
-      caption: "Sheet 7 \u00b7 line 3 (line numbers are printed in the left margin)",
+      caption: "Sheet 7 \u00b7 lines 1\u201320 (line numbers are printed in the left margin)",
     });
-    expect(JSON.stringify(c)).not.toContain("/api/reader/line/");
+    expect(calibratedSheets([{ ...seg, suppressed_lines: [2] }], versions)).toEqual([]);
+    expect(calibratedSheets([segment({ persons: [personOut(1)] })], versions)).toEqual([]);
+    expect(calibratedSheetCaption("7", 4, 4)).toBe("Sheet 7 \u00b7 line 4 (line numbers are printed in the left margin)");
   });
 
   it("leaves the versions out of the thumbnail URL when none are given", () => {
@@ -118,7 +139,7 @@ describe("chooseEvidence", () => {
 
   it("is not withheld for a calibrated Page with no suppressed line", () => {
     const ev = personOut(3, { evidence: { geometry_source: "calibrated" } }).evidence;
-    expect(chooseEvidence(ev, segment({ geometry_source: "calibrated" }), false).kind).toBe("thumb");
+    expect(chooseEvidence(ev, segment({ geometry_source: "calibrated" }), false).kind).toBe("calibrated");
   });
 
   it("names the page by image index when the header has no sheet number", () => {

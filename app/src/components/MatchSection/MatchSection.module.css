@@ -25,6 +25,18 @@
   font-size: 1.5rem;
 }
 
+.low {
+  padding-block: 6px;
+  color: var(--surface-fg);
+}
+
+.sheets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  padding-block: 10px 4px;
+}
+
 .segment {
   display: grid;
   gap: 10px;

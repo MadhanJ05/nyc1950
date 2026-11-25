@@ -128,18 +128,22 @@ describe("Record_Page smoke: the found fixture", () => {
 });
 
 describe("Record_Page smoke: evidence states", () => {
-  it("uses the Name_Side_Thumbnail and the Calibrated_Caption for calibrated evidence", () => {
+  it("shows the thumbnail once per sheet and text references with a See-it button for calibrated evidence", () => {
     const seg = foundSegment({ geometry_source: "calibrated", suppressed_lines: [] });
     for (const p of seg.persons) p.evidence = { ...p.evidence, geometry_source: "calibrated" };
     view(foundResult(seg));
-    const first = document.querySelector("[data-person]") as HTMLElement;
-    const img = within(first).getByRole("img", { hidden: true }) as HTMLImageElement;
+    const thumb = document.querySelector("[data-sheet-thumbnail]") as HTMLElement;
+    const img = within(thumb).getByRole("img", { hidden: true }) as HTMLImageElement;
     expect(img.getAttribute("src")).toBe(
       "/api/reader/page/31-533/43290879-New_York-009353-0008.jpg?size=thumb&g=geo-test&s=abcd1234",
     );
     expect(img.getAttribute("width")).toBe("144");
     expect(img.getAttribute("height")).toBe("360");
-    expect(first.textContent).toContain("Sheet 7 \u00b7 line 1 (line numbers are printed in the left margin)");
+    expect(thumb.textContent).toContain("Sheet 7 \u00b7 lines 1\u201314 (line numbers are printed in the left margin)");
+    const first = document.querySelector("[data-person]") as HTMLElement;
+    expect(first.querySelector("img")).toBeNull();
+    expect(first.textContent).toContain("Sheet 7 \u00b7 line 1");
+    expect(within(first).getByRole("button", { name: "See it on the page: sheet 7, line 1" })).toBeTruthy();
     // calibrated geometry: no Line_Crops for the No_Person_Lines
     expect(document.querySelector("[data-no-person-lines] img")).toBeNull();
   });
@@ -150,6 +154,15 @@ describe("Record_Page smoke: evidence states", () => {
     expect(first.textContent).toContain("This page is withheld at the request of a person on it.");
     expect(first.querySelector("img")).toBeNull();
     expect(first.textContent).toContain("SHEET 7 \u00b7 LINE 1 \u00b7 DISTRICT 31-533");
+  });
+
+  it("shows no Header_Crop on a Withheld_Page, and keeps it on a detected page with a suppressed line", () => {
+    view(foundResult(foundSegment({ geometry_source: "calibrated", suppressed_lines: [6] })));
+    expect(document.querySelector("[data-header]")).toBeNull();
+    expect(document.body.innerHTML).not.toContain("/api/reader/header/");
+    cleanup();
+    view(foundResult(foundSegment({ geometry_source: "detected", suppressed_lines: [6] })));
+    expect(document.querySelector("[data-header] img")).not.toBeNull();
   });
 
   it("tells a 502 from a 410 with one HEAD request after an image error", async () => {

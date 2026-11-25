@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "How it works" };
 // data sources and the privacy notes arrive in a later group.
 export default function HowItWorks() {
   return (
-    <Shell surface="paper" current="how-it-works">
+    <Shell surface="paper" current="how-it-works" modeAt="build">
       <article className={`wrap ${styles.page}`} aria-labelledby="title">
         <p className="label">Method and sources</p>
         <h1 id="title" className={styles.title}>

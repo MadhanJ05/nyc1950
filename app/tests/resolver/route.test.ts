@@ -177,7 +177,7 @@ describe("route module", () => {
     for (const k of Object.keys(route)) expect(allowed.has(k)).toBe(true);
   });
 
-  it("only the resolver route and the five reader route files read the process environment (19.9, reader 12.5)", () => {
+  it("only the resolver route and the seven reader route files read the process environment (19.9, reader 12.5)", () => {
     const srcDir = path.join(repoRoot, "app", "src");
     const files: string[] = [];
     const walk = (d: string): void => {
@@ -189,7 +189,7 @@ describe("route module", () => {
     };
     walk(srcDir);
     const readers = files.filter((f) => /process\s*\.\s*env|import\s*\.\s*meta\s*\.\s*env/.test(readFileSync(f, "utf8")));
-    // Allowlist: the resolver route, and the 5 reader route files (page-reader task 9.2), plus the one file that
+    // Allowlist: the resolver route, and the 7 reader route files (page-reader task 9.2, the Strip route of experience task 4.1 and the Page_Image route of task 5.1), plus the one file that
     // tells the Shell whether Fixture_Mode is on at request time (experience task 3.3, Req 24.7). Nothing else, in
     // particular no other file of `lib/`: the reader's `bind.ts` takes the environment as an argument.
     const apiDir = (...p: string[]): string => path.join("app", "api", ...p);
@@ -201,6 +201,8 @@ describe("route module", () => {
         apiDir("reader", "read", "route.ts"),
         apiDir("reader", "line", "[ed]", "[file]", "[line]", "route.ts"),
         apiDir("reader", "header", "[ed]", "[file]", "route.ts"),
+        apiDir("reader", "strip", "[ed]", "[file]", "route.ts"),
+        apiDir("reader", "page", "[ed]", "[file]", "route.ts"),
         path.join("lib", "fixtures", "serverMode.ts"),
       ].sort(),
     );

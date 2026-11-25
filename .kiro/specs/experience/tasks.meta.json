@@ -1,5 +1,14 @@
 {
-  "pbtResults": {},
+  "pbtResults": {
+    "4.2 Write property test for the Name_Side_Limit (strip and line crop)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795587352301
+    },
+    "4.3 Write property test for suppression masking (strip)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795587352620
+    }
+  },
   "executionHistory": {
     "1.1 Build the app shell, Design_Tokens and fonts": [
       {
@@ -220,6 +229,48 @@
         "executionId": "d3a9a7a5-760a-4ac9-9a50-c2b4f2e2c9f0",
         "chatSessionId": "sess_dcee6c58-ca4d-4848-8450-92186b7673a8",
         "timestamp": 1795586713911
+      }
+    ],
+    "4.1 Implement the strip render and Strip route": [
+      {
+        "executionId": "6015827f-a2bf-4de6-8f26-c66e1e1e1452",
+        "chatSessionId": "sess_5483e0ac-7158-40b5-9326-cd1ee2c8a9bc",
+        "timestamp": 1795586961331
+      }
+    ],
+    "4.4 Build the Reading_Screen": [
+      {
+        "executionId": "6015827f-a2bf-4de6-8f26-c66e1e1e1452",
+        "chatSessionId": "sess_5483e0ac-7158-40b5-9326-cd1ee2c8a9bc",
+        "timestamp": 1795587799920
+      }
+    ],
+    "4.6 Checkpoint: reel screenshots and regression check": [
+      {
+        "executionId": "6015827f-a2bf-4de6-8f26-c66e1e1e1452",
+        "chatSessionId": "sess_5483e0ac-7158-40b5-9326-cd1ee2c8a9bc",
+        "timestamp": 1795588302883
+      }
+    ],
+    "5.1 Implement the Page_Image route": [
+      {
+        "executionId": "6015827f-a2bf-4de6-8f26-c66e1e1e1452",
+        "chatSessionId": "sess_5483e0ac-7158-40b5-9326-cd1ee2c8a9bc",
+        "timestamp": 1795588767472
+      }
+    ],
+    "5.4 Build the Page_Viewer": [
+      {
+        "executionId": "6015827f-a2bf-4de6-8f26-c66e1e1e1452",
+        "chatSessionId": "sess_5483e0ac-7158-40b5-9326-cd1ee2c8a9bc",
+        "timestamp": 1795589034622
+      }
+    ],
+    "5.6 Checkpoint: viewer screenshots and regression check": [
+      {
+        "executionId": "6015827f-a2bf-4de6-8f26-c66e1e1e1452",
+        "chatSessionId": "sess_5483e0ac-7158-40b5-9326-cd1ee2c8a9bc",
+        "timestamp": 1795589519358
       }
     ]
   }

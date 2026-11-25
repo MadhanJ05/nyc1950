@@ -1,9 +1,10 @@
 import type { SegmentOut } from "@/lib/reader/types";
+import { isWithheldPage } from "@/lib/ui/evidence";
 import { headerFallbackText, RECORD_TEXT } from "@/lib/ui/messages";
 import styles from "./HeaderBlock.module.css";
 
 /** One sheet header to show: the fields of a Page's first segment. */
-export type HeaderPage = Pick<SegmentOut, "ed" | "file" | "image_index" | "header" | "header_crop_url">;
+export type HeaderPage = Pick<SegmentOut, "ed" | "file" | "image_index" | "header" | "header_crop_url" | "suppressed_lines" | "geometry_source">;
 
 /** Header_Crop size: BOX_HEADER is 32% by 11% of the page, about 2.4 to 1. Fixed, so loading moves nothing. */
 const CROP = { width: 720, height: 300 } as const;
@@ -15,6 +16,7 @@ const CROP = { width: 720, height: 300 } as const;
  *   exactly as written;
  * - a null header (not read, suppressed or `header_failed`): no date, no name, no crop, but the ED and image index
  *   in their place;
+ * - a Withheld_Page: nothing, because no image derived from that page is requested, the Header_Crop included;
  * - a header with no enumerator name: nothing here (its date is in the facts).
  */
 export function HeaderBlock({ pages }: { pages: readonly HeaderPage[] }) {
@@ -22,6 +24,7 @@ export function HeaderBlock({ pages }: { pages: readonly HeaderPage[] }) {
   return (
     <div className={styles.block}>
       {pages.map((p) => {
+        if (isWithheldPage(p)) return null;
         const name = p.header?.enumerator_name;
         if (p.header === null) {
           return (

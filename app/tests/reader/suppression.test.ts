@@ -297,11 +297,20 @@ describe("person entries", () => {
     expect(result.report_link).toBe(REPORT_LINK);
   });
 
-  it("do not hide the header of the Page", async () => {
+  it("do not hide the header reading of the Page", async () => {
     const w = await makeWorld(async () => new Set([`${ED1}|${ED1}-0002.jpg|1`]));
     const { result } = await runLookup(w);
     expect(segmentsOf(result).every((s) => s.header !== null && s.header.enumerator_name === "Evelyn Quinn")).toBe(true);
-    expect((await handleHeaderCrop(get(), w.deps, { ed: ED1, file: w.file(1) })).status).toBe(200);
+  });
+
+  it("withhold the Header_Crop of the Page when its geometry is not detected (experience Req 7.7, coordinator review)", async () => {
+    const w = await makeWorld(async () => new Set([`${ED1}|${ED1}-0002.jpg|1`]));
+    await runLookup(w);
+    const calls = w.fetcher.calls;
+    const res = await handleHeaderCrop(get(), w.deps, { ed: ED1, file: w.file(1) });
+    expect(res.status).toBe(410);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(w.fetcher.calls).toBe(calls); // no S3 request for the crop
   });
 
   it("the Line_Crop route answers 404 for the suppressed line with no S3 request, and 200 for the others", async () => {

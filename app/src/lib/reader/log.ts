@@ -19,6 +19,10 @@ export const LOG_CODES = [
   "read_request",
   "line_crop",
   "header_crop",
+  "strip",
+  "page_image",
+  // A Withheld_Page was asked for an image and none was served (experience Req 7.7). Carries nothing else.
+  "withheld",
   // Line_Geometry computation (geometryOps.ts, later the Line_Crop route): ED, file, source, rules located, ms (Req 19.16).
   "line_geometry",
   "evidence_invalid",

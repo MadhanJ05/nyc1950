@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { chooseEvidence, evidenceAlt, type AssetVersions } from "@/lib/ui/evidence";
-import { EVIDENCE_TEXT, RECORD_TEXT } from "@/lib/ui/messages";
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { chooseEvidence, evidenceAlt, sheetLabel, type AssetVersions } from "@/lib/ui/evidence";
+import { openRequest, type ViewerOpen } from "@/lib/ui/pageViewer";
+import { EVIDENCE_TEXT } from "@/lib/ui/messages";
 import type { Evidence, PersonOut, SegmentOut } from "@/lib/reader/types";
 import styles from "./EvidenceFigure.module.css";
 
@@ -12,7 +13,8 @@ type Health = "ok" | "unavailable" | "withheld";
  * The handwritten evidence beside one person (Req 10; design section 8).
  *
  * - `detected` evidence: the Line_Crop, captioned `SHEET S · LINE N`.
- * - `calibrated` evidence: the Name_Side_Thumbnail with the Calibrated_Caption, and no Line_Crop request.
+ * - `calibrated` evidence: its text reference (`Sheet 7 \u00b7 line 3`) and a "See it on the page" button. The page
+ *   thumbnail is shown once per sheet by `SheetThumbnail`, so no image is requested here (Req 10.2).
  * - a Withheld_Page: the Withheld_Note and no `<img>`, so no image of that Page is requested.
  *
  * Every image has fixed `width` and `height` and a fixed box, so loading moves nothing (Req 10.6). When an image
@@ -22,16 +24,17 @@ type Health = "ok" | "unavailable" | "withheld";
 export function EvidenceFigure({
   person,
   segment,
-  lowConfidence,
   versions,
   onOpen,
+  onPreload,
 }: {
   person: PersonOut;
   segment: Pick<SegmentOut, "header" | "suppressed_lines" | "geometry_source">;
-  lowConfidence: boolean;
   versions: AssetVersions;
-  /** Opens the Page_Viewer (task 5.4). Until it exists the button does nothing. */
-  onOpen?: (evidence: Evidence) => void;
+  /** Opens the Page_Viewer on this evidence (Req 10.4). */
+  onOpen?: (req: ViewerOpen) => void;
+  /** Hover or focus of the opener: fetches the viewer code and the page's preview image. */
+  onPreload?: (evidence: Evidence) => void;
 }) {
   const { evidence } = person;
   const [health, setHealth] = useState<Health>("ok");
@@ -44,6 +47,14 @@ export function EvidenceFigure({
     };
   }, []);
 
+  const sheet = sheetLabel(segment.header?.sheet_number, evidence.image_index);
+  const openerProps = {
+    onClick: (e: MouseEvent<HTMLButtonElement>) => onOpen?.(openRequest(e.currentTarget, evidence, sheet)),
+    onPointerEnter: (e: PointerEvent<HTMLButtonElement>) => {
+      if (e.pointerType === "mouse") onPreload?.(evidence);
+    },
+    onFocus: () => onPreload?.(evidence),
+  };
   const choice = chooseEvidence(evidence, segment, health === "withheld", versions);
 
   async function imageFailed(src: string): Promise<void> {
@@ -57,8 +68,6 @@ export function EvidenceFigure({
     if (alive.current) setHealth(next);
   }
 
-  const note = lowConfidence ? <span className={styles.low}>{RECORD_TEXT.lowConfidenceNote}</span> : null;
-
   if (choice.kind === "withheld") {
     return (
       <figure className={styles.figure} data-evidence="withheld">
@@ -67,17 +76,29 @@ export function EvidenceFigure({
         </div>
         <figcaption className={`ref ${styles.caption}`}>
           <span>{choice.reference}</span>
-          {note}
         </figcaption>
       </figure>
     );
   }
 
-  const thumb = choice.kind === "thumb";
+  if (choice.kind === "calibrated") {
+    return (
+      <figure className={`${styles.figure} ${styles.textOnly}`} data-evidence="calibrated">
+        <figcaption className={`ref ${styles.caption}`}>
+          <span>{choice.caption}</span>
+          <span>DISTRICT {evidence.ed}</span>
+        </figcaption>
+        <button type="button" className={styles.seeIt} aria-label={choice.buttonName} {...openerProps}>
+          {EVIDENCE_TEXT.seeItOnPage}
+        </button>
+      </figure>
+    );
+  }
+
   return (
     <figure className={styles.figure} data-evidence={choice.kind}>
       {health === "unavailable" ? (
-        <div className={`${styles.box} ${thumb ? styles.thumbBox : styles.lineBox} ${styles.text}`} role="group">
+        <div className={`${styles.box} ${styles.lineBox} ${styles.text}`} role="group">
           <p>{EVIDENCE_TEXT.imageUnavailable}</p>
           <button
             type="button"
@@ -91,20 +112,22 @@ export function EvidenceFigure({
           </button>
         </div>
       ) : (
-        <button type="button" className={`${styles.open} ${thumb ? styles.thumbOpen : ""}`} aria-label={choice.buttonName} onClick={() => onOpen?.(evidence)}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- the route answers the final JPEG; next/image would re-encode it */}
-          <img
-            key={attempt}
-            className={`${styles.img} ${thumb ? styles.thumbBox : styles.lineBox}`}
-            src={choice.src}
-            alt={thumb ? `Name side of the page, where line ${evidence.line} is written` : evidenceAlt(person.person)}
-            width={choice.width}
-            height={choice.height}
-            loading="lazy"
-            decoding="async"
-            onError={() => void imageFailed(choice.src)}
-          />
-        </button>
+        <div className={styles.scroller}>
+          <button type="button" className={styles.open} aria-label={choice.buttonName} {...openerProps}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- the route answers the final JPEG; next/image would re-encode it */}
+            <img
+              key={attempt}
+              className={`${styles.img} ${styles.lineBox}`}
+              src={choice.src}
+              alt={evidenceAlt(person.person)}
+              width={choice.width}
+              height={choice.height}
+              loading="lazy"
+              decoding="async"
+              onError={() => void imageFailed(choice.src)}
+            />
+          </button>
+        </div>
       )}
       <figcaption className={`ref ${styles.caption}`}>
         {health === "unavailable" ? (
@@ -115,7 +138,6 @@ export function EvidenceFigure({
             <span>DISTRICT {evidence.ed}</span>
           </>
         )}
-        {note}
       </figcaption>
     </figure>
   );

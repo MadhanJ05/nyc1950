@@ -194,7 +194,7 @@ scripts/e2e.sh                       build once, start per world, Playwright, bu
   - `<header>` with the wordmark and nav (How it works, the two exhibitions);
   - `<main id="main">`;
   - `<Footer>` with the credits text of Req 1.7, "Built with Kiro" and the `/report` link;
-  - `<FixtureBadge>`, rendered when the server sees Fixture_Mode (`lib/fixtures/mode.ts`).
+  - `<FixtureBadge>`, rendered when Fixture_Mode is on (`lib/fixtures/mode.ts`). `Shell` takes `modeAt`: `"request"` (default, `connection()`, so the page is dynamic) or `"build"` (reads the environment while prerendering). Home and How it works use `"build"` so they stay `○` in the `next build` route table; a server that runs in Fixture_Mode must be built in it too (Req 24.7).
   - `<html lang="en">`.
 - **Focus:** `:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px }`. On the paper surface a `box-shadow: 0 0 0 4px var(--sepia)` outer ring is added (Req 25.3).
 
@@ -366,7 +366,7 @@ interface SearchState {
   <AddressHeading>  h1 address as submitted + Vanished_Address_Label + resolver message (8.19)
   <StatusBanner>    found_unconfirmed statement (8.13), notices, service states with partial results (16.1–16.8)
   <FactsList>       dl: CITY, DISTRICT, SHEET S · LINES a–b per segment, DATE as written (8.1)
-  <HeaderBlock>     Header_Crop img + "The enumerator signed the sheet: NAME" (8.2, 8.3, 16.8)
+  <HeaderBlock>     (none for a Withheld_Page) Header_Crop img + "The enumerator signed the sheet: NAME" (8.2, 8.3, 16.8)
   <CallbackNote>    (8.16)
   for match: <MatchSection>  street_note + written_streets (8.12)
      for group of households(match): <HouseholdGroup label=unit>   (8.4)
@@ -397,12 +397,13 @@ interface SearchState {
 |---|---|---|
 | Page withheld (segment `geometry_source` not `detected` and any suppressed line on the page, known from a 410 or a `withheld` flag, see below) | Withheld_Note, no `<img>` | — |
 | `evidence.geometry_source === "detected"` | `line_crop_url`, caption `SHEET S · LINE N` | `width=800 height=60` (the crop is 1600 px wide, aspect from the band; CSS `aspect-ratio` fixed at 40:3 with `object-fit: contain`) |
-| `calibrated` | `/api/reader/page/<ed>/<file>?size=thumb&g&s`, Calibrated_Caption | `width=144 height=360` |
+| `calibrated` | the row shows its text reference `Sheet S · line N` and a "See it on the page" button, no image. The Name_Side_Thumbnail `/api/reader/page/<ed>/<file>?size=thumb&g&s` (`width=144 height=360`) is shown once per sheet by `<SheetThumbnail>` at the top of the Match_Section, with the caption `Sheet S · lines A–B (line numbers are printed in the left margin)` | no image in the row |
 
-- The figure is a `<button aria-label="Open sheet S, line N on the page">` (Req 10.3).
+- A `detected` figure is a `<button aria-label="Open sheet S, line N on the page">` (Req 10.3). The `calibrated` button reads "See it on the page" and is named "See it on the page: sheet S, line N" so its name contains its text. The thumbnail button is named "Open sheet S on the page, lines A–B". All three call `onOpen(evidence)`; a calibrated opening has no Line_Outline.
+- **Phones (< 600 px):** the Line_Crop is 52 px high (`width = 52 × 40/3`) inside a `.scroller` with `overflow-x: auto`, `scroll-snap-type: x mandatory` (the button snaps to `start`) and a `mask-image` fade over the last 28 px. The focus ring of the button sits inside the frame (`outline-offset: -4px`), so the frame does not clip it. From 600 px the frame is the column.
 - **Alt text** from `evidenceAlt(person)`: `Line N: SURNAME, GIVEN, RELATIONSHIP, age AGE, born BIRTHPLACE`, built from those Person_Record fields only (Req 10.5).
 - **Errors:** an image `onError` triggers one `fetch(src, {method:"HEAD"})` to read the status. 502 shows the retry text; 410 shows the Withheld_Note (Req 10.7, 10.9).
-- **Low confidence:** `match.low_confidence` adds the caption note (Req 10.8).
+- **Low confidence:** `match.low_confidence` adds one line per Match_Section, `SHEET S[, SHEET T] · address read with low confidence`, above the households. It is a property of the match, so no figure carries it (Req 10.8).
 
 **Withheld flag:** the client cannot see the Suppression_List. The Record server component passes `suppressionVersion` only. The record therefore uses two signals: a segment whose `suppressed_lines` is non-empty and whose `geometry_source !== "detected"` is withheld at render time; any other page that answers 410 becomes withheld on error. Both paths request no further image of that page.
 
@@ -593,7 +594,7 @@ export async function admitLookup(req: Request, v: LookupRequest, deps: ReaderDe
 
 - `types.ts`: `SegmentOut` gains `units: { line: number; unit: string }[]` and `geometry_source: "detected" | "calibrated" | null`.
 - `lookup.ts`: `assembleResult` already interprets each page (`interpretPages` returns `entries` after `unitSplit` and `applyApartmentRule`). It passes the entries of each segment's page into `buildSegment`, which emits `units` for the lines in `first_line..last_line` with a non-empty `unit.trim()`, minus `suppressed_lines` (Req 9.5).
-- `geometry_source` is `pr?.geometry?.source ?? null` for plan pages. For non-plan pages it is the cached geometry if it was loaded, else `null`.
+- `geometry_source` is the Geometry_Source of the cached Page_Geometry; when none is cached and a reading of the Page exists it is `calibrated`; otherwise `null` (Req 9.2).
 - No existing field changes. The existing reader tests and `eval:reader` run unchanged (Req 9.3, 9.4).
 - The orchestrator treats a missing `units` as `[]`, so old cached client bundles keep working.
 
@@ -677,7 +678,8 @@ The resolver route's `buildDeps` and `/api/removal` apply the same `fixtureMode`
 | Strip, Page_Image with a stale `g` or `s`, and every 4xx/5xx | `no-store` |
 | Share_Card | `public, max-age=86400` |
 | `/suggest/*`, `/map/*` (hashed names, `next.config.ts` `headers()`) | `public, max-age=31536000, immutable`; `current.json` and `manifest.json` get `max-age=300` |
-| Existing Line_Crop and Header_Crop | unchanged |
+| Existing Line_Crop | unchanged |
+| Existing Header_Crop route | gains 410 `withheld` (`no-store`, no S3 request) for a Withheld_Page, checked with `withheld()` after the 404 for a suppressed header; otherwise unchanged |
 
 **Size budgets:** Suggestion_Index ≤ 250 KB gzip; Map_Tile ≤ 30 KB gzip; tiles ≤ 20 MB total; Strip ≤ 20 KB; Home JS ≤ 120 KB gzip; Record JS ≤ 150 KB gzip; fixture page images ≤ 1.5 MB each.
 

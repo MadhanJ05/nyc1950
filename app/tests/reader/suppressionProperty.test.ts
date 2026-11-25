@@ -383,8 +383,7 @@ describe("Property 25: suppressed people never appear", () => {
         expect(w.fetcher.calls).toBe(0);
         expect(w.model.calls).toHaveLength(0);
 
-        // One line and one header that are not suppressed are still served (a person entry hides no header,
-        // a header entry hides no person).
+        // One line and one header that are not suppressed are still served (a header entry hides no person).
         let served = 0;
         const free = spec.pages.flatMap((ps, p) =>
           ps.supLines.flatMap((on, i) => (on ? [] : [{ p, line: i + 1 }])),
@@ -394,7 +393,14 @@ describe("Property 25: suppressed people never appear", () => {
           expect(res.status).toBe(200);
           served++;
         }
-        const freeHeader = spec.pages.findIndex((ps) => !ps.supHeader);
+        // A page with a suppressed line and no detected geometry is withheld: its header crop is 410, with no S3 request
+        // (experience Req 7.7). Only a page without any suppressed line serves its header.
+        for (const [p, ps] of spec.pages.entries()) {
+          if (ps.supHeader || !ps.supLines.some(Boolean)) continue;
+          const res = await handleHeaderCrop(get(), deps, { ed: ED, file: w.files[p] });
+          expect(res.status).toBe(410);
+        }
+        const freeHeader = spec.pages.findIndex((ps) => !ps.supHeader && !ps.supLines.some(Boolean));
         if (freeHeader >= 0) {
           expect((await handleHeaderCrop(get(), deps, { ed: ED, file: w.files[freeHeader] })).status).toBe(200);
           served++;

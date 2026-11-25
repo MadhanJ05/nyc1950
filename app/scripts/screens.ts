@@ -13,6 +13,10 @@
 //   { "do": "focus", "selector": "..." }
 //   { "do": "type",  "selector": "...", "text": "74 e 7" }   (focuses, then types key by key)
 //   { "do": "click", "selector": "..." }
+//   { "do": "press", "key": "Enter" }
+//   { "do": "hold",  "url": "**/api/reader/scan", "ms": 15000 }  holds every matching request for `ms` before it goes on
+//                    (a local page.route delay, so a screen that is mid-request can be shot; a hold cut short by the
+//                    page closing is ignored). Put it before the action that makes the request.
 //   { "do": "wait",  "ms": 300 }  or  { "do": "wait", "selector": "..." }  (waits until visible)
 //   { "do": "wait",  "images": true }  scrolls down the page (images are lazy), waits until every <img> has finished
 //                    (a failed one is warned about, not fatal), scrolls back to the top, then waits until every CSS animation
@@ -34,6 +38,8 @@ type Action =
   | { do: "focus"; selector: string }
   | { do: "type"; selector: string; text: string }
   | { do: "click"; selector: string }
+  | { do: "press"; key: string }
+  | { do: "hold"; url: string; ms: number }
   | { do: "wait"; ms?: number; selector?: string; images?: boolean };
 
 interface Entry {
@@ -80,6 +86,15 @@ async function runActions(page: Page, actions: Action[]): Promise<void> {
       }
       case "click":
         await page.locator(a.selector).click({ timeout: ACTION_TIMEOUT_MS });
+        break;
+      case "press":
+        await page.keyboard.press(a.key);
+        break;
+      case "hold":
+        await page.route(a.url, async (route) => {
+          await new Promise((r) => setTimeout(r, a.ms));
+          await route.continue().catch(() => undefined);
+        });
         break;
       case "wait":
         if (a.images) await waitForImagesAndFades(page);

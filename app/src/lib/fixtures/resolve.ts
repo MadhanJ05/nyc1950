@@ -43,7 +43,7 @@ class FixtureGeocodeCache implements GeocodeCache {
 let geocodeCache: GeocodeCache | null = null;
 export function fixtureGeocodeCache(): GeocodeCache {
   geocodeCache ??= new FixtureGeocodeCache(
-    new FileGeocodeCache({ path: path.join(process.cwd(), ...GEOCODE_CACHE_FILE), readOnly: true }),
+    new FileGeocodeCache({ path: path.join(/*turbopackIgnore: true*/ process.cwd(), ...GEOCODE_CACHE_FILE), readOnly: true }),
   );
   return geocodeCache;
 }

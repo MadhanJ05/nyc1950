@@ -152,6 +152,21 @@ export const EVIDENCE_TEXT = {
   /** Req 10.7. */
   imageUnavailable: "The page image couldn't be loaded right now",
   retry: "Try again",
+  /** The button of a person on a calibrated page (Req 10.2). */
+  seeItOnPage: "See it on the page",
+} as const;
+
+// ---------- page viewer (Req 11) ----------
+export const VIEWER_TEXT = {
+  /** Req 11.8. */
+  credit: "Original page: U.S. National Archives, 1950 census",
+  originalLink: "Open the original image",
+  close: "Close",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+  wholePage: "Whole page",
+  stageLabel: "Census page. Drag to move around. Plus and minus zoom, 0 shows the whole page.",
+  loading: "Loading the page\u2026",
 } as const;
 
 // ---------- notices (Req 16) ----------
@@ -211,6 +226,13 @@ export const PROGRESS_TEXT = {
   starting: "Opening the district\u2019s pages\u2026",
   reading: "Reading the matching lines\u2026",
   cancel: "Cancel the search",
+  /** Req 6.5: `Found \u00b7 74 \u00b7 2 lines`. */
+  found: (house: string, lines: number): string => `Found \u00b7 ${house} \u00b7 ${lines} ${lines === 1 ? "line" : "lines"}`,
+  /** Polite live region (Req 6.8): a change of ED, and the end of the scan. */
+  announceEd: (ed: string): string => `Reading district ${ed}.`,
+  announceEnd: (found: string | null): string => (found === null ? "The scan has finished." : `The scan has finished. ${found}`),
+  /** The found line shown for a moment in the lamp frame. */
+  foundAlt: "The matching line, as written on the 1950 census page",
   /** `District 31-533 \u00b7 3 of 27 sheets scanned`. */
   scanning: (ed: string, scanned: number, total: number): string =>
     `District ${ed} \u00b7 ${scanned} of ${total} sheets scanned`,

@@ -94,5 +94,198 @@
         "images": true
       }
     ]
+  },
+  {
+    "screen": "reading",
+    "state": "scanning",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "hold",
+        "url": "**/api/reader/scan",
+        "ms": 15000
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "74 E 7th St"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Manhattan"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-reel] [data-lit] >> nth=0"
+      },
+      {
+        "do": "wait",
+        "ms": 1200
+      }
+    ],
+    "note": "Scan responses are held 15 s by a local page.route, so the reel is mid-scan with the first pages lit."
+  },
+  {
+    "screen": "reading",
+    "state": "found",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "74 E 7th St"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"city\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"city\"]",
+        "text": "Manhattan"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-found-line] img"
+      }
+    ],
+    "note": "The found moment (line crop in the lamp frame) is held only 900 ms by the app; the shot is taken as soon as it shows."
+  },
+  {
+    "screen": "viewer",
+    "state": "detected",
+    "path": "/record/manhattan/74-E-7th-St",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-person][data-line=\"1\"]"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "click",
+        "selector": "[data-evidence=\"line_crop\"] button >> nth=0"
+      },
+      {
+        "do": "wait",
+        "selector": "dialog[open] img[alt^=\"Census page\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 1500
+      }
+    ],
+    "note": "Dialog opened on the first detected line; the page mask and the Line_Outline are visible.",
+    "target": "dialog[open]"
+  },
+  {
+    "screen": "viewer",
+    "state": "detected-whole",
+    "path": "/record/manhattan/74-E-7th-St",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-person][data-line=\"1\"]"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "click",
+        "selector": "[data-evidence=\"line_crop\"] button >> nth=0"
+      },
+      {
+        "do": "wait",
+        "selector": "dialog[open] img[alt^=\"Census page\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 1500
+      },
+      {
+        "do": "click",
+        "selector": "dialog[open] button:has-text(\"Whole page\")"
+      },
+      {
+        "do": "wait",
+        "ms": 900
+      }
+    ],
+    "note": "After \"Whole page\": the whole sheet with the Line_Outline and the mask of the withheld line 12.",
+    "target": "dialog[open]"
+  },
+  {
+    "screen": "viewer",
+    "state": "calibrated",
+    "path": "/record/manhattan/74-E-7th-St",
+    "world": "calibrated",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-person][data-line=\"1\"]"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "click",
+        "selector": "[data-evidence=\"calibrated\"] button >> nth=0"
+      },
+      {
+        "do": "wait",
+        "selector": "dialog[open] img[alt^=\"Census page\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 1500
+      }
+    ],
+    "note": "Calibrated_Caption, no outline.",
+    "target": "dialog[open]"
+  },
+  {
+    "screen": "record",
+    "state": "withheld",
+    "path": "/record/manhattan/74-E-7th-St",
+    "world": "withheld",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-evidence=\"withheld\"] >> nth=0"
+      },
+      {
+        "do": "wait",
+        "images": true
+      }
+    ]
   }
 ]

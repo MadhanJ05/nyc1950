@@ -11,7 +11,10 @@ import { Shell } from "../../src/components/Shell/Shell";
 import type { FixtureMode } from "../../src/lib/fixtures/mode";
 
 const hoisted = vi.hoisted(() => ({ mode: "off" as FixtureMode }));
-vi.mock("@/lib/fixtures/serverMode", () => ({ serverFixtureMode: async () => hoisted.mode }));
+vi.mock("@/lib/fixtures/serverMode", async (original) => ({
+  ...(await original<typeof import("../../src/lib/fixtures/serverMode")>()),
+  serverFixtureMode: async () => hoisted.mode,
+}));
 
 afterEach(cleanup);
 
@@ -51,6 +54,28 @@ describe("Shell and the badge", () => {
   it("shows no badge when Fixture_Mode is refused (nothing is served from fixtures)", async () => {
     await renderShell("refused");
     expect(screen.queryByText("Fixture data")).toBeNull();
+  });
+});
+
+describe("Shell with modeAt=build (Home and How it works stay static)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("decides from the environment it is built in, not from the request-time read", async () => {
+    hoisted.mode = "off"; // the request-time read would say off
+    vi.stubEnv("READER_FIXTURES", "1");
+    vi.stubEnv("VERCEL_ENV", "development");
+    render(await Shell({ surface: "room", modeAt: "build", children: <h1>Page</h1> }));
+    expect(screen.getByText("Fixture data")).toBeTruthy();
+    cleanup();
+    vi.stubEnv("READER_FIXTURES", "");
+    render(await Shell({ surface: "room", modeAt: "build", children: <h1>Page</h1> }));
+    expect(screen.queryByText("Fixture data")).toBeNull();
+  });
+
+  it("is what Home and How it works ask for", () => {
+    for (const f of ["page.tsx", join("how-it-works", "page.tsx")]) {
+      expect(readFileSync(join(__dirname, "..", "..", "src", "app", f), "utf8")).toContain('modeAt="build"');
+    }
   });
 });
 

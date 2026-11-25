@@ -145,7 +145,7 @@ interface ExpectedRow {
   legibility: PersonRecord["legibility"];
   ditto: boolean;
   five: string[];
-  state: "withheld" | "line_crop" | "thumb";
+  state: "withheld" | "line_crop" | "calibrated";
   alt: string;
   lineCropUrl: string;
 }
@@ -258,7 +258,7 @@ function build(spec: Spec) {
             legibility: p.legibility,
             ditto: p.ditto,
             five: [rel, age, born, p.occupation.trim(), p.industry.trim()].filter((x) => x !== ""),
-            state: withheldPage ? "withheld" : p.geometry === "detected" ? "line_crop" : "thumb",
+            state: withheldPage ? "withheld" : p.geometry === "detected" ? "line_crop" : "calibrated",
             alt: `Line ${line}: ${[name, rel, age === "" ? "" : `age ${age}`, born === "" ? "" : `born ${born}`].filter((x) => x !== "").join(", ")}`,
             lineCropUrl: evidence.line_crop_url,
           });
@@ -367,6 +367,18 @@ describe("Property 4: No person is rendered without ED, page and line", () => {
               expect(row!.textContent).toContain(EVIDENCE_TEXT.withheldNote);
               expect(row!.querySelector("img")).toBeNull();
               expect(row!.querySelector('button[aria-label^="Open sheet"]')).toBeNull();
+            } else if (exp.state === "calibrated") {
+              // text reference and a See-it button, no image in the row; the thumbnail is shown once per sheet
+              expect(row!.querySelector("img")).toBeNull();
+              const buttons = [...row!.querySelectorAll<HTMLButtonElement>("button")].filter(
+                (b) => b.getAttribute("aria-label") === `See it on the page: sheet ${exp.sheet}, line ${exp.line}`,
+              );
+              expect(buttons).toHaveLength(1);
+              expect(buttons[0]!.disabled).toBe(false);
+              expect(buttons[0]!.textContent).toBe("See it on the page");
+              fireEvent.click(buttons[0]!);
+              const thumbs = [...document.querySelectorAll<HTMLImageElement>("[data-sheet-thumbnail] img")];
+              expect(thumbs.some((t) => (t.getAttribute("src") ?? "").includes(`/${encodeURIComponent(exp.ed)}/${encodeURIComponent(exp.file)}?size=thumb`))).toBe(true);
             } else {
               const buttons = [...row!.querySelectorAll<HTMLButtonElement>("button")].filter(
                 (b) => b.getAttribute("aria-label") === `Open sheet ${exp.sheet}, line ${exp.line} on the page`,
@@ -378,7 +390,7 @@ describe("Property 4: No person is rendered without ED, page and line", () => {
               const img = btn.querySelector("img")!;
               expect(img.getAttribute("src") ?? "").not.toBe("");
               expect((img.getAttribute("alt") ?? "").trim()).not.toBe("");
-              expect(img.getAttribute("src")).toContain(exp.state === "line_crop" ? exp.lineCropUrl : `/${encodeURIComponent(exp.ed)}/${encodeURIComponent(exp.file)}?size=thumb`);
+              expect(img.getAttribute("src")).toContain(exp.lineCropUrl);
               fireEvent.click(btn); // the control can be activated
             }
             expect(row!.querySelector("[data-report-link]")).not.toBeNull();
@@ -415,7 +427,7 @@ describe("Property 4: No person is rendered without ED, page and line", () => {
             expect(dts).toHaveLength(exp.five.length);
             const img = row.querySelector("img");
             if (exp.state === "line_crop") expect(img!.getAttribute("alt")).toBe(exp.alt);
-            if (exp.state === "thumb") expect(img!.getAttribute("alt")).toBe(`Name side of the page, where line ${exp.line} is written`);
+            if (exp.state === "calibrated") expect(img).toBeNull();
           }
         } finally {
           cleanup();

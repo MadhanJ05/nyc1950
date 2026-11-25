@@ -19,10 +19,9 @@
     transform var(--dur-1) var(--ease);
 }
 
-/* The thumbnail is narrow: the frame hugs it instead of stretching to the column. */
-.thumbOpen {
-  width: fit-content;
-  max-width: 100%;
+/* The frame of a Line_Crop. From 600 px up it is just the column; below, see the media query at the end. */
+.scroller {
+  min-width: 0;
 }
 
 .open:hover {
@@ -46,11 +45,6 @@
 /* Fixed boxes: the image, its error text and the withheld note all take the same space. */
 .lineBox {
   aspect-ratio: 40 / 3;
-}
-
-.thumbBox {
-  width: min(144px, 100%);
-  aspect-ratio: 144 / 360;
 }
 
 .box {
@@ -95,8 +89,58 @@
   color: var(--surface-fg);
 }
 
-.low {
-  flex-basis: 100%;
+/* A calibrated person: the text reference and the button, no image (the sheet thumbnail is above the people). */
+.textOnly {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 14px;
+}
+
+.seeIt {
+  min-height: 44px;
+  padding: 0 16px;
+  background: transparent;
+  border: 1px solid var(--sepia);
+  border-radius: 2px;
+  color: var(--surface-fg-strong);
+  font: inherit;
+  cursor: zoom-in;
+}
+
+.seeIt:hover {
+  background: var(--paper-2);
+}
+
+/*
+ * Phones: a 350 px wide Line_Crop is about 26 px tall, too small to read. The crop is shown about 52 px tall in a frame
+ * that scrolls sideways, snapped to its left edge, with a soft fade at the right edge. The button inside is the
+ * keyboard stop: arrow keys scroll the frame, and its focus ring sits inside the frame so the frame does not clip it.
+ */
+@media (max-width: 599.98px) {
+  .scroller {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    -webkit-mask-image: linear-gradient(to right, var(--paper) calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, var(--paper) calc(100% - 28px), transparent);
+  }
+
+  .scroller > .open {
+    width: max-content;
+    scroll-snap-align: start;
+  }
+
+  .scroller > .open:focus-visible {
+    outline-offset: -4px;
+  }
+
+  .lineBox {
+    width: calc(52px * 40 / 3);
+    height: 52px;
+    max-width: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

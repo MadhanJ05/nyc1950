@@ -36,7 +36,8 @@ free_port() {
 }
 
 echo "==== build ===="
-if ! npm --prefix app run build >"$LOGDIR/build.log" 2>&1; then
+# Home is prerendered, so Fixture_Mode (the badge, the stand-in reel strips) must be on at build time too.
+if ! env -u VERCEL_ENV READER_FIXTURES=1 npm --prefix app run build >"$LOGDIR/build.log" 2>&1; then
   echo "build FAILED, last 40 lines of $LOGDIR/build.log"
   tail -n 40 "$LOGDIR/build.log"
   exit 1

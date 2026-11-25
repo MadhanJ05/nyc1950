@@ -1,0 +1,84 @@
+/* The page thumbnail of a calibrated sheet: a print on a table, narrow, with its caption beside or under it. */
+.figure {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  min-width: 0;
+  margin: 0 0 10px;
+}
+
+.open {
+  all: unset;
+  display: block;
+  box-sizing: border-box;
+  cursor: zoom-in;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  transition:
+    border-color var(--dur-1) var(--ease),
+    transform var(--dur-1) var(--ease);
+}
+
+.open:hover {
+  border-color: var(--sepia);
+  transform: translateY(-1px);
+}
+
+/* The focus ring itself comes from base.css; the border only follows it. */
+.open:focus-visible {
+  border-color: var(--sepia);
+}
+
+.img {
+  display: block;
+  width: min(144px, 100%);
+  aspect-ratio: 144 / 360;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  filter: grayscale(1) contrast(1.06);
+}
+
+.box {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 8px;
+  width: min(220px, 100%);
+  min-height: 150px;
+  border: 1px solid var(--rule);
+  background: var(--paper-2);
+}
+
+.text {
+  padding: 10px 14px;
+  font-size: var(--text-small);
+  color: var(--surface-fg);
+}
+
+.retry {
+  min-height: 44px;
+  padding: 0 16px;
+  background: transparent;
+  border: 1px solid var(--sepia);
+  border-radius: 2px;
+  color: var(--surface-fg-strong);
+  cursor: pointer;
+}
+
+.retry:hover {
+  background: var(--paper-2);
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  max-width: 62ch;
+  color: var(--surface-fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .open:hover {
+    transform: none;
+  }
+}

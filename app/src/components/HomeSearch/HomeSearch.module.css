@@ -7,3 +7,8 @@
 .status {
   min-height: 3rem;
 }
+
+/* Holds the place of the Reading_Screen while its code loads (it is warmed on focus, so this is rarely seen). */
+.reserve {
+  min-height: 33rem;
+}

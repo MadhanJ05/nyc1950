@@ -19,7 +19,7 @@ export const FIXTURE_PAGES_DIR = ["tests", "fixtures", "ui", "pages"] as const;
 /** The bytes of a Fixture_Page_Image, from `<cwd>/tests/fixtures/ui/pages/<file>`. */
 export function fixturePageBytes(file: string): Promise<Uint8Array> {
   if (!FIXTURE_PAGES.some((p) => p.file === file)) return Promise.reject(new Error("not a fixture page"));
-  return readFile(path.join(process.cwd(), ...FIXTURE_PAGES_DIR, file));
+  return readFile(path.join(/*turbopackIgnore: true*/ process.cwd(), ...FIXTURE_PAGES_DIR, file));
 }
 
 export interface FixtureFetchOptions {

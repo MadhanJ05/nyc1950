@@ -1,0 +1,78 @@
+.screen {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 62rem;
+}
+
+/* The reader's window: a fixed-height stage (the Reel sets it), so the found line and the images move nothing. */
+.gate {
+  position: relative;
+}
+
+/* The found moment: the line of ink in a lamp frame, centred on the stopped film. */
+.reelFound {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(calc(100% - 24px), 560px);
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  background: var(--ink);
+  border: 2px solid var(--lamp);
+  box-shadow: 0 0 0 1px var(--ink), 0 0 48px 8px var(--lamp-soft), var(--surface-shadow);
+  transform: translate(-50%, -50%);
+  animation: found-in var(--dur-1) var(--ease) both;
+}
+
+.reelFoundImg {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 800 / 60;
+  background: var(--paper);
+}
+
+.reelFoundRef {
+  color: var(--lamp);
+  letter-spacing: .08em;
+}
+
+@keyframes found-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 8px));
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+
+.actions {
+  min-height: 44px;
+}
+
+/* 44 px touch target; a quiet text button. */
+.cancel {
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--surface-fg);
+  font-size: var(--text-small);
+  text-decoration: underline;
+  text-underline-offset: .22em;
+  cursor: pointer;
+}
+
+.cancel:hover {
+  color: var(--surface-fg-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reelFound {
+    animation: none;
+  }
+}

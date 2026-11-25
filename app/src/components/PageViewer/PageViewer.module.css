@@ -1,0 +1,234 @@
+/* The page viewer: a viewing room. The census page lies on an ink ground; amber appears only as the focus ring and the Line_Outline. */
+
+.dialog {
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--paper);
+  color-scheme: dark;
+  overflow: hidden;
+}
+
+.dialog::backdrop {
+  background: var(--ink);
+}
+
+.dialog[open] {
+  display: block;
+}
+
+/* The ring is the lamp ring on ink, also inside a Record_Surface ancestor. */
+.dialog :focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.frame {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  box-sizing: border-box;
+  height: 100%;
+  background: var(--ink);
+}
+
+/* No View Transitions API: the frame grows from the opener in --dur-1 (300 ms). Reduced motion removes it (base.css). */
+.enter {
+  animation: enter var(--dur-1) var(--ease) both;
+}
+
+.leave {
+  animation: leave var(--dur-1) var(--ease) both;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translate(var(--dx, 0), var(--dy, 0)) scale(var(--sx, 1), var(--sy, 1));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes leave {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--dx, 0), var(--dy, 0)) scale(var(--sx, 1), var(--sy, 1));
+  }
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px var(--margin);
+  border-bottom: 1px solid color-mix(in srgb, var(--paper) 14%, transparent);
+}
+
+.title {
+  margin: 0;
+  color: var(--paper);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tool {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--paper) 40%, transparent);
+  border-radius: 2px;
+  color: var(--paper);
+  font: inherit;
+  font-size: var(--text-small);
+  cursor: pointer;
+  transition: border-color var(--dur-1) var(--ease);
+}
+
+.tool:hover {
+  border-color: var(--paper);
+}
+
+.wide {
+  padding: 0 16px;
+}
+
+.readout {
+  min-width: 3ch;
+  text-align: center;
+  color: var(--smoke);
+}
+
+/* The stage clips the page; the page is dragged, pinched and wheeled inside it. */
+.stage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  background: var(--ink);
+}
+
+.stage:active {
+  cursor: grabbing;
+}
+
+.stage:focus-visible {
+  outline-offset: -4px;
+}
+
+/* A calibrated page has no outline to land on: the stage is the shared element. */
+.stage[data-shared="stage"] {
+  view-transition-name: pv-shared;
+}
+
+.content {
+  position: absolute;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.smooth {
+  transition: transform var(--dur-1) var(--ease);
+}
+
+.page {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.full {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease);
+}
+
+.fullReady {
+  opacity: 1;
+}
+
+/* Req 11.2: the Line_Outline. Its border stays 2 px on screen at any zoom (--inv is 1 / zoom). The Line_Crop lands on it. */
+.lineOutline {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
+  border: calc(2px * var(--inv, 1)) solid var(--lamp);
+  border-radius: calc(2px * var(--inv, 1));
+  background: var(--lamp-soft);
+  view-transition-name: pv-shared;
+}
+
+.note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  color: var(--paper);
+  font-size: var(--text-body);
+  pointer-events: none;
+}
+
+.note button {
+  pointer-events: auto;
+}
+
+.foot {
+  display: grid;
+  gap: 4px;
+  padding: 10px var(--margin) calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid color-mix(in srgb, var(--paper) 14%, transparent);
+  font-size: var(--text-small);
+  color: color-mix(in srgb, var(--paper) 88%, var(--ink));
+}
+
+.foot p {
+  margin: 0;
+}
+
+.caption {
+  color: var(--paper);
+}
+
+.credit a {
+  color: var(--paper);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 599.98px) {
+  .bar {
+    padding-block: 8px;
+  }
+
+  .tool {
+    padding: 0 10px;
+  }
+}

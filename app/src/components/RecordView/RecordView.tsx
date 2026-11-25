@@ -3,6 +3,7 @@ import { AddressHeading } from "@/components/AddressHeading/AddressHeading";
 import { CallbackNote } from "@/components/CallbackNote/CallbackNote";
 import { FactsList } from "@/components/FactsList/FactsList";
 import { HeaderBlock, type HeaderPage } from "@/components/HeaderBlock/HeaderBlock";
+import { usePageViewer } from "@/components/PageViewer/usePageViewer";
 import { MatchSection } from "@/components/MatchSection/MatchSection";
 import { ReportLink } from "@/components/ReportLink/ReportLink";
 import { StatusBanner } from "@/components/StatusBanner/StatusBanner";
@@ -73,6 +74,7 @@ export function RecordView({
   onRetry?: () => void;
 }) {
   const recordPath = recordPathOf(city, address);
+  const viewer = usePageViewer(versions);
   const matches = hasRecord(result) ? shownMatches(result) : [];
   const segments = matches.flatMap((m) => m.segments);
 
@@ -152,6 +154,8 @@ export function RecordView({
                     startIndex={start}
                     versions={versions}
                     recordPath={recordPath}
+                    onOpen={viewer.onOpen}
+                    onPreload={viewer.onPreload}
                   />
                 );
               })}
@@ -162,6 +166,7 @@ export function RecordView({
           </>
         )}
       </div>
+      {viewer.viewer}
     </div>
   );
 }

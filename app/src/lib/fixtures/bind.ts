@@ -53,8 +53,8 @@ export interface SeedIo {
 }
 
 export const defaultSeedIo: SeedIo = {
-  readApp: (...s) => readFile(path.join(process.cwd(), ...s), "utf8"),
-  readRepo: (...s) => readFile(path.join(process.cwd(), "..", ...s), "utf8"),
+  readApp: (...s) => readFile(path.join(/*turbopackIgnore: true*/ process.cwd(), ...s), "utf8"),
+  readRepo: (...s) => readFile(path.join(/*turbopackIgnore: true*/ process.cwd(), "..", ...s), "utf8"),
   pageIndex: loadPageIndex,
   scenarios: loadScenarios,
   pageBytes: fixturePageBytes,

@@ -3,6 +3,8 @@ import { HomeSearch } from "@/components/HomeSearch/HomeSearch";
 import { SearchApp } from "@/components/SearchApp/SearchApp";
 import { Shell } from "@/components/Shell/Shell";
 import { assetVersions } from "@/lib/content/assetVersions";
+import { buildTimeFixtureMode } from "@/lib/fixtures/serverMode";
+import { FIXTURE_STRIP_PAGES } from "@/lib/ui/reel";
 import styles from "./page.module.css";
 
 // Home on the Reading_Room surface: the question, the address form and the way into the two exhibitions.
@@ -11,8 +13,8 @@ import styles from "./page.module.css";
 export default async function Home() {
   const versions = await assetVersions();
   return (
-    <Shell surface="room">
-      <SearchApp mode="home" versions={versions}>
+    <Shell surface="room" modeAt="build">
+      <SearchApp mode="home" versions={versions} standIns={buildTimeFixtureMode() === "on" ? FIXTURE_STRIP_PAGES : null}>
       <section className={`wrap ${styles.hero}`} aria-labelledby="question">
         <p className={`label ${styles.eyebrow}`}>1950 census · Manhattan and Boston</p>
         <h1 id="question" className={styles.question}>

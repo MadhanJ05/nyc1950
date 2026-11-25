@@ -2,6 +2,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ProgressLine } from "@/components/ProgressLine/ProgressLine";
+import type { PersonOut } from "@/lib/reader/types";
+import type { StandIn } from "@/lib/ui/reel";
+import { useFoundMoment } from "@/lib/ui/useReading";
 import { hasRecord, RecordView } from "@/components/RecordView/RecordView";
 import type { CoveredCity } from "@/lib/reader/types";
 import { browserDeps } from "@/lib/ui/browser";
@@ -23,6 +26,12 @@ export interface SearchApi {
   cancel: () => void;
   /** A new Search for the same input ("Try again"). */
   retry: () => void;
+  /** The asset versions that the Strip_Image URLs carry. */
+  versions: AssetVersions;
+  /** Fixture_Mode only: the fixture strips that stand in for pages without an image. */
+  standIns: readonly StandIn[] | null;
+  /** Req 6.6: the person whose Line_Crop is held in the lamp frame; the Record waits while it is not null. */
+  moment: PersonOut | null;
 }
 
 const SearchContext = createContext<SearchApi | null>(null);
@@ -43,13 +52,15 @@ export function useSearch(): SearchApi {
  * - `record`: a Record_URL was opened. The server has already rendered the address heading; the Search starts on mount
  *   and the progress line sits in the reserved household area (Req 5.10, 8.20).
  *
- * All state lives in this component: nothing is stored (Req 5.11). Reels replace the progress line in task 4.4.
+ * All state lives in this component: nothing is stored (Req 5.11). Home's Reading_Screen is shown by HomeSearch; the
+ * Record waits for the found moment (Req 6.6).
  */
 export function SearchApp({
   mode,
   versions,
   initial,
   children,
+  standIns = null,
 }: {
   mode: "home" | "record";
   versions: AssetVersions;
@@ -57,6 +68,8 @@ export function SearchApp({
   initial?: { city: CoveredCity; address: string };
   /** Home mode: the server-rendered hero. */
   children?: ReactNode;
+  /** Fixture_Mode only (Home): see `SearchApi.standIns`. */
+  standIns?: readonly StandIn[] | null;
 }) {
   const [state, setState] = useState<SearchState | null>(null);
   // Set when the visitor goes back to a page that is not a record: the hero shows again.
@@ -102,8 +115,9 @@ export function SearchApp({
   // Home mode: stop a running Search when the page goes away.
   useEffect(() => (mode === "home" ? () => stopRef.current?.() : undefined), [mode]);
 
+  const { person: moment, holding } = useFoundMoment(mode === "home" ? state : null);
   const done = state?.phase === "done";
-  const showRecord = state !== null && done && hasRecord(state.result);
+  const showRecord = state !== null && done && hasRecord(state.result) && !holding;
 
   // Home mode: set the Record_URL once per Search that ends with a record (Req 5.9).
   useEffect(() => {
@@ -125,7 +139,10 @@ export function SearchApp({
   }, [mode]);
 
   const running = state !== null && RUNNING.has(state.phase);
-  const api = useMemo<SearchApi>(() => ({ state, running, start, cancel, retry }), [state, running, start, cancel, retry]);
+  const api = useMemo<SearchApi>(
+    () => ({ state, running: running || holding, start, cancel, retry, versions, standIns, moment }),
+    [state, running, holding, start, cancel, retry, versions, standIns, moment],
+  );
 
   if (mode === "record") {
     const city = initial!.city;

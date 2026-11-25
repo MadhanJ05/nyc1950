@@ -75,7 +75,7 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 - **Page_Viewer**: The full-page viewer dialog with custom pan and zoom.
 - **Page_Image route**: The new route handler `GET /api/reader/page/<ed>/<file>?size=<thumb|preview|full>` that returns a JPEG of a whole Page (or, for `thumb`, its name side) with Suppression_Masks applied. It makes no model call.
 - **Suppression_Mask**: An opaque `--paper-2` rectangle painted over the full page width of the Line_Band of a suppressed line on a Page whose Geometry_Source is `detected`, or over the Header_Crop box of a suppressed header, in every image the Web_App's routes derive from a Page.
-- **Withheld_Page**: A Page that has at least one line on the Suppression_List and whose Page_Geometry has Geometry_Source `calibrated` or does not exist. The position of a mask is not reliable on such a Page, so the Web_App's routes serve no image derived from it.
+- **Withheld_Page**: A Page that has at least one line on the Suppression_List and whose Page_Geometry has Geometry_Source `calibrated` or does not exist. The position of a mask is not reliable on such a Page, so the Web_App's routes serve no image derived from it, the Header_Crop included.
 - **Withheld_Note**: The text "This page is withheld at the request of a person on it."
 - **Line_Outline**: The rectangle drawn in the Page_Viewer at an Evidence's `line_box_pct`.
 - **Name_Side_Limit**: The horizontal limit x ≤ 52.5% of the page width (the right edge of the Line_Crop). Every page-derived image except the Page_Viewer's `preview` and `full` images stays within it, so the race column is never shown outside the full page.
@@ -248,6 +248,7 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 1. THE Record_Page SHALL show the address as submitted as its heading, the Covered_City, and a facts list with the ED ID, the sheet number and line range of each Line_Match segment, and the Header_Reading `date_started` exactly as written.
 2. WHERE a Header_Reading of a matched Page has a non-null `enumerator_name`, THE Record_Page SHALL show the Header_Crop from its `header_crop_url` with the caption "The enumerator signed the sheet:" followed by the name exactly as written.
 3. WHEN a Header_Reading is null or a header was suppressed, THE Record_Page SHALL omit that header's date, name and Header_Crop and SHALL show the ED and image index in their place.
+3a. WHERE a matched Page is a Withheld_Page, THE Record_Page SHALL show no Header_Crop for that Page and SHALL request none, and THE Header_Crop route SHALL return HTTP 410 `withheld` with `Cache-Control: no-store`, serve no image and make no S3 request for it.
 4. THE Record_Page SHALL group the persons of each Line_Match into Household_Groups and SHALL label each group with its Written_Unit exactly as written.
 5. THE Record_Page SHALL show for each Person_Row the surname and given name as `Surname, Given` in the Display_Font, and the relationship, age as written, birthplace, occupation and industry, each exactly as in the Person_Record, omitting empty fields.
 6. WHERE a Person_Record has `surname_from_ditto` true, THE Record_Page SHALL show the note "surname from the ditto mark above" with that Person_Row.
@@ -275,7 +276,7 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 #### Acceptance Criteria
 
 1. THE page reader result SHALL include in each SegmentOut a `units` list with one entry `{ line, unit }` per line of the segment that has a non-empty Written_Unit, with the unit exactly as stored after the Unit_Split and the Apartment_Rule.
-2. THE page reader result SHALL include in each SegmentOut a `geometry_source` field equal to the Geometry_Source of the Page_Geometry of the segment's Page, or null when no Page_Geometry exists.
+2. THE page reader result SHALL include in each SegmentOut a `geometry_source` field equal to the Geometry_Source of the Page_Geometry cached for the segment's Page; WHEN no Page_Geometry is cached and a reading of the Page exists, it SHALL be `calibrated`; otherwise it SHALL be null.
 3. THE page reader SHALL keep every existing field, type, meaning and status code of its responses unchanged, so that no existing field changes meaning.
 4. WHEN the fields of this requirement are added, THE existing page-reader tests and the Reader_Harness baseline SHALL pass unchanged.
 5. THE page reader SHALL omit `units` entries for suppressed lines.
@@ -287,13 +288,14 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 #### Acceptance Criteria
 
 1. WHERE a person's Evidence has Geometry_Source `detected`, THE Evidence_Figure SHALL show the Line_Crop from the Evidence `line_crop_url` with the caption `SHEET S · LINE N` in the Data_Font.
-2. WHERE a person's Evidence has Geometry_Source `calibrated`, THE Evidence_Figure SHALL show the Name_Side_Thumbnail of that Page with the Calibrated_Caption, and SHALL request no Line_Crop for that person.
-3. THE Evidence_Figure SHALL be a button with the accessible name "Open sheet S, line N on the page", where S is the sheet number as written or `image I`.
+2. WHERE a person's Evidence has Geometry_Source `calibrated`, THE Record_Page SHALL show the Name_Side_Thumbnail of that Page once per Match_Section, at the top of that sheet's part of the section, with a caption naming the sheet and its line range ("Sheet 7 · lines 1–14 (line numbers are printed in the left margin)"), and the thumbnail SHALL open the Page_Viewer. THE Person_Row of that person SHALL show only its text reference ("Sheet 7 · line 3") and a "See it on the page" button that opens the Page_Viewer with the Calibrated_Caption and no Line_Outline, and SHALL request no image and no Line_Crop.
+3. THE Evidence_Figure of a `detected` person SHALL be a button with the accessible name "Open sheet S, line N on the page", where S is the sheet number as written or `image I`. THE "See it on the page" button of a `calibrated` person SHALL have the accessible name "See it on the page: sheet S, line N", so that its name contains its visible text.
 4. WHEN the visitor activates an Evidence_Figure, THE Web_App SHALL open the Page_Viewer on that Page.
 5. THE Evidence_Figure SHALL give each Line_Crop an `alt` text built only from Person_Record fields (line number, name as written, relationship, age as written, birthplace), and SHALL put no race information in any `alt` text.
 6. THE Evidence_Figure SHALL set explicit `width` and `height` attributes on every image so that loading the image moves no other element.
 7. IF a Line_Crop or Name_Side_Thumbnail request returns HTTP 502, THEN THE Evidence_Figure SHALL show the text "The page image couldn't be loaded right now" with a retry button, and SHALL keep the ED, sheet and line reference visible.
-8. WHERE the Line_Match has Low_Confidence, THE Evidence_Figure SHALL show the caption note "address read with low confidence".
+8. WHERE the Line_Match has Low_Confidence, THE Record_Page SHALL show the note "address read with low confidence" once per Match_Section, next to the sheet reference of that section, and SHALL show it on no Evidence_Figure.
+10. WHILE the viewport is narrower than 600 px, THE Evidence_Figure SHALL show a Line_Crop about 52 px high in a horizontally scrollable frame that snaps to its left edge, fades softly at its right edge, scrolls with the keyboard and shows a visible focus ring; from 600 px up it SHALL show the Line_Crop at the width of its column.
 9. WHERE the person's Page is a Withheld_Page, THE Evidence_Figure SHALL show the Withheld_Note in place of any image, SHALL keep the ED, sheet and line reference visible, and SHALL request no image of that Page.
 
 ### Requirement 11: Full-page viewer
@@ -500,7 +502,7 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 4. WHILE Fixture_Mode is on, THE reader routes SHALL treat every Page of a Fixture_Scenario's ED that has no recording as scanned with no entries, so that the `found` Fixture_Scenario for 74 E 7th St, Manhattan finishes with Lookup_Outcome `found`.
 5. THE Household_Fixture and the Header_Fixture SHALL each carry a `source` field stating "transcribed from docs/design-preview/index.html (live test #2); not an answer key".
 6. THE Fixture_Data SHALL include a Fixture_Scenario for each of: `found`, `found_unconfirmed`, `incomplete`, `not_found` with 2 to 4 Candidates, `not_found` with 1 Candidate, `not_placed`, `not_covered`, `needs_disambiguation`, `budget_exhausted`, `rate_limited`, `reader_unavailable`, `source_unavailable`, `geocoder_unavailable`, an address with `address_exists_today` false, a Page with Geometry_Source `calibrated`, a suppressed line on a `detected` Page, and a Withheld_Page.
-7. THE Web_App SHALL show a visible "Fixture data" badge on every screen WHILE Fixture_Mode is on.
+7. THE Web_App SHALL show a visible "Fixture data" badge on every screen WHILE Fixture_Mode is on. Home and How_It_Works_Page SHALL stay statically prerendered, so they SHALL evaluate Fixture_Mode when they are built: a server that runs in Fixture_Mode SHALL be built in Fixture_Mode too, and every other screen SHALL evaluate it per request.
 8. THE Reader_Harness baseline and the Answer_Keys SHALL not be read or changed by Fixture_Mode.
 9. THE Fixture_Page_Images SHALL be at most 2 files under `app/tests/fixtures/ui/pages/`, each 2,400 px wide, JPEG quality about 80 and at most 1.5 MB.
 10. WHILE Fixture_Mode is on, THE Strip route, the Page_Image route, the Line_Crop route and the Header_Crop route SHALL read page images only from the Fixture_Page_Images, and SHALL return HTTP 502 `source_unavailable` for any other Page.

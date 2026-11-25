@@ -48,6 +48,19 @@ describe("Suggestion_Builder on the committed inputs", () => {
     expect(first.report.cities.manhattan.excluded_non_street.map((x) => x.name)).toContain("Hudson River");
   });
 
+  it("offers no transcription junk, interstate or numbered road (coordinator review of group 3)", () => {
+    const junk = ["W. 117th . Lenox Ave", "E. 83rd . E. 82nd . 1st Ave", "I- 278", "I-95", "I- 93 Frontage Rd", "Rd 3", "Elm St [illegible]", "Main St illegible", "W 5th [St"];
+    for (const n of junk) expect(nonStreetReason(n), n).not.toBeNull();
+    // Real names that only share a letter or a dot with the junk rules stay.
+    for (const n of ["Ida B. Wells Way", "Rd Ave", "Irving Pl", "I St", "St. Marks Pl", "Ft. Washington Ave"]) expect(nonStreetReason(n), n).toBeNull();
+    for (const [city, c] of Object.entries(first.index.cities)) {
+      for (const e of c.streets) {
+        expect(e[0], `${city}: ${e[0]}`).not.toMatch(/\[|illegible|\s\.\s|^I-\s*\d|^Rd\s+\d+$/i);
+      }
+    }
+    expect(first.report.cities.manhattan.excluded_non_street.map((x) => x.name)).toContain("W. 117th . Lenox Ave");
+  });
+
   it("keeps legitimate names, including streets that only look like non-streets", () => {
     const has = (city: "boston" | "manhattan", n: string) => first.index.cities[city].streets.some((e) => e[0] === n);
     for (const n of ["Broadway", "Park Ave", "Park Ave S", "E 7th St", "Bowery", "Pike Slip", "Harlem River Dr", "Wooster St Exd"]) {

@@ -1,9 +1,12 @@
 import { HouseholdGroup } from "@/components/HouseholdGroup/HouseholdGroup";
+import { SheetThumbnail } from "@/components/SheetThumbnail/SheetThumbnail";
 import { PersonRow } from "@/components/PersonRow/PersonRow";
-import type { MatchOut, PersonOut, SegmentOut } from "@/lib/reader/types";
-import { lineCropUrl as lineCropSrc, noPersonAlt, sheetLabel, detectedCaption, type AssetVersions } from "@/lib/ui/evidence";
+import type { Evidence, MatchOut, PersonOut, SegmentOut } from "@/lib/reader/types";
+import { calibratedSheets, lineCropUrl as lineCropSrc, noPersonAlt, sheetLabel, detectedCaption, type AssetVersions } from "@/lib/ui/evidence";
+import type { ViewerOpen } from "@/lib/ui/pageViewer";
 import { groupHouseholds, noPersonLines, showNoPersonCrops } from "@/lib/ui/households";
 import {
+  RECORD_TEXT,
   noPersonLinesText,
   SEGMENT_NOT_READ_TEXT,
   STREET_AS_WRITTEN,
@@ -25,6 +28,8 @@ export function MatchSection({
   startIndex,
   versions,
   recordPath,
+  onOpen,
+  onPreload,
 }: {
   match: Omit<MatchOut, "segments"> & { segments: (SegmentOut & { unshown_lines?: (number | null)[] })[] };
   /** Accessible heading of the region, for example "Households at 74 E 7th St, district 31-533". */
@@ -33,11 +38,18 @@ export function MatchSection({
   startIndex: number;
   versions: AssetVersions;
   recordPath: string;
+  /** Opens the Page_Viewer. */
+  onOpen?: (req: ViewerOpen) => void;
+  /** Hover or focus of an opener: preloads the viewer. */
+  onPreload?: (evidence: Evidence) => void;
 }) {
   const groups = groupHouseholds(match.segments);
   const segmentOf = new Map<PersonOut, SegmentOut>();
   for (const s of match.segments) for (const p of s.persons) segmentOf.set(p, s);
   let index = startIndex;
+  const sheets = calibratedSheets(match.segments, versions);
+  // The low-confidence note is a property of the match: said once, next to the sheet reference(s) (Req 10.8).
+  const matchSheets = [...new Set(match.segments.map((s) => sheetLabel(s.header?.sheet_number, s.image_index)))];
 
   return (
     <section className={styles.match} aria-labelledby={`match-${match.ed}-${startIndex}`} data-match="">
@@ -53,6 +65,20 @@ export function MatchSection({
         </p>
       )}
 
+      {match.low_confidence && (
+        <p className={`ref ${styles.low}`} data-low-confidence="">
+          {matchSheets.map((n) => `SHEET ${n}`).join(", ")} &middot; {RECORD_TEXT.lowConfidenceNote}
+        </p>
+      )}
+
+      {sheets.length > 0 && (
+        <div className={styles.sheets} data-calibrated-sheets="">
+          {sheets.map((c) => (
+            <SheetThumbnail key={`${c.ed}/${c.file}`} sheet={c} onOpen={onOpen} onPreload={onPreload} />
+          ))}
+        </div>
+      )}
+
       {groups.map((g, gi) => (
         <HouseholdGroup key={`${gi}:${g.label ?? ""}`} label={g.label}>
           {g.persons.map((p) => {
@@ -62,10 +88,11 @@ export function MatchSection({
                 key={`${p.evidence.file}:${p.evidence.line}:${p.person.surname}:${p.person.given_name}`}
                 person={p}
                 segment={seg}
-                lowConfidence={match.low_confidence}
                 versions={versions}
                 index={index++}
                 recordPath={recordPath}
+                onOpen={onOpen}
+                onPreload={onPreload}
               />
             );
           })}

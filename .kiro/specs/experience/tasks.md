@@ -130,47 +130,47 @@ Property tests are optional (`*`) except the four privacy properties (Properties
     - Add `record-found` and `record-suppressed` (world `main`) and `record-calibrated` (world `calibrated`) to `screens.json`. Run `bash scripts/screens.sh` and `bash scripts/regression-check.sh`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 4. Reels
-  - [ ] 4.1 Implement the strip render and Strip route
+  - [x] 4.1 Implement the strip render and Strip route
     - `lib/images/pageImage.ts`: `NAME_SIDE_LIMIT`, `withheld()`, `maskRects()`, `renderStrip()` (`BOX_STRIP` extract, masks composited at full resolution, grayscale, height 600 at quality 55 with the quality 40 / height 480 fallback above 20 KB). Reuse `fetchPage`, `pageIndex`, `cache.getGeometry` and the suppression loader
     - `api/reader/strip/[ed]/[file]/route.ts`: 404 with no S3 request, 503 when suppressions fail, 410 `withheld` with `no-store` and no S3 request, 502 `source_unavailable` with `no-store`, immutable caching only when `g` and `s` are current, `nosniff`
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 22.5_
-  - [ ] 4.2 Write property test for the Name_Side_Limit (strip and line crop)
+  - [x] 4.2 Write property test for the Name_Side_Limit (strip and line crop)
     - **Property 1: No page-derived image outside the viewer crosses the Name_Side_Limit**
     - Required privacy property. `app/tests/images/nameSide.property.test.ts`: box checks for `BOX_STRIP` and `bandPixelBox` on generated sizes and geometries; synthetic white-right/black-left renders through `renderStrip` (sharp part capped at 20 runs)
     - **Validates: Requirements 7.6, 23.1, 23.2**
-  - [ ] 4.3 Write property test for suppression masking (strip)
+  - [x] 4.3 Write property test for suppression masking (strip)
     - **Property 2: Suppressed lines are masked or the page is withheld**
     - Required privacy property. `app/tests/images/suppression.property.test.ts`: the strip handler with `MemoryKv` and a fetch spy returns 410 with no fetch for withheld pages, and otherwise the mask colour fills every mask rectangle that intersects the strip box
     - **Validates: Requirements 7.5, 7.7, 22.5**
-  - [ ] 4.4 Build the Reading_Screen
+  - [x] 4.4 Build the Reading_Screen
     - `ReadingScreen` (dynamic import, preloaded on input focus), `LedgerLine` (API facts only, "Found · N" at scan end), `Reel` (lazy strips with fixed size, `data-lit` for in-flight pages, CSS `reel` animation paused on match, static stack under reduced motion, blank span on error), the found-moment Line_Crop in a `--lamp` frame for 900 ms, "Cancel the search" button, 5 s-throttled polite live region. Strip URLs carry `g` and `s`. Replace the `ProgressLine` on Home searches
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, 26.3, 26.4, 27.6_
   - [ ]* 4.5 Write component tests for the Reading_Screen
     - Ledger_Line figures, ED change, highlight of in-flight strips only, static stack under reduced motion, blank strip on error, cancel button name
     - _Requirements: 6.2, 6.3, 6.4, 6.7, 6.9, 6.10_
-  - [ ] 4.6 Checkpoint: reel screenshots and regression check
+  - [x] 4.6 Checkpoint: reel screenshots and regression check
     - Add `reading-scanning` (scan responses held with a local `page.route` delay) and `reading-found` to `screens.json`. Run `bash scripts/screens.sh` and `bash scripts/regression-check.sh`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 5. Page viewer
-  - [ ] 5.1 Implement the Page_Image route
+  - [x] 5.1 Implement the Page_Image route
     - `renderPage(bytes, size, rects)` in `pageImage.ts` (`preview` ≤ 1600 px at quality 70, `full` ≤ 4000 px at 80, `thumb` x 0 to `floor(W × 0.525)` at 360 px high at 60; masks before resizing; header mask on `BOX_HEADER`)
     - `api/reader/page/[ed]/[file]/route.ts`: 404 for unknown page or size with no S3 request, 503 when suppressions fail, 410 for every size with no S3 request, 502 with `no-store`, versioned immutable caching
     - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.8, 12.9, 12.10, 12.11_
-  - [ ] 5.2 Extend Property 1 to the thumbnail
+  - [x] 5.2 Extend Property 1 to the thumbnail
     - **Property 1: No page-derived image outside the viewer crosses the Name_Side_Limit**
     - Required. Add the `thumb` box and synthetic render to `nameSide.property.test.ts`
     - **Validates: Requirements 12.3, 23.1, 23.2**
-  - [ ] 5.3 Extend Property 2 to the Page_Image route
+  - [x] 5.3 Extend Property 2 to the Page_Image route
     - **Property 2: Suppressed lines are masked or the page is withheld**
     - Required. Add the page handler, all three sizes, line and header masks to `suppression.property.test.ts`
     - **Validates: Requirements 12.4, 12.5, 12.11, 22.5**
-  - [ ] 5.4 Build the Page_Viewer
+  - [x] 5.4 Build the Page_Viewer
     - `PageViewer` (dynamic import, native `<dialog>` with `showModal()`, `aria-labelledby` naming ED, sheet and line, focus returned to the opener, pointer/touch/wheel/pinch/keys pan and zoom clamped 1–6×, `0` resets, `full` swapped in above preview resolution, Line_Outline at `line_box_pct` and centred for `detected`, Calibrated_Caption for `calibrated`, View Transition with a 300 ms CSS fallback and instant under reduced motion, 502 retry, 410 Withheld_Note with no retry, credit and `image_url` link). `EvidenceFigure` opens it
     - _Requirements: 10.4, 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.8, 11.9, 11.10, 26.3, 27.6_
   - [ ]* 5.5 Write component tests for the Page_Viewer
     - Keys `+ - 0`, zoom clamp, Escape closes and focus returns, outline only for `detected`, 410 shows no retry
     - _Requirements: 11.2, 11.3, 11.4, 11.5, 11.6, 11.10_
-  - [ ] 5.6 Checkpoint: viewer screenshots and regression check
+  - [x] 5.6 Checkpoint: viewer screenshots and regression check
     - Add `viewer-detected` (world `main`, mask visible), `viewer-calibrated` (world `calibrated`) and `record-withheld` (world `withheld`) to `screens.json`. Run `bash scripts/screens.sh` and `bash scripts/regression-check.sh`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 6. Map

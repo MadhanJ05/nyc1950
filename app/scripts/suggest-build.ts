@@ -76,6 +76,13 @@ export const NON_STREET_RULES: readonly { reason: string; re: RegExp }[] = [
   { reason: "boundary", re: /\b(north|south|east|west|northern|southern|eastern|western)\s+boundary\b|\bboundary\s+(of|line)\b|\bboundary$/i },
   { reason: "greenway", re: /\bgreenway\b/i },
   { reason: "extended", re: /\b(extended|extensions?)\b/i },
+  // Transcription junk in the 1950 names: a bracketed note, an illegible mark, two names joined by " . ".
+  { reason: "bracket", re: /\[/ },
+  { reason: "illegible", re: /illegible/i },
+  { reason: "joined", re: /\s\.\s/ },
+  // Highways and numbered roads, not streets a household lived on: "I- 278", "I-95", "Rd 3".
+  { reason: "interstate", re: /^I-\s*\d+/i },
+  { reason: "numbered_road", re: /^Rd\s+\d+$/i },
 ];
 
 /** Last words that make a 1950 name a street although the Street_Normalizer has no such type (Bromley Park, Euston Path). */

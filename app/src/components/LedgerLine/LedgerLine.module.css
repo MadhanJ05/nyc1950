@@ -1,0 +1,22 @@
+/* Archive voice: letter-spaced small caps in the data face. The box has a fixed two-line minimum. */
+.ledger {
+  min-height: 3.1em;
+  max-width: 70ch;
+  letter-spacing: .06em;
+  color: var(--surface-fg-2);
+}
+
+.main {
+  color: var(--surface-fg-strong);
+  text-transform: uppercase;
+}
+
+/* The Sides always sit on their own line, so the line never wraps in the middle of the street list and the
+   two-line box does not change height between the scanning and found states. */
+.sides {
+  display: block;
+}
+
+.dot {
+  display: none;
+}

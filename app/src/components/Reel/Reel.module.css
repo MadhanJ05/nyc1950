@@ -1,0 +1,201 @@
+/*
+ * The microfilm reel. A band of film with a sprocket row along each edge moves left under the lamp; each frame is the
+ * grayscale address column of one census page. Only `transform` is animated (GPU), on one element.
+ *
+ * Sizes are fixed from the strip width, so nothing moves when images arrive: a frame is --strip-w wide and
+ * --strip-w * 4.8 tall (the 100 x 480 aspect of the Strip_Image). The frame pitch (strip + gap) is a multiple of the
+ * sprocket pitch, so the sprockets run on without a seam where the loop restarts.
+ */
+.stage {
+  --strip-w: 72px;
+  --gap: 8px;
+  --pitch: 10px;
+  --edge: 18px;
+  --inset: 8px;
+  --frame-h: calc(var(--strip-w) * 4.8);
+  --film: color-mix(in srgb, var(--sepia) 46%, var(--ink));
+  --film-edge: color-mix(in srgb, var(--paper) 10%, transparent);
+  --hole: color-mix(in srgb, var(--paper) 24%, transparent);
+  --frame-bg: color-mix(in srgb, var(--paper) 7%, var(--ink));
+
+  position: relative;
+  overflow: hidden;
+  height: calc(var(--frame-h) + 2 * var(--edge) + 2 * var(--inset));
+  contain: layout paint;
+  /* The film enters and leaves the dark: the ends fade into the room. */
+  mask-image: linear-gradient(90deg, transparent, var(--ink) 9%, var(--ink) 91%, transparent);
+}
+
+.track {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  align-items: center;
+  width: max-content;
+  padding-block: var(--edge);
+  background: var(--film);
+  box-shadow: inset 0 1px 0 var(--film-edge), inset 0 -1px 0 var(--film-edge);
+  animation: reel var(--reel-duration, 40s) linear infinite;
+  will-change: transform;
+}
+
+/* The sprocket rows: rectangular holes, 6 px wide, every 10 px. */
+.track::before,
+.track::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--edge);
+  background: linear-gradient(90deg, var(--hole) 0 6px, transparent 6px) 2px 50% / var(--pitch) 8px repeat-x;
+}
+
+.track::before {
+  top: 0;
+}
+
+.track::after {
+  bottom: 0;
+}
+
+/* Half the track is one copy of the film: moving by -50% and starting again is a loop with no jump. */
+@keyframes reel {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.reelFrame {
+  position: relative;
+  flex: none;
+  width: var(--strip-w);
+  margin-right: var(--gap);
+  background: var(--frame-bg);
+  transition: box-shadow var(--dur-2) var(--ease);
+}
+
+.img,
+.blank {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 100 / 480;
+}
+
+.img {
+  object-fit: cover;
+  opacity: .44;
+  transition: opacity var(--dur-2) var(--ease);
+  user-select: none;
+}
+
+/* The lamp is on the pages being read: full brightness, an amber outline and a warm wash. */
+.reelFrame[data-lit] {
+  box-shadow: 0 0 0 2px var(--lamp), 0 0 26px 4px var(--lamp-soft);
+}
+
+.reelFrame[data-lit] .img {
+  opacity: 1;
+}
+
+.reelFrame[data-lit]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--lamp-soft);
+  pointer-events: none;
+}
+
+/* The lamp itself: a soft pool of light over the middle of the reader. */
+.lamp {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 34% 62% at 50% 50%, var(--lamp-soft), transparent 78%);
+}
+
+/* Before the pages are known: an empty length of film, still. */
+.stage[data-empty] .track {
+  width: 100%;
+  animation: none;
+  will-change: auto;
+}
+
+/* The match is found: the film stops and everything but the lit frames sinks back. */
+.stage[data-halted] .track {
+  animation-play-state: paused;
+}
+
+.stage[data-halted] .img {
+  opacity: .28;
+}
+
+.stage[data-halted] .reelFrame[data-lit] .img {
+  opacity: 1;
+}
+
+@media (max-width: 640px) {
+  .stage {
+    --strip-w: 54px;
+    --gap: 6px;
+    --edge: 16px;
+    --inset: 6px;
+  }
+}
+
+/* Reduced motion: no movement. One copy of the film as a wrapped, static stack; lit frames are outlined only. */
+@media (prefers-reduced-motion: reduce) {
+  .stage {
+    --strip-w: 30px;
+    --gap: 6px;
+    --edge: 0px;
+    --inset: 8px;
+    height: auto;
+    min-height: calc(var(--frame-h) + 2 * var(--inset));
+    mask-image: none;
+  }
+
+  .track {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gap);
+    width: auto;
+    padding: var(--inset);
+    animation: none;
+    will-change: auto;
+  }
+
+  .track::before,
+  .track::after,
+  .lamp {
+    display: none;
+  }
+
+  .reelFrame {
+    margin-right: 0;
+    transition: none;
+  }
+
+  .reelFrame[data-extra] {
+    display: none;
+  }
+
+  .img {
+    transition: none;
+  }
+
+  .reelFrame[data-lit] {
+    box-shadow: none;
+    outline: 2px solid var(--lamp);
+    outline-offset: 2px;
+  }
+
+  .reelFrame[data-lit]::after {
+    display: none;
+  }
+}
