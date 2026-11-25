@@ -7,7 +7,7 @@
 // temp dir holding the data files, copied the way `scripts/copy-data.mjs` does.
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import path from "node:path";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 // @ts-expect-error plain .mjs script without type declarations
 import { copyData } from "../../scripts/copy-data.mjs";
 import { bindReader, resetSharedMemoryKv } from "../../src/lib/reader/bind";
@@ -16,6 +16,7 @@ import { MemoryKv } from "../../src/lib/reader/kv/memory";
 import type { ModelClient, ModelRequest } from "../../src/lib/reader/model";
 import type { LookupStarted, ScanResponse } from "../../src/lib/reader/types";
 import { smallPageJpeg } from "./helpers/mocks";
+import { makeTmpDir } from "../ui/tmpDir";
 
 const hoisted = vi.hoisted(() => ({ makeClient: vi.fn() }));
 vi.mock("../../src/lib/reader/model", async (orig) => ({
@@ -234,6 +235,11 @@ beforeEach(() => {
   resetSharedMemoryKv();
 });
 
+// The shared working directory belongs to the whole file (Req 34.1).
+afterAll(() => {
+  rmSync(CWD, { recursive: true, force: true });
+});
+
 afterEach(() => {
   for (const k of ENV_VARS) {
     if (saved[k] === undefined) delete process.env[k];
@@ -373,7 +379,7 @@ describe("a missing or broken store gives a reader-unavailable error that names 
 
   it("a missing Page_Index gives 503 reader_unavailable", async () => {
     setEnv({ ANTHROPIC_API_KEY: KEY });
-    const noIndexCwd = mkdtempSync(path.join(tmpBase, "reader-noindex-"));
+    const noIndexCwd = makeTmpDir("reader-noindex-");
     copyData({ repoRoot, destDir: path.join(noIndexCwd, "data") });
     rmSync(path.join(noIndexCwd, "data", "page_index.json"), { force: true }); // task 13 commits it: remove the copy
     vi.spyOn(process, "cwd").mockReturnValue(noIndexCwd);

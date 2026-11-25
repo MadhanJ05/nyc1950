@@ -1,17 +1,17 @@
 // The How_It_Works_Page (task 7.8): figures read from the Baseline_Files, none typed by hand, a missing figure fails.
 // Validates: Requirements 19.1, 19.2, 19.3, 19.4, 19.5.
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { HowItWorksView } from "@/components/HowItWorks/HowItWorks";
+import { makeTmpDir } from "../ui/tmpDir";
 import { baselineFigures, loadBaselineFigures, sharePercent } from "@/lib/content/baselines";
 // @ts-expect-error plain .mjs script without type declarations
 import { DATA_FILES } from "../../scripts/copy-data.mjs";
 
 const APP = join(__dirname, "..", "..");
 const REPO = join(APP, "..");
-const TMP = join(REPO, "tests", "results", "tmp");
 const READER = "reader_baseline.json";
 const RESOLVER = "resolver_runtime.json";
 const R_ = `tests/baselines/${READER}`;
@@ -20,8 +20,7 @@ const readJson = (f: string) => JSON.parse(readFileSync(join(REPO, "tests", "bas
 
 /** A data dir holding the two baseline files, optionally changed by the callers. */
 function dataDir(edit?: (reader: any, resolver: any) => void): string {
-  mkdirSync(TMP, { recursive: true });
-  const dir = mkdtempSync(join(TMP, "how-it-works-"));
+  const dir = makeTmpDir("how-it-works-");
   const reader = readJson(READER);
   const resolver = readJson(RESOLVER);
   edit?.(reader, resolver);
@@ -72,8 +71,7 @@ describe("baseline figures", () => {
   });
 
   it("fails when a baseline file is missing, and when the resolver file is not a list", async () => {
-    mkdirSync(TMP, { recursive: true });
-    await expect(loadBaselineFigures(mkdtempSync(join(TMP, "how-it-works-empty-")))).rejects.toThrow(/cannot read/);
+    await expect(loadBaselineFigures(makeTmpDir("how-it-works-empty-"))).rejects.toThrow(/cannot read/);
     expect(() => baselineFigures(readJson(READER), {})).toThrow(/baselines:/);
   });
 

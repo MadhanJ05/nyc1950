@@ -16,8 +16,8 @@ export const PRINT_ALT =
  */
 export function HomePrint() {
   return (
-    <div className={styles.root} data-home-print="">
-      <picture className={styles.frame} style={{ "--print-aspect": PRINT_ASPECT } as React.CSSProperties}>
+    <div className={styles.root} data-home-print="" style={{ "--print-aspect": PRINT_ASPECT } as React.CSSProperties}>
+      <picture className={styles.frame}>
         <source media="(min-width: 1100px)" type="image/avif" srcSet="/home/print.avif" />
         <source media="(min-width: 1100px)" type="image/webp" srcSet="/home/print.webp" />
         <img className={styles.print} alt={PRINT_ALT} width={PRINT_CSS_WIDTH} height={PRINT_CSS_HEIGHT} decoding="async" />

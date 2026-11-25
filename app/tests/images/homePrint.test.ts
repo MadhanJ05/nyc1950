@@ -3,7 +3,7 @@ import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import sharp from "sharp";
-import { PRINT_ASPECT, PRINT_CROP_BOX, PRINT_CSS_HEIGHT, PRINT_CSS_WIDTH, PRINT_MAX_BYTES } from "@/lib/images/homePrint";
+import { measurePaperBox, PAPER_THRESHOLD, PRINT_ASPECT, PRINT_BOTTOM, PRINT_CROP_BOX, PRINT_CSS_HEIGHT, PRINT_CSS_WIDTH, PRINT_INK, PRINT_MAX_BYTES, PRINT_PAPER } from "@/lib/images/homePrint";
 import { computeGeometry } from "@/lib/reader/lineGeometry";
 import { buildHomePrint, FIXTURE_PATH, OUT_DIR } from "../../scripts/build-home-print";
 import { decodeGrayFile } from "../../scripts/verify-geometry";
@@ -32,15 +32,40 @@ describe("Home_Print crop box", () => {
       for (let x = 300; x < 2100; x++) if (img.data[y * img.width + x]! < 110) n++;
       return n / 1800;
     };
-    const bottom = PRINT_CROP_BOX.height;
+    const bottom = PRINT_CROP_BOX.top + PRINT_CROP_BOX.height;
+    expect(bottom).toBe(PRINT_BOTTOM);
     expect(ink(bottom - 1)).toBeLessThan(0.1);
     expect(ink(bottom)).toBeLessThan(0.1);
     // No long dark run (a printed rule) inside the box's last rows or just beyond it.
     expect(ink(bottom + 5)).toBeGreaterThan(0.1);
   });
 
+  it("starts inside the paper on the left, top and right, so no black microfilm border is in the crop", async () => {
+    const img = await decodeGrayFile(FIXTURE_PATH);
+    // The committed box is what the measurement finds: the first paper column/row (median luminance above the threshold, worst
+    // of 12 bands along the edge) plus the inset.
+    const m = measurePaperBox(img);
+    expect(PRINT_CROP_BOX.left).toBe(m.left);
+    expect(PRINT_CROP_BOX.top).toBe(m.top);
+    expect(PRINT_CROP_BOX.left + PRINT_CROP_BOX.width - 1).toBe(m.right);
+    // The border was there: the unshifted scan starts black.
+    expect(img.data[300 * img.width + 5]).toBeLessThan(PAPER_THRESHOLD);
+    expect(img.data[5 * img.width + 1200]).toBeLessThan(PAPER_THRESHOLD);
+    // Along the first column and row of the crop (and the last column) almost no pixel is film-black.
+    const { left, top, width, height } = PRINT_CROP_BOX;
+    let cols = 0, rows = 0, last = 0;
+    for (let y = top; y < top + height - 10; y++) {
+      if (img.data[y * img.width + left]! < PAPER_THRESHOLD) cols++;
+    }
+    for (let x = left; x < left + width; x++) if (img.data[top * img.width + x]! < PAPER_THRESHOLD) rows++;
+    for (let y = top; y < top + height - 10; y++) if (img.data[y * img.width + left + width - 1]! < 20) last++;
+    expect(cols / (height - 10)).toBeLessThan(0.01);
+    expect(rows / width).toBeLessThan(0.01);
+    expect(last / (height - 10)).toBeLessThan(0.05);
+  });
+
   it("reserves a box with the crop's aspect", () => {
-    expect(PRINT_ASPECT).toBeCloseTo(2400 / 770, 6);
+    expect(PRINT_ASPECT).toBeCloseTo(PRINT_CROP_BOX.width / PRINT_CROP_BOX.height, 6);
     expect(PRINT_CSS_WIDTH / PRINT_CSS_HEIGHT).toBeCloseTo(PRINT_ASPECT, 1);
   });
 });
@@ -58,6 +83,21 @@ describe("Print_Builder output", () => {
       expect(bytesA.length).toBeLessThanOrEqual(PRINT_MAX_BYTES);
     }
   }, 60_000);
+
+  it("is a warm duotone from ink #2E241B to paper #F3EDE1, never colder than its ends", async () => {
+    expect(PRINT_INK).toEqual([0x2e, 0x24, 0x1b]);
+    expect(PRINT_PAPER).toEqual([0xf3, 0xed, 0xe1]);
+    const { data, info } = await sharp(join(OUT_DIR, "print.webp")).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    let warm = 0;
+    for (let i = 0; i < data.length; i += 3) if (data[i]! >= data[i + 1]! - 2 && data[i + 1]! >= data[i + 2]! - 2) warm++;
+    expect(warm / (data.length / 3)).toBeGreaterThan(0.99); // R >= G >= B (within codec noise): no cold pixel
+    // Brightest area is the paper colour, darkest is near the ink colour.
+    const lum = (i: number) => data[i]! * 0.3 + data[i + 1]! * 0.6 + data[i + 2]! * 0.1;
+    const sorted = Array.from({ length: data.length / 3 }, (_, k) => lum(k * 3)).sort((a, b) => a - b);
+    expect(sorted[Math.floor(sorted.length * 0.5)]!).toBeGreaterThan(200);
+    expect(sorted[Math.floor(sorted.length * 0.002)]!).toBeLessThan(110);
+    expect(info.channels).toBe(3);
+  });
 
   it("matches the committed files, each at most 40 KB and the size of the crop", async () => {
     for (const f of ["print.avif", "print.webp"]) {

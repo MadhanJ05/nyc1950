@@ -1,7 +1,8 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { FileCacheError, FileGeocodeCache } from "../../src/lib/resolver/cache/file";
+import { makeTmpDir } from "../ui/tmpDir";
 import { MemoryGeocodeCache } from "../../src/lib/resolver/cache/memory";
 import {
   cacheKey,
@@ -9,13 +10,8 @@ import {
   type GeographiesEntry,
 } from "../../src/lib/resolver/geocodeCache";
 
-const repoRoot = path.resolve(import.meta.dirname, "..", "..", "..");
-const tmpBase = path.join(repoRoot, "tests", "results", "tmp");
-
-function tempDir(prefix: string): string {
-  mkdirSync(tmpBase, { recursive: true });
-  return mkdtempSync(path.join(tmpBase, prefix));
-}
+// Removed after each test, also a failing one (Req 34.1).
+const tempDir = makeTmpDir;
 
 function sampleEntry(street = "74 E 7th St"): GeographiesEntry {
   return {

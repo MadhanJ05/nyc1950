@@ -2,9 +2,9 @@
 // No network: `globalThis.fetch` is replaced by a mock that answers the Census geocoder and an
 // Upstash REST store. Data comes from a temp working directory that holds the committed files
 // copied the way `scripts/copy-data.mjs` does.
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 // @ts-expect-error plain .mjs script without type declarations
 import { copyData } from "../../scripts/copy-data.mjs";
 import { makeTmpDir } from "../ui/tmpDir";
@@ -159,6 +159,11 @@ afterEach(() => {
 
 beforeAll(() => {
   FULL_CWD = makeCwd("full");
+});
+
+// The shared `full` directory belongs to the whole file (Req 34.1).
+afterAll(() => {
+  rmSync(FULL_CWD, { recursive: true, force: true });
 });
 
 const MAN = { address: "74 E 7th St", city: "New York" };

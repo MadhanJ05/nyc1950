@@ -7,9 +7,6 @@ import { afterEach } from "vitest";
 
 export const TMP_ROOT = join(__dirname, "..", "..", "..", "tests", "results", "tmp");
 
-/** The prefixes of Req 34.1: a directory with one of them left under TMP_ROOT after the suite is a failure. */
-export const TRACKED_PREFIXES = ["ds-bad-", "refresh-", "ds-index-", "route-no_coverage-", "copy-data-", "ds-"] as const;
-
 const created: string[] = [];
 
 function cleanup(): void {

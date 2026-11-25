@@ -92,8 +92,9 @@ step "Lighthouse_Check (main)" lighthouse lighthouse_run
 
 leftover_check() {
   local found
-  found="$(find "$REPO/tests/results/tmp" -maxdepth 1 -type d -newer "$MARKER" \
-    \( -name 'ds-bad-*' -o -name 'refresh-*' -o -name 'ds-index-*' -o -name 'route-no_coverage-*' -o -name 'copy-data-*' -o -name 'ds-*' \))"
+  # Any directory this run created, whatever its name, except the run's own output folders.
+  found="$(find "$REPO/tests/results/tmp" -mindepth 1 -maxdepth 1 -type d -newer "$MARKER" \
+    ! -name e2e ! -name ui ! -name lighthouse ! -name playwright)"
   if [ -n "$found" ]; then echo "leftover temporary directories:"; echo "$found"; return 1; fi
 }
 step "Temporary directories (no leftovers)" leftovers leftover_check

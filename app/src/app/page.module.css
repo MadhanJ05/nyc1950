@@ -20,13 +20,18 @@
   }
 
   /* Past the right edge of the viewport; the Surface clips it (:global rule below), so there is no horizontal scroll.
-     The width keeps its left edge clear of the heading from 1100 px up. */
+     Width: 400 px at 1100, 720 px at 1440, at most 960 px (the text column stops growing at 1320 px). It bleeds 12.5% of its
+     width off the viewport's right edge; the hero is at most 1320 px wide and centred, hence the first term of `right`.
+     The top is the eyebrow's top, plus the rise of the rotated print's right corner (about 3% of its width), so the print's
+     highest corner sits level with the eyebrow line. The left edge stays clear of the heading and the intro paragraph. */
   .printWrap {
+    --print-w: clamp(400px, calc(94.1vw - 635px), 960px);
+
     display: block;
     position: absolute;
-    top: clamp(56px, 9vh, 110px);
-    right: -14%;
-    width: min(632px, 44vw);
+    top: calc(clamp(40px, 11vh, 130px) + var(--print-w) * .03);
+    right: calc(-1 * (max(0px, (100vw - 1320px) / 2) + var(--print-w) * .125));
+    width: var(--print-w);
     opacity: 1;
     transition: opacity 400ms var(--ease);
   }
@@ -70,6 +75,13 @@
 .lede {
   color: var(--surface-fg-2);
   max-width: 30em;
+}
+
+/* With the Home_Print beside it, a narrower intro paragraph keeps the print's left edge at least 56 px clear of it. */
+@media (min-width: 1100px) {
+  .lede {
+    max-width: 24em;
+  }
 }
 
 /* Room for the suggestion popup to open downwards without being clipped by the page. */

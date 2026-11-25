@@ -10,9 +10,9 @@
 // client is built and the money guard (tests/setup/noAnthropic.ts) stays active. The credential values below are
 // fake and exist only in this file. The only process the test starts is the read-only `git ls-files`.
 import { execFileSync } from "node:child_process";
-import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, lstatSync, writeFileSync } from "node:fs";
+import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, lstatSync, writeFileSync, rmSync } from "node:fs";
 import path from "node:path";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 // @ts-expect-error plain .mjs script without type declarations
 import { copyData } from "../../scripts/copy-data.mjs";
 import { bindReader, resetSharedMemoryKv } from "../../src/lib/reader/bind";
@@ -22,6 +22,7 @@ import { UpstashKv } from "../../src/lib/reader/kv/upstash";
 import type { ModelClient } from "../../src/lib/reader/model";
 import type { LookupStarted, PageScan } from "../../src/lib/reader/types";
 import { smallPageJpeg } from "./helpers/mocks";
+import { makeTmpDir } from "../ui/tmpDir";
 
 const hoisted = vi.hoisted(() => ({ makeClient: vi.fn() }));
 vi.mock("../../src/lib/reader/model", async (orig) => ({
@@ -166,6 +167,11 @@ beforeEach(() => {
   };
   hoisted.makeClient.mockImplementation(() => client);
   resetSharedMemoryKv();
+});
+
+// The shared working directory belongs to the whole file (Req 34.1).
+afterAll(() => {
+  rmSync(CWD, { recursive: true, force: true });
 });
 
 afterEach(() => {
@@ -364,7 +370,7 @@ describe("no committed cache (Req 10.5)", () => {
   });
 
   it("the scanner finds the key prefix, including across a chunk boundary, and skips files without it", () => {
-    const dir = mkdtempSync(path.join(tmpBase, "reader-bindings-scan-"));
+    const dir = makeTmpDir("reader-bindings-scan-");
     const withKey = path.join(dir, "with.json");
     const without = path.join(dir, "without.json");
     // Put the prefix so that it straddles the 16-byte chunk boundary.

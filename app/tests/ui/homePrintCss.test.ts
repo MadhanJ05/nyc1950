@@ -18,7 +18,7 @@ describe("HomePrint", () => {
     expect(html).toContain('<source media="(min-width: 1100px)" type="image/webp" srcSet="/home/print.webp"');
     const img = html.match(/<img[^>]*>/)![0];
     expect(img).not.toMatch(/\ssrc=|\ssrcSet=/i);
-    expect(img).toMatch(/width="632"/);
+    expect(img).toMatch(/width="720"/);
     expect(img).toMatch(/height="\d+"/);
     expect(img).toContain(`alt="${PRINT_ALT}"`);
   });

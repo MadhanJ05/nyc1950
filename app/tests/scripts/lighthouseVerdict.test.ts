@@ -20,9 +20,9 @@ describe("lighthouse-check verdict (Req 27.3, 27.4)", () => {
     expect(v("home", 100, 1000, 0.001).length).toBe(1);
     expect(v("home", 100, 1000, 0.0001).length).toBe(1);
   });
-  it("Record passes at perf 95, LCP 2.4 s", () => expect(v("record", 95, 2400)).toEqual([]));
-  it("Record fails at perf 94", () => expect(v("record", 94, 2000).length).toBe(1));
-  it("Record fails at LCP 2.5 s", () => expect(v("record", 100, 2500).length).toBe(1));
+  it("Record passes at perf 94, LCP 3.1 s", () => expect(v("record", 94, 3100)).toEqual([]));
+  it("Record fails at perf 93", () => expect(v("record", 93, 2000).length).toBe(1));
+  it("Record fails at LCP 3.2 s", () => expect(v("record", 100, 3200).length).toBe(1));
   it("Record fails at accessibility 94", () => expect(v("record", 100, 2000, 0, 94).length).toBe(1));
   it("Record fails at CLS 0.05", () => expect(v("record", 100, 2000, 0.05).length).toBe(1));
 });

@@ -145,30 +145,50 @@ for (const vp of VIEWPORTS) {
   });
 }
 
-/** The Home_Print overlaps no part of the heading, the form or the doors at the narrowest and a wide viewport (Req 32.6). */
-for (const width of [1100, 1440]) {
-  test(`the Home_Print clears the heading, the form and the doors at ${width} px`, { tag: "@world-main" }, async ({ page }) => {
+/**
+ * The Home_Print's boxes intersect no part of the heading, the intro paragraph, the form or the doors from 1100 to 1920 px
+ * (Req 32.6). Bounding boxes of the rotated frame and of the caption are used. It starts at least 56 px right of the intro
+ * paragraph, bleeds 10 to 15% of its width off the right edge, has no horizontal scroll, and its top sits level with the
+ * eyebrow.
+ */
+for (const width of [1100, 1280, 1440, 1920]) {
+  test(`the Home_Print clears the heading, the paragraph, the form and the doors at ${width} px`, { tag: "@world-main" }, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/", { waitUntil: "load" });
     await settle(page);
     const boxes = await page.evaluate(() => {
       const r = (el: Element | null) => (el ? el.getBoundingClientRect().toJSON() : null);
       return {
+        client: document.documentElement.clientWidth,
+        scrollWidth: document.documentElement.scrollWidth,
         print: r(document.querySelector("[data-home-print] picture")),
+        root: r(document.querySelector("[data-home-print]")),
         caption: r(document.querySelector("[data-home-print] p")),
+        eyebrow: r(document.querySelector("section p.label")),
         heading: r(document.querySelector("h1")),
+        lede: r(document.querySelector("section p.lede")),
         controls: [...document.querySelectorAll("form input, form button")].map(r),
         doors: [...document.querySelectorAll('nav[aria-label="Explore"] ul a')].map(r),
       };
     });
-    type Rect = { left: number; right: number; top: number; bottom: number };
+    type Rect = { left: number; right: number; top: number; bottom: number; width: number };
     const overlap = (a: Rect, b: Rect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
     expect(boxes.print, "the print is on the page").not.toBeNull();
     for (const mine of [boxes.print!, boxes.caption!] as Rect[]) {
       expect(overlap(mine, boxes.heading as Rect), "heading").toBe(false);
+      expect(overlap(mine, boxes.lede as Rect), "intro paragraph").toBe(false);
       for (const c of boxes.controls as Rect[]) expect(overlap(mine, c), "form control").toBe(false);
       for (const d of boxes.doors as Rect[]) expect(overlap(mine, d), "door card").toBe(false);
     }
-    expect(boxes.print!.right, "the print bleeds past the right edge").toBeGreaterThan(width);
+    const print = boxes.print as Rect;
+    const root = boxes.root as Rect;
+    expect(print.left - (boxes.lede as Rect).right, "gap to the intro paragraph").toBeGreaterThanOrEqual(56);
+    const bleed = (root.right - boxes.client) / root.width;
+    expect(bleed, "share of the print's width past the right edge").toBeGreaterThanOrEqual(0.1);
+    expect(bleed, "share of the print's width past the right edge").toBeLessThanOrEqual(0.15);
+    expect((boxes.caption as Rect).right, "the caption is wholly inside the viewport").toBeLessThanOrEqual(boxes.client);
+    expect(boxes.scrollWidth, "no horizontal scroll").toBeLessThanOrEqual(boxes.client);
+    expect(Math.abs(print.top - (boxes.eyebrow as Rect).top), "print top level with the eyebrow").toBeLessThanOrEqual(6);
+    if (width === 1440) expect(root.width, "about 720 px wide at 1440").toBeGreaterThan(700);
   });
 }

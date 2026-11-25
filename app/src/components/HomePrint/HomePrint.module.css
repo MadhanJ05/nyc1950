@@ -1,19 +1,34 @@
 /*
  * The Home_Print: a photographic print lying on the table under the lamp. The frame rotates, the caption does not.
- * Placement (absolute, bleeding past the right edge) belongs to the hero: .printWrap in app/page.module.css.
+ * Placement (absolute, bleeding past the right edge, and --print-w) belongs to the hero: .printWrap in app/page.module.css.
  */
 .root {
   display: grid;
-  gap: 18px;
+  gap: 0;
 }
 
 .frame {
   display: block;
+  position: relative;
   aspect-ratio: var(--print-aspect);
   transform: rotate(-2.5deg);
   transform-origin: 30% 50%;
-  /* Soft, low and warm; no border (it is the ground showing through, not a frame). */
-  filter: drop-shadow(0 18px 30px color-mix(in srgb, var(--ink) 55%, transparent));
+  /* A photograph lying on a table: a tight contact shadow and a wide soft one, both warm (--sepia over --ink), no border. */
+  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--sepia) 40%, transparent))
+    drop-shadow(0 22px 34px color-mix(in srgb, var(--sepia) 70%, var(--ink) 30%));
+}
+
+/* The lamp's glow falls on the left third of the print: a soft, warm, low highlight over the picture. It carries no text. */
+.frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* --lamp-soft, the Lamp_Vignette's own colour (--lamp itself is reserved, Req 1.6); two layers give the low intensity. */
+  background:
+    radial-gradient(ellipse 48% 125% at 16% 0%, var(--lamp-soft), transparent 72%),
+    radial-gradient(ellipse 30% 90% at 12% 0%, var(--lamp-soft), transparent 70%);
+  animation: printDevelop 600ms var(--ease) forwards;
 }
 
 .print {
@@ -39,11 +54,19 @@
   .print {
     animation: none;
   }
+
+  .frame::after {
+    animation: none;
+  }
 }
 
 /* --smoke, not --sepia: sepia on ink is 1.3 : 1 and fails WCAG AA (the caption is text). */
+/* Under the print's visible left edge: rotating by -2.5deg about (30%, 50%) drops the bottom-left corner by 1.31% of the
+   width and moves it right by 2.18% of the height. */
 .caption {
-  margin: 0;
+  margin: calc(var(--print-w) * .0131 + 14px) 0 0 calc(var(--print-w) * .0218 / var(--print-aspect));
+  /* The print's last 12.5% is off the viewport: the caption stops at the viewport edge and wraps instead of being cut. */
+  max-width: calc(var(--print-w) * .875 - var(--print-w) * .0218 / var(--print-aspect) - 8px);
   font-family: var(--f-data);
   font-size: var(--text-label);
   line-height: 1.4;
