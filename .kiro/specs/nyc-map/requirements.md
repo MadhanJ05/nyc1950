@@ -112,7 +112,7 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 - **Hero_Image**: The committed, pre-rendered, toned 1951 aerial of Manhattan that Map_Home paints before the Map_Engine loads: one desktop file and one mobile file, each in AVIF and WebP.
 - **Hero_Builder**: The deterministic, offline script that stitches the Fixture_Tile_Set tiles of the Home_Camera, tones them with the Tile_Proxy's own Tone_Map, and writes the Hero_Image files.
 - **Home_Camera**: The committed camera (centre and zoom per Viewport class) of Map_Home before any Search. It frames Manhattan south of 110th Street, so that both Demo_Areas are in view at both Viewports.
-- **Landing_Camera**: The camera at the end of a Flight: centred on the Pin, at the zoom that fits the shown district outlines (and the Pin) inside the visible map area, clamped to 16 to 18, north-up, with no pitch.
+- **Landing_Camera**: The camera at the end of a Flight: centred on the Pin, at the zoom that fits the shown district outlines (and the Pin) inside the visible map area, clamped to 16 to 17 (**[Amended 26 Nov 2026, coordinator]**: 18 drew the aerial upscaled), north-up, with no pitch.
 - **Flight**: The eased camera move from the current camera to the Landing_Camera.
 - **Panel**: The left column of a Map_App screen at viewports 900 px wide or more: 424 px wide, with an opaque dark ground, holding the brand line, the Map_Search_Field and the screen's content.
 - **Bottom_Sheet**: The form the Panel takes below 900 px: a sheet over the bottom of the Map_View with three Sheet_States.

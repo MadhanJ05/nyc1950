@@ -480,7 +480,7 @@ Back from a Record_URL to `/` is a client navigation inside the `(map)` layout, 
 - `found` and `found_unconfirmed` show the Record_Panel and the orchestrator sets the Record_URL (Req 17.7); `not_found` and `partial` show the answers in the Panel with the on-map overlays and an address-only Pin_Tag (Req 17.8); Not_Placed, not covered, Service_State and offline show that screen with no Pin or overlay (Req 17.9). Cancel restores the previous Panel content and keeps the field text (Req 17.10). A Search from a Map_Record flies from the current camera (Req 17.11). No Choice_Control in any state (Req 17.12).
 - During and after a Search the map stays explorable (Req 17.15). Camera events from the visitor go only to the explore state of the controller; the search state has no subscriber on camera events, which a unit test asserts.
 
-`camera.ts landingCamera(bboxes, pinTagBox, viewport, padding)` fits the outlines, the Pin and the Pin_Tag inside the visible map area (right of the Panel at 900 px and wider; above the `half` sheet below 900 px), clamped to zoom 16 to 18, or down to 14 for several districts (section 5.1), north-up, no pitch (Req 17.6, 13.16).
+`camera.ts landingCamera(bboxes, pinTagBox, viewport, padding)` fits the outlines, the Pin and the Pin_Tag inside the visible map area (right of the Panel at 900 px and wider; above the `half` sheet below 900 px), clamped to zoom 16 to 17 (as built 26 Nov 2026: the aerial is served to zoom 18, drawn 1:1 at camera zoom 17 and upscaled above it), or down to 14 for several districts (section 5.1), north-up, no pitch (Req 17.6, 13.16).
 
 ### 7. The Record_Panel and year built in the panel (Req 18, 20)
 
