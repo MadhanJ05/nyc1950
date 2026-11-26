@@ -1,0 +1,47 @@
+/* The Landmarks_In_View (nyc-map Req 51) at the Panel foot, on the dark ground. Tokens only; no effect. */
+.inView {
+  display: grid;
+  gap: 8px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--surface-rule);
+}
+
+.heading {
+  margin: 0;
+  color: var(--smoke);
+  letter-spacing: 0.14em;
+}
+
+.list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The name is its own 44 px line to tap (Req 27.12); the fate sits under it as plain text. */
+.list a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--paper);
+  line-height: 1.3;
+}
+
+.fate {
+  display: block;
+  margin-top: -6px;
+  padding-bottom: 8px;
+}
+
+.fate,
+.text {
+  color: var(--smoke);
+  font-size: var(--text-small);
+}
+
+.text {
+  margin: 0;
+}

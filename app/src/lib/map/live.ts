@@ -13,6 +13,8 @@ import { attachOriginal } from "./original";
 import { regionDescription, regionName } from "./region";
 import type { CameraUrlState } from "./cameraUrl";
 import { attachUrlSync } from "./urlSync";
+import { IN_VIEW_EVENT, landmarksInView, nearestScreenPoint, OPEN_LANDMARK_EVENT, type InViewFeature } from "./landmarksInView";
+import { visibleCentre } from "./visible";
 import { CARD_EVENT, openPlaceAt } from "./place";
 import { attachTap } from "./tap";
 import { attachToday, type TodayOptions } from "./today";
@@ -95,6 +97,59 @@ export function aboveSheetPanPx(point: { x: number; y: number }, v: { width: num
   return Math.round(point.y - (SEARCH_BAND_PX + bottom) / 2);
 }
 
+export const IN_VIEW_MS = 300;
+const LANDMARK_LAYERS = ["landmark-dots", "landmarks", "landmark-line"];
+
+/**
+ * The Landmarks_In_View (task 7.14; Req 51): 300 ms after the map settles (a camera stop, or new Map_Data), and when
+ * the layers change, the Landmarks
+ * rendered in view go to the Panel (the `po:landmarks-in-view` event), nearest the visible-area centre first; a link
+ * there opens the Landmark_Card (`po:open-landmark`).
+ */
+export function attachInView(map: MapLibreMap, controller: MapController): () => void {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let last = "";
+  const send = (): void => {
+    timer = null;
+    const on = controller.getState().toggles.landmarks;
+    const r = map.getCanvas().getBoundingClientRect();
+    const c = visibleCentre({ width: window.innerWidth, height: window.innerHeight }, window.scrollY);
+    const centre = { x: c.x - r.left, y: c.y - r.top };
+    const layers = LANDMARK_LAYERS.filter((id) => Boolean(map.getLayer(id)));
+    const features: InViewFeature[] = [];
+    if (on && layers.length) {
+      for (const f of map.queryRenderedFeatures({ layers })) {
+        const p = f.properties ?? {};
+        const at = f.geometry ? nearestScreenPoint(f.geometry as { type: string; coordinates: unknown }, (ll) => map.project(ll), centre) : null;
+        if (at && typeof p.id === "string" && typeof p.name === "string") features.push({ id: p.id, name: p.name, fate: typeof p.fate === "string" ? p.fate : null, ...at });
+      }
+    }
+    const detail = landmarksInView(features, centre, on);
+    const key = JSON.stringify(detail);
+    if (key === last) return;
+    last = key;
+    window.dispatchEvent(new CustomEvent(IN_VIEW_EVENT, { detail }));
+  };
+  const later = (): void => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(send, IN_VIEW_MS);
+  };
+  const open = (e: Event): void => {
+    const id = (e as CustomEvent<{ id?: string }>).detail?.id;
+    if (typeof id === "string") controller.openCard({ kind: "landmark", id, openedBy: "list" });
+  };
+  // Every settled render, debounced: a camera stop, and also the landmark Map_Data arriving after the first frame.
+  map.on("idle", later);
+  window.addEventListener(OPEN_LANDMARK_EVENT, open);
+  const off = controller.subscribeTo((s) => s.toggles, later);
+  return () => {
+    if (timer) clearTimeout(timer);
+    map.off("idle", later);
+    window.removeEventListener(OPEN_LANDMARK_EVENT, open);
+    off();
+  };
+}
+
 export interface LiveOptions {
   reducedMotion: boolean;
   origin: string;
@@ -138,6 +193,7 @@ export function attachLive(map: MapLibreMap, controller: MapController, o: LiveO
     attachOriginal(map, controller, { toneVersion: o.toneVersion, year: o.year }),
     attachBase(map, controller, { reducedMotion: o.reducedMotion }),
     attachRegion(map, controller),
+    attachInView(map, controller),
     attachUrlSync(map, controller, o.url ?? { camera: null, base: controller.getState().base, card: null }),
     o.today
       ? attachToday(map, controller, { ...o.today, toneVersion: o.toneVersion, reducedMotion: o.reducedMotion, origin: o.origin })

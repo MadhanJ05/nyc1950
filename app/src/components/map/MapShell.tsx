@@ -4,6 +4,7 @@ import { FixtureBadge } from "@/components/FixtureBadge/FixtureBadge";
 import { heroPicture } from "@/lib/map/heroPicture";
 import { AttributionLine } from "./AttributionLine";
 import { MapBackdropRoute } from "./MapBackdropRoute";
+import { LandmarksInView } from "./LandmarksInView";
 import { PanelRouter } from "./PanelRouter";
 import { SheetHandle } from "./SheetHandle";
 import styles from "./MapShell.module.css";
@@ -42,6 +43,7 @@ export function MapShell({ children, island, fixtures = false }: { children: Rea
         </header>
         <main id="main" tabIndex={-1} className={styles.main}>
           <PanelRouter>{children}</PanelRouter>
+          <LandmarksInView />
         </main>
       </div>
       <AttributionLine />

@@ -5,9 +5,8 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import type { MapController, MapState } from "@/lib/map/controller";
 import { dividerX, pctAt, stepDivider } from "@/lib/map/divider";
 import { pressAndHold } from "@/lib/map/press";
-import { DESKTOP_MIN_WIDTH, PANEL_WIDTH, SEARCH_BAND_PX, sheetHeight } from "@/lib/map/camera";
 import { openPlaceAt } from "@/lib/map/place";
-import { sheetAt } from "@/lib/map/sheet";
+import { visibleCentre } from "@/lib/map/visible";
 import styles from "./BaseSwitch.module.css";
 
 /**
@@ -200,15 +199,7 @@ const LAYER_NAMES = { districts: "1950 districts", landmarks: "Landmarks", stree
  * load, kept in the MapController for the tab and stored nowhere; "not loading right now" beside a layer whose data
  * failed. Escape closes it and returns focus to the button. The search overlays have no toggle.
  */
-/**
- * The centre of the visible map area in viewport px (Req 45.2): right of the 424 px Panel from 900 px, else between the
- * search band and the top of the Bottom_Sheet in its current state. Pure.
- */
-export function visibleCentre(v: { width: number; height: number }, scrollY: number): { x: number; y: number } {
-  if (v.width >= DESKTOP_MIN_WIDTH) return { x: PANEL_WIDTH + (v.width - PANEL_WIDTH) / 2, y: v.height / 2 };
-  const bottom = v.height - sheetHeight(v, sheetAt(scrollY, v.height));
-  return { x: v.width / 2, y: (SEARCH_BAND_PX + Math.max(SEARCH_BAND_PX, bottom)) / 2 };
-}
+export { visibleCentre } from "@/lib/map/visible";
 
 /**
  * "What's here?" (nyc-map task 9.9; Req 45): the Place_Card of the visible map centre, as a tap there would open it; a

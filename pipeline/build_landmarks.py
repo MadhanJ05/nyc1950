@@ -19,6 +19,7 @@ import argparse, json, os, re, sys
 from collections import defaultdict
 
 import block_rule
+import landmark_table
 import map_data
 import street_key
 from build_street_labels import _node_xy, corner_nodes, join_runs, read_tiger, stretch_edges
@@ -201,10 +202,17 @@ def run_build(argv=None):
     bad = validate(table)
     if bad:
         raise CheckFailed("; ".join(f"{p}: {r}" for p, r in bad))
+    # The full Landmark_Validator (pipeline/landmark_table.py, Req 47.6): its violations go to the report and stderr.
+    # The build stops only on the rules above, which the build itself depends on; the others are the table's open
+    # content fixes, which only the coordinator makes (Req 47.7).
+    full = landmark_table.validate(table) if not note else []
+    for p, r in full:
+        print(f"landmark_table: {p}: {r}", file=sys.stderr)
     edges, alt = read_tiger(args.tiger_dir)
     inter = block_rule.load()["intersections"]
     fc, server, report = build(table, edges, alt, inter)
     report["notes"] = note
+    report["validator"] = [f"{p}: {r}" for p, r in full]
     data = {"landmarks": map_data.data_bytes(fc)}
     map_data.check_gzip_limits(data)
     names = map_data.write_sets(data)
