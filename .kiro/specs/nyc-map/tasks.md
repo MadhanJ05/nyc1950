@@ -420,8 +420,9 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
   - [ ] 7.7 COORDINATOR STEP (approved): record the Landmark_Fixture camera tiles
     - Same terms as task 4.4: the coordinator runs the Tile_Recorder for the `landmark_fixture` list only and commits the tiles and the updated `manifest.json`. The executing session stops after task 7.6's dry plan and reports the list; task 4.5's hygiene test then covers the new tiles
     - _Requirements: 11.6, 11.9, 36.4_
-  - [ ] 7.8 Add the Map_Icons
+  - [x] 7.8 Add the Map_Icons
     - `app/src/lib/map/icons/*.svg` and `icons.ts`: one 16 × 16 single-path SVG per Point kind (13 icons), each ≤ 1.5 KB; drawn on `styleimagemissing` to a canvas at pixel ratio 2 (20 px ground by fate: `--oxblood` for demolished, closed, moved; `--sepia` for standing, renamed; a dashed ring with no fill for under construction; a 1.5 px `--paper` ring) and added with `addImage("lm-<kind>-<fate>", …)`; no sprite, no request. A unit test checks at most 16 icons of at most 1.5 KB each
+    - As built (26 Nov): `lib/map/icons.ts` (13 `ICON_PATHS`, `drawIcon`, `parseIconName`) with the same paths in `lib/map/icons/*.svg`; the `landmark-dots` layer is now a symbol layer whose `icon-image` is `lm-<kind>-<fate_kind>` or `lm-<kind>-uc` under construction (written inline in layers.ts so the paths stay out of the Map_Chunk); `attachExplore` draws an icon on `styleimagemissing`, on both maps. Test: `tests/map/icons.test.ts`
     - _Requirements: 42.5, 49.2_
   - [x] 7.9 Implement tap detection
     - `app/src/lib/map/tap.ts`: a pointer down and up within 6 px and 500 ms, not on a Map_Control, is a tap, acted on after 300 ms unless a double-tap or double-click arrives (design N8); drags, pinches, wheels and double-clicks open nothing; a tap tests the `landmarks` layer (44 × 44 px box on touch, 24 × 24 px with a mouse), then `landmark-line` within 12 px, and otherwise calls `openPlaceAt(lngLat)` on the controller (wired to the Place_Card in task 9.5)
@@ -654,8 +655,9 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
   - [x] 13.5 Build the Year_Switch
     - `components/map/YearSwitch.tsx`: fieldset "Aerial year", three native radios `1924`/`1951`/`TODAY`, `--lamp` underline, default `1951` each load, kept in the MapController across Searches in a tab, no storage, cookie or URL; `TODAY` hides the slider and removes it from the focus order; no Search or Panel change
     - _Requirements: 22.1, 22.2, 22.3, 22.4, 22.5, 22.7, 30.5_
-  - [ ] 13.6 Add the Compare_Action to the Landmark_Card
+  - [x] 13.6 Add the Compare_Action to the Landmark_Card
     - `camera.ts compareView(landmark, viewport, yearView)` (pure): `TODAY` becomes `1951`, `1924` and `1951` are kept; the camera centres the Landmark Point, or the midpoint of the in-view part of its Landmark_Line, in the visible map area at `max(current zoom, min_zoom + 1)`; the Divider is the target's screen x as a percentage of the visible width, clamped to 10 to 90; the "Compare with today" button in `LandmarkCard` applies it with `cardMove()`
+    - As built (26 Nov): `compareView` in camera.ts; `landmarkTarget` (the Point, or the middle vertex of the longest line, not the in-view part) in LandmarkCard, whose cache now keeps each feature's geometry; the card move is the controller's Flight, a jump under reduced motion and on the Map_Exhibition. Test: `tests/map/compareAction.test.tsx`
     - _Requirements: 21.11, 50.1, 50.4_
   - [x] 13.7 Write Compare_Slider, Year_Switch and Compare_Action example tests
     - Slider keys and clamps, ARIA values, Layer_Tags; Year_Switch arrow keys, default, `TODAY` removes the slider, no `Storage.prototype.setItem` or `document.cookie` write; `compareView` from `TODAY`, the clamp at 10 and at 90, the line-midpoint case

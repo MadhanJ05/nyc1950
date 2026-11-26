@@ -514,3 +514,23 @@ export function longestEdgeInView(ring: readonly LonLat[], view: LonLatBox): [Lo
     [b[0], b[1]],
   ];
 }
+
+/**
+ * The Compare_Action of a Landmark_Card (nyc-map task 13.6; Req 21.11, 50.4): the Landmark centred in the visible map
+ * area at `max(current zoom, min_zoom + 1)`, the Divider at its screen x as a percentage of the visible width (clamped
+ * to 10 to 90; centred, that is 50), and `today` turned into `1951` so the two years stand side by side. Pure.
+ */
+export function compareView(
+  target: LonLat,
+  zoom: number,
+  minZoom: number,
+  yearView: "1924" | "1951" | "today",
+  v: Viewport,
+  p: Padding,
+): { camera: Camera; divider: number; yearView: "1924" | "1951" } {
+  const camera = { lon: target[0], lat: target[1], zoom: Math.min(19.5, Math.max(zoom, minZoom + 1)) };
+  const [x] = project(camera, v, p, target);
+  const width = Math.max(1, v.width - p.left - p.right);
+  const divider = Math.min(90, Math.max(10, ((x - p.left) / width) * 100));
+  return { camera, divider, yearView: yearView === "today" ? "1951" : yearView };
+}

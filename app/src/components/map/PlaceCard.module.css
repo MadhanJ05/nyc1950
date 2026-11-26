@@ -46,6 +46,19 @@
   cursor: pointer;
 }
 
+/* A Card_Action beside the primary one (the Landmark_Card's "Compare with today", Req 50.4): outlined, not --lamp. */
+.secondaryAction {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid color-mix(in srgb, var(--paper) 24%, transparent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  cursor: pointer;
+}
+
 .eyebrow {
   margin: 0;
   color: var(--smoke);

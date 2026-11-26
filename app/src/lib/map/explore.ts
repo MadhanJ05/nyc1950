@@ -21,6 +21,7 @@ import { labelPoint, longestEdgeInView, type LonLat } from "./camera";
 import type { LayerToggles, MapController, MapState } from "./controller";
 import manifest from "./dataManifest.json";
 import { availableSets, filesToRequest, HEALTH_KEY, MAP_DATA_SETS, MAP_DATA_SOURCE, mapDataUrl, type MapDataSet } from "./dataGate";
+import { drawIcon, ICON_RATIO, parseIconName } from "./icons";
 import { sideLabelNames } from "./labels";
 import {
   LABEL_FADE_MS,
@@ -183,6 +184,12 @@ export function attachExplore(map: MapLibreMap, controller: MapController, opts:
 
   const onStyleImageMissing = (e: { id: string }): void => {
     if (e.id === PIN_BLOCKER_ICON) sizeBlocker();
+    // A Map_Icon (task 7.8): drawn once, the first time a Landmark_Marker asks for it.
+    const icon = parseIconName(e.id);
+    if (icon && !map.hasImage(e.id)) {
+      const img = drawIcon(icon.kind, icon.fate);
+      if (img) map.addImage(e.id, img, { pixelRatio: ICON_RATIO });
+    }
   };
 
   const onMoveEnd = (): void => {

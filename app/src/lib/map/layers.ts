@@ -389,8 +389,6 @@ function layerSpecs(stacks: GlyphStacks): Partial<Record<LayerId, LayerSpecifica
   const L = MAP_DATA_SOURCE.landmarks;
   const lineOnly: Filter = ["==", ["geometry-type"], "MultiLineString"];
   const pointOnly: Filter = ["all", ["==", ["geometry-type"], "Point"], ["!", ["has", "nb"]]];
-  // Demolished, closed or moved in --oxblood; standing or renamed in --sepia (design 5.4, Req 49.2).
-  const fateColour = ["match", ["get", "fate_kind"], ["demolished", "closed", "moved"], T.oxblood, T.sepia] as never;
   const places: Partial<Record<LayerId, LayerSpecification>> = {
     // The Third Avenue El and the West Side Elevated Highway (Req 49.4): a --sepia line on a --paper casing.
     "landmark-line-casing": {
@@ -411,17 +409,23 @@ function layerSpecs(stacks: GlyphStacks): Partial<Record<LayerId, LayerSpecifica
       layout: { ...ROUND },
       paint: { "line-color": T.sepia, "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.5, 16, 4] as never },
     },
+    // The Landmark_Markers (task 7.8, Req 49.2): `lm-<kind>-<fate>` Map_Icons, or `lm-<kind>-uc` under construction,
+    // drawn on demand by lib/map/icons.ts (styleimagemissing, in the live chunk); same expression as ICON_IMAGE_EXPRESSION.
     "landmark-dots": {
       id: "landmark-dots",
-      type: "circle",
+      type: "symbol",
       source: L,
       minzoom: 12,
       filter: pointOnly,
-      paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 4, 16, 7] as never,
-        "circle-color": fateColour,
-        "circle-stroke-width": 1.5,
-        "circle-stroke-color": T.paper,
+      layout: {
+        "icon-image": [
+          "case",
+          ["==", ["get", "status_1950"], "under_construction"],
+          ["concat", "lm-", ["get", "kind"], "-uc"],
+          ["concat", "lm-", ["get", "kind"], "-", ["get", "fate_kind"]],
+        ] as never,
+        "icon-size": ["interpolate", ["linear"], ["zoom"], 12, 0.6, 16, 1] as never,
+        "icon-allow-overlap": true,
       },
     },
   };
