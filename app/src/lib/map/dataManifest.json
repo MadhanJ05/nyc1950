@@ -1,8 +1,10 @@
 {
   "avenues": "avenues.fab35323.json",
+  "districts": "districts.4b17cd49.json",
   "glyphs": {
     "mono": "plex-mono-500.f1147dd6",
     "text": "inter-tight-600.d0aa2947"
   },
-  "streets": "streets.95c1209b.json"
+  "streets": "streets.95c1209b.json",
+  "vanished": "vanished.9e49c134.json"
 }

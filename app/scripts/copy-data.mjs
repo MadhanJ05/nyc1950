@@ -31,6 +31,12 @@ export const DATA_FILES = [
   // Lot_Index (nyc-map task 2.3): built by scripts/build-lot-index.ts (`npm run lot:build`) from PLUTO and committed.
   // Read only on the server by lib/lot/loadLotIndex.ts from `<cwd>/data/lot_index.json` (Req 19.11).
   { src: "data/ref/lot_index.json", required: true },
+  // Rename extents (nyc-map task 6.6): the server copy of the Street_Name_Table stretches, written by
+  // pipeline/build_street_labels.py; the place card and the search read it to show a street's 1950 name.
+  { src: "data/ref/rename_extents.json", required: true },
+  // Vanished streets (nyc-map task 6.8): the server copy written by pipeline/build_vanished_streets.py, with the
+  // avenue names at each line's ends, for the place card's "this street was cleared" statement (Req 44.6).
+  { src: "data/ref/vanished_streets.json", required: true },
 ];
 
 /**

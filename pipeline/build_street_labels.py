@@ -581,7 +581,8 @@ def _report(named, labelled, dropped, excluded_edges, exclude, entry_info, sets,
         "inside_outlines_only": inside_only,
         "partly_not_eligible": partly,
         "excluded": excluded,
-        "renames": entry_info,
+        # Sorted, so the report does not depend on the order of the table entries (Property 26).
+        "renames": sorted(entry_info, key=lambda i: json.dumps(i, sort_keys=True)),
     }
 
 

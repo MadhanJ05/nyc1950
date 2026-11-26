@@ -275,27 +275,27 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - `pipeline/street_name_table.py`: load `data/ref/street_names_1950.json` in the form of Req 38.1 and fail, naming each entry, when a `renames.name_1950` matches no Manhattan Side under the outline builder's Side matcher and no Alias_Table name, when a `today`, `tiger`, `from` or `to` is not a TIGER 2024 Manhattan edge name, when a `today_label` is not null or a non-empty string different from `today` or holds a character outside U+0020–U+00FF, when an entry has no `https://` source, or when two entries cover the same TIGER name and stretch. Coordinator deliverable: until the file is committed, return an empty table and report `street_name_table_missing`
     - Example tests in `tests/test_street_name_table.py` on small hand-made tables: each failure is named; a valid table passes; the missing-file case
     - _Requirements: 38.1, 38.2, 38.11, 34.8_
-  - [ ] 6.6 Implement the Street_Label_Builder
+  - [x] 6.6 Implement the Street_Label_Builder
     - `pipeline/build_street_labels.py` (`.venv/bin/python pipeline/build_street_labels.py`, no network): TIGER 2024 edges and featnames, the committed outlines, `data/ref/aliases.json` and the Street_Name_Table; edges of MTFCC S1100, S1200, S1400 with a FULLNAME, minus `exclude` names (no ramps, service drives, walkways, paths or unnamed edges); Label_Eligible by the first reason that holds (`side_match`, `rename`, `inside_outlines` by edge midpoint); Display_Name from `display`; Name_1950 from the `renames` entry whose TIGER name and `extent` cover the edge (corners by `corners.py`), else the Display_Name, never from an Alias_Table direction; Today_Name from that entry's `today_label` when not null, else the Display_Name; class `avenue` or `street`; runs joined at shared TIGER nodes from the lowest end node id; simplified at 8 m (avenues) and 2 m (streets), 5 decimals
     - Writes `app/public/map-data/avenues.<sha8>.json` and `streets.<sha8>.json` with only `n` (Name_1950), `t` (Today_Name, only when it differs from `n`) and `c`; exits 1 and writes neither above 40 KB or 200 KB gzip or on a character outside U+0020–U+00FF; writes the server copy `data/ref/rename_extents.json` (today Street_Key, `name_1950`, stretch at 8 m) and adds it to `copy-data.mjs`; report `tests/results/tmp/street-labels-report.json` with counts per eligibility reason, the `inside_outlines`-only names for coordinator review (Q26) and every excluded name with its reason
     - _Requirements: 38.4, 38.5, 38.6, 38.9, 39.1, 39.2, 39.3, 44.1_
-  - [ ] 6.7 Write the committed street label example tests
+  - [x] 6.7 Write the committed street label example tests
     - `tests/test_street_labels.py` on the committed label sets: the Street_Name_Table holds the entries of Req 38.3; TIGER Lenox Ave labelled "Lenox Ave · today Malcolm X Blvd" (today part from its `today_label`); W End Ave labelled "West End Ave" with no today part; 6th Ave and Ave of the Americas labelled "Avenue of the Americas" with no today part (Q25); Park Ave S at E 20th St labelled "4th Ave · today Park Ave S"; no label for N End Ave or S End Ave. Skipped with the reason `street_name_table_missing` until the coordinator commits the table
     - _Requirements: 38.3, 38.10_
-  - [ ] 6.8 Implement the Vanished_Street_Builder
+  - [x] 6.8 Implement the Vanished_Street_Builder
     - `pipeline/build_vanished_streets.py` (no network): for each Block_Rule numbered-street block between consecutive avenues, corners from `intersections`, else the crossing of the line through the street's two nearest corners with the avenue's TIGER line, else `corner_unresolved`; a block is vanished when no TIGER 2024 edge of its Street_Key lies within 20 m of its midpoint and the boundary of an outline whose Sides name the street lies within 30 m; consecutive blocks merged; non-numbered streets reported `no_geometry_source` (Q31)
     - Writes `app/public/map-data/vanished.<sha8>.json` (`n`, `e`) and the server copy `data/ref/vanished_streets.json` (adds `from`, `to`), copied by `copy-data.mjs`; 20 KB gzip limit; the report lists every line touching the San Juan Hill Showcase_EDs 31-323 to 31-345 for the checkpoint (Q32); an example test asserts no line lies inside ED 31-949
     - _Requirements: 41.1, 41.2, 41.3, 41.4, 41.7, 41.8, 54.1_
-  - [ ]* 6.9 Write property test for the vanished-block rule
+  - [x]* 6.9 Write property test for the vanished-block rule
     - **Property 30: A block is drawn as vanished exactly when the rule says so**, `tests/test_vanished_streets.py` (Hypothesis, small synthetic blocks, edges and outlines)
     - **Validates: Requirements 41.1**
-  - [ ] 6.10 Write property test for label provenance
+  - [x] 6.10 Write property test for label provenance
     - **Property 25: A label never shows a name the data does not hold** (required), `tests/test_label_provenance.py` (Hypothesis): this task covers the Street_Label_Builder (every `n` is the Name_1950 of an eligible S1100/S1200/S1400 input edge, never an Alias_Table name; `t` is its Today_Name, the covering entry's `today_label` when not null, else its Display_Name, and present only when it differs) and the Vanished_Street_Builder (every name is a Side name of a listed ED), and the non-zero exit on a character outside U+0020–U+00FF; task 7.4 adds the Neighbourhood_Label half to the same file
     - **Validates: Requirements 38.4, 38.5, 38.7, 38.9, 41.6, 42.4**
-  - [ ] 6.11 Write property test for builder determinism
+  - [x] 6.11 Write property test for builder determinism
     - **Property 26: The map data builders are deterministic** (required), `tests/test_builder_determinism.py` (Hypothesis): any permutation of edges, Sides and table entries gives byte-identical Street_Label and Vanished_Street files and reports; task 7.5 adds the Landmark_Builder half
     - **Validates: Requirements 38.8, 41.7**
-  - [ ] 6.12 Implement the District_Set builder
+  - [x] 6.12 Implement the District_Set builder
     - `pipeline/build_district_set.py`: every Manhattan outline with a geometry, property `ed` only, simplified at 2 m, 5 decimals, `app/public/map-data/districts.<sha8>.json`, 60 KB gzip limit; an example test checks the count matches the outlines with geometry
     - _Requirements: 13.14, 54.1_
   - [ ] 6.13 Implement the map data gate
