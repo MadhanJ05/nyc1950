@@ -11,6 +11,8 @@ import { attachExplore } from "./explore";
 import { PLACE_SOURCE } from "./layers";
 import { attachOriginal } from "./original";
 import { regionDescription, regionName } from "./region";
+import type { CameraUrlState } from "./cameraUrl";
+import { attachUrlSync } from "./urlSync";
 import { CARD_EVENT, openPlaceAt } from "./place";
 import { attachTap } from "./tap";
 import { attachToday, type TodayOptions } from "./today";
@@ -101,6 +103,8 @@ export interface LiveOptions {
   year: "1951" | "1924";
   /** Then and now (task 13.3): the today map's container and the MapLibre constructor. */
   today?: Pick<TodayOptions, "container" | "createMap">;
+  /** The Camera_URL the page loaded with (task 9.13). */
+  url?: CameraUrlState;
 }
 
 export function attachLive(map: MapLibreMap, controller: MapController, o: LiveOptions): () => void {
@@ -134,6 +138,7 @@ export function attachLive(map: MapLibreMap, controller: MapController, o: LiveO
     attachOriginal(map, controller, { toneVersion: o.toneVersion, year: o.year }),
     attachBase(map, controller, { reducedMotion: o.reducedMotion }),
     attachRegion(map, controller),
+    attachUrlSync(map, controller, o.url ?? { camera: null, base: controller.getState().base, card: null }),
     o.today
       ? attachToday(map, controller, { ...o.today, toneVersion: o.toneVersion, reducedMotion: o.reducedMotion, origin: o.origin })
       : () => {},

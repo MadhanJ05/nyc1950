@@ -10,11 +10,13 @@ import type { Candidate } from "@/lib/resolver/types";
 export function MapExhibition({ districts }: { districts: { ed: string; sides: string[]; geometry: Candidate["geometry"] }[] }) {
   useEffect(() => {
     let stale = false;
-    void Promise.all([import("@/lib/map/camera"), import("@/lib/map/controller")]).then(([cam, ctl]) => {
+    void Promise.all([import("@/lib/map/camera"), import("@/lib/map/controller"), import("@/lib/map/cameraUrl")]).then(([cam, ctl, u]) => {
       if (stale) return;
       const v = { width: window.innerWidth, height: window.innerHeight };
-      // Below 900 px the page opens with the Bottom_Sheet at peek, so the frame fills the map above it.
-      const frame = cam.fitCamera(cam.frameBox(cam.DEMO_AREAS.sanJuanHill), v, cam.mapPadding(v, "peek"));
+      // Below 900 px the page opens with the Bottom_Sheet at peek, so the frame fills the map above it. A shared link's
+      // Camera_URL camera wins, as on a Map_Record (Req 23.7).
+      const frame =
+        u.parseCameraQuery(window.location.search).camera ?? cam.fitCamera(cam.frameBox(cam.DEMO_AREAS.sanJuanHill), v, cam.mapPadding(v, "peek"));
       const controller = ctl.getMapController({ camera: frame, divider: ctl.DIVIDER_START.exhibition });
       controller.setOverlay({ districts, pin: null, vanished: null });
       controller.setDivider(ctl.DIVIDER_START.exhibition);

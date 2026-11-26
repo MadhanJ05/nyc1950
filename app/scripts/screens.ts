@@ -124,6 +124,13 @@ export async function jumpAndIdle(page: Page, lon: number, lat: number, zoom: nu
 
 /** Clicks the live `then` map at a position (Fixture_Mode builds only), as a tap on the map. */
 export async function clickMapAt(page: Page, lon: number, lat: number): Promise<void> {
+  // The tap handler comes with the lazy live chunk, after the first frame; it has arrived once it has renamed the
+  // Map_View region from the server's "Aerial map of Manhattan, 1951" (lib/map/live.ts attachRegion, task 16.1).
+  await page.waitForFunction(
+    () => document.querySelector("[data-map-backdrop]")?.getAttribute("aria-label") !== "Aerial map of Manhattan, 1951",
+    undefined,
+    { timeout: ACTION_TIMEOUT_MS },
+  );
   const pt = await page.evaluate(
     ({ lon, lat }) => {
       const map = (window as unknown as { __poMaps: { then: { project(p: [number, number]): { x: number; y: number }; getCanvas(): HTMLCanvasElement } } }).__poMaps.then;

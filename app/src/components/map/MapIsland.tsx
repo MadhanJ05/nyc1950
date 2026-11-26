@@ -28,7 +28,7 @@ import { getMapController, type FlyRequest, type MapController } from "@/lib/map
 import { ESTIMATED_RING_ICON } from "@/lib/map/layers";
 import { clampCentre, developMs, initialThenCamera, mapWorkerPath, thenMapOptions } from "@/lib/map/mapOptions";
 import { viewFallbackNoticeShown, type MapFailure } from "@/lib/map/notice";
-import { parseBase, withBase } from "@/lib/map/cameraUrl";
+import { parseCameraQuery } from "@/lib/map/cameraUrl";
 import { MAP_DATA_SOURCE } from "@/lib/map/dataGate";
 import { drawOverlay, estimatedRingImage, overlayData } from "@/lib/map/overlay";
 import { MARK_FIRST_FRAME, MARK_INTENT, MEASURE_FIRST_FRAME } from "@/lib/map/marks";
@@ -141,9 +141,11 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
       schedule();
     });
 
-    // The Base from the Camera_URL (task 6B.7): read once on the client, before the style is built.
-    controller.setBase(parseBase(window.location.search));
-    const camera = initialThenCamera(world, controller.getState().camera, v0);
+    // The Camera_URL (tasks 6B.7, 9.13): read once on the client, before the style is built. Its camera is Map_Home's
+    // first camera (Map_Records and the exhibition hand theirs over through the controller, Req 23.7).
+    const url = parseCameraQuery(window.location.search);
+    controller.setBase(url.base);
+    const camera = world === "home" && url.camera ? url.camera : initialThenCamera(world, controller.getState().camera, v0);
     const style = buildStyle({ instance: "then", year: thenYear, toneVersion, rasterFadeMs: 0, base: controller.getState().base });
     let map: MapLibreMap;
     try {
@@ -228,6 +230,7 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
         toneVersion,
         year: thenYear,
         today: todayRef.current ? { container: todayRef.current, createMap: (opts) => new MapLibreMap(opts) } : undefined,
+        url,
       });
     });
     // The Base on the backdrop (no vignette over the paper map) and in the URL: replaceState, no history entry (Req
@@ -242,10 +245,9 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
     };
     landmarksAttr(controller.getState().toggles.landmarks);
     const offLandmarks = controller.subscribeTo((s) => s.toggles.landmarks, landmarksAttr);
+    // The Base in the URL is written with the rest of the Camera_URL (lib/map/urlSync.ts, in the live chunk).
     const offBaseUrl = controller.subscribeTo((s) => s.base, (b) => {
       if (backdrop) backdrop.dataset.base = b;
-      const next = withBase(window.location.search, b);
-      if (next !== window.location.search) window.history.replaceState(window.history.state, "", `${window.location.pathname}${next}${window.location.hash}`);
     });
     // Fixture_Mode builds only (the E2E_Suite's `queryRenderedFeatures`, task 6.18): the shell says so on the server.
     const fixtures = container.closest<HTMLElement>("[data-map-shell]")?.dataset.fixtures === "on";
@@ -297,7 +299,7 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
       {live ? <ZoomButtons onZoomIn={() => zoomBy(1)} onZoomOut={() => zoomBy(-1)} /> : null}
       {live && ready ? <BaseSwitch controller={ready.controller} /> : null}
       {live && ready ? <CompareSlider controller={ready.controller} map={ready.map} /> : null}
-      {live && ready ? <LayersControl controller={ready.controller} /> : null}
+      {live && ready ? <LayersControl controller={ready.controller} map={ready.map} /> : null}
     </>
   );
 }

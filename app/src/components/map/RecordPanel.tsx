@@ -20,6 +20,7 @@ import { recordUrl as recordPathOf } from "@/lib/ui/recordUrl";
 import { RECORD_SUBLINE, summaryHeading } from "@/lib/ui/summary";
 import { postNotice, splitLotAddress, type LotYear } from "@/lib/lot/postNotice";
 import { useLotYear } from "./useLotYear";
+import { ShareButton } from "./ShareButton";
 import styles from "./RecordPanel.module.css";
 
 /** The Panel_Eyebrow (Req 18.1): "SHEET 7 · DISTRICT 31-533 · APRIL 1950", "SHEETS 7, 8 · …", or "IMAGE 12 · …". */
@@ -123,6 +124,7 @@ export function RecordPanel({
         <footer className={styles.foot}>
           <FactsList rows={factRows(city, matches, lotYear)} />
           <HeaderBlock pages={[...pages.values()]} />
+          <ShareButton />
           <p className={styles.report}>
             <ReportLink target={reportTarget}>{RECORD_TEXT.reportLink}</ReportLink>
           </p>

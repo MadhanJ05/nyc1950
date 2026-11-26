@@ -11,6 +11,7 @@ import { addressPhrase } from "@/lib/ui/summary";
 import { recordUrl as recordPathOf } from "@/lib/ui/recordUrl";
 import type { MapWorld } from "@/lib/map/world";
 import type { HereResponse } from "@/lib/here/here";
+import { ShareButton } from "./ShareButton";
 import styles from "./PlaceCard.module.css";
 
 type PlaceCardState = Extract<Card, { kind: "place" }>;
@@ -173,6 +174,7 @@ export function PlaceCard({ world = "home" }: { world?: MapWorld }) {
           />
         </div>
       ) : null}
+      {state !== "pending" ? <ShareButton /> : null}
     </section>
   );
 }

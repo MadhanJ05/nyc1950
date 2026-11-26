@@ -510,11 +510,11 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
   - [x] 9.2 Write property test for the year-built rule
     - **Property 14: Year-built text shows "after the census" if and only if the building is after 1950** (required), `app/tests/lot/post1950.property.test.ts`, years including 1950, 1951, Approximate_Years and conflicts, over both `postNotice` and `placeYearText`
     - **Validates: Requirements 20.3, 20.4, 20.5, 20.6, 20.10**
-  - [ ] 9.3 Complete the Here_Route
+  - [x] 9.3 Complete the Here_Route
     - `app/src/lib/here/nearest.ts` (pure): nearest entry by ground distance within a radius, lowest id on a tie; the Here_Route now fills `neighbourhood` (nearest Neighbourhood point within 1,500 m, with `name_today`), `landmark` (nearest Landmark Point within 300 m, distance rounded to 10 m), `vanished` (the Vanished_Street of `data/vanished_streets.json` within 20 m by point-to-segment distance, as `{ name, from, to }`) and `lot.name_1950` (the lot's Street_Key is the `today` key of a `data/rename_extents.json` entry and the centroid lies within 40 m of its stretch); the Display_Address uses the Street_Name_Table `display` names; the new data files are added to `outputFileTracingIncludes`; an empty Landmark_Set gives null neighbourhood and landmark
-    - As built 26 Nov 2026: `vanished` (within 20 m of the tapped spot) and `lot.name_1950` (a rename stretch of the lot's Street_Key within 40 m) are filled from the server copies; `neighbourhood` and `landmark` wait for the Landmark_Set (group 7)
+    - As built 26 Nov 2026: `vanished` (within 20 m of the tapped spot) and `lot.name_1950` (a rename stretch of the lot's Street_Key within 40 m) are filled from the server copies; `neighbourhood` and `landmark` wait for the Landmark_Set (group 7). Later on 26 Nov: `neighbourhoodAt` and `landmarkNear` in `lib/here/here.ts` (not a separate nearest.ts) fill them from `data/landmarks.json`, copied by `copy-data.mjs` and traced for `/api/here`; the Place_Card shows "Neighbourhood in 1950: … (nearest named area), today: …" and "Nearest 1950 landmark: {name}, {distance} m" as a button that opens the Landmark_Card
     - _Requirements: 43.1, 44.1, 44.6, 46.6_
-  - [ ] 9.4 Write property test for nearest neighbourhood and landmark
+  - [x] 9.4 Write property test for nearest neighbourhood and landmark
     - **Property 27: Nearest neighbourhood and nearest landmark are the nearest within their radius, or none** (required), `app/tests/here/nearest.property.test.ts`, equal to a linear scan, distance rounded to 10 m
     - **Validates: Requirements 46.6, 43.1, 44.1**
   - [x] 9.5 Build the Place_Card
@@ -531,29 +531,34 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
   - [x] 9.8 Write Place_Card example tests
     - `app/tests/map/placeCard.test.tsx`: each year case (1897, about 1910, 2012, conflict, none), no lot, outside the districts, several districts, a range lot with "The search reads number 242.", the Name_1950 sentence, the Vanished_Street sentence, the error after 8 s, close and focus return, the pending heading at its final height
     - _Requirements: 34.8, 44.1, 44.4, 44.5, 44.6, 44.7, 44.8, 44.11_
-  - [ ] 9.9 Build the What_Is_Here_Control and canvas Enter
+  - [x] 9.9 Build the What_Is_Here_Control and canvas Enter
     - `components/map/WhatsHere.tsx`: visible button "What's here?" (≥ 44 × 44 px, top right with the Layers_Control) running `openPlaceAt(visibleCentre(viewport, padding))`, the centre of the map area outside the Panel or above the sheet; a DOM crosshair (`aria-hidden="true"`) at that centre while the button or the map canvas has focus; on the focused canvas arrows pan 100 px, `+` and `-` zoom one level, and Enter opens the same Place_Card
+    - As built (26 Nov): `WhatsHere` and `visibleCentre` live in `components/map/BaseSwitch.tsx` (the lazy controls chunk, so the Map_Chunk stays in budget), rendered by LayersControl after its panel; the arrows and `+`/`-` are MapLibre's own keyboard handler
     - _Requirements: 12.9, 27.9, 45.1, 45.2, 45.3, 45.4_
-  - [ ] 9.10 Write What_Is_Here_Control example tests
+  - [x] 9.10 Write What_Is_Here_Control example tests
     - `app/tests/map/whatsHere.test.tsx`: the button and Enter on the canvas call `openPlaceAt` with the visible-area centre at 1440 × 900 (right of the Panel) and 390 × 844 (above the sheet); the crosshair shows only while the canvas or button has focus and is hidden from assistive technology
     - _Requirements: 34.8, 45.1, 45.2, 45.3, 27.9_
-  - [ ] 9.11 Implement the Camera_URL grammar
+  - [x] 9.11 Implement the Camera_URL grammar
     - `app/src/lib/map/cameraUrl.ts` (pure): `formatCameraUrl` writes `at=<lat>,<lon>,<zoom>z` with exactly 5 decimals and up to 2 zoom decimals with no trailing zero, then `place=<BBL>` or `landmark=<id>`, built by hand so commas stay unescaped; `parseCameraUrl` reads any order and `%2C`, never throws, and returns null for a malformed, out-of-bounds or out-of-range part and no card when both `place` and `landmark` appear; `mapAppUrl(path, state, keep)` keeps only the experience `RECORD_URL_PARAMS`
+    - As built (26 Nov): named `formatCameraQuery` and `parseCameraQuery` (the imagery scan of the token test reads any `Url(` call as a CSS url), with `parseAt`, `formatZoom`, `mapAppUrl` plus the 6B.7 `parseBase`/`withBase`; `base=map` sits between `at` and the card; the Record_URL format has no query parameters, so `mapAppUrl` keeps none. `parseAt` accepts up to 8 coordinate and 4 zoom decimals and rounds them; a camera that rounds outside the bounds is ignored
     - _Requirements: 52.1, 52.3, 52.4, 52.8_
-  - [ ] 9.12 Write property test for the Camera_URL round trip
+  - [x] 9.12 Write property test for the Camera_URL round trip
     - **Property 21: The Camera_URL round-trips, and malformed values are ignored** (required), `app/tests/map/cameraUrl.property.test.ts`
+    - As built (26 Nov): `tests/map/cameraUrl.property.test.ts` also holds Property 37 (the Base)
     - **Validates: Requirements 52.1, 52.3, 52.4**
-  - [ ] 9.13 Write and read the Camera_URL on Map_Home
+  - [x] 9.13 Write and read the Camera_URL on Map_Home
     - On `moveend` and on a card opening or closing, a trailing 500 ms debounce writes `history.replaceState` with the path and the Camera_URL (no history entry; confirm in the installed Next.js docs that native `replaceState` syncs with `useSearchParams`); on load, `place=` asks `/api/here?bbl=` and opens that Place_Card with its Place_Pin at the `at` camera or centred on the Lot_Point at zoom 17, `landmark=` opens that Landmark_Card at the `at` camera or at its `min_zoom` plus 1; a bad or unknown value is ignored with no error and the canonical form is written at the next update; Map_Home with a Camera_URL loads the Map_Chunk after its LCP, the Hero_Image still paints first; the page never reads `searchParams` on the server, so the HTML is the same for every Camera_URL; the URL holds no person value, typed text, Divider, Year_Switch or layer state, and nothing is written to storage or cookies
+    - As built (26 Nov): `lib/map/urlSync.ts` in the live chunk (`attachUrlSync`): the 500 ms trailing write on `moveend` and card changes, the Base at once, `history.replaceState(history.state, …)`; `place=` opens by `/api/here?bbl=`, `landmark=` from the landmarks Map_Data file; MapIsland starts Map_Home at the `at` camera, MapIslandLoader loads the map after LCP when the URL has `at`, `place` or `landmark`, and MapRecord and MapExhibition start at the `at` camera (Req 23.7). Tests: `tests/map/urlSync.test.ts`, the E2E flow in `explore.spec.ts`. Not yet: the uncached Map_Record's Search still flies to its Landing_Camera over an `at` camera
     - _Requirements: 15.1, 29.5, 30.5, 30.8, 52.2, 52.4, 52.5, 52.6, 52.7, 52.8_
-  - [ ] 9.14 Write property test for what the URL may hold
+  - [x] 9.14 Write property test for what the URL may hold
     - **Property 22: The URL holds only the path, the camera and one card** (required), `app/tests/map/mapAppUrl.property.test.ts`: generated Map_App states and incoming queries; the written URL is the path plus at most `at` and one card (plus the Record_URL parameters), with no person value, typed text, Divider, year or toggle value; a `Storage.prototype.setItem` and `document.cookie` spy sees no write
     - **Validates: Requirements 30.5, 30.8, 52.8, 22.5, 53.2**
-  - [ ] 9.15 Build the Share button
+  - [x] 9.15 Build the Share button
     - `components/map/ShareButton.tsx` (design section 19, second coordinator round answer 14): a native `<button>` "Share" in the Card_Actions of the Place_Card and the Landmark_Card (task 10.1 mounts it in the Record_Panel); on activation it flushes the pending Camera_URL write and copies `location.origin` + path + the canonical Camera_URL with `navigator.clipboard.writeText`, then a polite `role="status"` region says "Link copied"; without the clipboard API, or when the write is rejected, a read-only text field "Link to this view" beside the button shows the same URL, focused with its whole text selected. No storage write and no request
     - Add the Share button and its read-only field to the Property 18 exclusions by role and accessible name, next to the Card_Actions; it is not a choice control
+    - As built (26 Nov): `components/map/ShareButton.tsx` at the foot of the Place_Card (once it is not pending), the Landmark_Card and the Record_Panel footer; it sends `po:url-flush`, which `attachUrlSync` answers with an immediate write. The E2E choice check matches no plain button, so it needs no exclusion
     - _Requirements: 52.9, 52.10, 33.7_
-  - [ ] 9.16 Write Share button example tests
+  - [x] 9.16 Write Share button example tests
     - `app/tests/map/shareButton.test.tsx`: with a stubbed `navigator.clipboard.writeText`, activation on a Place_Card and a Landmark_Card copies the absolute URL with the canonical Camera_URL of the current camera and card and the status says "Link copied"; with no `navigator.clipboard` and with a rejected write, the read-only field holds the same URL, has focus and is fully selected; the Property 18 check still passes with the button rendered
     - _Requirements: 34.8, 52.9, 52.10, 33.7_
   - [ ] 9.17 Add the tap, What's here and shared-link flows and screenshots

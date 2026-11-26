@@ -13,11 +13,12 @@ import type { ResolveResponse } from "@/lib/resolver/types";
 export function MapRecord({ address, resolve, outcome }: { address: string; resolve: ResolveResponse; outcome: LookupOutcome }) {
   useEffect(() => {
     let stale = false;
-    void Promise.all([import("@/lib/map/searchOnMap"), import("@/lib/map/camera"), import("@/lib/map/controller")]).then(
-      ([m, cam, ctl]) => {
+    void Promise.all([import("@/lib/map/searchOnMap"), import("@/lib/map/camera"), import("@/lib/map/controller"), import("@/lib/map/cameraUrl")]).then(
+      ([m, cam, ctl, u]) => {
         if (stale) return;
         const v = { width: window.innerWidth, height: window.innerHeight };
-        const landing = m.searchCamera(resolve, v);
+        // Req 23.7: a Camera_URL on the Record_URL is where the map starts, in place of the Landing_Camera.
+        const landing = u.parseCameraQuery(window.location.search).camera ?? m.searchCamera(resolve, v);
         const controller = ctl.getMapController({ camera: landing ?? cam.HOME_CAMERA[cam.viewportClass(v)] });
         controller.setOverlay(m.searchOverlay(resolve, address, outcome));
         if (!landing) return;

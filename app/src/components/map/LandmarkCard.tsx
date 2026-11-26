@@ -6,6 +6,7 @@ import { getMapController, type Card } from "@/lib/map/controller";
 import manifest from "@/lib/map/dataManifest.json";
 import type { MapWorld } from "@/lib/map/world";
 import { BackLink } from "./PlaceCard";
+import { ShareButton } from "./ShareButton";
 import styles from "./PlaceCard.module.css";
 
 export interface LandmarkProps {
@@ -126,6 +127,7 @@ export function LandmarkCard({ world = "home" }: { world?: MapWorld }) {
               ))}
             </ul>
           ) : null}
+          <ShareButton />
         </>
       ) : null}
     </section>

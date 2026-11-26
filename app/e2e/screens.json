@@ -616,7 +616,7 @@
       },
       {
         "do": "click",
-        "selector": "[data-map-control=\"layers\"] > button"
+        "selector": "[data-map-control=\"layers\"] button[aria-controls]"
       },
       {
         "do": "wait",

@@ -27,7 +27,8 @@ test("keyboard-only Search for 74 E 7th St ends on the record", { tag: "@world-m
   expect(await page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.name)).toBe("address");
   await page.keyboard.press("Enter"); // no active option now: submits the form
   await expect(page.locator('[data-person][data-line="1"]').first()).toBeVisible({ timeout: 30_000 });
-  await expect(page).toHaveURL(/\/record\/manhattan\/74-E-7th-St$/);
+  // The Camera_URL (task 9.13) may follow the Record_URL path once the Flight stops.
+  await expect(page).toHaveURL(/\/record\/manhattan\/74-E-7th-St(\?at=[^&]+)?$/);
   await expect(page.locator("[data-person]").first()).toBeVisible();
 });
 

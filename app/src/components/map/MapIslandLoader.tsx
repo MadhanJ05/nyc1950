@@ -52,10 +52,11 @@ export function MapIslandLoader({ toneVersion }: { toneVersion: string }) {
   const [failure, setFailure] = useState<MapFailure | null>(null);
   const [fallbackShown, setFallbackShown] = useState(false);
 
-  // A Map_Record or the Map_Exhibition (Req 23.6, 29.5): the map starts by itself once the Panel has painted (after the
-  // load event, in an idle period), without waiting for a Map_Intent; Map_Home keeps the intent rule.
+  // A Map_Record, the Map_Exhibition, or Map_Home with a Camera_URL (Req 23.6, 29.5, 52.5): the map starts by itself
+  // once the Panel has painted (after the load event, in an idle period), without waiting for a Map_Intent; a bare
+  // Map_Home keeps the intent rule.
   useEffect(() => {
-    if (phase !== "idle" || world === "home") return;
+    if (phase !== "idle" || (world === "home" && !/[?&](at|place|landmark)=/.test(window.location.search))) return;
     let cancelled = false;
     const go = (): void => {
       if (!cancelled) setPhase("loading");

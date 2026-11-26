@@ -154,6 +154,8 @@ for (const vp of [
     await expect(page.getByRole("heading", { level: 1 })).toContainText("San Juan Hill");
     await expect(page.locator('[data-map-island-mount][data-first-frame="true"]')).toBeAttached({ timeout: 30_000 });
     await expect(page.getByRole("slider", { name: "Then and now" })).toHaveAttribute("aria-valuenow", "50");
+    // The live chunk (the tap handler) is attached once it has named the region (task 16.1).
+    await expect(page.getByRole("region", { name: "Aerial map of San Juan Hill, 1951 and 2024" })).toBeAttached({ timeout: 15_000 });
     // Scroll the Panel content, as a reader would, then tap the map above the Panel or Bottom_Sheet.
     const before = await page.evaluate(() => {
       let el: Element | null = document.querySelector("[data-panel-content]")?.parentElement ?? null;
@@ -206,4 +208,31 @@ test("under reduced motion a Search jumps to its Landing_Camera and no tile fade
   expect(m.moves, "one camera move: a jump, not a Flight").toBeLessThanOrEqual(1);
   expect(m.zoom, "at the Landing_Camera").toBeGreaterThanOrEqual(16);
   expect(m.fade, "no tile fade").toBe(0);
+});
+
+// A link that carries the view (nyc-map task 9.13; Req 52.1, 52.2, 52.5): a Map_Home URL with `at` and `place` loads
+// the map by itself, opens that Place_Card at that camera, and a pan rewrites the Camera_URL with no history entry.
+test("a Camera_URL with place= opens the map at its camera with that Place_Card, and a pan rewrites it", { tag: "@world-main" }, async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/?at=40.72716,-73.98672,17z&place=1004480021&utm_source=x", { waitUntil: "load" });
+  await expect(page.locator('[data-map-island-mount][data-first-frame="true"]')).toBeAttached({ timeout: 30_000 });
+  const card = page.locator('[data-place-card="lot"]');
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect(card.getByRole("heading", { level: 2 })).toHaveText("74 East 7th Street");
+  const zoom = await page.evaluate(() => (window as unknown as { __poMaps: { then: { getZoom(): number } } }).__poMaps.then.getZoom());
+  expect(zoom).toBeCloseTo(17, 1);
+  const before = await page.evaluate(() => window.history.length);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const map = (window as unknown as { __poMaps: { then: { panBy(o: [number, number], x: object): void; once(e: string, f: () => void): void } } }).__poMaps.then;
+        map.once("moveend", () => resolve());
+        map.panBy([120, 0], { duration: 0 });
+      }),
+  );
+  // The 500 ms trailing write after the pan: a new `at`, the card kept, the stray parameter dropped.
+  await expect.poll(() => page.evaluate(() => window.location.search), { timeout: 5_000 }).not.toContain("40.72716,-73.98672");
+  expect(await page.evaluate(() => window.location.search)).toMatch(/^\?at=40\.\d{5},-73\.\d{5},17z&place=1004480021$/);
+  expect(await page.evaluate(() => window.history.length), "no history entry").toBe(before);
 });

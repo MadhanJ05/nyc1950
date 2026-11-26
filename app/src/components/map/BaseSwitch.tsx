@@ -5,6 +5,9 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import type { MapController, MapState } from "@/lib/map/controller";
 import { dividerX, pctAt, stepDivider } from "@/lib/map/divider";
 import { pressAndHold } from "@/lib/map/press";
+import { DESKTOP_MIN_WIDTH, PANEL_WIDTH, SEARCH_BAND_PX, sheetHeight } from "@/lib/map/camera";
+import { openPlaceAt } from "@/lib/map/place";
+import { sheetAt } from "@/lib/map/sheet";
 import styles from "./BaseSwitch.module.css";
 
 /**
@@ -197,7 +200,74 @@ const LAYER_NAMES = { districts: "1950 districts", landmarks: "Landmarks", stree
  * load, kept in the MapController for the tab and stored nowhere; "not loading right now" beside a layer whose data
  * failed. Escape closes it and returns focus to the button. The search overlays have no toggle.
  */
-export function LayersControl({ controller }: { controller: MapController }) {
+/**
+ * The centre of the visible map area in viewport px (Req 45.2): right of the 424 px Panel from 900 px, else between the
+ * search band and the top of the Bottom_Sheet in its current state. Pure.
+ */
+export function visibleCentre(v: { width: number; height: number }, scrollY: number): { x: number; y: number } {
+  if (v.width >= DESKTOP_MIN_WIDTH) return { x: PANEL_WIDTH + (v.width - PANEL_WIDTH) / 2, y: v.height / 2 };
+  const bottom = v.height - sheetHeight(v, sheetAt(scrollY, v.height));
+  return { x: v.width / 2, y: (SEARCH_BAND_PX + Math.max(SEARCH_BAND_PX, bottom)) / 2 };
+}
+
+/**
+ * "What's here?" (nyc-map task 9.9; Req 45): the Place_Card of the visible map centre, as a tap there would open it; a
+ * crosshair (hidden from assistive technology) marks that centre while this button or the map canvas has focus, and
+ * Enter on the focused canvas does the same. MapLibre's own keyboard handler pans 100 px with the arrows and zooms one
+ * level with `+` and `-` (Req 45.4).
+ */
+export function WhatsHere({ controller, map }: { controller: MapController; map: MapLibreMap }) {
+  const [focus, setFocus] = useState(false);
+  const [centre, setCentre] = useState<{ x: number; y: number } | null>(null);
+  const here = (): { x: number; y: number } => visibleCentre({ width: window.innerWidth, height: window.innerHeight }, window.scrollY);
+  const run = (): void => {
+    const p = here();
+    const r = map.getCanvas().getBoundingClientRect();
+    const at = map.unproject([p.x - r.left, p.y - r.top]);
+    void openPlaceAt(controller, { lat: at.lat, lon: at.lng }, { openedBy: "whats_here" });
+  };
+  const runRef = useRef(run);
+  runRef.current = run;
+  useEffect(() => {
+    const canvas = map.getCanvas();
+    const on = (): void => {
+      setCentre(here());
+      setFocus(true);
+    };
+    const off = (): void => setFocus(false);
+    const key = (e: globalThis.KeyboardEvent): void => {
+      if (e.key === "Enter") runRef.current();
+    };
+    canvas.addEventListener("focus", on);
+    canvas.addEventListener("blur", off);
+    canvas.addEventListener("keydown", key);
+    return () => {
+      canvas.removeEventListener("focus", on);
+      canvas.removeEventListener("blur", off);
+      canvas.removeEventListener("keydown", key);
+    };
+  }, [map]);
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.chip}
+        onClick={run}
+        onFocus={() => {
+          setCentre(here());
+          setFocus(true);
+        }}
+        onBlur={() => setFocus(false)}
+        data-whats-here=""
+      >
+        What&rsquo;s here?
+      </button>
+      {focus && centre ? <span className={styles.focusCrosshair} style={{ left: centre.x, top: centre.y }} aria-hidden="true" data-crosshair="" /> : null}
+    </>
+  );
+}
+
+export function LayersControl({ controller, map }: { controller: MapController; map?: MapLibreMap }) {
   const toggles = useSlice(controller, (s) => s.toggles);
   const health = useSlice(controller, (s) => s.health);
   const [open, setOpen] = useState(false);
@@ -210,9 +280,12 @@ export function LayersControl({ controller }: { controller: MapController }) {
         button.current?.focus();
       }
     }}>
-      <button ref={button} type="button" className={`${styles.chip} ${styles.current}`} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}>
-        Layers
-      </button>
+      <div className={styles.layersRow}>
+        {map ? <WhatsHere controller={controller} map={map} /> : null}
+        <button ref={button} type="button" className={`${styles.chip} ${styles.current}`} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}>
+          Layers
+        </button>
+      </div>
       {open ? (
         <fieldset id={panelId} className={styles.layersPanel}>
           <legend className={`label ${styles.layersLegend}`}>Map layers</legend>

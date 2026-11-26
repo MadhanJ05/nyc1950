@@ -214,6 +214,25 @@
   gap: 6px;
 }
 
+/* The What_Is_Here_Control's focus crosshair (Req 45.3), shown only while it or the canvas has focus: at the visible map centre, fixed, taking no pointer events. */
+.focusCrosshair {
+  position: fixed;
+  z-index: 3;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--lamp), var(--lamp)) center / 2px 100% no-repeat,
+    linear-gradient(var(--lamp), var(--lamp)) center / 100% 2px no-repeat;
+}
+
+/* "What's here?" beside "Layers" (Req 45.1), so the open layers panel never pushes it onto the zoom buttons. */
+.layersRow {
+  display: flex;
+  gap: 6px;
+}
+
 .layersPanel {
   display: grid;
   gap: 4px;
