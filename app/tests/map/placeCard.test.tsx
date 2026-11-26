@@ -62,3 +62,18 @@ describe("PlaceCard", () => {
     expect(controller.getState().card.kind).toBe("none");
   });
 });
+
+describe("neighbourhood and Nearest_Landmark (Req 44.1)", () => {
+  it("states the 1950 neighbourhood with today's name when it differs, and opens the Landmark_Card from the nearest landmark", async () => {
+    const { neighbourhoodLine, landmarkLine } = await import("@/components/map/PlaceCard");
+    expect(neighbourhoodLine({ name: "Lower East Side", name_today: "East Village" })).toBe("Neighbourhood in 1950: Lower East Side (nearest named area), today: East Village");
+    expect(neighbourhoodLine({ name: "Chelsea", name_today: null })).toBe("Neighbourhood in 1950: Chelsea (nearest named area)");
+    expect(landmarkLine({ name: "Roxy Theatre", distance_m: 120 })).toBe("Nearest 1950 landmark: Roxy Theatre, 120 m");
+    render(<PlaceCard />);
+    const withExtras = { ...LOT, neighbourhood: { name: "Lower East Side", name_today: "East Village" }, landmark: { id: "roxy", name: "Roxy Theatre", distance_m: 120 } };
+    await act(async () => openPlaceAt(controller, { lat: 40.727284, lon: -73.986641 }, { fetch: answer(withExtras) }));
+    expect(document.body.textContent).toContain("Neighbourhood in 1950: Lower East Side (nearest named area), today: East Village");
+    fireEvent.click(screen.getByRole("button", { name: "Nearest 1950 landmark: Roxy Theatre, 120 m" }));
+    expect(controller.getState().card).toEqual({ kind: "landmark", id: "roxy", openedBy: "nearest" });
+  });
+});

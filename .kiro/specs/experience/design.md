@@ -1018,6 +1018,8 @@ The privacy properties (1–4) are required. The others guard the pure logic whe
 
 ### Property 16: No search-flow state renders a district picker or any choice control
 
+> **Amended by nyc-map** (Requirement 33.4, 33.5, 33.7): the property excludes the Map_Controls, the Card_Actions, the Layers_Control checkboxes, the Landmarks_In_View links and the Share button with its link field by their role and accessible name, and still fails on any other control that selects, ranks or offers a district, a Candidate or a neighbourhood as the answer to a Search.
+
 **[Added 25 Nov 2026 (zero-choice lookup)]** *For any* generated terminal or intermediate `SearchState` (any resolve status of the closed set plus unknown strings, 1 to 6 Candidates, 0 to 3 Places with any `place_total`, any Lookup_Outcome including legacy `incomplete`, any notices and Search_Report), rendering the screen that `placementFor` selects produces no element with `data-choice`, `aria-pressed`, `role="radio"`, a `<select>`, a selectable map outline, or visible text matching `/\b(pick|choose|select one)\b/i`, and the only buttons are cancel, Partial_Retry, Try_Chips, Page_Viewer openers and the Report_Link.
 
 **Validates: Requirements 36.1, 36.2, 36.5, 36.6, 39.8, 41.1, 41.2, 41.3, 41.4**

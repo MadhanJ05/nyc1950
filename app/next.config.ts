@@ -67,6 +67,7 @@ const nextConfig: NextConfig = {
       "./data/boston.geojson",
       "./data/vanished_streets.json",
       "./data/rename_extents.json",
+      "./data/landmarks.json",
     ],
     // The Record_Page calls `assetVersions()` (it reads suppressions.json for the `s` version of image URLs). Home is
     // prerendered, so it needs no entry. Keys are picomatch globs: a literal `[ed]` is a character class there and never

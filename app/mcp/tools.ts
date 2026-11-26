@@ -33,6 +33,9 @@ import type { ReaderCache } from "../src/lib/reader/cache";
 import type { SuppressionSet } from "../src/lib/reader/evidence";
 import type { FetchLike } from "../src/lib/reader/images";
 import type { PageIndex } from "../src/lib/reader/pageIndex";
+import { createAliasLoader } from "../src/lib/reader/aliases";
+import type { AliasIndex } from "../src/lib/reader/match";
+import { lotEntryFromTuple, lotMatch, type LotEntry, type LotIndex } from "../src/lib/lot/lotIndex";
 
 // ---------- deps and results ----------
 
@@ -61,7 +64,7 @@ export type ToolResult =
   | { content: [{ type: "text"; text: string }, { type: "image"; data: string; mimeType: "image/jpeg" }] }
   | { content: [{ type: "text"; text: string }]; isError: true };
 
-export const TOOL_NAMES = ["resolve_address", "list_district_pages", "read_page_region", "get_cached_reading"] as const;
+export const TOOL_NAMES = ["resolve_address", "list_district_pages", "read_page_region", "get_cached_reading", "get_year_built"] as const;
 export type ToolName = (typeof TOOL_NAMES)[number];
 
 /** The Name_Side_Limit in percent of the page width. */
@@ -104,11 +107,18 @@ export const getCachedReadingShape = {
   file: z.string().describe("Page image file name from list_district_pages."),
 };
 
+/** nyc-map Req 32.1: the year the building on a Manhattan lot was built, from the committed Lot_Index. */
+export const getYearBuiltShape = {
+  house_number: z.string().describe("House number as written, e.g. '74' or '22 1/2'. At most 12 characters."),
+  street: z.string().describe("Manhattan street, e.g. 'E 7th St' or 'East 7th Street'. At most 80 characters."),
+};
+
 const SHAPES = {
   resolve_address: resolveAddressShape,
   list_district_pages: listDistrictPagesShape,
   read_page_region: readPageRegionShape,
   get_cached_reading: getCachedReadingShape,
+  get_year_built: getYearBuiltShape,
 } as const;
 
 export type RegionValue =
@@ -122,6 +132,7 @@ export interface ToolInputs {
   list_district_pages: { city: "manhattan" | "boston"; ed: string };
   read_page_region: { city: "manhattan" | "boston"; ed: string; file: string; region: RegionValue };
   get_cached_reading: { city: "manhattan" | "boston"; ed: string; file: string };
+  get_year_built: { house_number: string; street: string };
 }
 
 // ---------- Tool_Error ----------
@@ -198,6 +209,15 @@ export async function validateInput<T extends ToolName>(deps: McpDeps, tool: T, 
   if (!shaped.ok) return shaped;
   const value = shaped.value;
   if (tool === "resolve_address") return shaped;
+  if (tool === "get_year_built") {
+    // The Lot_Route's limits (nyc-map Req 20.1): house 12 characters, street 80.
+    const y = value as ToolInputs["get_year_built"];
+    if (y.house_number.trim() === "") return fail("house_number", "must not be blank");
+    if (y.house_number.length > 12) return fail("house_number", "must be at most 12 characters");
+    if (y.street.trim() === "") return fail("street", "must not be blank");
+    if (y.street.length > 80) return fail("street", "must be at most 80 characters");
+    return shaped;
+  }
 
   const v = value as ToolInputs["list_district_pages"] & Partial<ToolInputs["read_page_region"]>;
   if (v.region !== undefined) {
@@ -531,5 +551,48 @@ export function getCachedReading(deps: McpDeps, input: unknown): Promise<ToolRes
     const hidden = new Set(suppressedLinesOf(key, sup));
     const persons = (reading?.persons ?? []).filter((p) => !hidden.has(p.line)).map((p) => pick(p, PERSON_KEYS));
     return jsonResult({ persons, header: header === null || headerSuppressed(key, sup) ? null : pick(header, HEADER_KEYS) });
+  });
+}
+
+// ---------- get_year_built (nyc-map task 18.1; Req 32.1, 32.2) ----------
+
+/** The text result when no lot matches: not an error, an answer. */
+export const NO_LOT_TEXT = "No Manhattan lot in NYC PLUTO matches this house number and street.";
+
+const lotData = new Map<string, Promise<{ index: LotIndex; aliases: AliasIndex }>>();
+
+/** The committed Lot_Index (`app/data/lot_index.json`, tuple form) and Alias_Table, read once per data directory. */
+function loadLotData(dataDir: string): Promise<{ index: LotIndex; aliases: AliasIndex }> {
+  let p = lotData.get(dataDir);
+  if (!p) {
+    p = (async () => {
+      const raw = JSON.parse(await readFile(path.join(dataDir, "lot_index.json"), "utf8")) as Record<string, unknown>;
+      const out: Record<string, LotEntry> = {};
+      for (const [k, v] of Object.entries(raw)) {
+        const e = Array.isArray(v) ? lotEntryFromTuple(v) : null;
+        if (e === null) throw new Error(`lot_index: bad entry ${JSON.stringify(k)}`);
+        out[k] = e;
+      }
+      const aliases = await createAliasLoader({ path: path.join(dataDir, "aliases.json") })();
+      return { index: Object.freeze(out), aliases };
+    })();
+    p.catch(() => lotData.delete(dataDir));
+    lotData.set(dataDir, p);
+  }
+  return p;
+}
+
+/**
+ * `{ bbl, year, approximate, conflict }` of the Lot_Match, or NO_LOT_TEXT. Reads only the committed files: no network,
+ * no file write, no model call. The Lot_Route sends no BBL (Req 30.6); the tool does, for research use (Req 32.1).
+ */
+export function getYearBuilt(deps: McpDeps, input: unknown): Promise<ToolResult> {
+  return shell(async () => {
+    const v = await validateInput(deps, "get_year_built", input);
+    if (!v.ok) return v.error;
+    const { index, aliases } = await loadLotData(deps.dirs.data);
+    const m = lotMatch(index, v.value.house_number.trim(), v.value.street.trim(), aliases);
+    if (!m) return textResult(NO_LOT_TEXT);
+    return jsonResult({ bbl: m.bbl, year: m.year, approximate: m.approximate, conflict: m.conflict });
   });
 }

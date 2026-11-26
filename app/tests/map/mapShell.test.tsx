@@ -215,7 +215,12 @@ describe("Map_Home in the (map) group (task 5.8)", () => {
     const text = html.slice(at).replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
     // Then and now (task 13.3): the default line names both surveys in view; CSS shows the one for the Year_Switch.
     expect(text).toContain("Aerial surveys 1951 and 2024");
-    expect(text).toContain("Aerial survey 2024 · © City of New York, CC BY 4.0 · Census: National Archives");
+    // Task 16.3: the full line of Req 31.1, with the landmark sources while the Landmark_Layer is on (CSS on data-landmarks).
+    expect(text).toContain(
+      "Aerial survey 2024 · © City of New York, CC BY 4.0 · Streets: U.S. Census Bureau TIGER/Line · Building years: NYC PLUTO, NYC Open Data · Census: National Archives · Landmarks: sources on each card",
+    );
+    expect(html).toMatch(/<a href="https:\/\/data\.cityofnewyork\.us\/d\/64uk-42ks" aria-label="NYC PLUTO on NYC Open Data"[^>]*>NYC PLUTO<\/a>/);
+    expect(attributionCss).toMatch(/\[data-landmarks="off"\]\) \.landmarks \{\s*display: none;/);
     expect(html).toMatch(/<aside[^>]*aria-label="Map credits"[^>]*data-attribution-line=""/);
     expect(html).toMatch(/<a href="https:\/\/creativecommons\.org\/licenses\/by\/4\.0\/" aria-label="CC BY 4\.0 licence text"[^>]*>CC BY 4\.0<\/a>/);
   });

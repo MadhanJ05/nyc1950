@@ -32,6 +32,20 @@
   cursor: pointer;
 }
 
+/* The Nearest_Landmark line (Req 44.1): text that opens the Landmark_Card, 44 px tall to tap. */
+.inlineLink {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .eyebrow {
   margin: 0;
   color: var(--smoke);

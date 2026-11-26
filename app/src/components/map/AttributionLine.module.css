@@ -67,6 +67,11 @@
   display: none;
 }
 
+/* "Landmarks: sources on each card" only while the Landmark_Layer is on (Req 31.1); the island sets data-landmarks. */
+:global([data-landmarks="off"]) .landmarks {
+  display: none;
+}
+
 /* The surveys in view (task 13.3): 1951 and 2024 by default, 1924 and 2024, or 2024 alone. */
 .y1924,
 .yToday {

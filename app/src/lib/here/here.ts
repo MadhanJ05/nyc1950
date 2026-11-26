@@ -107,9 +107,42 @@ export interface HereData {
 export interface HereExtras {
   vanished: { n: string; from: string; to: string; coordinates: [number, number][] }[];
   renames: { today_key: string | null; name_1950: string; stretch: [number, number][][] }[];
+  /** The Landmark_Set server copy (`data/landmarks.json`, task 7.x): Point landmarks and Neighbourhood points. */
+  landmarks?: { id: string; name: string; geometry: { type: string; coordinates: unknown } }[];
+  neighbourhoods?: { id: string; name_1950: string; name_today: string | null; point: [number, number] }[];
 }
 
-export const NO_EXTRAS: HereExtras = Object.freeze({ vanished: [], renames: [] }) as HereExtras;
+export const NO_EXTRAS: HereExtras = Object.freeze({ vanished: [], renames: [], landmarks: [], neighbourhoods: [] }) as HereExtras;
+
+/** Ground distance in metres between two positions (equirectangular at the first). */
+function groundM(lat: number, lon: number, lat2: number, lon2: number): number {
+  return Math.hypot((lon2 - lon) * 111320 * Math.cos((lat * Math.PI) / 180), (lat2 - lat) * 110540);
+}
+
+/** Req 44.1, glossary Neighbourhood_1950: the Neighbourhood whose point is nearest, within 1,500 m, or null. */
+export function neighbourhoodAt(extras: HereExtras, lat: number, lon: number): HereResponse["neighbourhood"] {
+  let best: { d: number; n: NonNullable<HereExtras["neighbourhoods"]>[number] } | null = null;
+  for (const n of extras.neighbourhoods ?? []) {
+    const d = groundM(lat, lon, n.point[1], n.point[0]);
+    if (d <= 1500 && (best === null || d < best.d || (d === best.d && n.id < best.n.id))) best = { d, n };
+  }
+  if (!best) return null;
+  const today = best.n.name_today && best.n.name_today !== best.n.name_1950 ? best.n.name_today : null;
+  return { name: best.n.name_1950, name_today: today };
+}
+
+/** Req 44.1, glossary Nearest_Landmark: the Point Landmark nearest, within 300 m, its distance rounded to 10 m. */
+export function landmarkNear(extras: HereExtras, lat: number, lon: number): HereResponse["landmark"] {
+  let best: { d: number; id: string; name: string } | null = null;
+  for (const l of extras.landmarks ?? []) {
+    if (l.geometry?.type !== "Point" || !Array.isArray(l.geometry.coordinates)) continue;
+    const [x, y] = l.geometry.coordinates as [number, number];
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    const d = groundM(lat, lon, y, x);
+    if (d <= 300 && (best === null || d < best.d || (d === best.d && l.id < best.id))) best = { d, id: l.id, name: l.name };
+  }
+  return best ? { id: best.id, name: best.name, distance_m: Math.round(best.d / 10) * 10 } : null;
+}
 
 export function buildHereData(index: LotIndex, manhattan: CityDataset, extras: HereExtras = NO_EXTRAS): HereData {
   const points = lotPoints(index);
@@ -189,8 +222,8 @@ function answerFor(data: HereData, p: LotPoint | null, lat: number, lon: number)
   return {
     lot: p === null ? null : hereLot(p, data.extras),
     districts: districtsAt(data.manhattan, at.lat, at.lon),
-    neighbourhood: null,
-    landmark: null,
+    neighbourhood: neighbourhoodAt(data.extras, at.lat, at.lon),
+    landmark: landmarkNear(data.extras, at.lat, at.lon),
     // The tapped spot, not the lot centre: the street that ran there (Req 44.6).
     vanished: vanishedAt(data.extras, lat, lon),
   };

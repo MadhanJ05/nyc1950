@@ -17,11 +17,13 @@ export const dynamic = "force-dynamic";
 // The Map_Data server copies (task 9.3): the Vanished_Streets and the rename stretches, copied by copy-data.mjs to
 // `<cwd>/data/` and traced for this route (next.config.ts). Missing files leave those answers empty.
 async function loadHereExtras(): Promise<HereExtras> {
-  const [v, r] = await Promise.all([
+  const [v, r, l] = await Promise.all([
     readFile(path.join(process.cwd(), "data", "vanished_streets.json"), "utf8").then(JSON.parse).catch(() => ({ lines: [] })),
     readFile(path.join(process.cwd(), "data", "rename_extents.json"), "utf8").then(JSON.parse).catch(() => ({ entries: [] })),
+    // The Landmark_Set server copy (task 9.3): Neighbourhood_1950 and Nearest_Landmark (Req 44.1).
+    readFile(path.join(process.cwd(), "data", "landmarks.json"), "utf8").then(JSON.parse).catch(() => ({ landmarks: [], neighbourhoods: [] })),
   ]);
-  return { vanished: v.lines ?? [], renames: r.entries ?? [] };
+  return { vanished: v.lines ?? [], renames: r.entries ?? [], landmarks: l.landmarks ?? [], neighbourhoods: l.neighbourhoods ?? [] };
 }
 
 const hereData = createHereDataLoader(loadLotIndex, () => getDataset(), loadHereExtras);

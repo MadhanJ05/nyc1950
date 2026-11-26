@@ -19,7 +19,16 @@ import styles from "./MapBackdrop.module.css";
 export function MapBackdrop({ world, hero, children }: { world: MapWorld; hero: HeroPicture; children?: ReactNode }) {
   const style = { "--hero-pos-desktop": hero.position.desktop, "--hero-pos-mobile": hero.position.mobile } as CSSProperties;
   return (
-    <div className={styles.backdrop} role="region" aria-label="Aerial map of Manhattan, 1951" data-map-backdrop={world} style={style}>
+    <div
+      className={styles.backdrop}
+      role="region"
+      aria-label="Aerial map of Manhattan, 1951"
+      aria-describedby="map-view-desc"
+      data-map-backdrop={world}
+      style={style}
+    >
+      {/* Task 16.1: the layers on and the Landmarks in view, written by the live map (lib/map/live.ts attachRegion). */}
+      <p id="map-view-desc" className="visually-hidden" data-map-desc="" />
       <div className={styles.ground} aria-hidden="true">
         {world === "home" ? (
           <picture className={styles.picture} data-hero-image="">

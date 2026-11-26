@@ -53,6 +53,8 @@ Decisions (settled by the coordinator):
 
 ### Requirement 1: Server, launch and layout
 
+> **Amended by nyc-map** (Requirement 32.1: criterion 3 has a fifth Read_Only_Tool, `get_year_built` (inputs `house_number`, `street`; `{ bbl, year, approximate, conflict }` from the committed Lot_Index, or a text answer that no lot matches).)
+
 **User Story:** As a developer, I want a local stdio MCP server in the repo, so that Kiro and other MCP clients can use the project's page tools.
 
 #### Acceptance Criteria
@@ -150,6 +152,8 @@ Decisions (settled by the coordinator):
 4. THE Census_MCP SHALL return no Anthropic key and no other secret in any Tool result, Tool_Error or log line.
 
 ### Requirement 9: Registration, docs and offline tests
+
+> **Amended by nyc-map** (Requirement 32.3, 32.4: criterion 2 covers five tools; `get_year_built` joins the auto-approve lists of both registrations (the coordinator's edit of `.kiro/settings/mcp.json`), and the offline tests list five tools.)
 
 **User Story:** As a developer, I want the server registered and documented, and tested offline, so that I can use it at once and trust it.
 

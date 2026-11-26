@@ -656,6 +656,8 @@ Plan of record: no paid re-recording of the Answer_Key pages is planned in this 
 
 ### Requirement 25: Nearby-numbers read
 
+> **Amended by nyc-map** (Requirement 2: a Nearby_Household's `also_on` lists only runs whose first line has the house number written on that line, never a number carried forward from an earlier line or page.)
+
 **[Added 25 Nov 2026 (zero-choice lookup)]**
 
 **User Story:** As a visitor whose house number was not found, I want to see the households at the nearest numbers on my street in 1950, with the handwritten evidence, so that the answer still shows me who lived on that stretch of street.

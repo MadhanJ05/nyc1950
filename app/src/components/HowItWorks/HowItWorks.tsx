@@ -12,11 +12,15 @@ const STEPS: { name: string; text: string }[] = [
   { name: "Record", text: "You get the household with the handwritten line beside it. Every person shows the district, the sheet and the line number they were read from, and you can open the original page. When the address cannot be placed with confidence, the site says so and offers the district map instead of a family." },
 ];
 
-const CREDITS: { name: string; url: string; text: string }[] = [
+const CREDITS: { name: string; url?: string; text: string }[] = [
   { name: "National Archives, 1950 census", url: "https://1950census.archives.gov/", text: "the page images, the enumeration district descriptions and the metadata." },
   { name: "AWS Open Data bucket nara-1950-census", url: "https://registry.opendata.aws/nara-1950-census/", text: "where the page images are fetched from." },
   { name: "U.S. Census Geocoder", url: "https://geocoding.geo.census.gov/geocoder/", text: "address to point." },
   { name: "Census TIGER/Line 2024", url: "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html", text: "streets, railroads and water, used to rebuild the 1950 district outlines." },
+  { name: "City of New York aerial surveys", url: "https://creativecommons.org/licenses/by/4.0/", text: "the 1924, 1951 and 2024 photographs of the map, © City of New York, used under CC BY 4.0 (the link is the licence)." },
+  { name: "NYC PLUTO 26v3", url: "https://data.cityofnewyork.us/d/64uk-42ks", text: "the year each building there today was built, from NYC Open Data. Only Manhattan lots are used." },
+  { name: "MapLibre GL JS", url: "https://maplibre.org/", text: "the map engine, used under the BSD-3-Clause licence." },
+  { name: "1950 landmarks", text: "each landmark card lists its own sources, by title, with links." },
   { name: "Anthropic Claude", url: "https://www.anthropic.com/claude", text: "finds the right sheets and reads the handwritten households." },
   { name: "IBM Plex Mono", url: "https://github.com/IBM/plex", text: "the typeface of the district, sheet and line references and of the street and district names on the Manhattan map, used under the SIL Open Font License." },
   { name: "Inter Tight", url: "https://github.com/rsms/inter-tight", text: "the typeface of the text and of the neighbourhood and landmark names on the Manhattan map, used under the SIL Open Font License." },
@@ -111,6 +115,25 @@ export function HowItWorksView({ figures }: { figures: readonly BaselineFigure[]
         </p>
       </section>
 
+      <section className={styles.block} aria-labelledby="map-names">
+        <h2 id="map-names" className={styles.heading}>
+          Street names, building years and taps
+        </h2>
+        <p className={styles.text} data-street-names="">
+          The street names on the map are the names of 1950. They come from the streets the 1950 district descriptions
+          name, with a cited table for the streets renamed since. A street the data cannot show existed in 1950 has no
+          label.
+        </p>
+        <p className={styles.text} data-year-built="">
+          The year a building went up comes from NYC PLUTO. When the building there today went up after 1950, the record
+          says so first, because the people on the page lived in an older building on that lot. The years of old
+          buildings are often estimates, and an estimate reads &ldquo;about&rdquo;.
+        </p>
+        <p className={styles.text} data-tap="">
+          A tap on the map finds the nearest lot centre, so on a large building it can name the lot next door.
+        </p>
+      </section>
+
       <section className={styles.block} aria-labelledby="credits">
         <h2 id="credits" className={styles.heading}>
           Sources and credits
@@ -118,7 +141,7 @@ export function HowItWorksView({ figures }: { figures: readonly BaselineFigure[]
         <ul className={styles.list}>
           {CREDITS.map((c) => (
             <li key={c.name}>
-              <a href={c.url}>{c.name}</a>: {c.text}
+              {c.url ? <a href={c.url}>{c.name}</a> : c.name}: {c.text}
             </li>
           ))}
         </ul>

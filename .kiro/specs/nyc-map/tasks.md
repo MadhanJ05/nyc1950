@@ -494,6 +494,7 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - **Validates: Requirements 17.12, 33.4, 33.5**
   - [ ] 8.9 Retire the reading-room Home
     - After a grep confirms no other screen uses them, delete `components/HomePrint`, `components/Door` (Door_Card pair), `components/HeroIntro`, `components/HomeSearch`, the Lamp_Vignette Home styles in `page.module.css`, `app/scripts/build-home-print.ts`, `lib/images/homePrint.ts`, `public/home/print.*` and their tests; `(map)/page.tsx` renders only the Map_Home, statically prerendered with the Fixture_Mode badge decided at build time; set the Home floors of `app/scripts/lighthouse-check.mjs` to Req 29.8 (performance ≥ 98, others 100, LCP < 1.8 s, CLS 0)
+    - As built (26 Nov, Req 33.3): the Home_Print had no user left on any screen, so its component, `lib/images/homePrint.ts`, `scripts/build-home-print.ts`, `public/home/print.*`, the `home-print:build` script and its two test files are removed; the E2E check that Map_Home requests no Home_Print stays
     - _Requirements: 15.5, 15.6, 29.8, 33.3_
   - [ ] 8.10 Add the search flow, the answer layout checks and screenshots
     - `flows.spec.ts` at both Viewports: search 74 E 7th St → Flight → Landing_Camera with the 31-533 overlay and Pin (the Record_Panel heading is asserted in task 10.4); `erased_w63` shows four District_Labels (`queryRenderedFeatures`) with no two overlapping and the Pin_Tag unclipped; the "Search again" bounding box touches no other element; `screens.json`: `map-home-suggestions`, `map-reading-scanning`, `map-reading-flight` (animations paused), `map-erased-w63`, `map-partial`; remove the old Home entries
@@ -665,9 +666,11 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
   - [x] 14.2 Build the Bottom_Sheet
     - `components/map/BottomSheet.tsx` used by `Panel` below 900 px: handle "Show more"/"Show less", `aria-expanded` only in `full`, pointer/touch drag, transform-only 300 ms `--ease` (instant under reduced motion), `half` on Search start and when a Place_Card or Landmark_Card opens; Map_Search_Field floating at the top, the Year_Switch, Layers_Control and What_Is_Here_Control below it on the right, each touchable at ≥ 44 × 44 px, the open Layers_Control inside the visible area above the sheet; both maps' padding updated so the Pin, Place_Pin or Landmark stays above the sheet; slider spans the area above the sheet; Attribution_Line at the sheet foot in `full`, above the sheet edge otherwise
     - As built 26 Nov 2026: the Panel stays in the page's flow over the fixed map, so a Sheet_State is a page scroll (`lib/map/sheet.ts`); `SheetHandle` ("Show more"/"Show less", `aria-expanded` in `full`) steps the states and a Search start or a card brings it to `half`; drag is the page's own scroll. Still to do: keeping the Pin and Place_Pin above the sheet (map padding per state)
+    - As built (26 Nov, Req 26.10): a tap below 900 px that would end under the `half` sheet pans the map (`aboveSheetPanPx` in `lib/map/live.ts`) so the Place_Pin or Landmark sits in the middle of the map above it; instant under reduced motion and on the Map_Exhibition
     - _Requirements: 12.9, 17.6, 26.1, 26.2, 26.3, 26.4, 26.5, 26.6, 26.7, 26.8, 26.9, 26.10, 26.11_
-  - [ ] 14.3 Write Bottom_Sheet example tests
+  - [x] 14.3 Write Bottom_Sheet example tests
     - Keys, Enter/Space cycle, settle and flick, handle name and `aria-expanded`, start states, `half` on a card opening
+    - As built (26 Nov): `tests/map/sheet.test.ts` (states as page scrolls) and `tests/map/sheetHandle.test.tsx` (name, `aria-expanded`, the cycle, reduced motion, `half` on a Search start or a card, nothing on close or at 900 px and wider); settle and flick are the browser's own page scroll in the as-built sheet, so they have no test of ours
     - _Requirements: 26.2, 26.3, 26.4, 26.5, 26.10, 34.3_
   - [ ] 14.4 Add the sheet flows and screenshots
     - `flows.spec.ts` at 390 px: touch drag and keyboard; a tap → Place_Card in the Bottom_Sheet at `half` with the Place_Pin above the sheet → Place_Action → the Record_Panel in the sheet; `screens.json` (390 only): `map-sheet-peek`, `map-sheet-half`, `map-sheet-full`, `map-sheet-place-card`
@@ -709,53 +712,63 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
 - [ ] 16. Accessibility, reduced motion and attribution
   - [ ] 16.1 Make the Panel the accessible truth
     - Map_View region named "Aerial map of {district or Manhattan}, {years in view}" with a visually hidden description naming the layers that are on and the number of Landmarks in view, never the only place a 1950 street name is given; Panel text for address, EDs with Sides, estimated position sentence, Vanished_Label, aerial years, the open card and the Landmarks_In_View; "Skip to the record"/"Skip to the panel" to the Panel `h1`; the focus order of Req 27.3 (with the Layers_Control and What_Is_Here_Control after the Year_Switch); `--lamp` focus ring ≥ 3:1 on every map control, marker, the Layers_Control checkboxes, the Card_Actions and the Landmarks_In_View links; chip and halo contrast checks
+    - As built (26 Nov), done: `lib/map/region.ts` (`regionName`, `regionDescription`) and `attachRegion` in `lib/map/live.ts` keep the MapBackdrop region's `aria-label` ("Aerial map of district 31-533, 1951 and 2024", "Drawn map of San Juan Hill, 1950") and its `aria-describedby` hidden description (layers on, Landmarks rendered in view, counted at each camera stop; no street names) current. Not yet: the skip link still targets `<main>` rather than the Panel `h1`, and the focus order and focus-ring contrast are covered only by the axe runs of task 16.5
     - _Requirements: 13.11, 27.1, 27.2, 27.3, 27.4, 27.5, 27.6, 27.12_
-  - [ ] 16.2 Apply reduced motion across the map
+  - [x] 16.2 Apply reduced motion across the map
     - Under `prefers-reduced-motion: reduce`: `jumpTo`, no inertia, tiles/overlays/Pin/live map and label sets shown at once, card camera moves instant, sheet settles at once; `--ease` drives the Flight, cross-fade, develop, entrances, card moves and sheet; no flicker; nothing conveyed only by motion
+    - As built (26 Nov): already in place from groups 5 to 14: the island jumps (`jumpTo`) for every Flight request under reduced motion, the Tile_Develop is 0 (`developMs`), label sets show at once (`text-opacity-transition` 0), MapLibre's own inertia follows the device setting (`reduceMotion` left unset), the Base switch settles at once, the sheet scrolls with `behavior: "auto"`, and no card moves the camera; checked by the reduced-motion flow of task 16.5
     - _Requirements: 14.8, 28.1, 28.2, 28.3, 28.4, 28.5_
-  - [ ] 16.3 Add the Attribution_Line and credits
+  - [x] 16.3 Add the Attribution_Line and credits
     - `components/map/AttributionLine.tsx`: bottom right (above the sheet on mobile), Data_Font label size, ≥ 4.5:1, "Aerial survey <years> · © City of New York, CC BY 4.0 · Streets: U.S. Census Bureau TIGER/Line · Building years: NYC PLUTO, NYC Open Data · Census: National Archives", plus "· Landmarks: sources on each card" while the Landmark_Layer is on; "CC BY 4.0" and "NYC PLUTO" links with descriptive names; hero attribution before the engine loads
     - How_It_Works credits the 1924/1951/2024 aerials, NYC PLUTO 26v3, MapLibre GL JS (licence), TIGER/Line 2024, the Landmark_Table sources, IBM Plex Mono and Inter Tight under the SIL Open Font License (already added in task 6.3), and the experience Req 19.3 sources; explains in plain words the year built, how the 1950 street names were chosen, that streets whose 1950 existence the data cannot show are unlabelled, and that a tap finds the nearest lot centre and can miss on large buildings; footer credits, Report_Link and How_It_Works link at the Panel/sheet foot
+    - As built (26 Nov): the full line with "NYC PLUTO" linked to NYC Open Data dataset 64uk-42ks (the one `data/fetch_data.sh` reads); "· Landmarks: sources on each card" hidden by CSS while the island sets `data-landmarks="off"`; How_It_Works credits the City of New York surveys (CC BY 4.0), NYC PLUTO 26v3, MapLibre GL JS (BSD-3-Clause) and the per-card landmark sources, and a new section explains the 1950 street names, unlabelled streets, the year built and the nearest-lot tap. The How_It_Works number rule now allows the names CC BY 4.0, PLUTO 26v3, BSD-3-Clause and the years 1924 and 1951
     - _Requirements: 12.5, 22.6, 31.1, 31.2, 31.3, 31.4, 31.6, 31.7_
   - [ ]* 16.4 Write attribution and accessibility component tests
     - Attribution text per year view and with the Landmark_Layer on and off, link names, region name per screen, hidden description, skip link target, focus order of the Map_App controls
+    - As built (26 Nov), part: `tests/map/region.test.ts`, the attribution checks in `mapShell.test.tsx`, the credits checks in `howItWorks.test.tsx`; not yet the focus-order test
     - _Requirements: 22.6, 27.2, 27.3, 27.4, 27.12, 31.2_
-  - [ ] 16.5 Add axe and reduced-motion checks to the E2E_Suite
+  - [x] 16.5 Add axe and reduced-motion checks to the E2E_Suite
     - axe on every Map_App screen and state of the Screenshot_Set, including the open Place_Card, Landmark_Card and Layers_Control, at both Viewports with zero violations; under reduced motion the camera reaches the Landing_Camera within one frame of the Resolve_Response and no tile fade runs
+    - As built (26 Nov): axe already runs on every Screenshot_Set entry at both Viewports (`scenarios.spec.ts`), which covers the open Place_Card, Landmark_Card, Layers_Control and the Map_Exhibition; `explore.spec.ts` adds the reduced-motion flow (one camera move for a Search, `raster-fade-duration` 0)
     - _Requirements: 27.7, 35.4_
   - [ ] 16.6 Checkpoint: accessibility and attribution
     - Run `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh`; review the attribution and focus rings on `map-record-found`, `map-place-card`, `map-layers-open` and `map-year-1924` at 390 and 1440 px once. Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 36.1, 36.2, 36.4_
 
 - [ ] 17. Performance budgets and Lighthouse
-  - [ ] 17.1 Implement the hero alignment arithmetic
+  - [x] 17.1 Implement the hero alignment arithmetic
     - `app/src/lib/map/heroAlign.ts` (pure): screen position of a ground point in the `object-fit: cover` Hero_Image and at the Home_Camera in the live map; two committed reference points in `camera.ts`
+    - As built (26 Nov): `heroScreenPx`, `liveScreenPx`, `heroOffsetPx` over the existing `heroAlignedCamera` (hero.ts, task 5.x); `HERO_REFERENCE_POINTS` in camera.ts are the Empire State and Chrysler Buildings
     - _Requirements: 29.4_
-  - [ ] 17.2 Write property test for hero alignment
+  - [x] 17.2 Write property test for hero alignment
     - **Property 17: The Hero_Image and the live map align** (required), `app/tests/map/heroAlign.property.test.ts`, generated viewport sizes at both breakpoints, within 2 px
     - **Validates: Requirements 29.4**
   - [ ] 17.3 Add the performance checks to the E2E_Suite
     - `app/e2e/measurements.spec.ts`: the two reference points align within 2 px in the browser at the Home_Camera; Map_Home requests no `map-island` file before the first Map_Intent (or before LCP with a Camera_URL) and the Map_Record only after LCP; no Tile_Proxy response is 404; CLS exactly 0 on Map_Home, the Map_Record and the Map_Exhibition, including a card opening and the Layers_Control, measured as the sum of `layout-shift` entries from a `PerformanceObserver`, reporting the shifting element when above 0 (never loosen the floor); first Map_Intent to first live frame ≤ 1.5 s at 1440×900; first live frame to Avenue_Labels and Neighbourhood_Labels drawn ≤ 1.0 s (a `sourcedata` plus `idle` probe exposed only in Fixture_Mode builds); no long task over 100 ms during a scripted two-second pan at zoom 15 or more; Map_Data and glyph `transferSize` at the Home_Camera before any move ≤ 250 KB
     - _Requirements: 29.4, 29.5, 29.12, 29.13, 29.14, 29.15, 35.5, 54.3_
-  - [ ] 17.4 Add the Map_Lighthouse_Pages to the Lighthouse_Check
+  - [x] 17.4 Add the Map_Lighthouse_Pages to the Lighthouse_Check
     - `app/scripts/lighthouse-check.mjs`: Map_Home (Req 29.8), the cached `found` Map_Record (≥ 94 performance, ≥ 95 others, LCP < 3.2 s, CLS 0; this replaces the waived Record_Page ≥ 96 gate of Req 5.3, target 96), Map_Exhibition (≥ 90, ≥ 95, CLS 0); print Total Blocking Time and Map_Chunk main-thread time per page; save the reports
+    - As built (26 Nov): the Map_Record CLS floor is now exactly 0, the Map_Exhibition page is added (no LCP floor), and each page prints TBT and the Map_Chunk main-thread time (`mapChunkMs`, the bootup-time audit by the Budget_Check's Map_Chunk file names). Map_Home keeps the stricter experience floors (all 100, LCP < 1.2 s), which pass; Req 29.8's 98 and 1.8 s are the most it may fall to
     - _Requirements: 5.3, 29.8, 29.9, 29.10, 29.11_
   - [ ] 17.5 Checkpoint: performance
     - Run `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh`; read the printed scores, TBT, Map_Chunk times, label timing, long tasks and the Home_Camera transfer; review `map-home-hero` against `map-home-live` at 390 and 1440 px once for alignment. Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 36.1, 36.2, 36.4_
 
 - [ ] 18. census-mcp `get_year_built` and cross-spec notes
-  - [ ] 18.1 Add the `get_year_built` Read_Only_Tool
+  - [x] 18.1 Add the `get_year_built` Read_Only_Tool
     - `app/mcp/tools.ts` and `server.ts`: inputs `house_number`, `street`; returns `{ bbl, year, approximate, conflict }` from the committed Lot_Index via `lotMatch`, or a text result that no lot matches; Tool_Error naming the field for missing or overlong input; no network, file write or model call
+    - As built (26 Nov): the tool reads `app/data/lot_index.json` (tuple form, through `lotEntryFromTuple`) and `aliases.json` directly, because `loadLotIndex` imports `server-only`, which only Next.js resolves; the no-match answer is the text "No Manhattan lot in NYC PLUTO matches this house number and street."
     - _Requirements: 32.1, 32.2_
-  - [ ] 18.2 Write the `get_year_built` tests
+  - [x] 18.2 Write the `get_year_built` tests
     - `app/tests/mcp/getYearBuilt.test.ts`: 74 E 7th St → 1897, 92 E 7th St → 2009, 331 E 6th St → 2012, a no-lot address, field errors; `protocol.test.ts` and `registration.test.ts` list five Tools
+    - As built (26 Nov): `registration.test.ts` keeps the four auto-approved tools until the coordinator's edit of task 18.3
     - _Requirements: 32.4_
   - [ ] 18.3 Add `get_year_built` to the MCP auto-approve lists (coordinator)
     - `.kiro/settings/mcp.json`: add `get_year_built` to each registration's `autoApprove`; leave the Evidence_Auditor agent's four tools unchanged. The coordinator makes this edit; the executing session does not touch `.kiro/settings`
     - _Requirements: 32.3_
-  - [ ] 18.4 Write the amendment notes in the other specs
+  - [x] 18.4 Write the amendment notes in the other specs
     - `.kiro/specs/experience/requirements.md`: "Amended by nyc-map" notes at every point of Req 33.1, including the Choice_Control definition and Property 16 in `experience/design.md`, and at the Street_Label and Vanished_Street glossary entries naming the Map_App meanings; `.kiro/specs/census-mcp/requirements.md` Req 1.3 and 9.2 (fifth tool); `.kiro/specs/page-reader/requirements.md` Req 25 (`also_on`); run `validate_spec_format` on each edited file. The `design-system.md` Maps bullet of Req 33.6 is the coordinator's edit; the executing session does not touch `.kiro/steering`
+    - As built (26 Nov): blockquote notes under each named experience requirement (1, 2, 4, 6, 8, 13, 18, 25 to 28, 30 to 32, 37, 38), inline notes on the Choice_Control, Street_Label and Vanished_Street glossary entries and under experience design Property 16; census-mcp Requirements 1 and 9; page-reader Requirement 25. `validate_spec_format` is a Kiro tool and was not run (Kiro is out of requests); the `design-system.md` bullet stays the coordinator's
     - _Requirements: 33.1, 33.2, 33.4, 33.6_
   - [ ] 18.5 Checkpoint: MCP and specs
     - Run `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh`; no screen changes, so confirm the screenshots at 390 and 1440 px are unchanged. Ensure all tests pass, ask the user if questions arise.

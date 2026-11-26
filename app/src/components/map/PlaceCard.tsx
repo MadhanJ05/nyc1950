@@ -37,6 +37,14 @@ export function placeActionTarget(world: MapWorld, searchAddress: string): { kin
   return { kind: "record", href: recordPathOf("manhattan", address || searchAddress) };
 }
 
+/** Req 44.1: "Neighbourhood in 1950: Lower East Side (nearest named area), today: East Village". */
+export function neighbourhoodLine(n: { name: string; name_today: string | null }): string {
+  return `Neighbourhood in 1950: ${n.name} (nearest named area)${n.name_today && n.name_today !== n.name ? `, today: ${n.name_today}` : ""}`;
+}
+
+/** Req 44.1: "Nearest 1950 landmark: Roxy Theatre, 120 m". */
+export const landmarkLine = (l: { name: string; distance_m: number }): string => `Nearest 1950 landmark: ${l.name}, ${l.distance_m} m`;
+
 /** "In 1950: district 31-533" or "In 1950: districts 31-549 and 31-551" (Req 44.2): text, no control per district. */
 export function districtsLine(eds: readonly string[]): string {
   if (eds.length === 0) return "";
@@ -55,7 +63,7 @@ function useCard(controller: MapController): PlaceCardState | null {
   return card.kind === "place" ? card : null;
 }
 
-function Body({ answer, state }: { answer: HereResponse | null; state: PlaceCardState["state"] }) {
+function Body({ answer, state, onLandmark }: { answer: HereResponse | null; state: PlaceCardState["state"]; onLandmark?: (id: string) => void }) {
   if (state === "pending") return null;
   if (state === "error" || !answer) return <p className={styles.text}>{PLACE_TEXT.error}</p>;
   const lot = answer.lot;
@@ -85,12 +93,15 @@ function Body({ answer, state }: { answer: HereResponse | null; state: PlaceCard
       ) : null}
       {answer.neighbourhood ? (
         <p className={styles.text}>
-          Neighbourhood in 1950: {answer.neighbourhood.name} (nearest named area)
+          {neighbourhoodLine(answer.neighbourhood)}
         </p>
       ) : null}
       {answer.landmark ? (
         <p className={styles.text}>
-          Nearby in 1950: {answer.landmark.name}, about {answer.landmark.distance_m} m away
+          {/* Req 44.1: it opens the Landmark_Card; a Card_Action, not a choice of answer. */}
+          <button type="button" className={styles.inlineLink} onClick={() => onLandmark?.(answer.landmark!.id)} data-nearest-landmark="">
+            {landmarkLine(answer.landmark)}
+          </button>
         </p>
       ) : null}
     </>
@@ -148,7 +159,7 @@ export function PlaceCard({ world = "home" }: { world?: MapWorld }) {
       <h2 id="place-heading" ref={headingRef} tabIndex={-1} className={styles.heading} aria-live="polite">
         {heading}
       </h2>
-      <Body answer={answer} state={state} />
+      <Body answer={answer} state={state} onLandmark={(id) => controller.openCard({ kind: "landmark", id, openedBy: "nearest" })} />
       {state === "lot" && lot ? (
         <div className={styles.actions}>
           {lot.range_lowest ? <p className={styles.text}>The search reads number {lot.range_lowest}.</p> : null}

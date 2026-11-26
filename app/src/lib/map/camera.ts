@@ -368,6 +368,15 @@ export const HOME_CAMERA: Readonly<Record<ViewportClass, Camera>> = {
   desktop: { lon: -73.964135, lat: 40.75422, zoom: 12.06 },
 };
 
+/**
+ * The two ground points the hero alignment is checked at (nyc-map task 17.1; Req 29.4, Property 17): the Empire State
+ * Building and the Chrysler Building, both in the Home_Camera's first frame at both Viewport classes.
+ */
+export const HERO_REFERENCE_POINTS: readonly LonLat[] = [
+  [-73.98566, 40.74844],
+  [-73.97545, 40.75163],
+];
+
 const M_PER_DEG = 111000;
 const FRAME = { minM: 500, scale: 1.6, marginM: 150, minAspect: 0.6, maxAspect: 1.2 } as const;
 

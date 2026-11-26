@@ -53,7 +53,7 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 - **Current_Street**: A street name of a Covered_City in the Street_Name_List (`data/ref/street_names.json` `cities`), or the `new` name of an Alias_Table entry.
 - **Street_1950_Name**: A street name that appears as a Side of an ED of a Covered_City in the committed district outlines (`app/data/manhattan.geojson`, `app/data/boston.geojson`).
 - **Mentioning_Districts**: For one Street_1950_Name, the EDs whose Sides name it.
-- **Vanished_Street**: A Street_1950_Name of a Covered_City for which no TIGER street edge whose name has the same Street_Key lies within 150 m of the Outline of any of its Mentioning_Districts (tested on the Map_Tiles of those districts), and which is not a Typo_Name.
+- **Vanished_Street**: A Street_1950_Name of a Covered_City for which no TIGER street edge whose name has the same Street_Key lies within 150 m of the Outline of any of its Mentioning_Districts (tested on the Map_Tiles of those districts), and which is not a Typo_Name. **[Amended by nyc-map, Requirement 33.6]** On the Map_App a Vanished_Street is drawn as a Vanished_Segment with its Vanished_Label (nyc-map Requirement 8).
 - **Typo_Name**: A Street_1950_Name that is not a Current_Street and whose Street_Similarity to some Current_Street of the same city, or to an Alias_Table name of that city, reaches the Street_Snap threshold, and whose Street_Key core contains no digit. A Street_1950_Name whose core contains a digit is a Typo_Name only when it Street_Matches a Current_Street after the ordinal-suffix rule. Example: `Amsterdan Ave` (Current_Street `Amsterdam Ave`).
 - **Undecided_Street**: A Street_1950_Name that is neither a Current_Street nor a Typo_Name and whose Mentioning_Districts all have a null Outline, so that the Vanished_Street test cannot be run.
 - **Vanished_Label**: The text `1950 street · no longer on the map`.
@@ -87,13 +87,13 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 - **Map_Builder**: The offline script that writes one Map_Tile file per ED from the TIGER files in `data/tiger/` and the committed outlines.
 - **Map_Tile**: The committed static file of one ED: simplified, quantized street lines (with name and street class) inside the ED's Frame_Box.
 - **Frame_Box**: The map view of one district in its neighbourhood: the Outline's bounding box grown about its centre to at least 500 m across, or to 1.6 times its size when that is larger (each way), and never less than 150 m beyond the Outline on a side (the Vanished_Street test reads streets up to 150 m out), and then widened on its short side so that height/width is between 0.6 and 1.2. The Map_Builder clips each Map_Tile to it and the Then_And_Now_Map frames its view on it, with the same rule.
-- **Street_Label**: A TIGER street name set along its street on the Then_And_Now_Map, in IBM Plex Mono small caps in `--sepia`.
+- **Street_Label**: A TIGER street name set along its street on the Then_And_Now_Map, in IBM Plex Mono small caps in `--sepia`. **[Amended by nyc-map, Requirement 33.6]** On the Map_App a Street_Label is drawn by the map engine from the Map_Glyphs in the Data_Font, under its 1950 name (nyc-map Requirement 7.3).
 - **Vanished_Segment**: The `map_position` segment of a Resolve_Response whose `address_exists_today` is false, drawn dashed in `--oxblood`.
 - **Vanished_Address_Label**: The label "not on today's map" in `--oxblood`, shown for an address whose Resolve_Response `address_exists_today` is false, with or without a Vanished_Segment.
 - **District_Picker**: **Retired from the search flow 25 Nov 2026 (zero-choice lookup).** Formerly the Choose a district screen: 2 to 4 Candidates on the Then_And_Now_Map, each with its Boundary_Text Sides and actions. Its map drawing survives only as the non-interactive Searched_Districts_Map (Requirement 41).
 - **Not_Placed_Screen**: The Couldn't place it screen.
 - **Search_Flow**: **[Added 25 Nov 2026 (zero-choice lookup)]** Every screen and state from the submit of the Address_Form to the final screen of a Search: Reading_Screen, Record_Page reached by a Search, Not_Found_Answer, Partial_Answer, Not_Placed_Screen, the not covered screen, each Service_State and the Offline demo screen.
-- **Choice_Control**: **[Added 25 Nov 2026 (zero-choice lookup)]** Any control that asks the visitor to pick one of several districts, Places, matches or Candidates before the Search can give its answer: a list of buttons or links per district or Place, a radio group, a select, a selectable map outline, or text that asks the visitor to pick or choose. The cancel control, the Report_Link, the Page_Viewer openers, the Partial_Retry button and links to other pages are not Choice_Controls.
+- **Choice_Control**: **[Added 25 Nov 2026 (zero-choice lookup)]** Any control that asks the visitor to pick one of several districts, Places, matches or Candidates before the Search can give its answer: a list of buttons or links per district or Place, a radio group, a select, a selectable map outline, or text that asks the visitor to pick or choose. The cancel control, the Report_Link, the Page_Viewer openers, the Partial_Retry button and links to other pages are not Choice_Controls. **[Amended by nyc-map, Requirement 33.1, 33.4, 33.5, 33.7]** The Map_Controls, the Card_Actions, the Layers_Control checkboxes, the Landmarks_In_View links and the Share button with its link field are not Choice_Controls.
 - **Not_Found_Answer**: **[Added 25 Nov 2026 (zero-choice lookup)]** The final screen of a Search whose Lookup_Outcome is `not_found`: one lead sentence, the Pages_Read_List, the Nearby_Households with their Evidence, the Absence_Reason lines and the Searched_Districts_Map.
 - **Partial_Answer**: **[Added 25 Nov 2026 (zero-choice lookup)]** The final screen of a Search whose Lookup_Outcome is `partial`: one lead sentence, the counts of pages read and unread per Unread_Cause, the Pages_Read_List, the Nearby_Households read so far and the Partial_Retry button.
 - **Pages_Read_List**: **[Added 25 Nov 2026 (zero-choice lookup)]** The part of the Not_Found_Answer and the Partial_Answer that lists, per candidate ED in Scan_Order, the ED ID, its Place_Label when present, the pages read out of its page total, and the image numbers of the pages read.
@@ -149,6 +149,8 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 
 ### Requirement 1: Visual system and app shell
 
+> **Amended by nyc-map** (nyc-map Requirement 33.1): 1.3: the Map_App Panel is a dark surface for search and record. 1.5 and 1.6: `--oxblood` marks the Vanished_Segment and Vanished_Label on the map; `--lamp` is used for the Pin, its halo, the Lamp_Glow, the District_Overlays and the Year_Switch underline. 1.7: the footer credits sit at the Panel foot.
+
 **User Story:** As a visitor, I want every screen to look and behave as one finished product, so that I trust what it shows me.
 
 #### Acceptance Criteria
@@ -163,6 +165,8 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 8. THE Web_App SHALL contain no ghost, skull, cobweb or other Halloween imagery and no decorative font other than the Display_Font.
 
 ### Requirement 2: Home and the address form
+
+> **Amended by nyc-map** (nyc-map Requirement 33.1): Home at `/` is replaced by Map_Home (nyc-map Requirements 12 to 16).
 
 **User Story:** As a visitor, I want one clear question and one field, so that I can start with my own address in seconds.
 
@@ -202,6 +206,8 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 17. **[Added 25 Nov 2026 (zero-choice lookup)]** WHEN the Suggestion_Builder runs on the committed inputs, THE Suggestion_Index SHALL contain no name that matches `^[A-Z][0-9]{2,4}$` (the committed `data/ref/street_names.json` holds 20 such Boston names, `N071` to `N447`), and no `23Ne 2`, `Rd O`, `Rd 7 N`, `State Rte 1a` or `Unnamed Rd- South Pt`, and SHALL still contain `A St`, `K St`, `N St`, `F D R Dr` and `W 59 St`; a Component_Test SHALL check this.
 
 ### Requirement 4: Address suggestions as you type
+
+> **Amended by nyc-map** (nyc-map Requirement 33.1): the Map_Search_Field offers Manhattan Suggestions only. Criteria 6.3 and 40.1 refer to this requirement as amended.
 
 **User Story:** As a visitor, I want address suggestions like a maps search box, so that I can enter my address quickly and correctly, without my input leaving the page.
 
@@ -247,6 +253,8 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 
 ### Requirement 6: The reels
 
+> **Amended by nyc-map** (nyc-map Requirement 33.1): 6.11: the Reel fits in the Panel or in the `half` Bottom_Sheet.
+
 **User Story:** As a visitor, I want to watch the real census pages wind past while they are read, so that the wait feels like opening the archive.
 
 #### Acceptance Criteria
@@ -278,6 +286,8 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 7. IF the Page is a Withheld_Page, THEN THE Strip route SHALL return HTTP 410 `withheld` with `Cache-Control: no-store`, serve no image and make no S3 request.
 
 ### Requirement 8: The record
+
+> **Amended by nyc-map** (nyc-map Requirement 33.1): Manhattan records use the Record_Panel layout of nyc-map Requirement 18.
 
 **User Story:** As a visitor, I want to see the people who lived at my address as a calm, typeset record with the original ink beside each name, so that I can trust and feel what I found.
 
@@ -374,6 +384,8 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 
 ### Requirement 13: Then-and-now map
 
+> **Amended by nyc-map** (nyc-map Requirement 33.1): the Then_And_Now_Map is kept for Boston records and the West End page only; the map of the Map_App replaces it for Manhattan.
+
 **User Story:** As a visitor, I want to see my 1950 district drawn over today's streets, including streets that are gone, so that I can see how the place changed.
 
 #### Acceptance Criteria
@@ -452,6 +464,8 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 7. THE Share_Card route SHALL return the image with `Cache-Control: public, max-age=86400`.
 
 ### Requirement 18: Erased neighborhood pages
+
+> **Amended by nyc-map** (nyc-map Requirement 33.1): San Juan Hill is the Map_Exhibition (nyc-map Requirement 24); 18.9: the West End page stays, unlinked from the Map_App (nyc-map Requirement 25).
 
 **User Story:** As a visitor, I want a quiet, sourced page for the West End and San Juan Hill with their 1950 addresses, so that I can explore neighborhoods that were cleared.
 
@@ -554,6 +568,8 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 
 ### Requirement 25: Accessibility
 
+> **Amended by nyc-map** (nyc-map Requirement 33.1): 25.2: secondary text on the dark Panel uses `--smoke`.
+
 **User Story:** As a visitor who uses a keyboard or a screen reader, I want every screen fully usable, so that the record is open to everyone.
 
 #### Acceptance Criteria
@@ -568,6 +584,8 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 
 ### Requirement 26: Motion
 
+> **Amended by nyc-map** (nyc-map Requirement 33.1): 26.1: the Flight of nyc-map Requirement 13 is the map's camera move.
+
 **User Story:** As a visitor sensitive to motion, I want the interface to stay still when I ask for it, so that I can use it comfortably.
 
 #### Acceptance Criteria
@@ -579,6 +597,8 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 5. THE Web_App SHALL use CSS for all motion and SHALL add the Motion library only where a design document states why CSS cannot produce the effect.
 
 ### Requirement 27: Performance budgets
+
+> **Amended by nyc-map** (nyc-map Requirement 33.1): the budgets of nyc-map Requirement 29 apply to the Map_App routes.
 
 **User Story:** As a visitor on a phone, I want the pages to load fast and not jump, so that the experience feels finished.
 
@@ -592,6 +612,8 @@ The coordinator approved this reader change on 25 Nov 2026. The change is additi
 6. THE Web_App SHALL load the Suggestion_Index, the Map_Tile, the Strip_Images and the Page_Viewer code only after Home's first render.
 
 ### Requirement 28: Tests and review artefacts
+
+> **Amended by nyc-map** (nyc-map Requirement 33.1): 28.11: `maplibre-gl` is an allowed dependency of the Map_App.
 
 **User Story:** As the builder, I want fast unit tests, a separate end-to-end run and screenshots of every state, so that regressions are caught and the coordinator can review the visuals.
 
@@ -629,6 +651,8 @@ The coordinator approved this reader change on 25 Nov 2026. It adds a status to 
 
 ### Requirement 30: Lamp vignette without a seam
 
+> **Amended by nyc-map** (nyc-map Requirement 33.1): retired from `/`: Map_Home has no Lamp_Vignette Home styles.
+
 **User Story:** As a visitor, I want the dark reading room to be one smooth surface, so that no hard edge cuts across the page.
 
 #### Acceptance Criteria
@@ -640,6 +664,8 @@ The coordinator approved this reader change on 25 Nov 2026. It adds a status to 
 
 ### Requirement 31: Equal door cards
 
+> **Amended by nyc-map** (nyc-map Requirement 33.1): retired from `/`: Map_Home has one Door_Card, inside the Panel.
+
 **User Story:** As a visitor, I want the two neighborhood doors to look like a matched pair, so that neither seems more important.
 
 #### Acceptance Criteria
@@ -649,6 +675,8 @@ The coordinator approved this reader change on 25 Nov 2026. It adds a status to 
 3. WHEN the E2E_Suite runs the `home-default` scenario at 1440 px, THE E2E_Suite SHALL fail WHEN the heights of the two Door_Cards differ by 1 px or more.
 
 ### Requirement 32: Home_Print, a real 1950 artifact under the lamp
+
+> **Amended by nyc-map** (nyc-map Requirement 33.1): retired from `/`: Map_Home shows no Home_Print.
 
 **User Story:** As a visitor, I want to see one real piece of the 1950 census on the first screen, so that the question has a physical object behind it.
 
@@ -731,6 +759,8 @@ The coordinator approved this reader change on 25 Nov 2026. It adds a status to 
 
 ### Requirement 37: Not-found answer
 
+> **Amended by nyc-map** (nyc-map Requirement 33.1): 37.7: amended by nyc-map Requirement 2 (`also_on` counts only lines with the house number written on them).
+
 **[Added 25 Nov 2026 (zero-choice lookup)]**
 
 **User Story:** As a visitor whose address is not on the pages, I want one plain answer with the neighbours that were there and the handwritten proof, so that I know what was read and what the pages show near my number.
@@ -750,6 +780,8 @@ The coordinator approved this reader change on 25 Nov 2026. It adds a status to 
 11. WHEN the Search_Report `nearby` list is empty, THE Not_Found_Answer SHALL omit the nearby section and SHALL keep the lead sentence, the Pages_Read_List, the reasons and the Searched_Districts_Map.
 
 ### Requirement 38: Partial answer
+
+> **Amended by nyc-map** (nyc-map Requirement 33.1): 38.2: amended by nyc-map Requirement 3 (the partial answer states its counts once, in its lead).
 
 **[Added 25 Nov 2026 (zero-choice lookup)]**
 

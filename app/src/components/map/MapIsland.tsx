@@ -234,6 +234,14 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
     // 60.3, 52.2).
     const backdrop = container.closest<HTMLElement>("[data-map-shell]");
     if (backdrop) backdrop.dataset.base = controller.getState().base;
+    // The Attribution_Line names the landmark sources only while the Landmark_Layer is on (Req 31.1).
+    const landmarksAttr = (on: boolean): void => {
+      if (!backdrop) return;
+      if (on) delete backdrop.dataset.landmarks;
+      else backdrop.dataset.landmarks = "off";
+    };
+    landmarksAttr(controller.getState().toggles.landmarks);
+    const offLandmarks = controller.subscribeTo((s) => s.toggles.landmarks, landmarksAttr);
     const offBaseUrl = controller.subscribeTo((s) => s.base, (b) => {
       if (backdrop) backdrop.dataset.base = b;
       const next = withBase(window.location.search, b);
@@ -249,7 +257,11 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
       offLive?.();
       offFly();
       offBaseUrl();
-      if (backdrop) delete backdrop.dataset.base;
+      offLandmarks();
+      if (backdrop) {
+        delete backdrop.dataset.base;
+        delete backdrop.dataset.landmarks;
+      }
       if (fixtures) delete (window as unknown as { __poMaps?: unknown }).__poMaps;
       offOverlay();
       setReady(null);

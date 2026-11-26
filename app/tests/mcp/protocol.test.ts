@@ -12,7 +12,8 @@ import { buildDeps, createServer } from "../../mcp/server";
 
 const ED = "31-533";
 const FILE = "43290879-New_York-009353-0008.jpg";
-const TOOLS = ["get_cached_reading", "list_district_pages", "read_page_region", "resolve_address"];
+// nyc-map task 18.1 adds get_year_built, the fifth tool.
+const TOOLS = ["get_cached_reading", "get_year_built", "list_district_pages", "read_page_region", "resolve_address"];
 const TMP = path.join(REPO_ROOT, "tests", "results", "tmp", "protocol");
 
 const names = (r: { tools: { name: string }[] }) => r.tools.map((t) => t.name).sort();
@@ -36,7 +37,7 @@ describe("Census_MCP over an in-memory transport", () => {
     rmSync(TMP, { recursive: true, force: true });
   });
 
-  it("lists exactly the four tools", async () => {
+  it("lists exactly the five tools", async () => {
     expect(names(await client.listTools())).toEqual(TOOLS);
   });
 
@@ -73,7 +74,7 @@ describe("Census_MCP entry over stdio", () => {
     await transport?.close();
   });
 
-  it("starts with `npm --prefix app run mcp` and lists the four tools", async () => {
+  it("starts with `npm --prefix app run mcp` and lists the five tools", async () => {
     transport = new StdioClientTransport({
       command: "npm",
       args: ["--prefix", "app", "run", "mcp", "--silent"],

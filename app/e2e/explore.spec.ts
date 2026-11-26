@@ -178,3 +178,32 @@ for (const vp of [
       .toBe(before);
   });
 }
+
+// Reduced motion (nyc-map tasks 16.2, 16.5; Req 28.1, 28.2, 35.4): with the map live, a Search jumps to its
+// Landing_Camera (one camera move, no Flight) and the Then_Layer has no tile fade.
+test("under reduced motion a Search jumps to its Landing_Camera and no tile fade runs", { tag: "@world-main" }, async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/", { waitUntil: "load" });
+  await expect(page.locator("[data-hero-image] img")).toBeVisible();
+  await page.keyboard.press("Shift");
+  await expect(page.locator('[data-map-island-mount][data-first-frame="true"]')).toBeAttached({ timeout: 20_000 });
+  await page.waitForFunction(() => Boolean((window as unknown as { __poMaps?: unknown }).__poMaps));
+  await page.evaluate(() => {
+    const w = window as unknown as { __poMaps: { then: { on(e: string, f: () => void): void } }; __moves: number };
+    w.__moves = 0;
+    w.__poMaps.then.on("move", () => void (w.__moves += 1));
+  });
+  await page.locator('input[name="address"]').focus();
+  await page.keyboard.type("74 E 7th St, Manhattan");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("[data-person]").first()).toBeVisible({ timeout: 30_000 });
+  const m = await page.evaluate(() => {
+    const w = window as unknown as { __poMaps: { then: { getPaintProperty(l: string, p: string): unknown; getZoom(): number } }; __moves: number };
+    return { moves: w.__moves, fade: w.__poMaps.then.getPaintProperty("aerial", "raster-fade-duration"), zoom: w.__poMaps.then.getZoom() };
+  });
+  expect(m.moves, "one camera move: a jump, not a Flight").toBeLessThanOrEqual(1);
+  expect(m.zoom, "at the Landing_Camera").toBeGreaterThanOrEqual(16);
+  expect(m.fade, "no tile fade").toBe(0);
+});

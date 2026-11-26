@@ -100,8 +100,12 @@ describe("the page text", () => {
   });
 
   it("types no number in the prose except the years 1950, 2024 and the 72-year rule", () => {
-    const numbers = prose.match(/\d[\d.,]*/g) ?? [];
-    expect(numbers.filter((n) => !["1950", "2024", "72"].includes(n))).toEqual([]);
+    // nyc-map Req 31.4: the credits name the 1924 and 1951 surveys, NYC PLUTO 26v3, CC BY 4.0 and BSD-3-Clause, which
+    // are names, not figures; they are taken out before the check, and a number's own trailing full stop or comma is not
+    // part of it.
+    const named = prose.replace(/CC BY 4\.0|PLUTO 26v3|BSD-3-Clause/g, " ");
+    const numbers = (named.match(/\d[\d.,]*/g) ?? []).map((n) => n.replace(/[.,]+$/, ""));
+    expect(numbers.filter((n) => !["1950", "2024", "72", "1924", "1951"].includes(n))).toEqual([]);
     expect(prose).not.toMatch(/%|percent|\d\s*(of|\/|out of)\s*\d/i);
   });
 
@@ -135,6 +139,18 @@ describe("the page text", () => {
     expect(text).toMatch(/Show original/);
     // Req 58.4: the drawn map has no buildings, and why.
     expect(text).toMatch(/It draws no buildings, because no record of every building of that year exists/);
+  });
+
+  it("credits the aerials, NYC PLUTO, MapLibre and the landmark sources, and explains names, years and taps (nyc-map Req 31.4, 31.7)", () => {
+    expect(text).toMatch(/City of New York aerial surveys : the 1924, 1951 and 2024 photographs/);
+    expect(text).toMatch(/NYC PLUTO 26v3 : the year each building there today was built/);
+    expect(html).toContain('href="https://data.cityofnewyork.us/d/64uk-42ks"');
+    expect(text).toMatch(/MapLibre GL JS : the map engine, used under the BSD-3-Clause licence/);
+    expect(text).toMatch(/1950 landmarks: each landmark card lists its own sources/);
+    expect(text).toMatch(/The street names on the map are the names of 1950/);
+    expect(text).toMatch(/A street the data cannot show existed in 1950 has no label/);
+    expect(text).toMatch(/The years of old buildings are often estimates/);
+    expect(text).toMatch(/nearest lot centre, so on a large building it can name the lot next door/);
   });
 
   it("says the map covers Manhattan and Boston records remain at their own pages (nyc-map Req 25.3)", () => {

@@ -23,7 +23,6 @@
     "preread": "tsx scripts/preread-showcase.ts",
     "screens": "tsx scripts/screens.ts",
     "suggest:build": "tsx scripts/suggest-build.ts",
-    "home-print:build": "tsx scripts/build-home-print.ts",
     "lot:build": "tsx scripts/build-lot-index.ts",
     "hero:build": "tsx scripts/build-hero.ts",
     "glyphs:build": "tsx scripts/build-glyphs.ts",

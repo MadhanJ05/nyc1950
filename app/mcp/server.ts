@@ -26,6 +26,8 @@ import { DATA_DIR, FIXTURE_PAGES_DIR, PAGE_CACHE_DIR } from "./paths";
 import {
   getCachedReading,
   getCachedReadingShape,
+  getYearBuilt,
+  getYearBuiltShape,
   listDistrictPages,
   listDistrictPagesShape,
   readPageRegion,
@@ -112,6 +114,16 @@ export function createServer(deps: McpDeps): McpServer {
       annotations: READ_ONLY,
     },
     wrap(getCachedReading),
+  );
+  server.registerTool(
+    "get_year_built",
+    {
+      description:
+        "Return the year the building on a Manhattan lot was built, from the committed NYC PLUTO Lot_Index: { bbl, year, approximate, conflict }, or a text answer that no lot matches. Reads committed files only: no network, no file write, no Claude call.",
+      inputSchema: getYearBuiltShape,
+      annotations: READ_ONLY,
+    },
+    wrap(getYearBuilt),
   );
   return server;
 }

@@ -24,5 +24,13 @@ describe("lighthouse-check verdict (Req 27.3, 27.4)", () => {
   it("Record fails at perf 93", () => expect(v("record", 93, 2000).length).toBe(1));
   it("Record fails at LCP 3.2 s", () => expect(v("record", 100, 3200).length).toBe(1));
   it("Record fails at accessibility 94", () => expect(v("record", 100, 2000, 0, 94).length).toBe(1));
-  it("Record fails at CLS 0.05", () => expect(v("record", 100, 2000, 0.05).length).toBe(1));
+  it("Record fails at CLS 0.05", () => expect(v("record", 100, 2000, 0.05).length).toBe(2));
+  // nyc-map Req 29.9, 29.10: CLS exactly 0 on the Map_Record and the Map_Exhibition.
+  it("Record fails at any CLS above 0", () => expect(v("record", 100, 2000, 0.001).length).toBe(1));
+  it("Exhibition passes at perf 90 with no LCP floor", () => expect(v("exhibition", 90, 9000)).toEqual([]));
+  it("Exhibition fails at perf 89, accessibility 94 or any CLS", () => {
+    expect(v("exhibition", 89, 2000).length).toBe(1);
+    expect(v("exhibition", 100, 2000, 0, 94).length).toBe(1);
+    expect(v("exhibition", 100, 2000, 0.001).length).toBe(1);
+  });
 });
