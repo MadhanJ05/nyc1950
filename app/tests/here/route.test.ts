@@ -316,3 +316,21 @@ describe("Here_Route timing on the committed Lot_Index (Req 43.7)", () => {
     expect(worstAnswer).toBeLessThanOrEqual(20);
   });
 });
+
+// nyc-map task 9.3: the Vanished_Street at the spot and the lot's 1950 street name.
+import { name1950At, vanishedAt } from "@/lib/here/here";
+describe("Here_Route extras (task 9.3)", () => {
+  const extras = {
+    vanished: [{ n: "W 63rd St", from: "Columbus Ave", to: "West End Ave", coordinates: [[-73.9846, 40.7721], [-73.9886, 40.7738]] as [number, number][] }],
+    renames: [{ today_key: "malcolm x blvd", name_1950: "Lenox Ave", stretch: [[[-73.9446, 40.8040], [-73.9400, 40.8100]]] as [number, number][][] }],
+  };
+  it("finds a Vanished_Street within 20 m and none farther", () => {
+    expect(vanishedAt(extras, 40.77295, -73.98660)).toEqual({ name: "W 63rd St", from: "Columbus Ave", to: "West End Ave" });
+    expect(vanishedAt(extras, 40.7740, -73.9860)).toBeNull();
+  });
+  it("names the lot's 1950 street when a rename stretch of its key is near", () => {
+    expect(name1950At(extras, "120 Malcolm X Blvd", 40.8070, -73.9423)).toBe("Lenox Ave");
+    expect(name1950At(extras, "120 Malcolm X Blvd", 40.70, -73.99)).toBeNull();
+    expect(name1950At(extras, "74 E 7th St", 40.8070, -73.9423)).toBeNull();
+  });
+});

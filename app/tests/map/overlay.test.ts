@@ -123,7 +123,8 @@ describe("search layers (Req 13.1, 13.5, 13.11, 13.12)", () => {
     // Req 13.12: no Person_Record value. `n`/`t` are street names from Map_Data, `ed` an ED id, `label` the
     // "DISTRICT <ed> · 1950" text of a Search District_Label.
     // `k` is a Basemap_Set kind and `c` a street class (Drawn_Map, Req 58.2).
-    expect(new Set(gets)).toEqual(new Set(["estimated", "ed", "n", "t", "label", "k", "c"]));
+    // `lot`: whether the Place_Pin stands on a Lot_Point (task 9.5).
+    expect(new Set(gets)).toEqual(new Set(["estimated", "ed", "n", "t", "label", "k", "c", "lot"]));
     expect(text).not.toMatch(/"(name|given|surname|age|occupation|race|relationship|sex|person\w*)"/i);
   });
 

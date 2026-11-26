@@ -6,12 +6,25 @@
 // Only GET is exported, so Next.js answers 405 for other methods (and HEAD through GET).
 import { loadLotIndex } from "../../../lib/lot/loadLotIndex";
 import { getDataset } from "../../../lib/resolver/dataset";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import type { HereExtras } from "../../../lib/here/here";
 import { createHereDataLoader, handleHereRequest } from "../../../lib/here/hereRoute";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const hereData = createHereDataLoader(loadLotIndex, () => getDataset());
+// The Map_Data server copies (task 9.3): the Vanished_Streets and the rename stretches, copied by copy-data.mjs to
+// `<cwd>/data/` and traced for this route (next.config.ts). Missing files leave those answers empty.
+async function loadHereExtras(): Promise<HereExtras> {
+  const [v, r] = await Promise.all([
+    readFile(path.join(process.cwd(), "data", "vanished_streets.json"), "utf8").then(JSON.parse).catch(() => ({ lines: [] })),
+    readFile(path.join(process.cwd(), "data", "rename_extents.json"), "utf8").then(JSON.parse).catch(() => ({ entries: [] })),
+  ]);
+  return { vanished: v.lines ?? [], renames: r.entries ?? [] };
+}
+
+const hereData = createHereDataLoader(loadLotIndex, () => getDataset(), loadHereExtras);
 
 export async function GET(req: Request): Promise<Response> {
   return handleHereRequest(req, { data: hereData });

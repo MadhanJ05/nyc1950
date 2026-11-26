@@ -152,7 +152,8 @@ describe("MapShell and the (map) layout", () => {
     expect(html).toContain('data-map-backdrop="home"');
     expect(html).toMatch(/<a[^>]*href="\/"[^>]*>The Previous Occupants<\/a>/);
     expect(html).toContain("New York · 1950");
-    expect(html).toMatch(/data-panel-slot=""[\s\S]*<main id="main" tabindex="-1"[^>]*><h1>Page<\/h1><\/main>/i);
+    // The page content sits in the PanelRouter's wrapper (task 9.5: display: contents until a card replaces it).
+    expect(html).toMatch(/data-panel-slot=""[\s\S]*<main id="main" tabindex="-1"[^>]*><div[^>]*data-panel-content=""[^>]*><h1>Page<\/h1><\/div><\/main>/i);
     expect(html).toMatch(/data-map-island-mount="">ISLAND</);
     expect(html).not.toMatch(/\brace\b/i);
   });

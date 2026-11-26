@@ -91,6 +91,10 @@
     "10.2 Write property test for the Summary_Heading and Address_Phrase": {
       "status": "passed",
       "lastRunTimestamp": 1795723555060
+    },
+    "9.2 Write property test for the year-built rule": {
+      "status": "passed",
+      "lastRunTimestamp": 1795724537096
     }
   },
   "executionHistory": {

@@ -4,7 +4,7 @@
 //   Fixture_Mode builds expose as `window.__poMaps`); every /map-data/ and /map-glyphs/ request answers 200 from our own
 //   origin; no request leaves the local server. Its own file because flows.spec.ts is keyboard-only.
 import type { Page } from "@playwright/test";
-import { isLocalUrl, jumpAndIdle } from "../scripts/screens";
+import { clickMapAt, isLocalUrl, jumpAndIdle } from "../scripts/screens";
 import { test, expect } from "./fixtures";
 
 type Rendered = { properties: Record<string, string> }[];
@@ -100,5 +100,41 @@ for (const vp of [
     expect(new URL(page.url()).searchParams.get("base")).toBe("map");
     const drawn = await rendered(page, ["map-water", "map-land", "map-avenue"]);
     expect(drawn.length, "Drawn_Map features rendered").toBeGreaterThan(0);
+  });
+}
+
+// Tap anything (nyc-map task 9.17): a tap on the lot of 74 E 7th St opens its Place_Card (built 1897, district 31-533);
+// nothing reads the census before the Place_Action; the action runs the typed Search and ends on the Record_Panel.
+for (const vp of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(`tap a building at ${vp.width} px: Place_Card, then the household of April 1950`, { tag: "@world-main" }, async ({ page, context }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize(vp);
+    const reads: string[] = [];
+    const resolves: string[] = [];
+    context.on("request", (r) => {
+      const p = new URL(r.url()).pathname;
+      if (p.startsWith("/api/reader/")) reads.push(p);
+      if (p === "/api/resolve") resolves.push(r.url());
+    });
+    await page.goto("/", { waitUntil: "load" });
+    await expect(page.locator("[data-hero-image] img")).toBeVisible();
+    await page.keyboard.press("Shift");
+    await expect(page.locator('[data-map-island-mount][data-first-frame="true"]')).toBeAttached({ timeout: 20_000 });
+    await jumpAndIdle(page, -73.986638, 40.727296, 17);
+    await clickMapAt(page, -73.98664, 40.72728);
+    const card = page.locator('[data-place-card="lot"]');
+    await expect(card).toBeVisible({ timeout: 15_000 });
+    await expect(card.getByRole("heading", { level: 2 })).toHaveText("74 East 7th Street");
+    await expect(card).toContainText("Built 1897 (NYC PLUTO)");
+    await expect(card).toContainText("In 1950: district 31-533");
+    await expect(card.getByRole("button", { name: /See who lived here in April 1950/ })).toHaveCount(1);
+    expect(reads, "no census read before the Place_Action").toEqual([]);
+    expect(resolves, "no resolve before the Place_Action").toEqual([]);
+    await card.getByRole("button", { name: /See who lived here in April 1950/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Ten people lived at 74 East 7th Street." })).toBeVisible({ timeout: 30_000 });
+    expect(resolves.length, "one resolve, the typed Search's").toBe(1);
   });
 }

@@ -21,6 +21,7 @@
 //                    small JSON body, from a local page.route (the real limiter, Req 29, is a later task)
 //   { "do": "camera", "lon": -73.9866, "lat": 40.7273, "zoom": 16 }  jumps the live `then` map (Fixture_Mode builds
 //     expose it as `window.__poMaps`) and waits until it is idle, with every tile and label drawn
+//   { "do": "clickMap", "lon": -73.9866, "lat": 40.7273 }  clicks the live map at that position (a tap)
 //   { "do": "wait",  "ms": 300 }  or  { "do": "wait", "selector": "..." }  (waits until visible)
 //   { "do": "wait",  "images": true }  scrolls down the page (images are lazy), waits until every <img> has finished
 //                    (a failed one is warned about, not fatal), scrolls back to the top, then waits until every CSS animation
@@ -64,7 +65,8 @@ type Action =
   | { do: "hold"; url: string; ms: number }
   | { do: "respond"; url: string; status: number }
   | { do: "wait"; ms?: number; selector?: string; images?: boolean }
-  | { do: "camera"; lon: number; lat: number; zoom: number };
+  | { do: "camera"; lon: number; lat: number; zoom: number }
+  | { do: "clickMap"; lon: number; lat: number };
 
 export interface Entry {
   screen: string;
@@ -118,6 +120,20 @@ export async function jumpAndIdle(page: Page, lon: number, lat: number, zoom: nu
   );
   // A newly loaded label set fades in over 300 ms (lib/map/layers.ts LABEL_FADE_MS).
   await page.waitForTimeout(500);
+}
+
+/** Clicks the live `then` map at a position (Fixture_Mode builds only), as a tap on the map. */
+export async function clickMapAt(page: Page, lon: number, lat: number): Promise<void> {
+  const pt = await page.evaluate(
+    ({ lon, lat }) => {
+      const map = (window as unknown as { __poMaps: { then: { project(p: [number, number]): { x: number; y: number }; getCanvas(): HTMLCanvasElement } } }).__poMaps.then;
+      const p = map.project([lon, lat]);
+      const r = map.getCanvas().getBoundingClientRect();
+      return { x: r.left + p.x, y: r.top + p.y };
+    },
+    { lon, lat },
+  );
+  await page.mouse.click(pt.x, pt.y);
 }
 
 export async function runActions(page: Page, actions: Action[]): Promise<void> {
@@ -189,6 +205,9 @@ export async function runActions(page: Page, actions: Action[]): Promise<void> {
         break;
       case "camera":
         await jumpAndIdle(page, a.lon, a.lat, a.zoom);
+        break;
+      case "clickMap":
+        await clickMapAt(page, a.lon, a.lat);
         break;
       case "wait":
         if (a.images) await waitForImagesAndFades(page);

@@ -33,7 +33,9 @@ export const SEARCH_VANISHED_SOURCE = "search-vanished";
 export const PIN_SOURCE = "pin";
 /** Point (zoom 14 to 16) and one-segment line (16+) features carrying each Search District_Label (design 5.1). */
 export const SEARCH_LABELS_SOURCE = "search-district-labels";
-export const OVERLAY_SOURCES = [SEARCH_DISTRICTS_SOURCE, SEARCH_VANISHED_SOURCE, PIN_SOURCE, SEARCH_LABELS_SOURCE] as const;
+/** The Place_Pin of an open Place_Card (task 9.5): one Point with `lot` true (a Lot_Point) or false (the tap position). */
+export const PLACE_SOURCE = "place";
+export const OVERLAY_SOURCES = [SEARCH_DISTRICTS_SOURCE, SEARCH_VANISHED_SOURCE, PIN_SOURCE, SEARCH_LABELS_SOURCE, PLACE_SOURCE] as const;
 
 /** The Map_Data sources (task 6.13): empty until the data gate sets each to its committed file's URL. */
 export const MAP_DATA_SOURCES = [
@@ -406,6 +408,20 @@ function layerSpecs(stacks: GlyphStacks): Partial<Record<LayerId, LayerSpecifica
       minzoom: Z.vanished,
       layout: { ...ROUND },
       paint: { "line-color": T.oxblood, "line-width": V.width, "line-dasharray": dashInWidths(V.dashPx, V.width) },
+    },
+    // The Place_Pin (Req 43.9): a --paper dot on a --lamp ring at the Lot_Point, or the hollow ring alone at the tap
+    // position when no lot is found.
+    "place-pin": {
+      id: "place-pin",
+      type: "circle",
+      source: PLACE_SOURCE,
+      paint: {
+        "circle-radius": 6,
+        "circle-color": T.paper,
+        "circle-opacity": ["case", ["get", "lot"], 1, 0],
+        "circle-stroke-width": 2,
+        "circle-stroke-color": T.lamp,
+      },
     },
     "pin-blocker": {
       id: "pin-blocker",

@@ -1,0 +1,64 @@
+// @vitest-environment jsdom
+// The Place_Card (nyc-map tasks 9.5 to 9.8; Requirements 44.1 to 44.11).
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { districtsLine, lotHeading, PLACE_TEXT, PlaceCard } from "@/components/map/PlaceCard";
+import { getMapController } from "@/lib/map/controller";
+import { openPlaceAt, SEARCH_EVENT } from "@/lib/map/place";
+import type { HereResponse } from "@/lib/here/here";
+
+afterEach(cleanup);
+const controller = getMapController({ camera: { lon: -73.98, lat: 40.75, zoom: 14 } });
+
+const LOT: HereResponse = {
+  lot: { bbl: "1004490033", address: "74 E 7th St", search_address: "74 E 7th St, Manhattan", year: 1897, approximate: false, conflict: false, lat: 40.72728, lon: -73.98664, name_1950: null, range_lowest: null } as HereResponse["lot"],
+  districts: [{ ed: "31-533", sides: ["E. 7th", "1st Ave", "E. 6th"] }],
+  neighbourhood: null,
+  landmark: null,
+  vanished: null,
+};
+
+const answer = (a: HereResponse) => vi.fn(async () => new Response(JSON.stringify(a), { status: 200 })) as unknown as typeof fetch;
+
+describe("texts", () => {
+  it("states districts as text and ranges with an en dash", () => {
+    expect(districtsLine(["31-533"])).toBe("In 1950: district 31-533");
+    expect(districtsLine(["31-549", "31-551"])).toBe("In 1950: districts 31-549 and 31-551");
+    expect(lotHeading("242-248 W 64th St")).toBe("242–248 West 64th Street");
+  });
+});
+
+describe("PlaceCard", () => {
+  it("shows the lot, its year, its district and exactly one Place_Action, which runs the typed Search", async () => {
+    render(<PlaceCard />);
+    await act(async () => openPlaceAt(controller, { lat: 40.727284, lon: -73.986641 }, { fetch: answer(LOT) }));
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("74 East 7th Street");
+    expect(document.body.textContent).toContain("Built 1897 (NYC PLUTO)");
+    expect(document.body.textContent).toContain("In 1950: district 31-533");
+    const actions = screen.getAllByRole("button", { name: /See who lived here/ });
+    expect(actions).toHaveLength(1);
+    const heard = vi.fn();
+    window.addEventListener(SEARCH_EVENT, (e) => heard((e as CustomEvent).detail));
+    fireEvent.click(actions[0]);
+    expect(heard).toHaveBeenCalledWith({ address: "74 E 7th St, Manhattan" });
+    expect(controller.getState().card.kind).toBe("none");
+  });
+
+  it("has no Place_Action without a lot, and states the no-lot and outside cases", async () => {
+    render(<PlaceCard />);
+    await act(async () => openPlaceAt(controller, { lat: 40.7, lon: -74.0 }, { fetch: answer({ ...LOT, lot: null }) }));
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(PLACE_TEXT.noLot);
+    expect(screen.queryByRole("button", { name: /See who lived here/ })).toBeNull();
+    await act(async () => openPlaceAt(controller, { lat: 40.71, lon: -74.0 }, { fetch: answer({ ...LOT, lot: null, districts: [] }) }));
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(PLACE_TEXT.outside);
+  });
+
+  it("says the spot couldn't be looked up when the Here_Route fails, and closes with Escape", async () => {
+    render(<PlaceCard />);
+    const fail = vi.fn(async () => new Response("{}", { status: 500 })) as unknown as typeof fetch;
+    await act(async () => openPlaceAt(controller, { lat: 40.72, lon: -73.99 }, { fetch: fail }));
+    expect(document.body.textContent).toContain(PLACE_TEXT.error);
+    act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+    expect(controller.getState().card.kind).toBe("none");
+  });
+});

@@ -4,6 +4,7 @@ import { FixtureBadge } from "@/components/FixtureBadge/FixtureBadge";
 import { heroPicture } from "@/lib/map/heroPicture";
 import { AttributionLine } from "./AttributionLine";
 import { MapBackdropRoute } from "./MapBackdropRoute";
+import { PanelRouter } from "./PanelRouter";
 import styles from "./MapShell.module.css";
 
 /**
@@ -38,7 +39,7 @@ export function MapShell({ children, island, fixtures = false }: { children: Rea
           <span className={styles.place}>New York · 1950</span>
         </header>
         <main id="main" tabIndex={-1} className={styles.main}>
-          {children}
+          <PanelRouter>{children}</PanelRouter>
         </main>
       </div>
       <AttributionLine />

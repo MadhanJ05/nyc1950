@@ -421,7 +421,7 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
   - [ ] 7.8 Add the Map_Icons
     - `app/src/lib/map/icons/*.svg` and `icons.ts`: one 16 × 16 single-path SVG per Point kind (13 icons), each ≤ 1.5 KB; drawn on `styleimagemissing` to a canvas at pixel ratio 2 (20 px ground by fate: `--oxblood` for demolished, closed, moved; `--sepia` for standing, renamed; a dashed ring with no fill for under construction; a 1.5 px `--paper` ring) and added with `addImage("lm-<kind>-<fate>", …)`; no sprite, no request. A unit test checks at most 16 icons of at most 1.5 KB each
     - _Requirements: 42.5, 49.2_
-  - [ ] 7.9 Implement tap detection
+  - [x] 7.9 Implement tap detection
     - `app/src/lib/map/tap.ts`: a pointer down and up within 6 px and 500 ms, not on a Map_Control, is a tap, acted on after 300 ms unless a double-tap or double-click arrives (design N8); drags, pinches, wheels and double-clicks open nothing; a tap tests the `landmarks` layer (44 × 44 px box on touch, 24 × 24 px with a mouse), then `landmark-line` within 12 px, and otherwise calls `openPlaceAt(lngLat)` on the controller (wired to the Place_Card in task 9.5)
     - _Requirements: 37.3, 37.4, 49.5_
   - [ ]* 7.10 Write unit tests for tap detection
@@ -502,29 +502,31 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - _Requirements: 36.1, 36.2, 36.4, 55.5_
 
 - [ ] 9. Tap anything: the Place_Card, What's here and the Camera_URL
-  - [ ] 9.1 Implement the year-built decision and texts
+  - [x] 9.1 Implement the year-built decision and texts
     - `app/src/lib/lot/postNotice.ts` (pure): `isPost1950(m)` (year > 1950 and not conflict), `postNotice(m, kind, n, count)` (always the exact year, record vs not-found follow-on), `factsYearLine(m)` ("built"/"about", only for 1–1950 without conflict) and `placeYearText(m)` (the after-1950 sentence, "Built {year} (NYC PLUTO)", "Built about {year} (NYC PLUTO)", or nothing), all sharing one decision function; the Record_Panel uses them in group 12
     - _Requirements: 20.3, 20.4, 20.5, 20.6, 20.10_
-  - [ ] 9.2 Write property test for the year-built rule
+  - [x] 9.2 Write property test for the year-built rule
     - **Property 14: Year-built text shows "after the census" if and only if the building is after 1950** (required), `app/tests/lot/post1950.property.test.ts`, years including 1950, 1951, Approximate_Years and conflicts, over both `postNotice` and `placeYearText`
     - **Validates: Requirements 20.3, 20.4, 20.5, 20.6, 20.10**
   - [ ] 9.3 Complete the Here_Route
     - `app/src/lib/here/nearest.ts` (pure): nearest entry by ground distance within a radius, lowest id on a tie; the Here_Route now fills `neighbourhood` (nearest Neighbourhood point within 1,500 m, with `name_today`), `landmark` (nearest Landmark Point within 300 m, distance rounded to 10 m), `vanished` (the Vanished_Street of `data/vanished_streets.json` within 20 m by point-to-segment distance, as `{ name, from, to }`) and `lot.name_1950` (the lot's Street_Key is the `today` key of a `data/rename_extents.json` entry and the centroid lies within 40 m of its stretch); the Display_Address uses the Street_Name_Table `display` names; the new data files are added to `outputFileTracingIncludes`; an empty Landmark_Set gives null neighbourhood and landmark
+    - As built 26 Nov 2026: `vanished` (within 20 m of the tapped spot) and `lot.name_1950` (a rename stretch of the lot's Street_Key within 40 m) are filled from the server copies; `neighbourhood` and `landmark` wait for the Landmark_Set (group 7)
     - _Requirements: 43.1, 44.1, 44.6, 46.6_
   - [ ] 9.4 Write property test for nearest neighbourhood and landmark
     - **Property 27: Nearest neighbourhood and nearest landmark are the nearest within their radius, or none** (required), `app/tests/here/nearest.property.test.ts`, equal to a linear scan, distance rounded to 10 m
     - **Validates: Requirements 46.6, 43.1, 44.1**
-  - [ ] 9.5 Build the Place_Card
+  - [x] 9.5 Build the Place_Card
     - `components/map/PlaceCard.tsx` in `PanelRouter`, with the states of design 17.1: `pending` (heading area at its final height with "Looking up this spot"); `lot` (heading with the Address_Phrase of the Display_Address, a range shown "242–248 West 64th Street"; `placeYearText()`; "In 1950 this street was {Name_1950}." when set; "In 1950: district 31-533" or "In 1950: districts 31-549 and 31-551" with each district's Sides as text and no control per district; "Neighbourhood in 1950: {name} (nearest named area)" with "today: {name_today}" when it differs; "Nearest 1950 landmark: {name}, {distance} m" as a button that opens its Landmark_Card; the Vanished_Street sentence in `--paper` with a short dashed `--oxblood` rule; "The search reads number {lowest}." for a range; the Place_Action; the link "See this lot in 1940 at the Municipal Archives" from the BBL, nothing embedded or proxied; close); `no_lot` ("No building lot here", "No lot centre lies within 50 m of this spot.", districts, neighbourhood, landmark, no action, no archives link); `outside` ("Outside the 1950 districts", neighbourhood and landmark when present, no action); `error` after a failure or 8 s ("This spot couldn't be looked up right now.")
     - `openPlaceAt(lngLat)` rounds to 5 decimals and asks `/api/here`; the Place_Pin sits at the Lot_Point centroid, or a hollow dashed ring at the tap position when no lot is found (`place-pin` layer); close or Escape restores the previous Panel content and removes the Place_Pin; focus to the heading with one polite announcement, back to the opener or the canvas on close; `cardMove()` brings an out-of-view target into view
+    - As built 26 Nov 2026 (Claude Code): `PanelRouter` (first-load, no map code: it hears the card from the live map's `po:card` event) shows the lazily loaded `PlaceCard` in place of the Panel content; the Place_Pin is the `place-pin` circle layer; the Place_Action sends `po:search` to `MapSearch`, which runs the field's own split and Search; tap detection is MapLibre's `click` (6 px tolerance) delayed 300 ms and cancelled by a double-click or a move (`lib/map/tap.ts`, in the live chunk). Still to do: the Municipal Archives link and `cardMove()`
     - _Requirements: 20.10, 27.10, 27.12, 28.5, 31.5, 43.9, 44.1, 44.2, 44.4, 44.5, 44.6, 44.7, 44.8, 44.10, 44.11, 30.9_
-  - [ ] 9.6 Hand the Place_Action to the existing Search
+  - [x] 9.6 Hand the Place_Action to the existing Search
     - The Place_Action "See who lived here in April 1950" sets the Map_Search_Field text to the Search_Address and calls `submitSearch(splitSearchField(text))`, the same functions the field's submit uses, so the Lookup_Orchestrator's limits, caching and cost are unchanged; the Place_Card makes one request (`/api/here`) and no resolve, lookup, scan or read before the action; the Panel then shows the Reading_Screen
     - _Requirements: 17.14, 44.2, 44.3, 30.11_
   - [ ] 9.7 Write property test for the one Place_Action
     - **Property 29: A Place_Card offers exactly one action, and that action is the typed Search** (required), `app/tests/map/placeCard.property.test.tsx`: generated Here_Route answers (any number of districts, lot or none); exactly one Place_Action with a lot and none without, no control per district, no archives link without a lot; an orchestrator spy sees the same Search request as a typed Search_Address and no lookup, scan or read before the action
     - **Validates: Requirements 17.14, 44.2, 44.3, 44.5, 44.7, 30.11**
-  - [ ] 9.8 Write Place_Card example tests
+  - [x] 9.8 Write Place_Card example tests
     - `app/tests/map/placeCard.test.tsx`: each year case (1897, about 1910, 2012, conflict, none), no lot, outside the districts, several districts, a range lot with "The search reads number 242.", the Name_1950 sentence, the Vanished_Street sentence, the error after 8 s, close and focus return, the pending heading at its final height
     - _Requirements: 34.8, 44.1, 44.4, 44.5, 44.6, 44.7, 44.8, 44.11_
   - [ ] 9.9 Build the What_Is_Here_Control and canvas Enter

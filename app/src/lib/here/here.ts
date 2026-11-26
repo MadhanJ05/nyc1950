@@ -19,6 +19,7 @@ import type { Bbl, LotIndex } from "../lot/lotIndex";
 import { lotPoints, type LotPoint } from "../lot/lotPoints";
 import { buildGrid, nearestLot, type ReverseGrid } from "../lot/reverseGrid";
 import { MANHATTAN_TILE_BOUNDS } from "../tiles/bounds";
+import { format, normalize } from "../resolver/streetKey";
 
 export interface HereLot {
   bbl: Bbl;
@@ -99,13 +100,64 @@ export interface HereData {
   grid: ReverseGrid;
   byBbl: ReadonlyMap<Bbl, LotPoint>;
   manhattan: CityDataset;
+  extras: HereExtras;
 }
 
-export function buildHereData(index: LotIndex, manhattan: CityDataset): HereData {
+/** The server copies of the Map_Data the Here_Route reads (task 9.3): Vanished_Streets and the rename stretches. */
+export interface HereExtras {
+  vanished: { n: string; from: string; to: string; coordinates: [number, number][] }[];
+  renames: { today_key: string | null; name_1950: string; stretch: [number, number][][] }[];
+}
+
+export const NO_EXTRAS: HereExtras = Object.freeze({ vanished: [], renames: [] }) as HereExtras;
+
+export function buildHereData(index: LotIndex, manhattan: CityDataset, extras: HereExtras = NO_EXTRAS): HereData {
   const points = lotPoints(index);
   const byBbl = new Map<Bbl, LotPoint>();
   for (const p of points) byBbl.set(p.bbl, p);
-  return { points, grid: buildGrid(points), byBbl, manhattan };
+  return { points, grid: buildGrid(points), byBbl, manhattan, extras };
+}
+
+/** Ground distance in metres from a point to a polyline of [lon, lat] (equirectangular at the point). */
+export function pointLineM(lat: number, lon: number, line: readonly (readonly [number, number])[]): number {
+  const kx = 111320 * Math.cos((lat * Math.PI) / 180);
+  const ky = 110540;
+  let best = Infinity;
+  for (let i = 0; i + 1 < line.length; i++) {
+    const ax = (line[i][0] - lon) * kx;
+    const ay = (line[i][1] - lat) * ky;
+    const bx = (line[i + 1][0] - lon) * kx;
+    const by = (line[i + 1][1] - lat) * ky;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const L = dx * dx + dy * dy;
+    const t = L === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L));
+    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return best;
+}
+
+/** Req 44.6: the Vanished_Street within 20 m of the position, or null (the nearest when two are). */
+export function vanishedAt(extras: HereExtras, lat: number, lon: number): HereResponse["vanished"] {
+  let best: { d: number; v: HereExtras["vanished"][number] } | null = null;
+  for (const v of extras.vanished) {
+    const d = pointLineM(lat, lon, v.coordinates);
+    if (d <= 20 && (best === null || d < best.d || (d === best.d && v.n < best.v.n))) best = { d, v };
+  }
+  return best ? { name: best.v.n, from: best.v.from, to: best.v.to } : null;
+}
+
+/** Req 44.1: the 1950 name of the lot's street when a rename stretch of its Street_Key lies within 40 m of the lot. */
+export function name1950At(extras: HereExtras, address: string, lat: number, lon: number): string | null {
+  const street = address.replace(/^\s*[\d][\w-]*\s+/, "");
+  const k = normalize(street);
+  if (!k) return null;
+  const key = format(k);
+  for (const r of extras.renames) {
+    if (r.today_key !== key) continue;
+    if (r.stretch.some((line) => pointLineM(lat, lon, line) <= 40)) return r.name_1950;
+  }
+  return null;
 }
 
 /** Every Manhattan outline whose polygon contains the position (boundary counted as inside), sorted by ED. */
@@ -117,7 +169,7 @@ export function districtsAt(manhattan: CityDataset, lat: number, lon: number): H
     .map((o) => ({ ed: o.ed, sides: [...o.sides] }));
 }
 
-function hereLot(p: LotPoint): HereLot {
+function hereLot(p: LotPoint, extras: HereExtras): HereLot {
   return {
     bbl: p.bbl,
     address: p.address,
@@ -127,7 +179,7 @@ function hereLot(p: LotPoint): HereLot {
     conflict: p.entry.conflict,
     lat: roundPosition(p.lat),
     lon: roundPosition(p.lon),
-    name_1950: null,
+    name_1950: name1950At(extras, p.address, p.lat, p.lon),
     range_lowest: p.isRange ? p.lowest : null,
   };
 }
@@ -135,11 +187,12 @@ function hereLot(p: LotPoint): HereLot {
 function answerFor(data: HereData, p: LotPoint | null, lat: number, lon: number): HereResponse {
   const at = p === null ? { lat, lon } : { lat: p.lat, lon: p.lon };
   return {
-    lot: p === null ? null : hereLot(p),
+    lot: p === null ? null : hereLot(p, data.extras),
     districts: districtsAt(data.manhattan, at.lat, at.lon),
     neighbourhood: null,
     landmark: null,
-    vanished: null,
+    // The tapped spot, not the lot centre: the street that ran there (Req 44.6).
+    vanished: vanishedAt(data.extras, lat, lon),
   };
 }
 

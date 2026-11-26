@@ -1,0 +1,114 @@
+/*
+ * The Place_Card (nyc-map Req 44) on the Panel's dark ground: --paper primary text, --smoke secondary, the Place_Action
+ * in --lamp like the primary submit (Req 1.6). Its heading area keeps one height from "Looking up this spot" to the
+ * answer, so nothing below moves (Req 44.11). Tokens only.
+ */
+.card {
+  display: grid;
+  gap: 14px;
+  padding-block: 12px 24px;
+  color: var(--paper);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--smoke);
+  letter-spacing: 0.14em;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid color-mix(in srgb, var(--paper) 24%, transparent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--paper);
+  cursor: pointer;
+}
+
+.close svg {
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.heading {
+  margin: 0;
+  min-height: 2.3em;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: 2.1rem;
+  line-height: 1.1;
+  outline: none;
+}
+
+.year {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--paper);
+}
+
+.text {
+  margin: 0;
+  max-width: 34em;
+  line-height: 1.5;
+  color: var(--surface-fg-2, var(--smoke));
+}
+
+.districts {
+  display: grid;
+  gap: 4px;
+  padding-block: 10px;
+  border-block: 1px solid color-mix(in srgb, var(--paper) 14%, transparent);
+}
+
+.districtLine {
+  margin: 0;
+  color: var(--paper);
+}
+
+.sides {
+  margin: 0;
+  color: var(--smoke);
+  font-size: 0.95rem;
+}
+
+/* The key to the map's dashed --oxblood Vanished_Street line (Req 44.6); the sentence itself stays --paper. */
+.vanishedKey {
+  display: inline-block;
+  width: 22px;
+  margin-right: 8px;
+  vertical-align: middle;
+  border-top: 2px dashed var(--oxblood);
+}
+
+.actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.primaryAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--lamp);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

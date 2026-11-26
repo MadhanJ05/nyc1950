@@ -11,7 +11,7 @@
 
 import type { Dataset } from "../resolver/dataset";
 import type { LotIndex } from "../lot/lotIndex";
-import { answerHere, buildHereData, parseHereQuery, type HereData } from "./here";
+import { answerHere, buildHereData, NO_EXTRAS, parseHereQuery, type HereData, type HereExtras } from "./here";
 import { defaultHereLog, hereLogLine, type HereLogCode } from "./log";
 
 /** Cache headers of every 200 and 404 answer (Req 43.6). */
@@ -43,13 +43,17 @@ function json(body: object, status: number, cache: Record<string, string>): Resp
  * A loader that builds the HereData (Lot_Points, Reverse_Grid, BBL map) once per instance from the two loaders;
  * concurrent callers share one build. A failed build is forgotten, so the next request tries again.
  */
-export function createHereDataLoader(lotIndex: () => Promise<LotIndex>, dataset: () => Promise<Dataset>): () => Promise<HereData> {
+export function createHereDataLoader(
+  lotIndex: () => Promise<LotIndex>,
+  dataset: () => Promise<Dataset>,
+  extras: () => Promise<HereExtras> = async () => NO_EXTRAS,
+): () => Promise<HereData> {
   let pending: Promise<HereData> | null = null;
   return () => {
     if (pending) return pending;
     const attempt = (async () => {
-      const [index, ds] = await Promise.all([lotIndex(), dataset()]);
-      return buildHereData(index, ds.cities.manhattan);
+      const [index, ds, ex] = await Promise.all([lotIndex(), dataset(), extras().catch(() => NO_EXTRAS)]);
+      return buildHereData(index, ds.cities.manhattan, ex);
     })();
     pending = attempt;
     attempt.catch(() => {

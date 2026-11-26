@@ -1,0 +1,153 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { HOME_CAMERA, viewportClass } from "@/lib/map/camera";
+import { getMapController, type Card, type MapController } from "@/lib/map/controller";
+import { searchFromPlace } from "@/lib/map/place";
+import { placeYearText } from "@/lib/lot/postNotice";
+import { addressPhrase } from "@/lib/ui/summary";
+import type { HereResponse } from "@/lib/here/here";
+import styles from "./PlaceCard.module.css";
+
+type PlaceCardState = Extract<Card, { kind: "place" }>;
+
+export const PLACE_TEXT = {
+  pending: "Looking up this spot",
+  noLot: "No building lot here",
+  noLotBody: "No lot centre lies within 50 m of this spot.",
+  outside: "Outside the 1950 districts",
+  error: "This spot couldn't be looked up right now.",
+  action: "See who lived here in April 1950",
+  close: "Close",
+} as const;
+
+/** "In 1950: district 31-533" or "In 1950: districts 31-549 and 31-551" (Req 44.2): text, no control per district. */
+export function districtsLine(eds: readonly string[]): string {
+  if (eds.length === 0) return "";
+  if (eds.length === 1) return `In 1950: district ${eds[0]}`;
+  return `In 1950: districts ${eds.slice(0, -1).join(", ")} and ${eds[eds.length - 1]}`;
+}
+
+/** The heading of a lot: the Address_Phrase of its Display_Address, a range with an en dash (Req 44.1, 44.4). */
+export function lotHeading(address: string): string {
+  return addressPhrase(address.replace(/^(\d+)-(\d+)\b/, "$1–$2"));
+}
+
+function useCard(controller: MapController): PlaceCardState | null {
+  const [card, setCard] = useState<Card>(() => controller.getState().card);
+  useEffect(() => controller.subscribeTo((s) => s.card, setCard), [controller]);
+  return card.kind === "place" ? card : null;
+}
+
+function Body({ answer, state }: { answer: HereResponse | null; state: PlaceCardState["state"] }) {
+  if (state === "pending") return null;
+  if (state === "error" || !answer) return <p className={styles.text}>{PLACE_TEXT.error}</p>;
+  const lot = answer.lot;
+  const year = lot ? placeYearText(lot) : "";
+  return (
+    <>
+      {state === "no_lot" ? <p className={styles.text}>{PLACE_TEXT.noLotBody}</p> : null}
+      {year ? <p className={styles.year}>{year}</p> : null}
+      {lot?.name_1950 ? <p className={styles.text}>In 1950 this street was {lot.name_1950}.</p> : null}
+      {answer.vanished ? (
+        <p className={styles.text}>
+          <span className={styles.vanishedKey} aria-hidden="true" />
+          {answer.vanished.name} between {answer.vanished.from} and {answer.vanished.to} ran here in 1950 and is no longer on
+          the map.
+        </p>
+      ) : null}
+      {answer.districts.length > 0 ? (
+        <div className={styles.districts}>
+          <p className={`label ${styles.districtLine}`}>{districtsLine(answer.districts.map((d) => d.ed))}</p>
+          {answer.districts.map((d) => (
+            <p key={d.ed} className={styles.sides}>
+              {answer.districts.length > 1 ? `${d.ed}: ` : ""}
+              {d.sides.join(" · ")}
+            </p>
+          ))}
+        </div>
+      ) : null}
+      {answer.neighbourhood ? (
+        <p className={styles.text}>
+          Neighbourhood in 1950: {answer.neighbourhood.name} (nearest named area)
+        </p>
+      ) : null}
+      {answer.landmark ? (
+        <p className={styles.text}>
+          Nearby in 1950: {answer.landmark.name}, about {answer.landmark.distance_m} m away
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The Place_Card (nyc-map task 9.5; Req 44): what is at a tapped spot, and the one Place_Action, "See who lived here in
+ * April 1950", which runs the typed Search of the lot's Search_Address (Req 44.3, 17.14). Before that action it reads no
+ * census page and starts no Lookup: its one request is the Here_Route's. Close or Escape shows the Panel content again
+ * and removes the Place_Pin (Req 44.10). Focus moves to the heading; it returns to the map canvas on close.
+ */
+export function PlaceCard() {
+  const controller = getMapController({ camera: HOME_CAMERA[viewportClass({ width: window.innerWidth, height: window.innerHeight })] });
+  const card = useCard(controller);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const close = (): void => {
+    controller.closeCard();
+    document.querySelector<HTMLElement>("[data-map-island] canvas")?.focus();
+  };
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, [card?.at.lat, card?.at.lon]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+  if (!card) return null;
+  const { state, answer } = card;
+  const lot = answer?.lot ?? null;
+  const heading =
+    state === "pending"
+      ? PLACE_TEXT.pending
+      : state === "lot" && lot
+        ? lotHeading(lot.address)
+        : state === "no_lot"
+          ? PLACE_TEXT.noLot
+          : state === "outside"
+            ? PLACE_TEXT.outside
+            : PLACE_TEXT.error;
+  return (
+    <section className={styles.card} aria-labelledby="place-heading" data-place-card={state}>
+      <div className={styles.top}>
+        <p className={`label ${styles.eyebrow}`}>{state === "lot" ? "This lot today · in 1950" : "This spot"}</p>
+        <button type="button" className={styles.close} onClick={close} aria-label={PLACE_TEXT.close}>
+          <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 14 14">
+            <path d="M2 2l10 10M12 2L2 12" />
+          </svg>
+        </button>
+      </div>
+      <h2 id="place-heading" ref={headingRef} tabIndex={-1} className={styles.heading} aria-live="polite">
+        {heading}
+      </h2>
+      <Body answer={answer} state={state} />
+      {state === "lot" && lot ? (
+        <div className={styles.actions}>
+          {lot.range_lowest ? <p className={styles.text}>The search reads number {lot.range_lowest}.</p> : null}
+          <button
+            type="button"
+            className={styles.primaryAction}
+            onClick={() => {
+              controller.closeCard();
+              searchFromPlace(lot.search_address);
+            }}
+          >
+            <span>{PLACE_TEXT.action}</span>
+            <span aria-hidden="true">&rarr;</span>
+          </button>
+        </div>
+      ) : null}
+    </section>
+  );
+}

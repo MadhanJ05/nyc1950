@@ -394,6 +394,47 @@
     "note": "A Search on Map_Home (nyc-map tasks 8.3, 10.4): the record in the Panel, the map flown to the 31-533 district with its outline and the Pin."
   },
   {
+    "screen": "map-place-card",
+    "state": "lot",
+    "path": "/",
+    "world": "main",
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.986638,
+        "lat": 40.727296,
+        "zoom": 17
+      },
+      {
+        "do": "clickMap",
+        "lon": -73.98664,
+        "lat": 40.72728
+      },
+      {
+        "do": "wait",
+        "selector": "[data-place-card=\"lot\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 500
+      }
+    ],
+    "note": "Tap anything (nyc-map task 9.17): the lot of 74 E 7th St, its year built from NYC PLUTO, its 1950 district, and the one Place_Action."
+  },
+  {
     "screen": "howitworks",
     "state": "page",
     "path": "/how-it-works",
