@@ -4,7 +4,7 @@
 
 The plan builds "1950 New York" in nineteen groups. Group 1, the experience group-12 carry-over (Requirements 1–6), is built and committed (`9e4af3f`). Groups 2–4 lay the offline foundations: the Lot_Index with its Lot_Points, Reverse_Grid, `/api/lot` and `/api/here`; the Manhattan_Tile_Bounds; the Tile_Proxy; the recorded Fixture_Tile_Set and the Hero_Image.
 
-Groups 5–9 build the map app in the order a visitor meets it, with the explore features beside the map island and Map_Home they extend (Req 36.6). Group 5 adds the map island and the search overlays. Group 6 adds the Map_Data and glyphs for the 1950 street names, vanished streets and district layer. Group 7 adds neighbourhoods, landmarks and the Layers_Control. Group 8 adds Map_Home with search on the map and the re-hosted answer screens. Group 9 adds the Place_Card, What's here and the Camera_URL. Group 10 builds the Record_Panel the Place_Action leads to. Groups 11–15 bring the Map_Record, year built, then-and-now, the mobile sheet and San Juan Hill. Groups 16–19 cover accessibility, performance (which now measures the Map_Record's Lighthouse floor, Req 29.9; the Record ≥ 96 gate of Req 5.3 is waived), the MCP tool and cross-spec notes, and the final pass.
+Groups 5–9 build the map app in the order a visitor meets it, with the explore features beside the map island and Map_Home they extend (Req 36.6). Group 5 adds the map island and the search overlays. Group 6 adds the Map_Data and glyphs for the 1950 street names, vanished streets and district layer. Groups 6A and 6B (added 26 Nov 2026) add the colour photo with Show original, then the drawn 1950 map, the 1950 shoreline and the Base_Switch. Group 7 adds neighbourhoods, landmarks and the Layers_Control. Group 8 adds Map_Home with search on the map and the re-hosted answer screens. Group 9 adds the Place_Card, What's here and the Camera_URL. Group 10 builds the Record_Panel the Place_Action leads to. Groups 11–15 bring the Map_Record, year built, then-and-now, the mobile sheet and San Juan Hill. Groups 16–19 cover accessibility, performance (which now measures the Map_Record's Lighthouse floor, Req 29.9; the Record ≥ 96 gate of Req 5.3 is waived), the MCP tool and cross-spec notes, and the final pass.
 
 All app code is TypeScript (Next.js 16, React 19, CSS Modules, `sharp`, MapLibre GL JS). The Map_Data builders and the Landmark_Validator are Python in `pipeline/`, next to `build_map_tiles.py` and `build_outlines.py`, because they share its TIGER reader, the outline builder's Side matcher, `street_key.py`, `block_rule.py` and `corners.py` (design N4). The Glyph_Builder is TypeScript. Existing modules are reused wherever the design names them (`SearchApp`, `Lookup_Orchestrator` in `lib/ui/orchestrator.ts`, `RecordView`, `MatchSection`, `PersonRow`, `EvidenceFigure`, `components/answer/*`, `Combobox`, `ExhibitionView`, `cachedRecord`, `lib/fixtures/*`, `lib/reader/streets.ts` Street_Normalizer, the reader's `keyOf()` in `lib/reader/match.ts`, `lib/resolver/dataset.ts` with its Flatbush outline index).
 
@@ -254,7 +254,7 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - Run `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh`; review `map-home-hero` and `map-home-live` at 390 and 1440 px once (toned 1951 aerial, grain, vignette, pan and zoom, no request off the local server). Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 36.1, 36.2, 36.4_
 
-- [ ] 6. Map data: glyphs, 1950 street names, vanished streets and the district layer
+- [x] 6. Map data: glyphs, 1950 street names, vanished streets and the district layer
   - Depends on one coordinator deliverable, `data/ref/street_names_1950.json` (task 6.5); the label fonts come from pinned `@fontsource` devDependencies added in task 6.3. What proceeds without the table is stated in each task and in the Overview
   - [x] 6.1 Add the shared Map_Data writer
     - `pipeline/map_data.py`: compact JSON with sorted keys and no timestamp, `sha8` of the bytes, removal of the previous hashed file of the same set, Douglas-Peucker on the ground (local equirectangular metres), 5-decimal rounding, and a sorted merge into `app/src/lib/map/dataManifest.json` (`districts`, `avenues`, `streets`, `vanished`, `landmarks`, `landmarks_fixture`, `glyphs`); exit codes as `build_map_tiles.py` (0 ok, 2 missing input, 1 failed check or limit with nothing written)
@@ -298,28 +298,100 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
   - [x] 6.12 Implement the District_Set builder
     - `pipeline/build_district_set.py`: every Manhattan outline with a geometry, property `ed` only, simplified at 2 m, 5 decimals, `app/public/map-data/districts.<sha8>.json`, 60 KB gzip limit; an example test checks the count matches the outlines with geometry
     - _Requirements: 13.14, 54.1_
-  - [ ] 6.13 Implement the map data gate
+  - [x] 6.13 Implement the map data gate
     - `app/src/lib/map/dataGate.ts` (pure): `filesToRequest({ firstFrame, zoom, toggles, requested })` returns nothing before the first live frame or for a layer that is off, and each file once its first zoom is reached (Landmark_Set 11 with "Landmarks" or "Neighbourhoods" on, Avenue_Label_Set 13, District_Set 13.5, Vanished_Street_Set 14, Street_Label_Set 14.5); the island calls it on `moveend` and on a toggle change and adds each returned GeoJSON source once by URL (`maxzoom 16`, `buffer 64`, `tolerance 0.375`), so parsing runs in the worker
     - _Requirements: 39.4, 54.2, 37.7_
-  - [ ]* 6.14 Write property test for the data gate
+  - [x]* 6.14 Write property test for the data gate
     - **Property 32: Map_Data is requested only when its layer is on and its zoom is reached**, `app/tests/map/dataGate.property.test.ts`
     - **Validates: Requirements 39.4, 54.2, 37.7**
-  - [ ] 6.15 Draw the street, vanished and district label layers
+  - [x] 6.15 Draw the street, vanished and district label layers
     - Add to `layers.ts` at their design-table positions: `districts-explore` (14+, 1 px `--lamp` at 35%, no fill) and `districts-explore-label` (16+); `streets` (15+), `avenues` (13 to below 15) and `streets-sides` (15+, filtered to the Sides of the shown districts, which `streets` filters out) with the shared layout of design 5.2 (`text-transform: uppercase`, `text-letter-spacing 0.12`, `symbol-spacing 300`, `text-keep-upright`, the "· today" part at 0.8 scale on the same line, `--paper` on an `--ink` halo, no line layer under them); `vanished-casing`, `vanished-line` and `vanished-label` (14+, `--oxblood` on a `--paper` halo); `search-district-label` (14–16 at the interior `labelPoint()`, 16+ along `longestEdgeInView()` with `line-center` placement); `pin-blocker` (an invisible image the size of the Pin and the measured Pin_Tag, registered with `updateImage`)
     - The Search District_Labels win every collision and nothing is drawn over the Pin, Pin_Tag or Place_Pin; the label layers go into both the `then` and `today` styles (identical lists), so with one camera the labels sit at the same positions on both sides of the Divider and on `TODAY`; a Map_Data or glyph `error` marks the layers that need it `unavailable` in `MapState.health` with no retry this page load; a newly loaded label set appears with a 300 ms `text-opacity` transition (none under reduced motion) and no placeholder
     - _Requirements: 12.10, 13.2, 13.3, 13.10, 13.14, 13.15, 14.7, 14.8, 40.1, 40.2, 40.3, 40.4, 40.5, 40.6, 40.7, 41.5_
-  - [ ]* 6.16 Write unit tests for the label layers
+  - [x]* 6.16 Write unit tests for the label layers
     - Layer order and zoom ranges against the design table; the street label layout keys; no line layer under a Street_Label; `streets` excludes the `streets-sides` lines; a token contrast test (`--paper` on `--ink` ≥ 4.5:1, `--lamp` against `--sepia` ≥ 3:1, `--oxblood` on `--paper` ≥ 4.5:1) over `app/src/app/styles/tokens.css`; the `health` change on a source error
     - _Requirements: 13.11, 13.15, 14.7, 40.3, 40.5, 40.7_
-  - [ ] 6.17 Add the Map_Data and glyph budgets to the Budget_Check
+  - [x] 6.17 Add the Map_Data and glyph budgets to the Budget_Check
     - `app/scripts/budget-check.mjs`: District_Set ≤ 60 KB, Avenue_Label_Set ≤ 40 KB, Street_Label_Set ≤ 200 KB, Vanished_Street_Set ≤ 20 KB, Landmark_Set ≤ 40 KB gzip; each glyph file ≤ 120 KB uncompressed and at most four; print each size with its limit; fail when a first-load chunk or a `map-island` file holds Map_Data or glyph content
     - _Requirements: 54.1, 54.4_
-  - [ ] 6.18 Add the explore-by-labels flow and screenshots
-    - `app/e2e/flows.spec.ts` at both Viewports: Map_Home panned and zoomed by pointer and keyboard; Avenue_Labels at zoom 13 and Street_Labels at zoom 16 in the East Village (checked with `queryRenderedFeatures` on the `then` map, exposed only in Fixture_Mode builds); every `/map-data/` and `/map-glyphs/` request is HTTP 200 from our origin; no request leaves the local server. `screens.json`: `map-explore-z13` (Home_Camera) and `map-explore-z16` (East Village Landing_Camera).
+  - [x] 6.18 Add the explore-by-labels flow and screenshots
+    - As built: `app/e2e/explore.spec.ts` (flows.spec.ts is keyboard-only), with a `camera` action in `scripts/screens.ts` that jumps the Fixture_Mode `window.__poMaps.then` map. At both Viewports: Map_Home panned and zoomed by pointer and keyboard; Avenue_Labels at zoom 13 and Street_Labels at zoom 16 in the East Village (checked with `queryRenderedFeatures` on the `then` map, exposed only in Fixture_Mode builds); every `/map-data/` and `/map-glyphs/` request is HTTP 200 from our origin; no request leaves the local server. `screens.json`: `map-explore-z13` (Home_Camera) and `map-explore-z16` (East Village Landing_Camera).
     - _Requirements: 35.9, 35.11, 35.12_
-  - [ ] 6.19 Checkpoint: map data and street labels
+  - [x] 6.19 Checkpoint: map data and street labels
     - Re-run `.venv/bin/python pipeline/build_street_labels.py`, `build_vanished_streets.py`, `build_district_set.py` and `npm --prefix app run glyphs:build` and check the committed outputs are byte-identical; read the street-label report's `inside_outlines`-only list and the vanished report's San Juan Hill list and send both to the coordinator. Run `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh`; review `map-explore-z13` and `map-explore-z16` at 390 and 1440 px once. Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 36.1, 36.2, 36.4, 36.5_
+
+- [ ] 6A. The colour photo: Colour_Tone, Light_Grade and Show original
+  - Added 26 Nov 2026 by the coordinator (owner direction "colorise it ... in a modern premium way", choice "Colour photo + map view"). Inserted after group 6 so that later numbers stay stable. Design section 23
+  - [x] 6A.1 Fetch the extra TIGER files
+    - `data/fetch_data.sh`: TIGER 2024 AREAWATER for 36061, 36047, 36081, 36005, 34017 and 34003, the NJ AREALM (`tl_2024_34_arealm`), and the edges of 36047, 36081 and 36005, listed like the others (the script keeps no checksums); `tests/test_fetch_data.py` covers the new entries offline. As built: the AREAWATER files; the other boroughs' edges and the NJ AREALM wait until needed (Q42)
+    - _Requirements: 56.3_
+  - [ ] 6A.2 Implement the Colour_Mask builder
+    - `pipeline/build_colour_masks.py` (offline): water from `data/ref/shoreline_1950.json` when present, else TIGER AREAWATER with `data/ref/shoreline_corrections.json`; parks K2180 to K2189; streets S1100 to S1400 with `w` 28 or 16 m by the `is_avenue` rule; clip to the Manhattan_Tile_Bounds grown by 500 m; 1 m simplification, 6 decimals, sorted keys, `sha8`; exit 1 and write nothing above 3 MB; `copy-data.mjs` copies it and `next.config.ts` traces it for `/api/tiles` only; `tests/test_colour_masks.py`: determinism under input permutation, the size limit, Welfare Island and Governors Island are holes in the water
+    - _Requirements: 56.3, 56.9, 59.6_
+  - [ ] 6A.3 Implement the Class_Mask rasteriser
+    - `app/src/lib/tiles/masks.ts` (pure): world-unit conversion and a zoom-12 bbox grid index built once per instance; `classMasks(z, x, y, margin)` returns water, park and street coverage by 4 × 4 sub-samples at absolute world-pixel positions, the street mask from zoom 15; unit tests on a square, a polygon with a hole and a line of known width
+    - _Requirements: 56.3, 56.4, 56.8_
+  - [ ] 6A.4 Write property test for mask agreement across a tile edge
+    - **Property 34: The Class_Masks agree across a tile edge** (required), `app/tests/tiles/masks.property.test.ts` (fast-check, synthetic polygons and lines, random zoom 11 to 19 and tile)
+    - **Validates: Requirements 56.3, 56.4**
+  - [ ] 6A.5 Implement the Colour_Tone and the Light_Grade
+    - `app/src/lib/tiles/tone.ts`: `TONE.ramps` from the steering table, the colouring of design 23.4 over the masks, No_Data last; `today` through the Light_Grade (design 23.5); `TONE_ALGORITHM_VERSION = 3`; the Tone_Version adds the Colour_Mask_Data `sha8`; the Duotone and Muted_Tone code and their constants are removed; a test compares `TONE.ramps` and the map palette with `.kiro/steering/design-system.md`
+    - _Requirements: 56.1, 56.2, 56.5, 56.7, 56.10, 56.13_
+  - [ ] 6A.6 Rewrite the tone property tests for colour
+    - **Property 35: The Colour_Tone stays in the palette** and **Property 36: The Colour_Tone is deterministic** (required) in `app/tests/tiles/tonePure.property.test.ts`; Property 6 keeps its per-pixel lightness half; Property 7 (the Duotone line) is retired in favour of 35; Property 8 is restated for the Light_Grade (saturation never rises, hue within 2° for source saturation ≥ 0.1)
+    - **Validates: Requirements 56.2, 56.5, 56.6, 56.7, 56.10**
+  - [ ] 6A.7 Serve the Original_View
+    - `tone=original` in `lib/tiles/validate.ts` (any other value is a 400) and the Tile_Proxy (gray through `TONE.levels`, single-channel JPEG within 45 KB, the same cache rules); `tileTemplate` gains the optional tone; route tests
+    - _Requirements: 57.2_
+  - [ ] 6A.8 Add the CPU budget test
+    - `app/tests/tiles/toneBudget.test.ts` (design 23.7): 40 evenly spread Fixture_Tile_Set tiles, three runs, p95 CPU ≤ 60 ms; the checkpoint times the whole set into `tests/results/tmp/tone-budget.json`
+    - _Requirements: 56.8_
+  - [ ] 6A.9 Rebuild the Hero_Image in colour
+    - `npm run hero:build` with the Colour_Tone; caps of Req 29 kept; the Hero alignment property (17) still passes
+    - _Requirements: 56.11_
+  - [ ] 6A.10 Add the Show original toggle
+    - `MapState.original` and `setOriginal`; the `aerial-original` source and layer added on first use; the toggle in the Base_Switch group (Photo only; before group 6B lands, beside the ZoomButtons), with `aria-pressed`, press and hold (250 ms) and Enter/Space; unit tests for the timer logic with fake timers and for "no Original_View tile before first use"
+    - _Requirements: 57.1, 57.3, 57.4, 57.5_
+  - [ ] 6A.11 Say what the colour is on How it works
+    - The "Colour and the drawn map" section of design 24.6 (the colour half now); a content test checks the statements of Req 57.6
+    - _Requirements: 57.6_
+  - [ ] 6A.12 Checkpoint: the colour photo
+    - Rebuild the Colour_Mask_Data and check it is byte-identical; run `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh`; add and review `map-photo-z13`, `map-photo-z16` and `map-photo-original` at 390 and 1440 px; look at the recorded Hudson tiles for the two mock defects (Req 56.13). Ensure all tests pass, ask the user if questions arise.
+    - _Requirements: 36.1, 36.2, 36.4, 56.13_
+
+- [ ] 6B. The drawn map, the 1950 shoreline and the Base_Switch
+  - Added 26 Nov 2026 by the coordinator. Design section 24. The Base_Switch is here rather than with the Layers_Control (group 7) because it needs both bases and is separate from the overlays (Req 60.7)
+  - [ ] 6B.1 Record the Shoreline_Tile_Set (coordinator)
+    - Tile_Recorder plan `shoreline` (design 24.1), run by the coordinator with the key; raw tiles in `data/shoreline-tiles/` (gitignored), committed `manifest.json` with SHA-256 per tile. Kiro never runs it
+    - _Requirements: 59.1_
+  - [ ] 6B.2 Implement the Shoreline_Builder
+    - `pipeline/build_shoreline_1950.py` (design 24.2) with `data/ref/shoreline_corrections.json` (sourced: Battery Park City at least); `shoreline_tiles_missing` fallback; report and review image; tests: Battery Park City point is water, determinism (Property 39), the fallback
+    - _Requirements: 59.1, 59.2, 59.3, 59.4, 59.5_
+  - [ ]* 6B.3 Write property test for Shoreline_Builder determinism
+    - **Property 39: The Shoreline_Builder is deterministic**, `tests/test_shoreline_1950.py` (Hypothesis, small synthetic rasters and polygons)
+    - **Validates: Requirements 59.5**
+  - [ ] 6B.4 Implement the Basemap builder
+    - `pipeline/build_basemap.py` (design 24.3), `basemap.<sha8>.json` via `map_data.py` with a 120 KB gzip limit (`GZIP_LIMITS`, `FILE_SETS`, the budget check of task 6.17); determinism test
+    - _Requirements: 58.2, 58.5_
+  - [ ] 6B.5 Draw the Drawn_Map layers and the Base
+    - `layers.ts`: the `map-*` layers of design 24.4 in the order table and a `basemap` Map_Data source; `MapState.base` and `setBase`; base-dependent visibility, background and label paint; the data gate's Map-base zooms (basemap at the first frame or first switch, avenues 11, streets 13); the `map-el` hook for group 7; unit tests for order, palette (only the steering's Map view colours), visibility per base
+    - _Requirements: 58.1, 58.2, 58.3, 58.5, 58.6_
+  - [ ] 6B.6 Build the Base_Switch
+    - `components/map/BaseSwitch.tsx` (design 24.5): two `aria-pressed` buttons in a labelled group, "Show original" beside them in Photo; 300 ms cross-fade (none under reduced motion); keyboard; 44 px targets; Property 18's exclusion list gains the Base_Switch and the "Show original" toggle (task 8.x test); component tests
+    - _Requirements: 60.1, 60.2, 60.4, 60.5, 60.7_
+  - [ ] 6B.7 Carry the Base in the Camera_URL
+    - Task 9.11's `cameraUrl.ts` formats and parses `base=map` (until group 9 lands, a `base` reader in `lib/map/cameraUrl.ts` with only that rule, which 9.11 extends); **Property 37: The Base round-trips in the Camera_URL** (required) in the Camera_URL property test
+    - **Validates: Requirements 60.3**
+  - [ ] 6B.8 Write the no-tile test for the Drawn_Map
+    - **Property 38: The Drawn_Map requests no tile** (required): a unit test over both styles for every Base and toggle state, and an E2E flow that switches to Map and records no `/api/tiles` request after the switch
+    - **Validates: Requirements 58.1**
+  - [ ] 6B.9 Finish How it works and the Compare hook
+    - The drawn-map half of design 24.6 (no buildings, the traced shoreline); Req 60.6 noted on task 13.x so the Compare_Action shows Map left of the Divider when the Base is Map
+    - _Requirements: 58.4, 60.6_
+  - [ ] 6B.10 Checkpoint: the drawn map
+    - Re-run the Shoreline_Builder and the Basemap builder and check byte-identical outputs; read the shoreline report and review image with the coordinator; run `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh`; add and review `map-drawn-z13`, `map-drawn-z16` and `map-base-switch-mobile` at 390 and 1440 px. Ensure all tests pass, ask the user if questions arise.
+    - _Requirements: 36.1, 36.2, 36.4, 59.4_
 
 - [ ] 7. Neighbourhoods, landmarks and the Layers_Control
   - Depends on the coordinator adding the `route` field to the committed `data/ref/landmarks_1950.json` (legs for its five `el` and `highway` entries, `null` elsewhere), the corner `location_text` values and `built_year`. This group is the first whose checkpoint runs landmark checks; groups 2–4 never do. Until then the validator and builder are tested on generated tables, the shipped Landmark_Set is empty, and the landmark E2E flows are skipped with that reason

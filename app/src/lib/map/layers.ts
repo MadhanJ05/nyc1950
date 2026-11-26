@@ -13,6 +13,8 @@
 // expression reads is the Pin's `estimated` flag (Req 13.12).
 
 import type { MapOptions } from "maplibre-gl";
+import manifest from "./dataManifest.json";
+import { MAP_DATA_SOURCE } from "./dataGate";
 import { MAP_TOKENS } from "./tokens";
 
 /** MapLibre's style object, as the installed maplibre-gl types it (MapOptions.style minus the style-URL form). */
@@ -29,7 +31,31 @@ export interface SharedOverlay {
 export const SEARCH_DISTRICTS_SOURCE = "search-districts";
 export const SEARCH_VANISHED_SOURCE = "search-vanished";
 export const PIN_SOURCE = "pin";
-export const OVERLAY_SOURCES = [SEARCH_DISTRICTS_SOURCE, SEARCH_VANISHED_SOURCE, PIN_SOURCE] as const;
+/** Point (zoom 14 to 16) and one-segment line (16+) features carrying each Search District_Label (design 5.1). */
+export const SEARCH_LABELS_SOURCE = "search-district-labels";
+export const OVERLAY_SOURCES = [SEARCH_DISTRICTS_SOURCE, SEARCH_VANISHED_SOURCE, PIN_SOURCE, SEARCH_LABELS_SOURCE] as const;
+
+/** The Map_Data sources (task 6.13): empty until the data gate sets each to its committed file's URL. */
+export const MAP_DATA_SOURCES = [
+  MAP_DATA_SOURCE.districts,
+  MAP_DATA_SOURCE.avenues,
+  MAP_DATA_SOURCE.streets,
+  MAP_DATA_SOURCE.vanished,
+] as const;
+/** GeoJSON options of every Map_Data source (task 6.13). */
+export const MAP_DATA_SOURCE_OPTIONS = Object.freeze({ maxzoom: 16, buffer: 64, tolerance: 0.375 });
+
+/** The invisible icon the size of the Pin and its measured Pin_Tag (design 5.1, layer 15), set by `updateImage`. */
+export const PIN_BLOCKER_ICON = "po-pin-blocker";
+
+/** The glyph stacks of the committed manifest (design 5.3): `mono` for street and district labels, `text` for places. */
+export interface GlyphStacks {
+  mono?: string;
+  text?: string;
+}
+export const MANIFEST_STACKS: Readonly<GlyphStacks> = Object.freeze({
+  ...((manifest as { glyphs?: GlyphStacks }).glyphs ?? {}),
+});
 
 /** The 12-segment dashed ring image of the Estimated_Pin, registered by the island (`estimatedRingImage()`). */
 export const ESTIMATED_RING_ICON = "po-estimated-ring";
@@ -62,6 +88,7 @@ export const LAYER_ORDER = Object.freeze([
   "neighbourhoods",
   "landmarks",
   "search-district-label",
+  "search-district-label-edge",
   "pin-blocker",
 ] as const);
 export type LayerId = (typeof LAYER_ORDER)[number];
@@ -75,6 +102,38 @@ export const VANISHED_LINE = { width: 2, casingPx: 1, dashPx: [6, 4] } as const;
 /** The Pin (Req 13.5): 12 px dot, 2 px ring, 28 px halo radius. */
 export const PIN_STYLE = { dotRadius: 6, ringWidth: 2, haloRadius: 28 } as const;
 
+/** Zooms of the explore layers (design 5.1). */
+export const LABEL_ZOOM = Object.freeze({
+  districts: 14,
+  districtLabels: 17,
+  avenues: 13,
+  streets: 15,
+  vanished: 14,
+  searchLabels: 14,
+  searchLabelEdge: 16,
+});
+/** The District_Layer while exploring (Req 13.14): 1 px `--lamp` at 35%, no fill. */
+export const EXPLORE_DISTRICT_LINE = { width: 1, opacity: 0.35 } as const;
+/** A newly loaded label set fades in over this many ms (none under reduced motion). */
+export const LABEL_FADE_MS = 300;
+
+/** The layers each Layers_Control toggle shows and hides (Req 37.7). Search overlays are never switched. */
+export const TOGGLE_LAYERS = Object.freeze({
+  districts: ["districts-explore", "districts-explore-label"],
+  streets: ["avenues", "streets", "streets-sides", "vanished-casing", "vanished-line", "vanished-label"],
+  landmarks: [],
+  neighbourhoods: [],
+} as const satisfies Record<string, readonly LayerId[]>);
+
+/** The symbol layers that fade in when their data first arrives. */
+export const FADE_IN_LAYERS: readonly LayerId[] = Object.freeze([
+  "districts-explore-label",
+  "streets",
+  "avenues",
+  "streets-sides",
+  "vanished-label",
+]);
+
 /** `line-dasharray` is in line widths; this turns a pixel pattern into one. */
 export const dashInWidths = (px: readonly number[], width: number): number[] => px.map((v) => v / width);
 
@@ -84,13 +143,195 @@ const estimatedIs = (v: boolean): Filter => ["==", ["get", "estimated"], v];
 const ROUND = { "line-join": "round", "line-cap": "butt" } as const;
 
 const emptyGeoJson = (): SourceSpecification => ({ type: "geojson", data: { type: "FeatureCollection", features: [] } });
+const emptyMapData = (): SourceSpecification => ({
+  type: "geojson",
+  data: { type: "FeatureCollection", features: [] },
+  ...MAP_DATA_SOURCE_OPTIONS,
+});
 
-function layerSpecs(): Partial<Record<LayerId, LayerSpecification>> {
+type SymbolLayer = Extract<LayerSpecification, { type: "symbol" }>;
+type SymbolLayout = NonNullable<SymbolLayer["layout"]>;
+type SymbolPaint = NonNullable<SymbolLayer["paint"]>;
+type LineFilter = NonNullable<SymbolLayer["filter"]>;
+
+/** `["downcase", ["get", "n"]]` is one of `names` (the Sides of the shown districts, lib/map/labels.ts). */
+export const sideFilter = (names: readonly string[]): LineFilter => ["in", ["downcase", ["get", "n"]], ["literal", [...names]]];
+export const notSideFilter = (names: readonly string[]): LineFilter =>
+  ["!", ["in", ["downcase", ["get", "n"]], ["literal", [...names]]]] as LineFilter;
+
+/** The shared Street_Label layout of design 5.2. */
+export function streetLabelLayout(mono: string): SymbolLayout {
+  return {
+    "symbol-placement": "line",
+    "text-field": [
+      "format",
+      ["get", "n"],
+      {},
+      ["case", ["has", "t"], ["concat", "  · today ", ["get", "t"]], ""],
+      { "font-scale": 0.8 },
+    ],
+    "text-font": [mono],
+    "text-transform": "uppercase",
+    "text-letter-spacing": 0.12,
+    "text-size": ["interpolate", ["linear"], ["zoom"], 13, 10, 17, 12],
+    "text-keep-upright": true,
+    "text-max-angle": 30,
+    "symbol-spacing": 300,
+    "text-padding": 4,
+    "text-rotation-alignment": "map",
+  };
+}
+
+/** Street_Label paint: `--paper` on an `--ink` halo; `text-opacity` starts at 0 and is raised when the data arrives. */
+export function streetLabelPaint(): SymbolPaint {
+  return {
+    "text-color": MAP_TOKENS.paper,
+    "text-halo-color": MAP_TOKENS.ink,
+    "text-halo-width": 1.5,
+    "text-halo-blur": 0.5,
+    "text-opacity": 0,
+  };
+}
+
+function layerSpecs(stacks: GlyphStacks): Partial<Record<LayerId, LayerSpecification>> {
   const T = MAP_TOKENS;
   const D = DISTRICT_LINE;
   const V = VANISHED_LINE;
   const P = PIN_STYLE;
+  const Z = LABEL_ZOOM;
+  const S = MAP_DATA_SOURCE;
+  const mono = stacks.mono;
+  const text: Partial<Record<LayerId, LayerSpecification>> = mono
+    ? {
+        "districts-explore-label": {
+          id: "districts-explore-label",
+          type: "symbol",
+          source: S.districts,
+          minzoom: Z.districtLabels,
+          // Quiet on purpose: 1950 districts are a block or two, so a label each is dense. The ED id only, small, from
+          // zoom 17, below every other label in the collision order.
+          layout: {
+            "text-field": ["get", "ed"],
+            "text-font": [mono],
+            "text-letter-spacing": 0.08,
+            "text-size": 9,
+            "text-padding": 6,
+          },
+          paint: { "text-color": T.lamp, "text-halo-color": T.ink, "text-halo-width": 1.25, "text-opacity": 0 },
+        },
+        streets: {
+          id: "streets",
+          type: "symbol",
+          source: S.streets,
+          minzoom: Z.streets,
+          filter: notSideFilter([]),
+          layout: streetLabelLayout(mono),
+          paint: streetLabelPaint(),
+        },
+        avenues: {
+          id: "avenues",
+          type: "symbol",
+          source: S.avenues,
+          minzoom: Z.avenues,
+          maxzoom: Z.streets,
+          layout: streetLabelLayout(mono),
+          paint: streetLabelPaint(),
+        },
+        "streets-sides": {
+          id: "streets-sides",
+          type: "symbol",
+          source: S.streets,
+          minzoom: Z.streets,
+          filter: sideFilter([]),
+          layout: streetLabelLayout(mono),
+          paint: streetLabelPaint(),
+        },
+        "vanished-label": {
+          id: "vanished-label",
+          type: "symbol",
+          source: S.vanished,
+          minzoom: Z.vanished,
+          layout: { ...streetLabelLayout(mono), "text-field": ["get", "n"] },
+          paint: { "text-color": T.oxblood, "text-halo-color": T.paper, "text-halo-width": 1.5, "text-opacity": 0 },
+        },
+        "search-district-label": {
+          id: "search-district-label",
+          type: "symbol",
+          source: SEARCH_LABELS_SOURCE,
+          minzoom: Z.searchLabels,
+          filter: ["==", ["geometry-type"], "Point"],
+          layout: {
+            "text-field": ["get", "label"],
+            "text-font": [mono],
+            "text-transform": "uppercase",
+            "text-letter-spacing": 0.12,
+            "text-size": 11,
+            "text-allow-overlap": true,
+            "text-variable-anchor": ["top", "bottom", "left", "right"],
+            "text-radial-offset": 0.8,
+          },
+          paint: { "text-color": T.lamp, "text-halo-color": T.ink, "text-halo-width": 1.5 },
+        },
+        "search-district-label-edge": {
+          id: "search-district-label-edge",
+          type: "symbol",
+          source: SEARCH_LABELS_SOURCE,
+          minzoom: Z.searchLabelEdge,
+          filter: ["==", ["geometry-type"], "LineString"],
+          layout: {
+            "symbol-placement": "line-center",
+            "text-field": ["get", "label"],
+            "text-font": [mono],
+            "text-transform": "uppercase",
+            "text-letter-spacing": 0.12,
+            "text-size": 11,
+            "text-keep-upright": true,
+            "text-allow-overlap": true,
+            "text-offset": [0, -0.9],
+          },
+          paint: { "text-color": T.lamp, "text-halo-color": T.ink, "text-halo-width": 1.5 },
+        },
+      }
+    : {};
   return {
+    ...text,
+    "districts-explore": {
+      id: "districts-explore",
+      type: "line",
+      source: S.districts,
+      minzoom: Z.districts,
+      layout: { ...ROUND },
+      paint: { "line-color": T.lamp, "line-width": EXPLORE_DISTRICT_LINE.width, "line-opacity": EXPLORE_DISTRICT_LINE.opacity },
+    },
+    "vanished-casing": {
+      id: "vanished-casing",
+      type: "line",
+      source: S.vanished,
+      minzoom: Z.vanished,
+      layout: { ...ROUND },
+      paint: { "line-color": T.paper, "line-width": V.width + 2 * V.casingPx },
+    },
+    "vanished-line": {
+      id: "vanished-line",
+      type: "line",
+      source: S.vanished,
+      minzoom: Z.vanished,
+      layout: { ...ROUND },
+      paint: { "line-color": T.oxblood, "line-width": V.width, "line-dasharray": dashInWidths(V.dashPx, V.width) },
+    },
+    "pin-blocker": {
+      id: "pin-blocker",
+      type: "symbol",
+      source: PIN_SOURCE,
+      layout: {
+        "icon-image": PIN_BLOCKER_ICON,
+        "icon-anchor": "left",
+        "icon-offset": [-PIN_STYLE.haloRadius, 0],
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": false,
+      },
+      paint: { "icon-opacity": 0 },
+    },
     "search-district-fill": {
       id: "search-district-fill",
       type: "fill",
@@ -157,10 +398,14 @@ function layerSpecs(): Partial<Record<LayerId, LayerSpecification>> {
   };
 }
 
-/** A fresh copy of the shared sources and layers, bottom to top (design section 5.1). */
-export function sharedOverlay(): SharedOverlay {
-  const specs = layerSpecs();
+/**
+ * A fresh copy of the shared sources and layers, bottom to top (design section 5.1). Text layers exist only when a
+ * `mono` glyph stack is named, so a style without `glyphs` never holds a `text-field`.
+ */
+export function sharedOverlay(stacks: GlyphStacks = MANIFEST_STACKS): SharedOverlay {
+  const specs = layerSpecs(stacks);
   const sources: Record<string, SourceSpecification> = {};
   for (const id of OVERLAY_SOURCES) sources[id] = emptyGeoJson();
+  for (const id of MAP_DATA_SOURCES) sources[id] = emptyMapData();
   return { sources, layers: LAYER_ORDER.flatMap((id) => (specs[id] ? [specs[id]] : [])) };
 }

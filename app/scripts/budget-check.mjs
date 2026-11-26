@@ -373,7 +373,104 @@ function mapChecks(buildDir, root, gzipBytes) {
   const worker = mapWorkerCheck(workers);
   for (const line of worker.lines) console.log(line);
   failed ||= worker.failed;
+
+  // nyc-map task 6.17 (Req 54.1, 54.4): the Map_Data and glyph files, and none of their content in any bundle.
+  const data = mapDataCheck(readMapData(root));
+  for (const line of data.lines) console.log(line);
+  failed ||= data.failed;
+  const bundles = [...new Set([...islandJs, ...stats.flatMap((s) => uniqueChunks([s.firstLoadChunkPaths]))])];
+  const embedded = embeddedMapData(readMapData(root), bundles.map((f) => ({ file: f, text: readText(f) })));
+  for (const line of embedded.lines) console.log(line);
+  failed ||= embedded.failed;
   return failed;
+}
+
+/** Gzip limits of the Map_Data sets (Req 54.1), in KiB (1024 B) as pipeline/map_data.py GZIP_LIMITS. */
+export const MAP_DATA_LIMITS_KIB = Object.freeze({ districts: 60, avenues: 40, streets: 200, vanished: 20, landmarks: 40 });
+/** Each glyph file at most 120 KB uncompressed (KiB, as scripts/build-glyphs.ts), and at most four stacks (Req 42.3). */
+export const GLYPH_LIMIT_KIB = 120;
+export const GLYPH_MAX_STACKS = 4;
+
+/** The committed Map_Data and glyph files named by src/lib/map/dataManifest.json, with their bytes. */
+export function readMapData(root) {
+  const manifest = JSON.parse(readFileSync(path.join(root, "src/lib/map/dataManifest.json"), "utf8"));
+  const sets = [];
+  for (const set of Object.keys(MAP_DATA_LIMITS_KIB)) {
+    const file = manifest[set];
+    if (typeof file !== "string") continue;
+    const full = path.join(root, "public/map-data", file);
+    sets.push({ set, file, bytes: existsSync(full) ? readFileSync(full) : null });
+  }
+  const glyphs = [];
+  for (const stack of Object.values(manifest.glyphs ?? {}).sort()) {
+    const full = path.join(root, "public/map-glyphs", stack, "0-255.pbf");
+    glyphs.push({ stack, bytes: existsSync(full) ? readFileSync(full) : null });
+  }
+  return { sets, glyphs };
+}
+
+/** The size rules: each set within its gzip limit, each glyph file within 120 KiB, at most four stacks. */
+export function mapDataCheck({ sets, glyphs }) {
+  const lines = [];
+  let failed = false;
+  const kib = (n) => `${(n / 1024).toFixed(1)} KiB`;
+  for (const { set, file, bytes } of sets) {
+    if (!bytes) {
+      failed = true;
+      lines.push(`FAIL Map_Data ${set}: ${file} is named in dataManifest.json but missing from public/map-data`);
+      continue;
+    }
+    const gz = gzipSync(bytes, { level: 9 }).length;
+    const over = gz > MAP_DATA_LIMITS_KIB[set] * 1024;
+    failed ||= over;
+    lines.push(`${over ? "FAIL" : "ok  "} Map_Data ${set.padEnd(9)} ${kib(gz)} gzip, limit ${MAP_DATA_LIMITS_KIB[set]} KiB (${file})`);
+  }
+  if (glyphs.length > GLYPH_MAX_STACKS) {
+    failed = true;
+    lines.push(`FAIL ${glyphs.length} glyph stacks, at most ${GLYPH_MAX_STACKS}`);
+  }
+  for (const { stack, bytes } of glyphs) {
+    if (!bytes) {
+      failed = true;
+      lines.push(`FAIL glyphs ${stack}: 0-255.pbf missing from public/map-glyphs`);
+      continue;
+    }
+    const over = bytes.length > GLYPH_LIMIT_KIB * 1024;
+    failed ||= over;
+    lines.push(`${over ? "FAIL" : "ok  "} glyphs ${stack.padEnd(24)} ${kib(bytes.length)} uncompressed, limit ${GLYPH_LIMIT_KIB} KiB`);
+  }
+  return { failed, lines };
+}
+
+/**
+ * Map_Data and glyphs are fetched by the Map_Engine worker, never bundled (Req 54.4): no first-load chunk and no
+ * Map_Chunk file may hold a sample of a Map_Data file's features (200 characters from its middle) or a glyph file's
+ * bytes (48 bytes from its middle, as base64 or as a latin-1 string).
+ */
+export function embeddedMapData({ sets, glyphs }, bundles) {
+  const probes = [];
+  for (const { set, bytes } of sets) {
+    if (!bytes || bytes.length < 400) continue;
+    const text = bytes.toString("utf8");
+    const at = Math.floor(text.length / 2);
+    probes.push({ what: `Map_Data ${set}`, needles: [text.slice(at, at + 200)] });
+  }
+  for (const { stack, bytes } of glyphs) {
+    if (!bytes || bytes.length < 96) continue;
+    const at = Math.floor(bytes.length / 2);
+    const slice = bytes.subarray(at, at + 48);
+    probes.push({ what: `glyphs ${stack}`, needles: [slice.toString("base64"), slice.toString("latin1")] });
+  }
+  const lines = [];
+  let failed = false;
+  for (const { what, needles } of probes) {
+    const hits = bundles.filter((b) => needles.some((n) => b.text.includes(n))).map((b) => b.file);
+    failed ||= hits.length > 0;
+    lines.push(hits.length
+      ? `FAIL ${what} content found in bundled JS: ${hits.join(", ")}; it must be fetched by the worker, never imported`
+      : `ok   ${what} content is in no bundle (${bundles.length} files)`);
+  }
+  return { failed, lines };
 }
 
 /** The Map_Engine worker limit (gzip, KB = 1000 B): a separate budget outside the 300 KB Map_Chunk (nyc-map task 5.9). */

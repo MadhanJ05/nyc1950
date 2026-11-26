@@ -13,7 +13,7 @@
 import { MANHATTAN_TILE_BOUNDS, PROXIED_ZOOM } from "../tiles/bounds";
 import type { AerialLayer } from "../tiles/validate";
 import manifest from "./dataManifest.json";
-import { sharedOverlay, type LayerSpecification, type SourceSpecification, type StyleSpecification } from "./layers";
+import { MANIFEST_STACKS, sharedOverlay, type LayerSpecification, type SourceSpecification, type StyleSpecification } from "./layers";
 import { tileTemplate } from "./tileUrl";
 import { MAP_TOKENS } from "./tokens";
 
@@ -75,8 +75,9 @@ export const rasterLayerOf = (instance: MapInstance, year: ThenYear = "1951"): A
 /** One complete style for one map instance. */
 export function buildStyle(opts: StyleOptions): StyleSpecification {
   const layer = rasterLayerOf(opts.instance, opts.year);
-  const overlay = sharedOverlay();
   const stacks = opts.glyphStacks ?? MANIFEST_GLYPH_STACKS;
+  // No glyph stacks, no text layers: a style without `glyphs` must hold no `text-field`.
+  const overlay = sharedOverlay(stacks.length > 0 ? MANIFEST_STACKS : {});
   const [w, s, e, n] = MANHATTAN_TILE_BOUNDS;
 
   const raster: SourceSpecification = {

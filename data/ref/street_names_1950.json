@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "compiled": "2026-11-25",
+  "compiled": "2026-11-26",
   "renames": [
     {
       "today": "Lenox Ave",
@@ -174,6 +174,45 @@
           "title": "Forgotten New York — Lost streets of the East",
           "url": "https://forgotten-ny.com/2022/06/lost-streets-of-the-east-2/",
           "evidence": "Since 1987, Willett has had to share street sign space with Bialystoker Place, named for the major edifice on the remaining piece of the street"
+        }
+      ]
+    },
+    {
+      "today": "Colonel Robert Magaw Pl",
+      "name_1950": "Magaw Pl",
+      "today_label": null,
+      "extent": null,
+      "sources": [
+        {
+          "title": "NYC Open Data, Honorary Street Names (xesp-yqsx)",
+          "url": "https://data.cityofnewyork.us/resource/xesp-yqsx.json?new_name=Colonel%20Robert%20Magaw%20Place&$select=enactment_date,enactment_number,new_name,present_name,limits",
+          "evidence": "\"enactment_number\":\"1979/002\",\"new_name\":\"Colonel Robert Magaw Place\",\"present_name\":\"Magaw place\""
+        }
+      ]
+    },
+    {
+      "today": "Gustave L Levy Pl",
+      "name_1950": "E 100th St",
+      "today_label": null,
+      "extent": null,
+      "sources": [
+        {
+          "title": "List of hospitals in Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_hospitals_in_Manhattan",
+          "evidence": "Fifth Avenue and 100th Street, a portion of which was renamed Gustave L. Levy Place in 1977"
+        }
+      ]
+    },
+    {
+      "today": "Nathan D Perlman Pl",
+      "name_1950": "Livingston Pl",
+      "today_label": null,
+      "extent": null,
+      "sources": [
+        {
+          "title": "NYC Open Data, Honorary Street Names (xesp-yqsx)",
+          "url": "https://data.cityofnewyork.us/resource/xesp-yqsx.json?new_name=Nathan%20D.%20Perlman%20Place&$select=enactment_date,enactment_number,new_name,present_name,limits",
+          "evidence": "\"enactment_number\":\"1953/192\",\"new_name\":\"Nathan D. Perlman Place\",\"present_name\":\"Livingston Place\""
         }
       ]
     }
@@ -382,6 +421,14 @@
     {
       "tiger": "Lincoln Tunnel (Toll Rd)",
       "display": "Lincoln Tunnel"
+    },
+    {
+      "tiger": "Delancey St N",
+      "display": "Delancey St"
+    },
+    {
+      "tiger": "Delancey St S",
+      "display": "Delancey St"
     }
   ],
   "major": [
@@ -638,6 +685,54 @@
     {
       "tiger": "New York Plz",
       "reason": "Named for the New York Plaza development (land acquisition from 1959, 1 New York Plaza built 1967–69); in 1950 this block was part of Water St (inferred from the TIGER geometry). Sources: 1 New York Plaza — Wikipedia <https://en.wikipedia.org/wiki/1_New_York_Plaza>: \"In 1959, the City of New York attempted to acquire the land under this development through eminent domain\""
+    },
+    {
+      "tiger": "Baruch Dr",
+      "reason": "The drive of the Baruch Houses, built through the 1950s and finished in 1959; not there in 1950. Sources: Bedford + Bowery <https://bedfordandbowery.com/2014/12/beneath-baruch-houses-a-rough-block-wiped-off-the-map/>: \"It was built piecemeal over the course of the 1950s and officially finished in 1959.\""
+    },
+    {
+      "tiger": "Chisum Pl",
+      "reason": "Built with Delano Village in the late 1950s; not there in 1950. Sources: Forgotten New York <https://forgotten-ny.com/?p=51959>: \"It was constructed in the late 1950s between the two streets when the Delano Village housing project was built.\""
+    },
+    {
+      "tiger": "Doris C Freedman Pl",
+      "reason": "Named in 1981; not a 1950 name. Sources: Grand Army Plaza (Manhattan) — Wikipedia <https://en.wikipedia.org/wiki/Grand_Army_Plaza_(Manhattan)>: \"Doris C. Freedman Plaza, named in honor of arts activist and administrator Doris Freedman in 1981.\""
+    },
+    {
+      "tiger": "Exchange Plz",
+      "reason": "A modern name; the 1950 name of this piece (Exchange Alley) is not sourced to 1950, so it is left unlabelled. Sources: Forgotten New York <https://forgotten-ny.com/2017/07/exchange-alley-financial-district/>: \"Both Exchange Alley and its eastern continuation, the rather wider Exchange Place, go back all the way to the Dutch era.\""
+    },
+    {
+      "tiger": "Hogan Pl",
+      "reason": "Named for District Attorney Frank Hogan in 1980; in 1950 this block was Leonard St, which no 1950 Side names, so it is left unlabelled. Sources: NYC Open Data, Honorary Street Names (xesp-yqsx) <https://data.cityofnewyork.us/resource/xesp-yqsx.json?new_name=Hogan%20Place&$select=enactment_date,enactment_number,new_name,present_name,limits>: \"\"new_name\":\"Hogan Place\",\"present_name\":\"Leonard Street\",\"limits\":\"Baxter Street to Centre Street\"\""
+    },
+    {
+      "tiger": "Joseph P Ward St",
+      "reason": "A new street of 1967 south of Rector St; not there in 1950. Sources: NYC Open Data, Honorary Street Names (xesp-yqsx) <https://data.cityofnewyork.us/resource/xesp-yqsx.json?new_name=Joseph%20P.%20Ward%20Street&$select=enactment_date,enactment_number,new_name,present_name,limits>: \"\"A new street running east and west, 246 feet, plus or minus, south of Rector Street, between West Street and Washington Street\"\""
+    },
+    {
+      "tiger": "Lillian Wald Dr",
+      "reason": "A loop inside the Lillian Wald Houses (opened 1949), formerly part of East Houston Street; its 1950 name is uncertain, so it is left unlabelled. Sources: Forgotten New York <https://forgotten-ny.com/?p=126588>: \"Lillian Wald Drive had been East Houston Street between Avenue D and the FDR Drive\""
+    },
+    {
+      "tiger": "Mount Carmel Pl",
+      "reason": "Named in 1989 as a new street; not there in 1950. Sources: NYC Open Data, Honorary Street Names (xesp-yqsx) <https://data.cityofnewyork.us/resource/xesp-yqsx.json?new_name=Mount%20Carmel%20Place&$select=enactment_date,enactment_number,new_name,present_name,limits>: \"\"new_name\":\"Mount Carmel Place\",\"present_name\":\"A New Street\",\"limits\":\"From East 26th Street to East 28th Street\"\""
+    },
+    {
+      "tiger": "Robert F Wagner Sr Pl",
+      "reason": "Named in 1953 as a new street beside the Brooklyn Bridge; no 1950 name. Sources: NYC Open Data, Honorary Street Names (xesp-yqsx) <https://data.cityofnewyork.us/resource/xesp-yqsx.json?new_name=Robert%20F.%20Wagner%20Sr.%2C%20Place&$select=enactment_date,enactment_number,new_name,present_name,limits>: \"\"limits\":\"Bounded on the south-by-South Street, on the north by St. James Place, on the West and east by Brooklyn Bridge\"\""
+    },
+    {
+      "tiger": "Samuel Dickstein Plz",
+      "reason": "Built in the early 1960s; not there in 1950. Sources: The Lo-Down <https://www.thelodownny.com/?p=111223>: \"Samuel Dickstein Plaza was constructed in the early 1960s\""
+    },
+    {
+      "tiger": "State Street Plz",
+      "reason": "A modern name for a short piece of State St beside Whitehall St; left unlabelled rather than guessed. Sources: State Street (Manhattan) — Wikipedia <https://en.wikipedia.org/wiki/State_Street_(Manhattan)>: \"It runs west from Whitehall Street as a continuation of Water Street, then turns north at Battery Park\""
+    },
+    {
+      "tiger": "Szold Pl",
+      "reason": "Named for Henrietta Szold in March 1951; in 1950 it was Dry Dock St, which no 1950 Side names, so it is left unlabelled. Sources: JTA archive <https://www.jta.org/archive/new-york-city-honors-henrietta-szold-names-street-for-her-in-east-broadway-section>: \"removed the Dry Dock nameplates and replaced them with signs reading \"Szold Place.\"\""
     }
   ]
 }

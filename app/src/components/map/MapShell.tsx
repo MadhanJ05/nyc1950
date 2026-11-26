@@ -20,7 +20,7 @@ import styles from "./MapShell.module.css";
  */
 export function MapShell({ children, island, fixtures = false }: { children: ReactNode; island?: ReactNode; fixtures?: boolean }) {
   return (
-    <div className={styles.shell} data-map-shell="">
+    <div className={styles.shell} data-map-shell="" data-fixtures={fixtures ? "on" : undefined}>
       <a className={styles.skip} href="#main">
         Skip to the panel
       </a>

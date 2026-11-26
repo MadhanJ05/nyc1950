@@ -404,7 +404,7 @@ MapLibre places symbols of higher layers first, so a higher symbol layer wins a 
 | 4b | `search-vanished-casing`, `search-vanished-line` | line | the record's Vanished_Segment (search overlay) | all | same style (Req 13.9); part of the answer, so never switched by the Layers_Control |
 | 5 | `landmark-line-casing`, `landmark-line` | line | Landmark_Set lines | 12+ | `el`: 3 px `--sepia`, 1 px `--paper` casing, cross ticks drawn by a second, 7 px wide `--sepia` line with `line-dasharray: [0.15, 2]` (short wide dashes read as ticks, with no line pattern image); `highway`: two 1.5 px `--sepia` lines offset ±2 px on a `--paper` casing (Req 49.4) |
 | 6 | `pin-halo`, `pin`, `pin-estimated`, `place-pin` | circle (`pin-halo`, `pin`), symbol icon (`pin-estimated`) | pin source | all | Pin: 12 px `--paper`, 2 px `--lamp` ring, 28 px `--lamp-soft` halo, both filtered to `estimated == false`; Estimated_Pin and no-lot Place_Pin: 14 px hollow ring dashed by a 12-segment icon (Req 13.5, 43.9). As built, `pin-estimated` is a symbol layer filtered to `estimated == true` that draws only the icon `po-estimated-ring` (`icon-allow-overlap` and `icon-ignore-placement` true, no text, so it needs no glyphs and comes before group 6); the island registers the icon on `styleimagemissing` with `estimatedRingImage(2)` (`lib/map/overlay.ts`: 16 px box, ring radius 6 px, 2 px wide, 12 `--lamp` dashes, anti-aliased straight-alpha RGBA, deterministic so both maps draw the same ring). The Estimated_Pin has no halo and no dot |
-| 7 | `districts-explore-label` | symbol, point | District_Set label points | 16+ | Data_Font capitals, `--lamp` on `--ink` halo |
+| 7 | `districts-explore-label` | symbol, point | District_Set label points | 17+ | the ED id only (`31-541`), Data_Font 9 px, `--lamp` on `--ink` halo. **[Amended 26 Nov 2026, coordinator, after the task 6.18 screenshots: 1950 districts are a block or two, so a `DISTRICT …` label each from 16 buried the Street_Labels.]** |
 | 8 | `streets` | symbol, line | Street_Label_Set | 15+ | see 5.2 |
 | 9 | `avenues` | symbol, line | Avenue_Label_Set | 13 to below 15 | see 5.2 |
 | 10 | `streets-sides` | symbol, line | Street_Label_Set, filtered to the Sides of the shown districts | 15+ | same as `streets`; the `streets` layer filters these lines out (Req 40.6) |
@@ -859,6 +859,173 @@ The Lighthouse floors of Req 29.8 to 29.10 are unchanged. The E2E_Suite measures
 - **The ledger before the first sheet (Req 4.6)** as in section 9.
 - **Review (Req 55.5).** The group 6 checkpoint reviews these screens at 390 and 1440 px.
 
+### 23. The colour photo: Colour_Tone (Req 56, 57)
+
+**[Added 26 Nov 2026, coordinator. Replaces the Duotone and the Muted_Tone of section 2 "Toning"; the No_Data detection of section 2 stays as it is.]**
+
+#### 23.1 Why masks from vector data, and nothing from neighbouring pixels
+
+The mock (`docs/design/colour-and-map-view/colour_mock.py`) read the photo's local texture to find water, piers and block brightness. A tile proxy sees one 256 × 256 tile at a time, so any step that reads a neighbourhood of photo pixels gives different answers on the two sides of a tile edge, and the seam shows. The product therefore splits the work:
+
+- **From vector data, in world coordinates:** everything spatial. That means the water (Shoreline_1950, so the 1950 shoreline and piers are already in it), the parks and the streets. These become the Class_Masks.
+- **From the pixel itself:** everything photographic. That means lightness, the stone and brick mix, and the water calm. Each is a fixed function of the one source pixel.
+- **The one exception:** the No_Data detection of section 2. It already reads a neighbourhood. Its output is flat `--ink` with grain, so a disagreement at a tile edge falls between two ink areas and does not show. It is unchanged.
+
+#### 23.2 Colour_Mask_Data
+
+`pipeline/build_colour_masks.py` (offline, no network) writes `data/ref/colour_masks.json`. Its shape is `{ version, sha8, water: [Polygon...], park: [Polygon...], street: [{ w, line }] }`, with coordinates `[lon, lat]` at 6 decimals and sorted keys.
+
+- **water:** Shoreline_1950 (section 24.2), clipped to the Manhattan_Tile_Bounds grown by 500 m, holes kept.
+- **park:** TIGER 2024 AREALM, MTFCC K2180 to K2189, from the NY and NJ state files, clipped the same way.
+- **street:** TIGER 2024 edges of MTFCC S1100 to S1400 from every county edges file in `data/tiger/` (Manhattan now; Brooklyn, Queens and the Bronx once `fetch_data.sh` has them). `w` is the drawn width in metres: 28 for an Avenue_Class line (the Street_Label_Builder's `is_avenue` rule), 16 otherwise.
+- **Simplification:** Douglas-Peucker at 1 m on the ground.
+- **Limits and copies:**
+  - The file is at most 3 MB.
+  - `copy-data.mjs` copies it, and `outputFileTracingIncludes` adds it to `/api/tiles` only.
+  - A test asserts that no `app/src` client module imports it and that it is absent from `public/`.
+
+#### 23.3 The Class_Mask rasteriser
+
+`app/src/lib/tiles/masks.ts` is pure, with no sharp. On first use it converts the Colour_Mask_Data to world units (Web Mercator 0..1) once per server instance and indexes each feature's bounding box on a zoom-12 grid.
+
+For a tile `(z, x, y)` it returns three coverage arrays (water, park, street) of `(256 + 2m)²` bytes, 0 to 255, with margin `m` (0 in production, 1 in the seam test).
+
+- **Sampling:** pixel `(i, j)` covers the world-pixel square `[256x − m + i, +1) × [256y − m + j, +1)` at zoom `z`. Coverage is the share of its 4 × 4 sub-sample points (at offsets `(a + 0.5)/4`) that fall inside. Sample positions and vertex coordinates are absolute world-pixel numbers, never offsets from a tile origin. Two tiles therefore compute bit-identical coverage for any world pixel they share (Property 34).
+- **Polygons:** even-odd scanline fill per sub-sample row, over the edges whose y-range meets the tile.
+- **Lines:** a sub-sample is inside when its distance to a segment is at most `w/2`. `w` is converted to world pixels at the segment midpoint's latitude, so it is the same for every tile.
+- **Zoom:** the street mask is computed only at zoom 15 and above.
+
+#### 23.4 Colouring a pixel
+
+1. **Lightness:**
+   - `g` is the gray value (integer weights 299, 587, 114).
+   - `t = gamma(soft(levels(g)))` uses the existing per-layer `TONE.levels`, `softness` and `gamma`. Those constants were frozen from the Fixture_Tile_Set percentiles, so nothing is measured per tile.
+2. **Ramps:**
+   - Each class ramp is the steering's stops spaced evenly over `t` from 0 to 1, interpolated linearly in sRGB.
+   - The ramps live in `TONE.ramps`, and a test compares them with `.kiro/steering/design-system.md`.
+3. **Built:** `mix(stone(t), brick(t), wb)` with `wb = 0.65 × (1 − smoothstep(0.30, 0.75, t))`. Darker roofs lean to brick and bright ones to limestone, which uses the photograph's own light and dark and invents no colour.
+4. **Layers, by coverage:**
+   - `park(t)` over built, by park coverage.
+   - `water(tw)` over that, by water coverage, with `tw = 0.30 + 0.45 × (t − 0.30)` clamped to [0, 1], which calms ripples and glare.
+   - At zoom 15 and above, `street(t)` at `0.55 × street × (1 − water)`.
+5. **No_Data:** No_Data pixels (section 2) are `--ink` with the fixed grain, last, over everything.
+6. **Output:** round to integers. JPEG at the quality the 45 KB cap already uses (`mozjpeg`, fixed options), so the output is deterministic for one sharp version.
+
+`TONE_ALGORITHM_VERSION` becomes 3. The Tone_Version hashes the constants, the algorithm version, the Upstream_Layer names and the Colour_Mask_Data `sha8`.
+
+**Mock defects:**
+- **Brown patches near the piers:** water now comes only from the vector mask, and no step looks for structures on the water. A ripple band is therefore water at a calmed lightness. Piers come from Shoreline_1950, so they are land.
+- **The light line at the No_Data edge:** the No_Data grow step (section 2) takes the bright fringe. The fringe pixels that remain are water at `tw`, whose top colour is the ramp's `#7FA3AD`, not a light line.
+
+The checkpoint looks at both on the recorded Hudson tiles.
+
+#### 23.5 The Light_Grade for `today`
+
+In HSL, the hue is kept, the saturation becomes `0.85 × s`, and the lightness goes through the levels `[16, 244]` and gamma 1.05. If integer rounding would raise the saturation above the source's, the neutral gray of the same lightness is used. This replaces the Muted_Tone, and Property 8 is restated as "saturation never rises and hue is kept within 2° for source saturation ≥ 0.1".
+
+#### 23.6 The Original_View
+
+- **Query:** `tone` is optional and its only value is `original`. Any other value is a 400 like any invalid parameter, so `tone=original` keeps the cache rules and the Tone_Version.
+- **Output:** the gray value through `TONE.levels` only, as a single-channel JPEG within 45 KB.
+- **On the map:** the island adds a second raster source and layer, `aerial-original`, above `aerial` on the first use of the toggle. It shows that layer while the toggle is pressed and hides it otherwise, so tiles already loaded stay loaded.
+- **Press and hold:**
+  - `pointerdown` starts a 250 ms timer.
+  - A `pointerup` before the timer fires is a click, which toggles.
+  - After the timer, the Original_View shows until `pointerup` or `pointercancel`, and the previous state then returns.
+  - Enter and Space toggle.
+
+#### 23.7 CPU budget
+
+`app/tests/tiles/toneBudget.test.ts` colours a fixed, evenly spread sample of 40 recorded tiles, all zooms and both historic layers, three times each. It asserts a CPU time (`process.cpuUsage`) of at most 60 ms per tile at the 95th percentile.
+
+The sample keeps the regression check within its 45 s. The full set is timed once at the checkpoint and recorded in `tests/results/tmp/tone-budget.json`.
+
+### 24. The drawn map and the 1950 shoreline (Req 58, 59, 60)
+
+#### 24.1 The Shoreline_Tile_Set (coordinator step)
+
+The Tile_Recorder gets a plan named `shoreline`: every zoom 15 tile of the `1951` layer that meets a 400 m buffer of the TIGER shoreline inside the Manhattan_Tile_Bounds, excluding tiles wholly in the No_Data area. That is about 350 tiles.
+
+- The coordinator runs it with the key, as for the Fixture_Tile_Set (task 4.4); the key never enters a Kiro session.
+- The raw tiles go to `data/shoreline-tiles/`, which is gitignored, with a committed `manifest.json` of their SHA-256 hashes.
+- The builder runs from those files offline.
+
+#### 24.2 The Shoreline_Builder
+
+`pipeline/build_shoreline_1950.py` works at zoom 15, about 4.8 m per pixel.
+
+1. **Seed:** rasterise TIGER water inside the 400 m band.
+2. **Water rule:** a pixel is water when its gray value is at most `T_w` and its 5 × 5 standard deviation is at most `S_w`. Both constants are measured once from the recorded open water and land, then written in the file.
+3. **Grow:** water grows from the seed through pixels that pass the rule, never past the band. Everything else in the band is land.
+4. **Clean-up:** a 1 px morphological open and then close.
+5. **Piers:** land components in the band that touch the shore and lie outside TIGER land are 1950 piers.
+6. **No_Data:** No_Data pixels (section 2) keep TIGER water.
+7. **Corrections:** `data/ref/shoreline_corrections.json` is applied last. It is sourced and holds Battery Park City as water at least.
+8. **Output:** marching squares, then Douglas-Peucker at 2 m, then 6 decimals. It writes `data/ref/shoreline_1950.json` (water polygons and pier polygons).
+   - The report goes to `tests/results/tmp/shoreline-report.json`: each difference from TIGER above 2,000 m², with its area and kind.
+   - The review image goes to `tests/results/tmp/shoreline-review.png`: 1950 water in blue and piers in amber over the aerial, with the TIGER shore as a line.
+
+Without the tile set, steps 1 to 6 are skipped and the report says `shoreline_tiles_missing`.
+
+#### 24.3 The Basemap_Set
+
+`pipeline/build_basemap.py` writes `app/public/map-data/basemap.<sha8>.json`, at most 120 KB gzip. Each feature has one property `k`:
+
+- `land`: Manhattan, TIGER cousub COUNTYFP 061;
+- `pier`: from Shoreline_1950;
+- `water`: Shoreline_1950, simplified at 4 m;
+- `park`;
+- `rail`: TIGER R1xxx edges of the Manhattan file.
+
+Other land is the style's background colour. The Drawn_Map's streets are the Street_Label_Set and Avenue_Label_Set lines, drawn as lines. Req 40.7 ("no line under a Street_Label") applies to Photo only. While the Base is Map, the data gate requests the Avenue_Label_Set from zoom 11 and the Street_Label_Set from zoom 13. Other boroughs are drawn as plain land; this is a Manhattan map.
+
+#### 24.4 Layers and the Base
+
+The design 5.1 order gains, right above the raster layers and below `districts-explore`:
+
+`map-land`, `map-pier`, `map-water`, `map-park`, `map-park-edge`, `map-avenue-casing`, `map-street-casing`, `map-street`, `map-avenue`, `map-rail`, `map-el`.
+
+`map-el` takes the `el` and `highway` routes of the Landmark_Set once group 7 builds them; until then the layer has no data.
+
+**Widths:**
+
+| Line | Zoom 12 | Zoom 14 | Zoom 17 | Casing |
+|---|---|---|---|---|
+| Street | 0 px | 1 px | 8 px | +1.5 px |
+| Avenue | 1 px | 3 px | 14 px | +1.5 px |
+| Rail | 1.5 px | 1.5 px | 1.5 px | none |
+| Els | 3 px | 3 px | 3 px | none |
+
+**The Base:**
+- `MapState.base` is `"photo" | "map"`, set by `setBase`. `MapState.original` is a boolean, set by `setOriginal`, and never in the URL.
+- Base Map: the `aerial` and `aerial-original` layers are `visibility: none`, so MapLibre requests no tile for them, and the `map-*` layers are visible.
+- The background is `#E6E0D5` in Map and `--ink` in Photo.
+- The label paint becomes `--sepia` on a `--paper` halo in Map and `--paper` on `--ink` in Photo.
+- The cross-fade animates `raster-opacity` and `fill-opacity` with 300 ms transitions, set to 0 under reduced motion.
+
+#### 24.5 The Base_Switch
+
+`components/map/BaseSwitch.tsx` is a `role="group"` labelled "Base map" holding two buttons, each with `aria-pressed`: "Photo" and "Map". In Photo it also holds the "Show original" toggle.
+
+- **Placement:**
+  - Desktop: on the map's top right, 16 px from the top and right edges.
+  - Mobile: top right below the search band.
+  - The ZoomButtons stay where they are.
+- **Style:**
+  - The chips are `--ink` at 88 % with `--paper` text in the Text_Font.
+  - The pressed option is underlined in `--lamp`.
+  - Focus rings are amber.
+- **In the URL:** `cameraUrl.ts` (task 9.11) formats `base=map` after `at` and before `place` or `landmark`, and parses only `map`. Any other value is ignored.
+
+#### 24.6 How it works
+
+A short section, "Colour and the drawn map", says:
+- where each colour comes from: water, parks and streets from public map files, roofs from the photograph's own light and dark;
+- that no colour comes from a model;
+- what "Show original" shows;
+- that the drawn map has no buildings, and why;
+- that the 1950 shoreline was traced from the 1951 photograph.
+
 ## Data Models
 
 ```ts
@@ -1130,7 +1297,7 @@ Properties 1 to 18 keep their numbers. Properties 19 to 33 are added by the amen
 
 ### Property 18: No Map_App state renders a choice control other than the excluded controls
 
-*For any* Search_Flow state and any open card on the Map_App, the rendered output contains no radio group, select, button list or selectable outline that selects, ranks or offers a district, Candidate or neighbourhood, except the Map_Controls, the Card_Actions, the Layers_Control checkboxes, the Landmarks_In_View links and the "Share" button with its read-only link field (Place_Card, Landmark_Card and Record_Panel), identified by role and accessible name.
+*For any* Search_Flow state and any open card on the Map_App, the rendered output contains no radio group, select, button list or selectable outline that selects, ranks or offers a district, Candidate or neighbourhood, except the Map_Controls (including the Base_Switch and the "Show original" toggle, Req 60.4), the Card_Actions, the Layers_Control checkboxes, the Landmarks_In_View links and the "Share" button with its read-only link field (Place_Card, Landmark_Card and Record_Panel), identified by role and accessible name.
 
 **Validates: Requirements 17.12, 33.4, 33.5, 33.7**
 
@@ -1223,6 +1390,42 @@ Properties 1 to 18 keep their numbers. Properties 19 to 33 are added by the amen
 *For any* query string, `parseHereQuery` returns a point query if and only if it holds exactly `lat` and `lon`, each a decimal with at most 6 decimal places inside the Manhattan_Tile_Bounds, a BBL query if and only if it holds exactly `bbl` with 10 digits starting with 1, and `bad_request` otherwise, including any mix of `bbl` with `lat` or `lon`; a point query's position is rounded to 5 decimal places.
 
 **Validates: Requirements 43.5, 43.6**
+
+### Property 34: The Class_Masks agree across a tile edge
+
+*For any* zoom from 11 to 19, any tile of the Manhattan_Tile_Bounds and any synthetic Colour_Mask_Data, the coverage of each world pixel in the 1 px margin of a tile equals the coverage the neighbouring tile computes for that pixel inside its own extent.
+
+**Validates: Requirements 56.3, 56.4**
+
+### Property 35: The Colour_Tone stays in the palette
+
+*For any* source pixel, Map_Class coverages and historic layer, the output colour before JPEG encoding lies within the per-channel span of the palette ramps (or is `--ink` with grain for No_Data). With every coverage 0 or 1, it lies within 3 per channel of its class ramp at the pixel's lightness (for `built`, the stone and brick mix).
+
+**Validates: Requirements 56.2, 56.5, 56.6**
+
+### Property 36: The Colour_Tone is deterministic
+
+*For any* raw tile bytes, address and layer, two runs give byte-identical JPEG output. Changing a Colour_Tone constant, `TONE_ALGORITHM_VERSION` or the Colour_Mask_Data `sha8` changes the Tone_Version.
+
+**Validates: Requirements 56.7**
+
+### Property 37: The Base round-trips in the Camera_URL
+
+*For any* valid camera and Base, formatting then parsing the Camera_URL gives the same Base (`base=map` present exactly when the Base is Map), and any other `base` value is ignored as the default Photo.
+
+**Validates: Requirements 60.3**
+
+### Property 38: The Drawn_Map requests no tile
+
+*For any* camera and Layers_Control state while the Base is Map, every raster layer of both styles is `visibility: none`, and the E2E_Suite records no `/api/tiles` request after the switch to Map.
+
+**Validates: Requirements 58.1**
+
+### Property 39: The Shoreline_Builder is deterministic
+
+*For any* permutation of its input polygons and recorded tiles, the Shoreline_Builder writes byte-identical `shoreline_1950.json` and report.
+
+**Validates: Requirements 59.5**
 
 ## Error Handling
 
@@ -1371,6 +1574,11 @@ Sharp-backed properties (6 to 9) and the Python builder properties stay at 20 ru
 | 53 Layers_Control | 20 | 28, 18 |
 | 54 Map data budgets | 15.6, 21 | 32 |
 | 55 Answer screens | 22, 5.1, 7 | (examples, screenshots) |
+| 56 Colour photo | 23.1 to 23.5, 23.7 | 34, 35, 36, 6, 8 |
+| 57 Original photograph | 23.6 | (examples, screenshots) |
+| 58 Drawn map | 24.3, 24.4, 24.6 | 38 |
+| 59 1950 shoreline | 24.1, 24.2 | 39 |
+| 60 Base_Switch | 24.4, 24.5 | 37, 18 |
 
 ## Open questions raised by this design
 

@@ -27,6 +27,7 @@ import { getMapController, type MapController } from "@/lib/map/controller";
 import { ESTIMATED_RING_ICON } from "@/lib/map/layers";
 import { clampCentre, developMs, initialThenCamera, mapWorkerPath, thenMapOptions } from "@/lib/map/mapOptions";
 import { viewFallbackNoticeShown, type MapFailure } from "@/lib/map/notice";
+import { attachExplore } from "@/lib/map/explore";
 import { drawOverlay, estimatedRingImage, overlayData } from "@/lib/map/overlay";
 import { MARK_FIRST_FRAME, MARK_INTENT, MEASURE_FIRST_FRAME } from "@/lib/map/marks";
 import { registerTileProtocol } from "@/lib/map/protocol";
@@ -177,10 +178,21 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
     map.on("style.load", paintOverlay);
     const offOverlay = controller.subscribeTo((s) => s.overlay, paintOverlay);
     paintOverlay();
+    // Map_Data, the label layers, the Layers_Control and the pin blocker (tasks 6.13, 6.15).
+    const offExplore = attachExplore(map, controller, {
+      reducedMotion: reduced,
+      origin: window.location.origin,
+      tagRoot: mount ?? container.parentElement,
+    });
+    // Fixture_Mode builds only (the E2E_Suite's `queryRenderedFeatures`, task 6.18): the shell says so on the server.
+    const fixtures = container.closest<HTMLElement>("[data-map-shell]")?.dataset.fixtures === "on";
+    if (fixtures) (window as unknown as { __poMaps?: Record<string, MapLibreMap> }).__poMaps = { then: map };
     setReady({ map, controller });
 
     return () => {
       disposed = true;
+      offExplore();
+      if (fixtures) delete (window as unknown as { __poMaps?: unknown }).__poMaps;
       offOverlay();
       setReady(null);
       if (raf) cancelAnimationFrame(raf);

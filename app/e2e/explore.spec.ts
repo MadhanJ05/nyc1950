@@ -1,0 +1,77 @@
+// E2E_Suite, explore by labels (nyc-map task 6.18; Req 35.9, 35.11, 35.12).
+//   At both Viewports: Map_Home is panned and zoomed by pointer and keyboard; the Avenue_Labels are rendered at zoom 13
+//   and the Street_Labels at zoom 16 in the East Village (checked with `queryRenderedFeatures` on the `then` map, which
+//   Fixture_Mode builds expose as `window.__poMaps`); every /map-data/ and /map-glyphs/ request answers 200 from our own
+//   origin; no request leaves the local server. Its own file because flows.spec.ts is keyboard-only.
+import type { Page } from "@playwright/test";
+import { isLocalUrl, jumpAndIdle } from "../scripts/screens";
+import { test, expect } from "./fixtures";
+
+type Rendered = { properties: Record<string, string> }[];
+
+async function rendered(page: Page, layers: string[]): Promise<Rendered> {
+  return page.evaluate((ids) => {
+    const map = (window as unknown as { __poMaps: { then: { queryRenderedFeatures(o: object): { properties: Record<string, string> }[] } } }).__poMaps.then;
+    return map.queryRenderedFeatures({ layers: ids }).map((f) => ({ properties: f.properties }));
+  }, layers);
+}
+
+for (const vp of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(`explore by labels at ${vp.width} px: 1950 avenue names at zoom 13 and street names at zoom 16`, { tag: "@world-main" }, async ({ page, context }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize(vp);
+    const data: { url: string; status: number }[] = [];
+    const foreign: string[] = [];
+    context.on("request", (r) => {
+      if (!isLocalUrl(r.url())) foreign.push(r.url());
+    });
+    context.on("response", (r) => {
+      const p = new URL(r.url()).pathname;
+      if (p.startsWith("/map-data/") || p.startsWith("/map-glyphs/")) data.push({ url: r.url(), status: r.status() });
+    });
+
+    await page.goto("/", { waitUntil: "load" });
+    await expect(page.locator("[data-hero-image] img")).toBeVisible();
+    await page.keyboard.press("Shift"); // the first Map_Intent
+    await expect(page.locator('[data-map-island-mount][data-first-frame="true"]')).toBeAttached({ timeout: 20_000 });
+
+    // Pan and zoom by pointer and keyboard (the full input matrix is in mapHome.spec.ts).
+    const desktop = vp.width >= 900;
+    const cx = desktop ? 424 + (vp.width - 424) / 2 : vp.width / 2;
+    const cy = desktop ? vp.height / 2 : 72 + (vp.height - 72 - 132) / 2;
+    await page.mouse.move(cx, cy);
+    await page.mouse.wheel(0, -300);
+    await page.mouse.down();
+    await page.mouse.move(cx - 80, cy - 40, { steps: 6 });
+    await page.mouse.up();
+    await page.locator("[data-map-island] canvas").first().focus();
+    await page.keyboard.press("Equal");
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForTimeout(800);
+
+    // Zoom 13, Midtown: Avenue_Labels only, with 1950 names.
+    await jumpAndIdle(page, -73.9772, 40.754, 13);
+    const avenues = await rendered(page, ["avenues"]);
+    expect(avenues.length, "Avenue_Labels at zoom 13").toBeGreaterThan(5);
+    const avenueNames = new Set(avenues.map((f) => f.properties.n));
+    expect([...avenueNames].some((n) => /Ave|Broadway|Avenue of the Americas/.test(n)), [...avenueNames].join(", ")).toBe(true);
+    expect(await rendered(page, ["streets"]), "no Street_Labels below zoom 15").toEqual([]);
+
+    // Zoom 16, the East Village: Street_Labels.
+    await jumpAndIdle(page, -73.986638, 40.727296, 16);
+    const streets = await rendered(page, ["streets", "streets-sides"]);
+    const names = new Set(streets.map((f) => f.properties.n));
+    expect(names.size, [...names].join(", ")).toBeGreaterThan(3);
+    expect([...names].some((n) => /E 7th St|E 6th St|1st Ave|2nd Ave|Avenue A|St Marks Pl/.test(n)), [...names].join(", ")).toBe(true);
+
+    expect(data.length, "Map_Data and glyph requests").toBeGreaterThan(0);
+    for (const d of data) {
+      expect(d.status, d.url).toBe(200);
+      expect(isLocalUrl(d.url), d.url).toBe(true);
+    }
+    expect(foreign, "requests that left the local server").toEqual([]);
+  });
+}

@@ -19,6 +19,8 @@
 //                    page closing is ignored). Put it before the action that makes the request.
 //   { "do": "respond", "url": "**/api/resolve", "status": 429 }  answers every matching request with that status and a
 //                    small JSON body, from a local page.route (the real limiter, Req 29, is a later task)
+//   { "do": "camera", "lon": -73.9866, "lat": 40.7273, "zoom": 16 }  jumps the live `then` map (Fixture_Mode builds
+//     expose it as `window.__poMaps`) and waits until it is idle, with every tile and label drawn
 //   { "do": "wait",  "ms": 300 }  or  { "do": "wait", "selector": "..." }  (waits until visible)
 //   { "do": "wait",  "images": true }  scrolls down the page (images are lazy), waits until every <img> has finished
 //                    (a failed one is warned about, not fatal), scrolls back to the top, then waits until every CSS animation
@@ -61,7 +63,8 @@ type Action =
   | { do: "press"; key: string }
   | { do: "hold"; url: string; ms: number }
   | { do: "respond"; url: string; status: number }
-  | { do: "wait"; ms?: number; selector?: string; images?: boolean };
+  | { do: "wait"; ms?: number; selector?: string; images?: boolean }
+  | { do: "camera"; lon: number; lat: number; zoom: number };
 
 export interface Entry {
   screen: string;
@@ -99,6 +102,22 @@ export function isLocalUrl(raw: string): boolean {
 
 export function throw_if_bad(status: number, type: string): void {
   if (status !== 200 || !type.startsWith("image/png")) throw new Error(`HTTP ${status}, content-type "${type}"`);
+}
+
+/** Jumps the live `then` map to a camera and resolves once it is idle (Fixture_Mode builds only). */
+export async function jumpAndIdle(page: Page, lon: number, lat: number, zoom: number): Promise<void> {
+  await page.waitForFunction(() => Boolean((window as unknown as { __poMaps?: unknown }).__poMaps), undefined, { timeout: ACTION_TIMEOUT_MS });
+  await page.evaluate(
+    ({ lon, lat, zoom }) =>
+      new Promise<void>((resolve) => {
+        const map = (window as unknown as { __poMaps: { then: { jumpTo(o: object): void; once(e: string, f: () => void): void } } }).__poMaps.then;
+        map.once("idle", () => resolve());
+        map.jumpTo({ center: [lon, lat], zoom });
+      }),
+    { lon, lat, zoom },
+  );
+  // A newly loaded label set fades in over 300 ms (lib/map/layers.ts LABEL_FADE_MS).
+  await page.waitForTimeout(500);
 }
 
 export async function runActions(page: Page, actions: Action[]): Promise<void> {
@@ -167,6 +186,9 @@ export async function runActions(page: Page, actions: Action[]): Promise<void> {
         await page.route(a.url, (route) =>
           route.fulfill({ status: a.status, contentType: "application/json", body: JSON.stringify({ error: "rate_limited" }) }),
         );
+        break;
+      case "camera":
+        await jumpAndIdle(page, a.lon, a.lat, a.zoom);
         break;
       case "wait":
         if (a.images) await waitForImagesAndFades(page);

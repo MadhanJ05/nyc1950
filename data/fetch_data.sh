@@ -52,6 +52,12 @@ for item in "${LANDMARKS[@]}"; do
   fetch "$TIGER/$dir/$file" "tiger/$file"
 done
 
+# Water areas for the Colour_Mask_Data and the Shoreline_Builder (nyc-map task 6A.1): every county the Manhattan_Tile_Bounds
+# reach. 36061 Manhattan, 36047 Brooklyn, 36081 Queens, 36005 the Bronx, 34017 Hudson NJ, 34003 Bergen NJ.
+for county in 36061 36047 36081 36005 34017 34003; do
+  fetch "$TIGER/AREAWATER/tl_2024_${county}_areawater.zip" "tiger/tl_2024_${county}_areawater.zip"
+done
+
 # PLUTO_Extract (gitignored): the twelve fields the Lot_Index_Builder reads, Manhattan only. The `\$` keeps the
 # Socrata `$select`/`$where`/`$limit` parameters literal; 50000 is above Manhattan's ~42,550 lots.
 PLUTO='https://data.cityofnewyork.us/resource/64uk-42ks.json'

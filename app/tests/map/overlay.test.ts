@@ -81,7 +81,7 @@ describe("overlay → GeoJSON (Req 13.4, 13.9, 13.12, 13.13)", () => {
 describe("search layers (Req 13.1, 13.5, 13.11, 13.12)", () => {
   const { layers } = sharedOverlay();
 
-  it("keeps the design 5.1 order, splits the District_Overlay line at zoom 14 and adds no symbol text", () => {
+  it("keeps the design 5.1 order, splits the District_Overlay line at zoom 14 and puts text only on the label layers", () => {
     const ids = layers.map((l) => l.id);
     const pos = ids.map((id) => LAYER_ORDER.indexOf(id as (typeof LAYER_ORDER)[number]));
     expect(pos.every((p) => p >= 0)).toBe(true);
@@ -96,16 +96,32 @@ describe("search layers (Req 13.1, 13.5, 13.11, 13.12)", () => {
     expect(byId["search-district-fill"].minzoom).toBe(16);
     expect(byId.pin.paint).toMatchObject({ "circle-radius": 6, "circle-stroke-width": 2, "circle-color": MAP_TOKENS.paper, "circle-stroke-color": MAP_TOKENS.lamp });
     expect(byId["pin-halo"].paint).toMatchObject({ "circle-radius": 28, "circle-color": MAP_TOKENS.lampSoft });
-    for (const l of Object.values(byId)) expect(l.layout ?? {}).not.toHaveProperty("text-field");
+    const TEXT_LAYERS = new Set([
+      "districts-explore-label",
+      "streets",
+      "avenues",
+      "streets-sides",
+      "vanished-label",
+      "search-district-label",
+      "search-district-label-edge",
+    ]);
+    for (const [id, l] of Object.entries(byId)) {
+      if (TEXT_LAYERS.has(id)) expect(l.layout, id).toHaveProperty("text-field");
+      else expect(l.layout ?? {}, id).not.toHaveProperty("text-field");
+    }
+    // No glyph stacks, no text layer (a style without `glyphs` must hold no `text-field`).
+    for (const l of sharedOverlay({}).layers) expect((l as { layout?: object }).layout ?? {}).not.toHaveProperty("text-field");
   });
 
-  it("paints only Design_Token values and reads no feature property but the Pin's estimated flag", () => {
+  it("paints only Design_Token values and reads only Map_Data names, ED ids and the Pin's estimated flag", () => {
     const text = JSON.stringify(layers);
     const colours = [...text.matchAll(/"[a-z-]+-color":"([^"]+)"/g)].map((m) => m[1]);
     expect(colours.length).toBeGreaterThan(0);
     for (const c of colours) expect(Object.values(MAP_TOKENS)).toContain(c);
     const gets = [...text.matchAll(/\["get","([^"]+)"\]/g)].map((m) => m[1]);
-    expect(new Set(gets)).toEqual(new Set(["estimated"]));
+    // Req 13.12: no Person_Record value. `n`/`t` are street names from Map_Data, `ed` an ED id, `label` the
+    // "DISTRICT <ed> · 1950" text of a Search District_Label.
+    expect(new Set(gets)).toEqual(new Set(["estimated", "ed", "n", "t", "label"]));
     expect(text).not.toMatch(/"(name|given|surname|age|occupation|race|relationship|sex|person\w*)"/i);
   });
 
@@ -139,6 +155,7 @@ describe("search layers (Req 13.1, 13.5, 13.11, 13.12)", () => {
       "neighbourhoods",
       "landmarks",
       "search-district-label",
+      "search-district-label-edge",
       "pin-blocker",
     ]);
     const { then, today } = buildStyles({ toneVersion: "0a1b2c3d", glyphStacks: [] });

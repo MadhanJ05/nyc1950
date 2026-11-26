@@ -89,9 +89,21 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 - **Canonical_Integer**: A decimal integer written with the digits 0 to 9 only, with no sign, no leading zero (except the number 0 itself) and at most 6 digits.
 - **Proxied_Zoom_Range**: The zoom levels the Tile_Proxy serves: 11 to 18 inclusive. The Map_Engine upscales the zoom-18 tiles above zoom 18.
 - **Manhattan_Tile_Bounds**: The longitude and latitude box made from the bounding box of every Manhattan ED outline in the committed `manhattan.geojson`, grown by 1,000 m on each side. It is committed as four constants, and a Component_Test recomputes it from the outlines.
-- **Tone_Map**: The fixed per-pixel colour mapping the Tile_Proxy applies. For a Historic_Layer it is the Duotone: grayscale, then fixed levels per layer, then a map from `#2E241B` (shadows) to `#F3EDE1` (highlights) with the contrast kept slightly soft. For `today` it is the Muted_Tone: saturation reduced to at most half and a warm shift toward the Duotone, so that the today side sits in the palette.
+- **Tone_Map**: **[Amended 26 Nov 2026: the Colour_Tone and the Light_Grade replace the Duotone and the Muted_Tone; see Requirement 56.]** The fixed per-pixel colour mapping the Tile_Proxy applies. For a Historic_Layer it is the Duotone: grayscale, then fixed levels per layer, then a map from `#2E241B` (shadows) to `#F3EDE1` (highlights) with the contrast kept slightly soft. For `today` it is the Muted_Tone: saturation reduced to at most half and a warm shift toward the Duotone, so that the today side sits in the palette.
 - **No_Data**: The blank near-white areas of a Historic_Layer tile that the survey never photographed (chiefly New Jersey and the outer harbour). The Tone_Map finds them from the tile's own pixels only (near-white local mean, low chroma, a flat neighbourhood, connected to and thick at the tile edge), never by place or coordinates, and draws them as `--ink` with grain.
 - **Tone_Version**: An 8-hex-digit hash of the Tone_Map constants and the Upstream_Layer names. Tile URLs carry it as the query parameter `v`.
+- **Colour_Tone**: **[Added 26 Nov 2026]** The Tone_Map of a Historic_Layer from 26 Nov 2026: lightness from each source pixel, colour from the ramp of its Map_Class in the steering's "Map palettes" table (Requirement 56). It replaces the Duotone.
+- **Map_Class**: One of `no_data`, `water`, `park`, `street` and `built`, the class whose ramp colours a Colour_Tone pixel.
+- **Class_Mask**: The per-tile coverage (0 to 255 per pixel) of `water`, `park` or `street`, rasterised from the Colour_Mask_Data at absolute world-pixel positions.
+- **Colour_Mask_Data**: The committed server-only vector file `data/ref/colour_masks.json`: 1950 water, parks and streets with drawn widths, for the Manhattan_Tile_Bounds.
+- **Light_Grade**: **[Added 26 Nov 2026]** The Tone_Map of the `today` layer from 26 Nov 2026: hue kept, saturation at 85 %, lightness through fixed levels. It replaces the Muted_Tone.
+- **Original_View**: The Then_Layer photograph as taken: the gray value through the levels only, no colour (Requirement 57).
+- **Base**: The map's base view, Photo (the colour photo, default) or Map (the Drawn_Map), chosen with the Base_Switch.
+- **Base_Switch**: The compact control on the map with the options "Photo" and "Map" (Requirement 60). A Map_Control.
+- **Drawn_Map**: The vector 1950 map drawn when the Base is Map (Requirement 58).
+- **Basemap_Set**: The Map_Data file of the Drawn_Map's land, piers, water, parks and rail (`basemap.<sha8>.json`).
+- **Shoreline_1950**: The 1950 water and pier polygons built by the Shoreline_Builder from TIGER water and the Shoreline_Tile_Set (Requirement 59).
+- **Shoreline_Tile_Set**: The raw zoom 15 tiles of the 1951 aerial along the shoreline, recorded once by the coordinator for the Shoreline_Builder.
 - **Fallback_Tile**: A fully transparent 256 × 256 PNG that the Tile_Proxy returns in place of an aerial tile it cannot produce, with the response header `X-Tile-Fallback: 1`.
 - **Tile_Log_Code**: One of the fixed log codes of the Tile_Proxy: `tile_upstream_error`, `tile_upstream_rate_limited`, `tile_upstream_timeout`, `tile_upstream_no_imagery`, `tile_decode_failed`, `tiles_unconfigured`, `tile_fixture_missing` and `fixture_refused`.
 - **Demo_Area**: One of the two areas the Fixture_Tile_Set covers: the East Village around 74 E 7th St (with the post-1950 fixture address), and San Juan Hill (the Frame_Box of its 20 Showcase_EDs, 31-323 to 31-345).
@@ -404,7 +416,7 @@ Terms added by the amendment of 25 Nov 2026:
 11. THE Map_View SHALL show every text label on a chip or with a halo so that its contrast against its own backing is at least 4.5:1, and SHALL give the District_Overlay line a contrast of at least 3:1 against the `--sepia` end of the Duotone.
 12. THE Map_Overlays SHALL show no person's name, age, occupation or other Person_Record value, and no race information.
 13. WHEN a Search shows several districts (a Not_Found_Answer, a Partial_Answer or a Lookup over several EDs), THE Map_View SHALL draw every candidate district's District_Overlay with its District_Label, with no selectable outline and no button (experience Requirement 41.7).
-14. **[Added 25 Nov 2026]** WHILE the Layers_Control has "1950 districts" on and the zoom is 14 or more, THE Map_View SHALL draw the District_Layer as a 1 px `--lamp` line at 35% opacity with no fill, with each District_Label from zoom 16, so that every 1950 district can be seen while exploring; the District_Overlays of a Search or record SHALL be drawn over it in the style of criteria 1 to 3 whether the layer is on or off.
+14. **[Added 25 Nov 2026]** WHILE the Layers_Control has "1950 districts" on and the zoom is 14 or more, THE Map_View SHALL draw the District_Layer as a 1 px `--lamp` line at 35% opacity with no fill, with each District_Label from zoom 17 (**[Amended 26 Nov 2026, coordinator: from 16 the labels buried the Street_Labels]**), so that every 1950 district can be seen while exploring; the District_Overlays of a Search or record SHALL be drawn over it in the style of criteria 1 to 3 whether the layer is on or off.
 15. **[Added 25 Nov 2026]** THE Map_View SHALL place no Street_Label, District_Label, Neighbourhood_Label or Landmark_Marker over the Pin, the Pin_Tag or the Place_Pin, and SHALL let the District_Labels of a Search or record take precedence over every other label where two collide.
 16. **[Added 25 Nov 2026, coordinator's visual issue list]** WHEN a Search shows several District_Overlays, THE Map_View SHALL draw every candidate that has a geometry (all four for the `erased_w63` scenario), SHALL fit all of them with the Pin_Tag inside the visible map area with no part of the Pin_Tag clipped, and SHALL place their District_Labels so that no two overlap.
 
@@ -1090,6 +1102,90 @@ Terms added by the amendment of 25 Nov 2026:
 4. THE `found_unconfirmed` Record_Panel SHALL meet Requirement 18.13, and THE `erased_w63` and multi-district answers SHALL meet Requirement 13.16.
 5. WHEN the task group that re-hosts an answer screen in the Panel completes, its checkpoint SHALL review that screen's screenshots at 390 and 1440 px for the issues of this requirement.
 
+### Requirement 56: The colour photo
+
+**[Added 26 Nov 2026: owner direction "we're gonna colorise it, and digitize it in a modern premium way!", the choice "Colour photo + map view". Written by the coordinator: Kiro reached its monthly request limit. References: `docs/design/colour-and-map-view/`, steering "Colour, not duotone" and "Map palettes".]**
+
+**User Story:** As a visitor, I want the 1951 and 1924 photographs in colour, coloured from what the map data says each place is, so that the city reads like a modern map app set in 1950 and not like an archive print.
+
+#### Acceptance Criteria
+
+1. WHEN the upstream tile of a Historic_Layer is received and decoded, THE Tile_Proxy SHALL apply the Colour_Tone and return a 256 × 256 `image/jpeg` of at most 45 KB. The Colour_Tone replaces the Duotone of Requirement 9.1 and 9.4; the Duotone is retired.
+2. THE Colour_Tone SHALL take each output pixel's lightness from its own source pixel only (the gray value through the fixed per-layer levels, soft curve and gamma of the Tone_Map constants, measured once from the Fixture_Tile_Set and never per tile), and its colour from the ramp of the pixel's Map_Class in the steering's "Map palettes" table, so that no colour is invented and none comes from a model.
+3. THE Map_Class of a pixel SHALL be, in this priority, `no_data` (the No_Data area of Requirement 9.10), `water`, `park`, `street` (zoom 15 and above only) and `built`, with `water`, `park` and `street` taken from Class_Masks rasterised from the Colour_Mask_Data at the pixel's world position.
+4. FOR ALL pairs of adjacent tiles at one zoom, THE Class_Mask coverage of a world pixel SHALL be the same whichever of the two tiles computes it, including the margin of each tile beyond its own edge (mask seam property).
+5. THE Colour_Tone SHALL draw `built` as a mix of the stone and brick ramps whose brick weight is a fixed function of the pixel's own lightness, `water` with its lightness compressed toward the middle of the water ramp so that the surface reads calm, and `street` (zoom 15 and above) at 55 % over the colour beneath it.
+6. FOR ALL output pixels before JPEG encoding whose Class_Mask coverages are all 0 or 1, THE colour SHALL lie within 3 per channel of its class ramp at the pixel's lightness (for `built`, of the mix of the stone and brick ramps), and no output pixel SHALL hold a colour outside the span of the palette ramps (palette property).
+7. FOR ALL raw tiles, THE Colour_Tone SHALL return byte-identical output for the same raw bytes, address and Tone_Version (determinism property), and THE Tone_Version SHALL change whenever the Colour_Tone constants, its algorithm version or the Colour_Mask_Data change.
+8. THE Colour_Tone SHALL use at most 60 ms of CPU time per tile at the 95th percentile over the Fixture_Tile_Set on the development machine, decode and encode included and the upstream fetch excluded, and THE Tile_Proxy SHALL load and index the Colour_Mask_Data at most once per server instance.
+9. THE Colour_Mask_Data SHALL be at most 3 MB uncompressed, SHALL be read only on the server, and SHALL appear in no client bundle and under no public path.
+10. WHEN the upstream tile of the `today` layer is received, THE Tile_Proxy SHALL apply the Light_Grade, which keeps every pixel's hue, lowers its saturation to 85 % and maps its lightness through fixed levels, so that today stays in true colour and sits with the colour photo. The Light_Grade replaces the Muted_Tone of Requirement 9.2 and 9.5.
+11. THE Hero_Image SHALL be rebuilt from the Fixture_Tile_Set with the Colour_Tone, within the size caps of Requirement 29.
+12. THE Fixture_Tile_Set SHALL stay raw, and Fixture_Mode SHALL colour its tiles when it serves them, as it tones them now.
+13. THE Colour_Tone SHALL show neither defect of the coordinator's mock: no brown patch on open water near the piers, and no light line along the edge of the No_Data area.
+
+### Requirement 57: The original photograph
+
+**[Added 26 Nov 2026: owner's question "shall we keep that previously shown preview?"; coordinator's answer: keep the true original, drop the sepia.]**
+
+**User Story:** As a visitor, I want to see the photograph exactly as it was taken, so that I can tell the archive's evidence from the colour the map adds.
+
+#### Acceptance Criteria
+
+1. WHILE the Base is Photo, THE Map_View SHALL show a "Show original" toggle button with `aria-pressed`, which shows the Original_View of the Then_Layer in place of the colour photo while it is pressed.
+2. THE Original_View SHALL be the source pixel's gray value through the Colour_Tone's levels only, with no colour, served by the Tile_Proxy for the tile address with `tone=original`, under the cache rules of Requirement 9.6 and 9.7.
+3. WHEN a pointer holds the button for 250 ms or more, THE Map_View SHALL show the Original_View until the pointer is released and then restore the previous state; a shorter press SHALL toggle it, and Enter or Space SHALL toggle it from the keyboard.
+4. THE Map_App SHALL request no Original_View tile before the toggle is first used, and SHALL keep the loaded tiles for the rest of the page load.
+5. WHILE the Base is Map, THE "Show original" toggle SHALL be hidden and the Original_View off.
+6. THE How_It_Works_Page SHALL state that the colour is an interpretation drawn from map data (water, parks and streets from public map files; roofs from the photograph's own light and dark), that no colour comes from a model, and that "Show original" shows the photograph as taken.
+
+### Requirement 58: The drawn 1950 map
+
+**[Added 26 Nov 2026: owner's choice "Colour photo + map view".]**
+
+**User Story:** As a visitor, I want a clean drawn map of 1950 New York beside the photograph, so that the city reads like a modern map app's Map view, with the streets, water and parks of that year.
+
+#### Acceptance Criteria
+
+1. WHILE the Base is Map, THE Map_View SHALL draw the Drawn_Map from committed Map_Data with MapLibre vector layers only: the raster layers hidden and no request to `/api/tiles` made (no-tile property).
+2. THE Drawn_Map SHALL draw, bottom to top: other land, Manhattan land, water (from Shoreline_1950), parks with their edge, the 1950 streets with casings by class, the Vanished_Streets dashed in `--oxblood`, rail, the Third Avenue El and the West Side Elevated Highway (from the Landmark_Set routes once they exist), the District_Layer, and every label layer of Requirements 40, 41 and 46.
+3. THE Drawn_Map SHALL use only the colours of the steering's "Map view (light paper)" table, and its labels SHALL be `--sepia` on a `--paper` halo; the District_Layer stays `--lamp` and the Vanished_Streets `--oxblood`.
+4. THE Drawn_Map SHALL draw no building footprint, because no 1950 footprint set exists and today's footprints did not all stand in 1950; THE How_It_Works_Page SHALL say so.
+5. THE Basemap_Set SHALL be at most 120 KB gzip, SHALL be requested only when the Drawn_Map is first shown (or at the first live frame when the page opens with the Base set to Map), and SHALL be parsed in the Map_Engine worker.
+6. THE Drawn_Map SHALL keep the camera, bounds and zoom range of Requirement 37, and switching Base SHALL keep the camera.
+
+### Requirement 59: The 1950 shoreline
+
+**[Added 26 Nov 2026: today's TIGER water is wrong for 1950. Battery Park City is landfill of the 1970s and 1980s, and the 1950 piers were different.]**
+
+**User Story:** As a visitor, I want the water's edge and the piers as they were in 1951, so that neither view draws land that did not exist yet.
+
+#### Acceptance Criteria
+
+1. THE Shoreline_Builder SHALL build Shoreline_1950, the 1950 water polygons of the Manhattan_Tile_Bounds, offline and with no network, from TIGER 2024 AREAWATER and, where recorded, the Shoreline_Tile_Set: within 400 m of the TIGER shoreline, each pixel of the 1951 aerial is water or land by a fixed rule, seeded by TIGER water, and the result is vectorised and simplified at 2 m.
+2. THE Shoreline_Builder SHALL keep the 1950 piers as land and SHALL make the Battery Park City landfill water, so that a point at 40.7115, −74.0170 is water in Shoreline_1950.
+3. WHERE the Shoreline_Tile_Set has not been recorded, THE Shoreline_Builder SHALL fall back to TIGER water with a sourced correction list (Battery Park City at least), and SHALL report `shoreline_tiles_missing`.
+4. THE Shoreline_Builder SHALL write a report listing each area where Shoreline_1950 differs from TIGER water by more than 2,000 m², with its area and kind (land in 1950, water in 1950), and a review image for the coordinator.
+5. FOR ALL runs on the same inputs, THE Shoreline_Builder SHALL write byte-identical output (determinism property).
+6. THE Colour_Mask_Data and the Basemap_Set SHALL take their water from Shoreline_1950.
+
+### Requirement 60: The Base_Switch
+
+**[Added 26 Nov 2026.]**
+
+**User Story:** As a visitor, I want to switch between the photograph and the drawn map the way a map app switches Satellite and Map, so that I can read the same place both ways.
+
+#### Acceptance Criteria
+
+1. THE Map_View SHALL show the Base_Switch, a compact control on the map with two options, "Photo" and "Map", with "Photo" the default; within Photo, the Then_Layer (1951 by default, or 1924) stays the Year_Switch's choice.
+2. WHEN the Base changes, THE Map_View SHALL cross-fade between the bases over 300 ms (none under reduced motion) and SHALL keep the camera, the overlays, the open card and the Layers_Control state.
+3. THE Camera_URL SHALL carry `base=map` WHILE the Base is Map and no `base` otherwise; FOR ALL Camera_URLs, parsing and formatting SHALL round-trip the Base, and a malformed `base` value SHALL be ignored (base round-trip property). This amends Requirement 52.1 and the "no layer state" rule of task 9.13 for this one value.
+4. THE Base_Switch and the "Show original" toggle SHALL be Map_Controls, excluded from Property 18 by role and accessible name like the Year_Switch.
+5. THE Base_Switch SHALL be keyboard operable, SHALL have hit targets of at least 44 × 44 px, and SHALL name its options to screen readers ("Base map: Photo", "Base map: Map").
+6. WHEN the Compare_Action or the Year_Switch's `TODAY` is used WHILE the Base is Map, THE Map_View SHALL show the Drawn_Map left of the Divider and today's aerial right of it.
+7. THE Layers_Control SHALL keep its four overlays, separate from the Base_Switch.
+
+
 ## Open questions and decisions
 
 Items marked **Decided** were settled by the coordinator and are stated in the requirements above. The others keep the default this document applies until the owner decides otherwise.
@@ -1137,3 +1233,7 @@ Questions added by the amendment of 25 Nov 2026 (map app). Each keeps the defaul
 38. **Q38. Landmark notes and history.** **Decided 25 Nov 2026 (second coordinator round):** the default (answer 16). Default: the Landmark_Validator rejects unknown fields and the coordinator reviews notes for private individuals and race wording; neighbourhood history beyond one sentence belongs in the Exhibition_Text with its footnotes.
 39. **Q39. Default layers.** **Decided 25 Nov 2026 (second coordinator round):** the default (answer 15). Default: all four on, districts drawn faintly from zoom 14. If the owner finds the districts busy while exploring, "1950 districts" could start off.
 40. **Q40. Landmarks_In_View on Map_Records.** Default: shown at the Panel foot under the record, below the Report_Link, so that the record stays first.
+
+41. **Q41. Where the colour comes from on roofs.** Default (coordinator): from the pixel's own lightness only, a stone and brick mix (design 23.4); no per-block statistic, which would make seams.
+42. **Q42. Streets of the other boroughs.** Default: the Colour_Tone uses every county edges file present in `data/tiger/` (task 6A.1 fetches Brooklyn, Queens and the Bronx); the Drawn_Map draws only Manhattan's streets (from the label sets) and other land plain.
+43. **Q43. Recording the Shoreline_Tile_Set.** Default: the coordinator records it once with the NYC key (free, the same upstream as the Tile_Proxy, about 350 tiles); without it the Shoreline_Builder falls back to TIGER water with the sourced corrections (Req 59.3).

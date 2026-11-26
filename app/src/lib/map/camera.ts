@@ -387,3 +387,119 @@ export function frameBox(b: LonLatBox): LonLatBox {
   const halfLon = wDeg / k / 2;
   return [cLon - halfLon, cLat - hDeg / 2, cLon + halfLon, cLat + hDeg / 2];
 }
+
+// ---------------------------------------------------------------- District_Label placement (design 5.1, Req 13.2, 13.3)
+
+/** Signed distance (world units) from a point to a ring: positive inside, negative outside. */
+function ringDistance(x: number, y: number, ring: readonly (readonly [number, number])[]): number {
+  let inside = false;
+  let best = Infinity;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, ay] = ring[i];
+    const [bx, by] = ring[j];
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const L = dx * dx + dy * dy;
+    const t = L === 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L));
+    best = Math.min(best, Math.hypot(ax + t * dx - x, ay + t * dy - y));
+  }
+  return inside ? best : -best;
+}
+
+/**
+ * The interior point of a polygon's outer ring farthest from its edges (pole of inaccessibility, to 1/200 of the ring's
+ * size), found in world (Web Mercator) units by the cell-refinement method of `polylabel`. Pure and deterministic: ties
+ * keep the first cell in row-major order. Falls back to the first vertex for a degenerate ring.
+ */
+export function labelPoint(ring: readonly LonLat[]): LonLat {
+  const pts = ring.map((p) => toWorld(p));
+  if (pts.length < 3) return ring[0];
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const [x0, y0, x1, y1] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  const size = Math.max(x1 - x0, y1 - y0);
+  if (!(size > 0)) return ring[0];
+  const precision = size / 200;
+  type Cell = { x: number; y: number; h: number; d: number; max: number };
+  const cell = (x: number, y: number, h: number): Cell => {
+    const d = ringDistance(x, y, pts);
+    return { x, y, h, d, max: d + h * Math.SQRT2 };
+  };
+  const h0 = Math.min(x1 - x0, y1 - y0) / 2 || size / 2;
+  const queue: Cell[] = [];
+  for (let x = x0; x < x1; x += 2 * h0) for (let y = y0; y < y1; y += 2 * h0) queue.push(cell(x + h0, y + h0, h0));
+  let best = cell((x0 + x1) / 2, (y0 + y1) / 2, 0);
+  for (let guard = 0; queue.length > 0 && guard < 20000; guard++) {
+    let k = 0;
+    for (let i = 1; i < queue.length; i++) if (queue[i].max > queue[k].max) k = i;
+    const c = queue.splice(k, 1)[0];
+    if (c.d > best.d) best = c;
+    if (c.max - best.d <= precision) continue;
+    const h = c.h / 2;
+    queue.push(cell(c.x - h, c.y - h, h), cell(c.x + h, c.y - h, h), cell(c.x - h, c.y + h, h), cell(c.x + h, c.y + h, h));
+  }
+  const [lon, lat] = fromWorld([best.x, best.y]);
+  return [lon, lat];
+}
+
+/** Clip the segment a-b (world units) to a box by Liang-Barsky; null when it lies outside. */
+function clipSegment(
+  a: readonly [number, number],
+  b: readonly [number, number],
+  [bx0, by0, bx1, by1]: readonly [number, number, number, number],
+): [[number, number], [number, number]] | null {
+  let t0 = 0;
+  let t1 = 1;
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const checks: [number, number][] = [
+    [-dx, a[0] - bx0],
+    [dx, bx1 - a[0]],
+    [-dy, a[1] - by0],
+    [dy, by1 - a[1]],
+  ];
+  for (const [p, q] of checks) {
+    if (p === 0) {
+      if (q < 0) return null;
+    } else {
+      const r = q / p;
+      if (p < 0) t0 = Math.max(t0, r);
+      else t1 = Math.min(t1, r);
+      if (t0 > t1) return null;
+    }
+  }
+  return [
+    [a[0] + t0 * dx, a[1] + t0 * dy],
+    [a[0] + t1 * dx, a[1] + t1 * dy],
+  ];
+}
+
+/**
+ * The longest edge of a ring inside the visible box (`[west, south, east, north]`), clipped to it, as two [lon, lat]
+ * points, or null when no edge is in view. Length is measured in world units, so it is on-screen length at any zoom.
+ * Ties keep the first edge.
+ */
+export function longestEdgeInView(ring: readonly LonLat[], view: LonLatBox): [LonLat, LonLat] | null {
+  const [w, s, e, n] = view;
+  const [vx0, vy1] = toWorld([w, s]);
+  const [vx1, vy0] = toWorld([e, n]);
+  let best: [[number, number], [number, number]] | null = null;
+  let bestLen = 0;
+  for (let i = 1; i < ring.length; i++) {
+    const c = clipSegment(toWorld(ring[i - 1]), toWorld(ring[i]), [vx0, vy0, vx1, vy1]);
+    if (!c) continue;
+    const len = Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]);
+    if (len > bestLen) {
+      bestLen = len;
+      best = c;
+    }
+  }
+  if (!best) return null;
+  const a = fromWorld(best[0]);
+  const b = fromWorld(best[1]);
+  return [
+    [a[0], a[1]],
+    [b[0], b[1]],
+  ];
+}

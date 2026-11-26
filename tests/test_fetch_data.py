@@ -17,6 +17,9 @@ LANDMARK_FILES = {   # file -> its TIGER2024 directory
 }
 
 
+AREAWATER_COUNTIES = ("36061", "36047", "36081", "36005", "34017", "34003")   # nyc-map task 6A.1
+
+
 @pytest.fixture(scope="module")
 def text():
     with open(SCRIPT, encoding="utf-8") as f:
@@ -74,6 +77,8 @@ def sandbox(tmp_path):
     for c in ("36061", "25025"):
         for kind in ("edges", "featnames"):
             (data / "tiger" / f"tl_2024_{c}_{kind}.zip").write_text("zip")
+    for c in AREAWATER_COUNTIES:                                  # the water zips are there too: skipped
+        (data / "tiger" / f"tl_2024_{c}_areawater.zip").write_text("zip")
     (data / "pluto").mkdir()
     (data / "pluto" / "pluto_manhattan.json").write_text("[]")   # PLUTO_Extract already there: skipped
     bin_ = tmp_path / "bin"
@@ -133,4 +138,18 @@ def test_the_pluto_extract_is_downloaded_from_the_req_19_1_url_once_and_then_ski
     out = data / "pluto" / "pluto_manhattan.json"
     assert out.stat().st_size > 0 and not (data / "pluto" / "pluto_manhattan.json.part").exists()
     r2, urls2 = run()                                       # the log is cumulative: nothing new was requested
+    assert r2.returncode == 0 and urls2 == urls
+
+
+def test_the_water_areas_of_every_county_in_the_tile_bounds_are_fetched_once(sandbox):
+    """nyc-map task 6A.1: TIGER AREAWATER for the six counties the Manhattan_Tile_Bounds reach."""
+    data, run = sandbox
+    for fname in LANDMARK_FILES:
+        (data / "tiger" / fname).write_text("zip")
+    for c in ("36047", "34003"):
+        (data / "tiger" / f"tl_2024_{c}_areawater.zip").unlink()
+    r, urls = run()
+    assert r.returncode == 0, r.stderr
+    assert sorted(urls) == sorted(f"{BASE}/AREAWATER/tl_2024_{c}_areawater.zip" for c in ("36047", "34003"))
+    r2, urls2 = run()
     assert r2.returncode == 0 and urls2 == urls

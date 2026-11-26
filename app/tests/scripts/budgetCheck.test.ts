@@ -12,6 +12,9 @@ import {
   MAPLIBRE_MIN_HITS,
   MAP_WORKER_LIMIT_KB,
   mapWorkerCheck,
+  mapDataCheck,
+  embeddedMapData,
+  MAP_DATA_LIMITS_KIB,
   noModuleScripts,
   overBudget,
   readAppPathRoutes,
@@ -137,5 +140,36 @@ describe("budget-check Map_Engine worker rule (nyc-map task 5.9)", () => {
 
   it("does not fail when no worker has been copied yet", () => {
     expect(mapWorkerCheck([]).failed).toBe(false);
+  });
+});
+
+
+// nyc-map task 6.17: the Map_Data and glyph budgets (Req 54.1, 54.4).
+describe("Map_Data and glyph budgets", () => {
+  const big = (n: number) => Buffer.from(JSON.stringify({ features: Array.from({ length: n }, (_, i) => ({ n: `W ${i}th St ${Math.sin(i)}` })) }));
+  it("passes sets within their gzip limits and fails a missing or oversized one", () => {
+    const ok = mapDataCheck({ sets: [{ set: "vanished", file: "vanished.0123abcd.json", bytes: big(10) }], glyphs: [] });
+    expect(ok.failed).toBe(false);
+    expect(ok.lines[0]).toMatch(/^ok {3}Map_Data vanished .* limit 20 KiB/);
+    let x = 12345;
+    const random = Buffer.from(Array.from({ length: (MAP_DATA_LIMITS_KIB.vanished + 5) * 1024 }, () => ((x = (Math.imul(x, 1103515245) + 12345) >>> 0) >>> 24)));
+    expect(mapDataCheck({ sets: [{ set: "vanished", file: "v", bytes: random }], glyphs: [] }).failed).toBe(true);
+    expect(mapDataCheck({ sets: [{ set: "streets", file: "s", bytes: null }], glyphs: [] }).failed).toBe(true);
+  });
+  it("limits glyph files to 120 KiB and four stacks", () => {
+    const g = (stack: string, n: number) => ({ stack, bytes: Buffer.alloc(n) });
+    expect(mapDataCheck({ sets: [], glyphs: [g("a.0", 1000), g("b.0", 1000)] }).failed).toBe(false);
+    expect(mapDataCheck({ sets: [], glyphs: [g("a.0", 121 * 1024)] }).failed).toBe(true);
+    expect(mapDataCheck({ sets: [], glyphs: ["a", "b", "c", "d", "e"].map((s) => g(s, 10)) }).failed).toBe(true);
+  });
+  it("fails when a bundle holds Map_Data or glyph content", () => {
+    const data = big(200);
+    const glyph = Buffer.from(Array.from({ length: 400 }, (_, i) => (i * 31) % 256));
+    const input = { sets: [{ set: "streets", file: "s", bytes: data }], glyphs: [{ stack: "p.0", bytes: glyph }] };
+    expect(embeddedMapData(input, [{ file: "a.js", text: "console.log(1)" }]).failed).toBe(false);
+    const text = data.toString("utf8");
+    expect(embeddedMapData(input, [{ file: "b.js", text: `x=${text}` }]).failed).toBe(true);
+    const mid = glyph.subarray(200, 248).toString("base64");
+    expect(embeddedMapData(input, [{ file: "c.js", text: `x="${mid}"` }]).failed).toBe(true);
   });
 });

@@ -105,6 +105,62 @@
     "note": "A key press is the first Map_Intent: the island loads and the live 1951 map replaces the Hero_Image at the same camera. Viewport shot."
   },
   {
+    "screen": "map-explore-z13",
+    "state": "avenues",
+    "path": "/",
+    "world": "main",
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.9772,
+        "lat": 40.754,
+        "zoom": 13
+      }
+    ],
+    "note": "Explore by labels (nyc-map task 6.18): Midtown at zoom 13, the Avenue_Labels only (1950 names, '· today' parts where they differ). Viewport shot."
+  },
+  {
+    "screen": "map-explore-z16",
+    "state": "east-village",
+    "path": "/",
+    "world": "main",
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.986638,
+        "lat": 40.727296,
+        "zoom": 16
+      }
+    ],
+    "note": "Explore by labels (nyc-map task 6.18): the East Village at zoom 16 with its 1950 Street_Labels (Plex Mono capitals on an ink halo) and the District_Layer outlines. Viewport shot."
+  },
+  {
     "screen": "howitworks",
     "state": "page",
     "path": "/how-it-works",
