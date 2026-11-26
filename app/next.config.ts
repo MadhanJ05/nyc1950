@@ -49,6 +49,11 @@ const nextConfig: NextConfig = {
     // suppressions.json again for `assetVersions()`, which stamps the image URLs.
     "/api/reader/strip/*/*": READER_DATA,
     "/api/reader/page/*/*": READER_DATA,
+    // The Lot_Route (nyc-map task 2.14): the Lot_Index and the Alias_Table for `lotMatch`.
+    "/api/lot": ["./data/lot_index.json", "./data/aliases.json"],
+    // The Here_Route (nyc-map task 2.16): the Lot_Index for the Reverse_Grid, and both outline files, which the
+    // resolver dataset loads together (only Manhattan's are queried). Task 9.3 adds the Map_Data server copies.
+    "/api/here": ["./data/lot_index.json", "./data/manhattan.geojson", "./data/boston.geojson"],
     // The Record_Page calls `assetVersions()` (it reads suppressions.json for the `s` version of image URLs). Home is
     // prerendered, so it needs no entry. Keys are picomatch globs: a literal `[ed]` is a character class there and never
     // matches the route `/api/.../[ed]/...`, so dynamic segments are written `*`.

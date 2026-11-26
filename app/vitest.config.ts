@@ -3,7 +3,13 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   // Same "@/" alias as tsconfig.json, so components under test resolve their imports.
-  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  // `server-only` resolves to Next's empty marker module, as it does in a server bundle (nyc-map task 2.2).
+  resolve: {
+    alias: {
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+      "server-only": fileURLToPath(new URL("./node_modules/next/dist/compiled/server-only/empty.js", import.meta.url)),
+    },
+  },
   test: {
     // Two projects, so that the leftover-directory check (experience 11.19, Req 34.3) runs after every other file:
     // vitest starts a project with a higher `groupOrder` only when the lower ones have finished.
@@ -18,7 +24,8 @@ export default defineConfig({
           include: ["tests/**/*.test.ts", "tests/**/*.test.tsx", "src/**/*.test.ts"],
           exclude: ["tests/zz-tmp-leftovers.test.ts", "**/node_modules/**"],
           // syncDynamic: `next/dynamic` renders the loaded component synchronously (nyc-map task 1.11).
-          setupFiles: ["tests/setup/noAnthropic.ts", "tests/setup/syncDynamic.ts"],
+          // noNycApi: no test reaches api.nyc.gov (nyc-map task 3.1). Listed before noAnthropic, see noNycApi.ts.
+          setupFiles: ["tests/setup/noNycApi.ts", "tests/setup/noAnthropic.ts", "tests/setup/syncDynamic.ts"],
           sequence: { groupOrder: 0 },
         },
       },
@@ -29,7 +36,7 @@ export default defineConfig({
           globalSetup: ["tests/setup/runStart.ts"],
           environment: "node",
           include: ["tests/zz-tmp-leftovers.test.ts"],
-          setupFiles: ["tests/setup/noAnthropic.ts"],
+          setupFiles: ["tests/setup/noNycApi.ts", "tests/setup/noAnthropic.ts"],
           sequence: { groupOrder: 1 },
         },
       },

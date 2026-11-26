@@ -211,6 +211,7 @@ describe("route module", () => {
         apiDir("reader", "strip", "[ed]", "[file]", "route.ts"),
         apiDir("reader", "page", "[ed]", "[file]", "route.ts"),
         apiDir("removal", "route.ts"), // Removal route (experience task 9.x): passes the environment to `bindRemoval`
+        apiDir("tiles", "[layer]", "[z]", "[x]", "[y]", "route.ts"), // Tile_Proxy (nyc-map task 3.11, design section 2): passes the environment (NYC_API_KEY, Fixture_Mode) to `handleTileRequest`; lib/tiles/proxy.ts takes it as `deps.env`
         path.join("lib", "fixtures", "serverMode.ts"),
         path.join("app", "record", "[city]", "[slug]", "opengraph-image.tsx"),
         path.join("app", "erased", "[hood]", "page.tsx"), // Exhibition_Page (task 7.6): passes the environment to `loadStreetIndex`, which binds the Reader_Cache read-only

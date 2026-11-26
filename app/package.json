@@ -23,6 +23,7 @@
     "screens": "tsx scripts/screens.ts",
     "suggest:build": "tsx scripts/suggest-build.ts",
     "home-print:build": "tsx scripts/build-home-print.ts",
+    "lot:build": "tsx scripts/build-lot-index.ts",
     "mcp": "tsx mcp/server.ts"
   },
   "dependencies": {

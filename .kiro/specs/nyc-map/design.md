@@ -18,7 +18,7 @@ Everything else is client UI behind a lazily imported map island, offline builde
 The amended requirements make the map something a person explores (Requirements 37 to 55). This design version changes four earlier decisions and adds the explore features:
 
 1. **Labels move from DOM to MapLibre symbol layers** with glyphs built offline from our own OFL fonts and served from our origin (A11, Q24). The Pin_Tag, Layer_Tags and Map_Notices stay DOM.
-2. **The then-and-now split uses three stacked MapLibre instances** (Then raster, today raster, one overlay map that draws every vector layer and label once), replacing two instances with DOM labels. Section 10 gives the reasons.
+2. **The then-and-now split uses two stacked MapLibre instances** (`then` and `today`), each carrying the raster layer of its side and identical vector and label layers, replacing two instances with DOM labels. With the same camera, viewport size and style, MapLibre places the labels identically on both, so they coincide at the Divider. Section 10 gives the reasons (second coordinator round, answer 6, 25 Nov 2026).
 3. **The Map_App routes share one layout** (`app/src/app/(map)/layout.tsx`) that holds the map island, so moving between Map_Home, a Map_Record and a card keeps the same map, camera and loaded data.
 4. **The Map_Street_Labels of Requirement 13.7 and 13.8 are gone**; every Label_Eligible street gets a Street_Label (Requirement 40).
 
@@ -30,11 +30,11 @@ New parts: the Street_Name_Table check and the label builders in `pipeline/`, th
 |---|---|---|
 | Map engine | MapLibre GL JS `6.18.0`, pinned exact, dynamic-imported | Open source, no account, no paid service (Req 7.1). `6.18.0` is the newest release at least two weeks old. Code is written against its typings in `node_modules`. If it exceeds the 300 KB Map_Chunk_Budget (Req 29.7) or blocks a required feature, the executing task falls back to `5.24.1` and reports why. |
 | Map labels | MapLibre **symbol layers**: `symbol-placement: line` for Street_Labels, Vanished_Street names and edge District_Labels; `point` for Neighbourhood_Labels, Landmark_Markers and interior District_Labels | Hundreds of line-placed labels need the engine's collision, line placement and upright rotation (A11). DOM labels projected each frame would cost main-thread time on every pan and break the 100 ms long-task rule (Req 29.15). |
-| Glyphs | Two font stacks, `plex-mono-500.<sha8>` and `inter-tight-600.<sha8>`, range `0-255.pbf` only, generated offline by `app/scripts/build-glyphs.ts` (opentype.js + pbf, both pinned dev dependencies) from committed OFL TTFs, served from `/map-glyphs/` | No third-party host (Req 7.2, 42). Two stacks keep the Home_Camera transfer under 250 KB (Req 54.3). The hash in the stack name lets the files be cached as immutable, although MapLibre's URL template fixes the `{range}.pbf` file name. |
-| Then-and-now | **Three synced MapLibre instances**: `then` (raster, clipped by `clip-path`), `today` (raster), `overlay` (transparent, every vector layer and label, owns input) | The only arrangement where each label is placed and drawn once over both sides (Req 13.10, 40.5) with a hard, pixel-aligned split. Section 10 weighs it against two instances. |
+| Glyphs | Two font stacks, `plex-mono-500.<sha8>` and `inter-tight-600.<sha8>`, range `0-255.pbf` only, generated offline by `app/scripts/build-glyphs.ts` (opentype.js + pbf, both pinned dev dependencies) from the latin-subset WOFF files (weights 500 and 600) of the pinned, OFL-licensed `@fontsource/ibm-plex-mono` and `@fontsource/inter-tight` dev dependencies, served from `/map-glyphs/` | No third-party host (Req 7.2, 42). Two stacks keep the Home_Camera transfer under 250 KB (Req 54.3). The hash in the stack name lets the files be cached as immutable, although MapLibre's URL template fixes the `{range}.pbf` file name. |
+| Then-and-now | **Two synced MapLibre instances**: `then` (bottom, Then_Layer raster, owns input) and `today` (top, raster, clipped by `clip-path` to the right of the Divider, no input), both with identical vector and label layers | Same camera, viewport size and style give identical label placement on both maps, so labels coincide across the hard, pixel-aligned split (Req 13.10, 40.5) at about 47 MB of phone drawing buffers against about 71 MB for three instances. Group 13 checks for a seam; section 10 gives the fallback. |
 | Street-line data | **GeoJSON** FeatureCollections, content-hashed, loaded by URL into MapLibre GeoJSON sources so the worker fetches, parses and tiles them | Fits the budgets (Req 39.3, 54.1) with no new runtime package and no native tile tool. PMTiles and static vector tiles are weighed in section 15. |
 | Map_Data builders | Python in `pipeline/`, next to `build_map_tiles.py` and `build_outlines.py` | They need the TIGER shapefile reader (`tiger_test.read_shp`), the outline builder's Side matcher, `street_key.py`, `block_rule.py` and `corners.py`, which exist only in Python. Their properties run under pytest and Hypothesis inside the Regression_Check. |
-| Reverse lookup | Server-side `/api/here` over an in-memory **Reverse_Grid** of about 39,000 Lot_Points in 100 m cells, built on first request | The Lot_Index (about 3 MB) never reaches the browser (Req 19.11). A 50 m query reads at most 3 × 3 cells. |
+| Reverse lookup | Server-side `/api/here` over an in-memory **Reverse_Grid** of 39,903 Lot_Points in 100 m cells, built on first request | The Lot_Index (about 3 MB) never reaches the browser (Req 19.11). A 50 m query reads at most 3 × 3 cells. |
 | Map routes | A route group `(map)` with one shared layout that mounts the map island | Client navigations between `/`, `/record/manhattan/<slug>` and `/erased/san-juan-hill` keep the live map, its camera and its loaded Map_Data (Req 15.7, 44.9). |
 | Tile caching | Tone once, `Cache-Control: public, max-age=31536000, s-maxage=31536000, immutable` plus `CDN-Cache-Control`, keyed by `v=<Tone_Version>`; Fallback_Tiles cached 60 s to 24 h by failure kind | A toned tile is a pure function of (layer, z, x, y, Tone_Map). Vercel caches a function response at the CDN only when `s-maxage` or `CDN-Cache-Control` is present. Repeat lookups cost $0. |
 | First paint | A committed, pre-toned 1951 **Hero_Image** painted before the Map_Chunk loads | Home LCP is a photograph of at most 70 KB, not the engine (Req 14.1, 29.1 to 29.3). |
@@ -64,10 +64,10 @@ This headless run adopts the default of every open question as the design decisi
 | Q31 Non-numbered vanished streets | Not drawn; reported as `no_geometry_source`. | 15.3 |
 | Q32 San Juan Hill blocks | A block is drawn only when an adjacent 1950 Side names its street; the checkpoint reviews the list. | 15.3 |
 | Q33 Landmark data before it is committed | Layer built and tested on generated tables; shipped Landmark_Set empty until `data/ref/landmarks_1950.json` is committed; landmark E2E flows wait for the Landmark_Fixture. | 18 |
-| Q34 Glyph tool | `app/scripts/build-glyphs.ts` with `opentype.js` and `pbf`, pinned exact dev dependencies; the coordinator commits the TTFs and OFL texts once. | 5.2 |
+| Q34 Glyph tool | `app/scripts/build-glyphs.ts` with `opentype.js` and `pbf`, pinned exact dev dependencies; it reads the latin-subset WOFF files of the pinned `@fontsource/ibm-plex-mono` (500) and `@fontsource/inter-tight` (600) dev dependencies; no TTF is committed (second coordinator round, answer 2). | 5.3 |
 | Q35 Where the Camera_URL appears | Map_Home, Map_Records and the Map_Exhibition; a card opened on a record pushes one entry to `/`. | 19 |
-| Q36 Copy-link button | None. | 19 |
-| Q37 Regression budget | 45 s limit kept; sharp-backed and builder properties at 20 runs or fewer under `PROPERTY_QUICK=1`; builder properties use small generated inputs, never the full TIGER files. | Testing Strategy |
+| Q36 Copy-link button | A "Share" button on the Place_Card, the Landmark_Card and the Record_Panel copies the Camera_URL (second coordinator round, answer 14). | 19 |
+| Q37 Regression budget | 45 s target kept, up to the 50 s hard cap without asking, measured time always reported; sharp-backed and builder properties at 20 runs or fewer under `PROPERTY_QUICK=1`; builder properties use small generated inputs, never the full TIGER files. | Testing Strategy |
 | Q38 Landmark notes | The validator rejects unknown fields; the coordinator reviews notes for private individuals and race wording. | 18 |
 | Q39 Default layers | All four on; districts faint from zoom 14. | 20 |
 | Q40 Landmarks_In_View on records | At the Panel foot, below the Report_Link. | 18.6 |
@@ -79,7 +79,7 @@ A3 (four rows then a disclosure), A4 (lazy-load timing differs between Map_Home 
 ### Findings from the repository that shaped this version (checked 25 Nov 2026)
 
 - `app/package.json` already has `flatbush` 4.7.0 (used by `lib/resolver/dataset.ts` for outline lookup), `sharp` 0.35.5 and `fast-check` 4.11.0. `maplibre-gl` is not installed yet. The Here_Route reuses the resolver dataset's Flatbush outline index for point-in-polygon and needs no new package.
-- The fonts are loaded with `next/font/google` in `app/src/app/layout.tsx` (Inter Tight, IBM Plex Mono 400, Instrument Serif 400). Only `InstrumentSerif-Regular.ttf` and its `OFL.txt` are committed under `app/src/assets/fonts/`. The Glyph_Builder needs committed TTFs of IBM Plex Mono Medium and Inter Tight SemiBold with their OFL texts; the coordinator adds them once (new question N2).
+- The fonts are loaded with `next/font/google` in `app/src/app/layout.tsx` (Inter Tight, IBM Plex Mono 400, Instrument Serif 400). Only `InstrumentSerif-Regular.ttf` and its `OFL.txt` are committed under `app/src/assets/fonts/`. The Glyph_Builder reads no committed TTF: it reads the latin-subset WOFF files of IBM Plex Mono 500 and Inter Tight 600 from the pinned `@fontsource/ibm-plex-mono` and `@fontsource/inter-tight` dev dependencies, which ship the OFL texts (N2, decided by the second coordinator round, answer 2).
 - The Python venv has `pyshp`, `hypothesis` and `pillow`, and no `fonttools`, `shapely` or vector-tile encoder. That rules out a Python glyph builder and a Python MVT writer without new dependencies.
 - PLUTO writes `74 EAST 7 STREET`. The Street_Normalizer `normalize()` gives core `7` for it and core `7th` for "E 7th St", so the two do not match by `normalize()` alone. The reader's `keyOf()` in `lib/reader/match.ts` (`normalize(canonicalStreet(...))`, ordinal removal, decision D3) gives the same key for both. The Lot_Key therefore uses `keyOf()`, which is the existing normalizer path (Req 19.2), and the Display_Address puts the ordinal back with the Suggestion formatter's ordinal rule (`lib/ui/suggest.ts`, experience Req 4.4).
 - `pipeline/build_map_tiles.py` already reads TIGER edges and featnames for Manhattan, simplifies with Douglas-Peucker and writes hashed JSON with sorted keys and no timestamp. The new label builders follow the same pattern and share its readers.
@@ -126,7 +126,7 @@ flowchart LR
     BR[(data/ref/manhattan_block_rule.json)] --> VSB
     LT[(data/ref/landmarks_1950.json)] --> LB[pipeline/build_landmarks.py]
     TIGER --> LB
-    TTF[(app/src/assets/fonts/*.ttf + OFL)] --> GB[app/scripts/build-glyphs.ts]
+    TTF[(node_modules/@fontsource ibm-plex-mono 500 + inter-tight 600 latin WOFF, OFL)] --> GB[app/scripts/build-glyphs.ts]
     SLB --> MD
     DSB --> MD
     VSB --> MD
@@ -167,7 +167,7 @@ The Panel is the product; the map is a picture of it (Req 27). The Panel is alwa
 
 1. The page's server component renders the Panel content (brand line, Map_Search_Field markup, Home_Card, Record_Panel or Exhibition_Text). For a Map_Record it renders the full Record_Panel through the reused `cachedRecord` path plus the Lot_Index read (Req 20.9, 23.1). This is the accessible truth and the Largest Contentful Paint element on records.
 2. **MapBackdrop** paints at once: the Hero_Image on Map_Home, or the `--ink` ground with film grain on a Map_Record and the Map_Exhibition (Req 14.1). It reserves the full viewport, so CLS stays 0.
-3. **MapIsland** is a `next/dynamic` client component (`ssr: false`) in the shared layout. It imports MapLibre and the map code (the Map_Chunk), creates the three map instances and cross-fades the live map in when the first frame with the Then_Layer tiles is ready (Req 14.2). Because it lives in the layout, a client navigation between map routes keeps it mounted.
+3. **MapIsland** is a `next/dynamic` client component (`ssr: false`) in the shared layout. It imports MapLibre and the map code (the Map_Chunk), creates the two map instances and cross-fades the live map in when the first frame with the Then_Layer tiles is ready (Req 14.2). Because it lives in the layout, a client navigation between map routes keeps it mounted.
 4. The MapIsland and the Panel talk through one client store, **`MapController`** (a small observable module, not React context across the island boundary). It carries the camera target, the Search overlays, the explore state (open card, layer toggles), the Then_Layer, the Divider and the Sheet_State. The Panel writes intents; the island reads them and drives MapLibre; the island writes map events (tap, camera stop, data errors) that the Panel reads. The map never drives the answer (Req 17.12, 17.15, 22.7, 53.3).
 
 ```mermaid
@@ -208,11 +208,11 @@ Requirement 36.6 puts the explore features in the same groups as the map island 
 | 2 | Data foundations (R19 incl. 19.12 to 19.14, bounds) | PLUTO fetch, Lot_Index_Builder with `keyOf()`, Lot_Point grouping, Display_Address, Reverse_Grid, Manhattan_Tile_Bounds | `/api/lot` 74 E 7th St gives 1897; grid equals brute force |
 | 3 | Tile proxy (R8 to R10) | `/api/tiles`, `lib/tiles/*` | A toned 1951 tile |
 | 4 | Fixture tiles and Hero (R11, R29.1 to 29.4) | Tile_Recorder dry plan (with the Landmark_Fixture camera listed apart, Req 11.9), Hero_Builder | Fixture_Mode serves committed tiles |
-| 5 | Map island, style, overlays and map data (R7, R12 to R14, R37 to R42, R46 to R49, R53, R54) | `(map)` layout, three map instances, style with symbol layers, Street_Name_Table check, Street_Label_Builder, Vanished_Street_Builder, District_Set builder, Glyph_Builder, Landmark validator and builder, Neighbourhood_Labels, Landmark_Markers, Layers_Control, data gate | Explore z13 and z16 screenshots with 1950 names |
+| 5 | Map island, style, overlays and map data (R7, R12 to R14, R37 to R42, R46 to R49, R53, R54) | `(map)` layout, two map instances, style with symbol layers, Street_Name_Table check, Street_Label_Builder, Vanished_Street_Builder, District_Set builder, Glyph_Builder, Landmark validator and builder, Neighbourhood_Labels, Landmark_Markers, Layers_Control, data gate | Explore z13 and z16 screenshots with 1950 names |
 | 6 | Map_Home, search, record panel and explore cards (R15 to R18, R43 to R45, R50 to R52, R55) | Home_Card, Map_Search_Field, Flight, Record_Panel, `/api/here`, Place_Card, What_Is_Here_Control, Landmark_Card, Landmarks_In_View, Camera_URL, answer-screen fixes | Tap 74 E 7th St lot, then the record |
 | 7 | Record_URL direct load and share card (R23) | Direct_Load at the Landing_Camera or Camera_URL | No resolve on a cached record |
 | 8 | Year built in the panel (R20) | Post_1950_Notice, facts line, Place_Card year text | 331 E 6th St notice first |
-| 9 | Then and now, year switch (R21, R22, R28) | Compare_Slider over three instances, Year_Switch, Compare_Action | Divider through a landmark |
+| 9 | Then and now, year switch (R21, R22, R28) | Compare_Slider over two instances, Year_Switch, Compare_Action | Divider through a landmark |
 | 10 | Mobile bottom sheet (R26) | Sheet states, cards in the sheet | 390 px sheet screenshots |
 | 11 | San Juan Hill on the map (R24) | Map_Exhibition, explorable, Back to San Juan Hill | Exhibition over Lincoln Center |
 | 12 | Accessibility, motion, attribution (R27, R28, R31) | Focus order, crosshair, credits | axe zero violations |
@@ -236,7 +236,7 @@ app/
   src/components/map/
     MapShell.tsx                 layout shell: Panel slot + MapBackdrop + MapIsland mount point
     MapBackdrop.tsx              Hero_Image <picture> or --ink ground + <Grain>; reserves the viewport
-    MapIsland.tsx                "use client", dynamic target: owns the three MapLibre instances
+    MapIsland.tsx                "use client", dynamic target: owns the two MapLibre instances
     Panel.tsx / Panel.module.css desktop 424 px column; delegates to BottomSheet below 900 px
     PanelRouter.tsx              chooses the Panel view from the page content and MapController.card
     BottomSheet.tsx              peek/half/full snap, drag, keyboard, transform-only
@@ -246,21 +246,22 @@ app/
     PersonDisclosure.tsx         "Show the other N on this sheet"
     PlaceCard.tsx                NEW: Place_Card states (pending, lot, no lot, outside, error)
     LandmarkCard.tsx             NEW: Landmark_Card with the Compare_Action
+    ShareButton.tsx              NEW: "Share" button, copies the Camera_URL (clipboard, read-only field fallback)
     LandmarksInView.tsx          NEW: text list, throttled
     LayersControl.tsx            NEW: button + fieldset of four checkboxes
     WhatsHere.tsx                NEW: What_Is_Here_Control + crosshair
-    PinTag.tsx                   DOM Pin_Tag, positioned from the overlay map
+    PinTag.tsx                   DOM Pin_Tag, positioned from the `then` map
     CompareSlider.tsx, YearSwitch.tsx, MapNotice.tsx, AttributionLine.tsx, ZoomButtons.tsx
   src/lib/map/
-    style.ts                     the three StyleSpecifications (glyphs on the overlay map only, no sprite)
+    style.ts                     the two StyleSpecifications (identical vector and label layers; glyphs on both once stacks exist; no sprite)
     layers.ts                    NEW: every vector and symbol layer spec, layer order, sort keys (pure)
     controller.ts                MapController observable
     camera.ts                    Landing_Camera, Home_Camera, compare and card camera math (pure)
     bounds.ts                    Manhattan_Tile_Bounds constants + recompute (pure)
-    sync.ts                      NEW: leader/follower camera sync of the three instances
+    sync.ts                      NEW: leader/follower camera sync of the two instances
     dataGate.ts                  NEW: which Map_Data file to request now (pure)
     dataManifest.json            NEW: committed { district, avenues, streets, vanished, landmarks, landmarks_fixture, glyphs } file names
-    icons/*.svg + icons.ts       NEW: at most 16 Map_Icons, rasterised into the overlay map
+    icons/*.svg + icons.ts       NEW: at most 16 Map_Icons, rasterised into both maps
     tap.ts                       NEW: tap vs move classifier, deferred open (pure + timer)
     cameraUrl.ts                 NEW: Camera_URL parse/format (pure)
     landmarksInView.ts           NEW: the list rule (pure)
@@ -309,13 +310,13 @@ The existing `public/map/` Map_Tiles (3,104 files, 15 MB) stay for the Boston Th
 
 ### 1. Map engine and style (Req 7, 42)
 
-`lib/map/style.ts` builds three `StyleSpecification` objects in code (no style URL):
+`lib/map/style.ts` builds two `StyleSpecification` objects in code (no style URL), `then` and `today`, which differ only in their raster source (second coordinator round, answer 6):
 
-- **`then` and `today` styles:** `version: 8`, no `glyphs`, no `sprite`, one raster source each (`tiles: ["po-tile:///api/tiles/<layer>/{z}/{x}/{y}?v=<Tone_Version>"]`, where the `po-tile` protocol of section 11 fetches that path from our own origin and counts Fallback_Tiles, `tileSize: 256`, `minzoom: 11`, `maxzoom: 18`, `bounds: Manhattan_Tile_Bounds`), one raster layer, and a background of `--ink`. `maxzoom: 18` makes MapLibre overzoom z18 tiles and request nothing above the Proxied_Zoom_Range; `bounds` stops requests outside Manhattan (Req 7.6).
-- **`overlay` style:** `version: 8`, `glyphs: "<origin>/map-glyphs/{fontstack}/{range}.pbf"` (absolute, built from `location.origin`, because MapLibre's worker resolves glyph URLs outside the page), no `sprite`, a transparent background, and the GeoJSON sources and layers of `lib/map/layers.ts` (section 5). Icons are added with `map.addImage` from the inline SVGs (Req 42.5).
-- All three maps: `dragRotate: false`, touch rotation disabled (`touchZoomRotate.disableRotation()`), `pitchWithRotate: false`, `maxPitch: 0`, `renderWorldCopies: false`, `maxBounds` = Manhattan_Tile_Bounds, `minZoom: 11`, `maxZoom: 19.5`, `attributionControl: false` (the Attribution_Line is ours), `fadeDuration: 0` on the overlay map, so a label shows or hides at once when collisions change and no label flickers (Req 28.4). A whole label set that has just loaded appears with a 300 ms `text-opacity` transition, none under reduced motion (Req 14.8). The `then` and `today` maps have `interactive: false`; only the overlay map takes input (Req 7.5, 7.6, 7.8).
+- **Raster:** one raster source each (`tiles: ["po-tile:///api/tiles/<layer>/{z}/{x}/{y}?v=<Tone_Version>"]`, where the `po-tile` protocol of section 11 fetches that path from our own origin and counts Fallback_Tiles, `tileSize: 256`, `minzoom: 11`, `maxzoom: 18`, `bounds: Manhattan_Tile_Bounds`), one raster layer, and a background of `--ink`. `maxzoom: 18` makes MapLibre overzoom z18 tiles and request nothing above the Proxied_Zoom_Range; `bounds` stops requests outside Manhattan (Req 7.6).
+- **Vector and label layers, identical in both styles:** `version: 8`, no `sprite`, and above the raster layer the same GeoJSON sources and layers of `lib/map/layers.ts` (section 5), built by one function so the two lists cannot drift. Once the glyph stacks exist (group 6), both styles set `glyphs: "<origin>/map-glyphs/{fontstack}/{range}.pbf"` (absolute, built from `location.origin`, because MapLibre's worker resolves glyph URLs outside the page); before that neither has `glyphs`. Icons are added with `map.addImage` from the inline SVGs on both maps (Req 42.5).
+- Both maps: `dragRotate: false`, touch rotation disabled (`touchZoomRotate.disableRotation()`), `pitchWithRotate: false`, `maxPitch: 0`, `renderWorldCopies: false`, `maxBounds` = Manhattan_Tile_Bounds, `minZoom: 11`, `maxZoom: 19.5`, `attributionControl: false` (the Attribution_Line is ours), `fadeDuration: 0`, so a label shows or hides at once when collisions change and no label flickers (Req 28.4). A whole label set that has just loaded appears with a 300 ms `text-opacity` transition, none under reduced motion (Req 14.8). The `today` map has `interactive: false` and `pointer-events: none`; only the `then` map takes input (Req 7.5, 7.6, 7.8).
 - The Map_Chunk is `dynamic(() => import("./MapIsland"), { ssr: false })`, named `map-island` for the Budget_Check (Req 7.4, 29.6).
-- `maplibre-gl` is added to `app/package.json` `dependencies`, pinned exact at `6.18.0`, as the one runtime package this feature adds (Req 7.7). `opentype.js` and `pbf` are `devDependencies`, pinned exact (Req 42.6).
+- `maplibre-gl` is added to `app/package.json` `dependencies`, pinned exact at `6.18.0`, as the one runtime package this feature adds (Req 7.7). `opentype.js`, `pbf`, `@fontsource/ibm-plex-mono` and `@fontsource/inter-tight` are `devDependencies`, pinned exact (Req 42.1, 42.6).
 
 ### 2. Tile proxy (Req 8, 9, 10, 11)
 
@@ -372,15 +373,15 @@ Every validated request gets an image (Req 10.6).
 `MapShell` lives in the `(map)` layout. Layout:
 
 - **900 px and wider:** `Panel` is a fixed 424 px left column on an opaque `--ink` ground with no backdrop blur (Req 12.7), scrolling inside with the Map_Search_Field pinned above (Req 18.9). The Map_View fills the rest.
-- **Below 900 px:** `BottomSheet` with `peek` (132 px), `half` (50svh) and `full` (100svh − 72 px). The Map_Search_Field floats at the top; the Year_Switch, Layers_Control and What_Is_Here_Control sit below it on the right (Req 12.9, 26.1, 26.11). Drag follows the pointer and settles on the nearest state or the next one on a flick over 0.5 px per ms (Req 26.3); Arrow Up/Down and Enter/Space (Req 26.4); CSS `transform` only, 300 ms with `--ease`, instant under reduced motion (Req 26.6). On a state change the overlay map's `padding` is updated so the Pin, Place_Pin or Landmark stays above the sheet (Req 26.7, 26.10). Start states: `peek` on Home, `half` on a Record and the Exhibition, `half` when a Search starts or a card opens (Req 26.5, 26.10).
+- **Below 900 px:** `BottomSheet` with `peek` (132 px), `half` (50svh) and `full` (100svh − 72 px). The Map_Search_Field floats at the top; the Year_Switch, Layers_Control and What_Is_Here_Control sit below it on the right (Req 12.9, 26.1, 26.11). Drag follows the pointer and settles on the nearest state or the next one on a flick over 0.5 px per ms (Req 26.3); Arrow Up/Down and Enter/Space (Req 26.4); CSS `transform` only, 300 ms with `--ease`, instant under reduced motion (Req 26.6). On a state change both maps' `padding` is updated so the Pin, Place_Pin or Landmark stays above the sheet (Req 26.7, 26.10). Start states: `peek` on Home, `half` on a Record and the Exhibition, `half` when a Search starts or a card opens (Req 26.5, 26.10).
 
 **Control placement (Req 12.9).** At 900 px and wider, a top-right column holds the Year_Switch, then a row with the Layers_Control and the What_Is_Here_Control; the zoom buttons sit at the right edge, vertically centred; the Attribution_Line is bottom-right. Each control is absolutely positioned inside the Map_View with fixed sizes (44 × 44 px minimum), so none moves another element and none covers the Panel or the Attribution_Line. The open Layers_Control (at most 240 px wide) drops down under its button inside the Map_View (Req 53.5).
 
-`MapBackdrop` holds the film grain (inline SVG `feTurbulence`, 3 to 5% opacity, no pointer events), the vignette and the Lamp_Glow (a `--lamp-soft` radial moved by CSS variables from the overlay map's projection of the Pin) (Req 12.3, 12.4). The only colours are the Design_Tokens; the Duotone end points are `--sepia` and `--paper` (Req 12.8).
+`MapBackdrop` holds the film grain (inline SVG `feTurbulence`, 3 to 5% opacity, no pointer events), the vignette and the Lamp_Glow (a `--lamp-soft` radial moved by CSS variables from the `then` map's projection of the Pin) (Req 12.3, 12.4). The only colours are the Design_Tokens; the Duotone end points are `--sepia` and `--paper` (Req 12.8).
 
 ### 5. Overlays, labels, glyphs and icons (Req 13, 40, 41, 42, 46, 49)
 
-All vector layers live in the **overlay map**, so each is drawn once over both sides of the Divider at the same screen positions (Req 13.10, 40.5, 41.5). Text that must stay DOM (the Pin_Tag, the Layer_Tags, the Map_Notices) is positioned from the overlay map's `project()` in one rAF write per `render` event.
+All vector layers live in **both maps**, with identical layer lists, so with one camera each is placed at the same screen positions on both sides of the Divider (Req 13.10, 40.5, 41.5). Text that must stay DOM (the Pin_Tag, the Layer_Tags, the Map_Notices) is positioned from the `then` map's `project()` in one rAF write per `render` event.
 
 #### 5.1 Layer order and collision priority
 
@@ -427,17 +428,17 @@ The `streets`, `avenues` and `streets-sides` layers share one layout:
 paint: "text-color": --paper, "text-halo-color": --ink, "text-halo-width": 1.5, "text-halo-blur": 0.5
 ```
 
-`symbol-spacing: 300` repeats a long line's label no closer than 300 px (Req 40.3). The `· today` part is on the same line at 0.8 scale (Req 40.4). There is no line layer under these labels (Req 40.7, A12). The Street_Label colours are tested by a contrast unit test over the token values in `app/src/app/styles/tokens.css`: `--paper` on `--ink` is above 4.5:1 (Req 40.5, 13.11). Because the labels sit in the overlay map, they stay at the same positions over the 1951 side, the today side and the `TODAY` view (Req 40.5).
+`symbol-spacing: 300` repeats a long line's label no closer than 300 px (Req 40.3). The `· today` part is on the same line at 0.8 scale (Req 40.4). There is no line layer under these labels (Req 40.7, A12). The Street_Label colours are tested by a contrast unit test over the token values in `app/src/app/styles/tokens.css`: `--paper` on `--ink` is above 4.5:1 (Req 40.5, 13.11). Because both maps carry the same label layers under one camera, the labels stay at the same positions over the 1951 side, the today side and the `TODAY` view (Req 40.5).
 
 #### 5.3 Map_Glyphs (Req 42)
 
 - **Fonts.** IBM Plex Mono Medium (Street_Labels, District_Labels, Vanished_Street names) and Inter Tight SemiBold (Neighbourhood_Labels, landmark names). Two stacks, under the limit of four. Medium and SemiBold read better on a photograph than the 400 weights the Panel uses; both are the same families as the Data_Font and Text_Font.
-- **Files.** `app/src/assets/fonts/IBMPlexMono-Medium.ttf` with `IBMPlexMono-OFL.txt`, and `InterTight-SemiBold.ttf` with `InterTight-OFL.txt`, committed by the coordinator (N2). A test checks every TTF has its licence file beside it (Req 42.4).
-- **Generator.** `app/scripts/build-glyphs.ts` (`npm run glyphs:build`), offline and deterministic. It reads each TTF with `opentype.js`, and for every code point from U+0020 to U+00FF that the font maps: draws the glyph path at a 24 px em into an 8-bit coverage raster by scanline fill with 4 × 4 supersampling in integer arithmetic; turns it into a signed distance field with a 3 px buffer, radius 8 and cutoff 0.25 (MapLibre's glyph format) using the Felzenszwalb distance transform, ported from `@mapbox/tiny-sdf` (ISC, credited in the file); and encodes the result with `pbf` in MapLibre's `glyphs.proto` layout (`fontstack`, `range: "0-255"`, per glyph `id`, `bitmap`, `width`, `height`, `left`, `top`, `advance`). Glyphs are written in code-point order with no timestamp, so the bytes are a pure function of the TTF.
+- **Files.** No TTF is committed (second coordinator round, answer 2). `@fontsource/ibm-plex-mono` and `@fontsource/inter-tight` are added to `app/package.json` `devDependencies` at exact versions (the newest release at least two weeks old, as for MapLibre). The builder reads their latin-subset WOFF files at weight 500 (`ibm-plex-mono-latin-500-normal.woff`) and 600 (`inter-tight-latin-600-normal.woff`) from `node_modules`; the latin subset covers U+0020 to U+00FF, and opentype.js reads WOFF (not WOFF2). Both packages are OFL-licensed and ship their licence file. A test checks both packages are pinned exactly and each licence file names the SIL Open Font License (Req 42.4). The How_It_Works_Page credits both fonts and the SIL Open Font License (Req 31.7).
+- **Generator.** `app/scripts/build-glyphs.ts` (`npm run glyphs:build`), offline and deterministic. It reads each WOFF file with `opentype.js`, and for every code point from U+0020 to U+00FF that the font maps: draws the glyph path at a 24 px em into an 8-bit coverage raster by scanline fill with 4 × 4 supersampling in integer arithmetic; turns it into a signed distance field with a 3 px buffer, radius 8 and cutoff 0.25 (MapLibre's glyph format) using the Felzenszwalb distance transform, ported from `@mapbox/tiny-sdf` (ISC, credited in the file); and encodes the result with `pbf` in MapLibre's `glyphs.proto` layout (`fontstack`, `range: "0-255"`, per glyph `id`, `bitmap`, `width`, `height`, `left`, `top`, `advance`). Glyphs are written in code-point order with no timestamp, so the bytes are a pure function of the font file.
 - **Names.** The stack directory is `<stack>.<sha8>` (for example `plex-mono-500.3fa2c1d0`), where `sha8` hashes the `.pbf` bytes. The style's `text-font` and the files therefore change together, and `next.config.ts` can serve `/map-glyphs/:stack/:range.pbf` with `Cache-Control: public, max-age=31536000, immutable`. The names are written to `lib/map/dataManifest.json`.
 - **Range.** Only `0-255.pbf` exists. MapLibre requests a range only for characters it must draw; every label text is checked to lie in U+0020 to U+00FF (Req 38.9, 42.4, 47.4), so no other range is ever requested. The middle dot `·` (U+00B7) is in range. The en dash of a range Display_Address is never drawn on the map (it appears only on the DOM Place_Card).
 - **Limits.** Each file at most 120 KB uncompressed; the builder exits non-zero otherwise (Req 42.3). Expected size is 50 to 90 KB per stack for about 190 glyphs.
-- **Pinning.** `opentype.js` and `pbf` are added to `devDependencies` at exact versions, chosen as the newest release at least two weeks old, as for MapLibre (Req 42.6). No test runs the Glyph_Builder; its output is committed.
+- **Pinning.** `opentype.js`, `pbf` and the two `@fontsource` packages are added to `devDependencies` at exact versions, chosen as the newest release at least two weeks old, as for MapLibre (Req 42.6). No test runs the Glyph_Builder; its output is committed.
 
 The Glyph_Builder also runs a character check: it fails when any committed Map_Data label text holds a character its font does not map.
 
@@ -465,7 +466,7 @@ Back from a Record_URL to `/` is a client navigation inside the `(map)` layout, 
 
 **Search on the map** reuses the `Lookup_Orchestrator` unchanged (Req 17.1). `SearchApp` exposes one entry point, `submitSearch({ address, city })`, which both the form and the Place_Action call (Req 17.14, section 17). The Panel swaps its content for the Reading_Screen. Then:
 
-- A Resolve_Response with a position starts a **Flight** to the Landing_Camera of the position and the candidate districts: overlay map `flyTo` with `duration: 1600`, a cubic-bezier easing equal to `--ease`, `essential: true`; `jumpTo` under reduced motion (Req 17.2, 17.3, 28.1, 28.3).
+- A Resolve_Response with a position starts a **Flight** to the Landing_Camera of the position and the candidate districts: `then` map `flyTo` with `duration: 1600`, a cubic-bezier easing equal to `--ease`, `essential: true`; `jumpTo` under reduced motion (Req 17.2, 17.3, 28.1, 28.3).
 - At the Landing_Camera, District_Overlays fade in over 500 ms, then the Pin and Pin_Tag scale from 0.6 to 1 over 300 ms (Req 17.4). A polite live region says "Map moved to {address}, district {ED}" once (Req 17.13).
 - No position: keep the camera, draw candidate overlays with geometry, fit them with the same Flight rules (Req 17.5).
 - `found` and `found_unconfirmed` show the Record_Panel and the orchestrator sets the Record_URL (Req 17.7); `not_found` and `partial` show the answers in the Panel with the on-map overlays and an address-only Pin_Tag (Req 17.8); Not_Placed, not covered, Service_State and offline show that screen with no Pin or overlay (Req 17.9). Cancel restores the previous Panel content and keeps the field text (Req 17.10). A Search from a Map_Record flies from the current camera (Req 17.11). No Choice_Control in any state (Req 17.12).
@@ -518,19 +519,20 @@ Boston stays, unfeatured (Req 25.1 to 25.4).
 
 ### 10. Then-and-now slider and year switch (Req 21, 22, 28)
 
-**Technique: three stacked MapLibre instances.** `MapIsland` creates three `Map` objects in three absolutely positioned containers of the same size:
+**Technique: two stacked MapLibre instances (second coordinator round, answer 6, 25 Nov 2026).** `MapIsland` creates two `Map` objects in two absolutely positioned containers of the same size:
 
 | Order | Instance | Content | Input | Clip |
 |---|---|---|---|---|
-| bottom | `today` | `today` raster | none (`interactive: false`) | none |
-| middle | `then` | Then_Layer raster (`1951` or `1924`) | none | `clip-path: inset(0 calc(100% - <p>%) 0 0)` |
-| top | `overlay` | every vector, circle and symbol layer of section 5, transparent background | all pointer, wheel, touch and keyboard | none |
+| bottom | `then` | Then_Layer raster (`1951` or `1924`), then every vector, circle and symbol layer of section 5 | all pointer, wheel, touch and keyboard | none |
+| top | `today` | `today` raster, then the same vector, circle and symbol layers | none (`interactive: false`, `pointer-events: none`) | `clip-path: inset(0 0 0 <p>%)`, so only the part right of the Divider shows |
 
-The `overlay` map is the camera leader. `lib/map/sync.ts` listens to its `move` event and, in the same handler, calls `jumpTo({ center, zoom })` on the two followers and then `redraw()`, which renders a MapLibre map synchronously. All three therefore draw the same camera in the same animation frame, so a point on the Divider is at the same screen position in the Then_Layer and in `today` to within 1 px during pan, zoom and Flight (Req 21.2). The followers share the leader's `padding` and size; a `ResizeObserver` on the parent resizes all three in one callback.
+The `then` map is the camera leader. `lib/map/sync.ts` listens to its `move` event and, in the same handler, calls `jumpTo({ center, zoom })` on the follower and then `redraw()`, which renders a MapLibre map synchronously. Both therefore draw the same camera in the same animation frame, so a point on the Divider is at the same screen position in the Then_Layer and in `today` to within 1 px during pan, zoom and Flight (Req 21.2). The follower shares the leader's `padding` and size; a `ResizeObserver` on the parent resizes both in one callback.
 
-**Why three, not two.** The earlier design used two instances with DOM labels. With symbol layers (A11), two instances would either draw every label twice (once per map, with collision placement run twice per frame and two copies of the Street_Label_Set parsed), or draw labels in one map only, where the `then` map's clip would cut them off left or right of the Divider. A third, raster-free map draws and places each label once over both sides (Req 13.10, 40.5) and keeps label work at one placement per frame. The cost is a third WebGL context: on a 390 × 844 phone at DPR 3 one drawing buffer with depth and stencil is about 1170 × 2532 × 8 B, about 24 MB, so three contexts take about 71 MB against about 47 MB for two. The overlay map holds no raster textures. When the Year_Switch is on `TODAY`, the `then` container is hidden and its sync skipped, so only two maps render. If a low-memory device loses a context (`webglcontextlost`), the island falls back to the WebGL failure path of Req 14.5 and the Panel keeps working (new question N1).
+**Why two, with labels on both.** Both styles carry identical label layers (section 1). With the same camera, viewport size, style layers and glyphs, MapLibre's collision placement is deterministic, so each label is placed at the same pixel on both maps and the halves meet at the Divider with no seam (Req 13.10, 40.5). The `then` map also positions every DOM element (Pin_Tag, Lamp_Glow) with its `project()`. Each map parses its own copy of the loaded Map_Data in its own worker, and placement runs once per map per frame. Two WebGL contexts on a 390 × 844 phone at DPR 3 take about 47 MB of drawing buffers (about 24 MB each, 1170 × 2532 × 8 B), against about 71 MB for the earlier three-instance design. When the Year_Switch is on `TODAY`, the `today` clip is removed (`inset(0)`) and the `then` map's raster layer is set to `visibility: none`, so no Then_Layer tile is requested while the `then` map keeps leading. If a low-memory device loses a context (`webglcontextlost`), the island falls back to the WebGL failure path of Req 14.5 and the Panel keeps working (N1).
 
-*Other options rejected:* (a) one map with a reduced-opacity `today` raster gives a blend, not a split; (b) a compare plugin adds a dependency and usually a style URL or sprite (Req 7.3); (c) one map with a scissor test in custom layers relies on GL state that MapLibre's painter resets between layers, which is fragile across versions.
+**Seam check and fallback.** Group 13 takes a screenshot of a label straddling the Divider at both Viewports and compares the two halves. Only if a seam is visible does the executing task add a third, raster-free `overlay` map on top that alone draws the vector and label layers (and owns input), and it reports that change.
+
+*Other options rejected:* (a) one map with a reduced-opacity `today` raster gives a blend, not a split; (b) a compare plugin adds a dependency and usually a style URL or sprite (Req 7.3); (c) one map with a scissor test in custom layers relies on GL state that MapLibre's painter resets between layers, which is fragile across versions; (d) labels on one map only would be cut off by the clip on one side of the Divider.
 
 `CompareSlider`: handle `role="slider"`, name "Compare {Then year} with today", `aria-valuemin` 0, `aria-valuemax` 100, `aria-valuenow` rounded, `aria-orientation="horizontal"`, `aria-valuetext` "{year} on the left, {p}% of the map" (Req 21.3); Arrow ±2, Page Up/Down ±10, Home 0, End 100 (Req 21.4); pointer and touch drag with a 44 × 44 px handle (Req 21.5); Layer_Tags move to 100 or 0 (Req 21.6); starts at 78 on Home and records, 50 on the Exhibition (Req 21.7); width = `p × visibleWidth / 100` (Req 21.8, Property 16); no layout shift and no transition (Req 21.9); shown only after the engine loads (Req 21.10).
 
@@ -548,7 +550,7 @@ The `overlay` map is the camera leader. `lib/map/sync.ts` listens to its `move` 
 - Half or more of the requested Then_Layer tiles are Fallback_Tiles: the raster sources use a custom protocol registered with `maplibregl.addProtocol("po-tile", …)` that fetches the same `/api/tiles/...` URL from our origin, reads the `X-Tile-Fallback` header, counts fallbacks per view and returns the bytes to MapLibre. When the share of the current view reaches half, the Map_Notice "The {year} aerial isn't loading right now. The census record is not affected." shows, until the share drops below half (Req 14.4).
 - Map_Chunk failure or no WebGL: keep the backdrop, Map_Notice "The map couldn't start in this browser. The census record is below." ("…is in the panel" at 900 px and wider), Panel keeps working (Req 14.5).
 - No error page, stack trace or HTTP status; a map failure never changes the Search or the Panel (Req 14.6).
-- **Map_Data or glyph failure (Req 14.7).** The overlay map's `error` event carries the source id (or a glyph URL). The controller marks the layers that need it as `unavailable`; the Layers_Control shows "not loading right now" beside each such layer, its checkbox stays operable, and no retry is made until the next page load. Every other layer keeps working. A glyph failure marks every layer that uses that stack.
+- **Map_Data or glyph failure (Req 14.7).** The `error` event of either map carries the source id (or a glyph URL). The controller marks the layers that need it as `unavailable`; the Layers_Control shows "not loading right now" beside each such layer, its checkbox stays operable, and no retry is made until the next page load. Every other layer keeps working. A glyph failure marks every layer that uses that stack.
 - **No placeholders (Req 14.8).** Label layers are added with their source; nothing is drawn until the source's first tile is parsed, and the set appears with the 300 ms `text-opacity` transition (0 under reduced motion).
 
 ### 12. Accessibility (Req 27, 45)
@@ -569,7 +571,7 @@ WCAG 2.2 AA contrast for all Panel and map text (Req 27.5); a visible `--lamp` f
 
 `AttributionLine` at the Map_View bottom-right (above the sheet on mobile), Data_Font, at 4.5:1 or more (Req 31.1): "Aerial survey <years> · © City of New York, CC BY 4.0 · Streets: U.S. Census Bureau TIGER/Line · Building years: NYC PLUTO, NYC Open Data · Census: National Archives", plus "· Landmarks: sources on each card" while the Landmark_Layer is on. "CC BY 4.0" and "NYC PLUTO" are links named for their targets (Req 31.2). Before the engine loads, Map_Home shows the Hero_Image line (Req 31.3).
 
-How_It_Works (Req 31.4, 31.7) credits the 1924, 1951 and 2024 aerials, NYC PLUTO 26v3, MapLibre GL JS (BSD-3-Clause), TIGER/Line 2024, the Landmark_Table sources, the OFL licences of IBM Plex Mono and Inter Tight, and explains in plain words how the year built is used, that old-building years are often estimates, how the 1950 street names were chosen (the 1950 district descriptions and the cited Street_Name_Table), that streets whose 1950 existence the data cannot show are unlabelled, and that a tap finds the nearest lot centre and can miss on large buildings. The Municipal Archives link "See this lot in 1940 at the Municipal Archives" is built from the BBL and nothing from it is embedded, proxied, cached or thumbnailed (Req 31.5). Footer credits sit at the Panel foot (Req 31.6). The Landmark_Card lists sources as links named by their titles (Req 31.8), with "Route drawn along today's streets from the 1950 description; approximate." when the line came from a Route (Req 31.9).
+How_It_Works (Req 31.4, 31.7) credits the 1924, 1951 and 2024 aerials, NYC PLUTO 26v3, MapLibre GL JS (BSD-3-Clause), TIGER/Line 2024, the Landmark_Table sources, IBM Plex Mono and Inter Tight by name under the SIL Open Font License, and explains in plain words how the year built is used, that old-building years are often estimates, how the 1950 street names were chosen (the 1950 district descriptions and the cited Street_Name_Table), that streets whose 1950 existence the data cannot show are unlabelled, and that a tap finds the nearest lot centre and can miss on large buildings. The Municipal Archives link "See this lot in 1940 at the Municipal Archives" is built from the BBL and nothing from it is embedded, proxied, cached or thumbnailed (Req 31.5). Footer credits sit at the Panel foot (Req 31.6). The Landmark_Card lists sources as links named by their titles (Req 31.8), with "Route drawn along today's streets from the 1950 description; approximate." when the line came from a Route (Req 31.9).
 
 ### 14. Changes to other specs (Req 32, 33)
 
@@ -587,28 +589,28 @@ How_It_Works (Req 31.4, 31.7) credits the 1924, 1951 and 2024 aerials, NYC PLUTO
 | PMTiles archive served from our origin | The `pmtiles` runtime package (a second runtime dependency, against Req 7.7) and a tile build tool such as tippecanoe (native, not in the toolchain) | Range requests per view; smaller first view at high zoom | Rejected: new runtime package and native tool for a data set that already fits one small file |
 | Static MVT directory (`/map-data/streets/{z}/{x}/{y}.pbf`) | An MVT encoder in the pipeline (the venv has none; `mapbox-vector-tile` would bring `shapely`) | Many small immutable files; good at whole-city scale | Rejected for now: thousands of committed files and a new Python dependency for no measured gain |
 
-The cost of GeoJSON is worker memory: the parsed Street_Label_Set is a few MB inside one worker of the overlay map, once. Parsing happens in the worker, so it adds no main-thread task (Req 29.15). If a later city-wide data set outgrows one file, static MVT is the next step (recorded as N7).
+The cost of GeoJSON is worker memory: the parsed Street_Label_Set is a few MB inside one worker of each of the two maps. Parsing happens in the worker, so it adds no main-thread task (Req 29.15). If a later city-wide data set outgrows one file, static MVT is the next step (recorded as N7).
 
 Each source is created with `maxzoom: 16` (geojson-vt tiles up to 16 and overzooms above), `buffer: 64` and `tolerance: 0.375`, and only once its gate opens (section 15.6).
 
 #### 15.2 Street_Name_Table and the Street_Label_Builder (Req 38, 39, 40)
 
-`data/ref/street_names_1950.json` is compiled by the coordinator in the form of Req 38.1. `pipeline/street_name_table.py` loads it and runs the checks of Req 38.2 before any build, naming each failing entry: a `renames.name_1950` that matches no Manhattan Side under the outline builder's Side matcher (`build_outlines.py`) and no Alias_Table name; a `today`, `tiger`, `from` or `to` that is not a TIGER 2024 Manhattan edge name (edges FULLNAME or featnames FULLNAME); an entry with no `https://` source; two entries over the same TIGER name and stretch. Until the coordinator commits the file, the builder runs on an empty table and reports `street_name_table_missing`, so labels show Display_Names with no renames.
+`data/ref/street_names_1950.json` is compiled by the coordinator in the form of Req 38.1. `pipeline/street_name_table.py` loads it and runs the checks of Req 38.2 before any build, naming each failing entry: a `renames.name_1950` that matches no Manhattan Side under the outline builder's Side matcher (`build_outlines.py`) and no Alias_Table name; a `today`, `tiger`, `from` or `to` that is not a TIGER 2024 Manhattan edge name (edges FULLNAME or featnames FULLNAME); a `today_label` that is not null or a non-empty string different from `today`, or holds a character outside U+0020 to U+00FF (Req 38.11); an entry with no `https://` source; two entries over the same TIGER name and stretch. Until the coordinator commits the file, the builder runs on an empty table and reports `street_name_table_missing`, so labels show Display_Names with no renames.
 
 `pipeline/build_street_labels.py` (`.venv/bin/python pipeline/build_street_labels.py`):
 
 1. **Read** `data/tiger/tl_2024_36061_edges.zip` and `..._featnames.zip` with `tiger_test.read_shp/read_dbf`, the committed `data/outlines/manhattan.geojson`, `data/ref/aliases.json` and the Street_Name_Table. No network (Req 38.9).
 2. **Select** edges with MTFCC `S1100`, `S1200` or `S1400` and a non-empty FULLNAME, minus `exclude` names. Ramps (S1630), service drives (S1640), walkways and paths (S1710, S1720, S1730, S1740) are never read (Req 38.5).
 3. **Eligibility** per edge, first reason that holds: `side_match` (its Street_Key matches a Side of a Manhattan outline under the Side matcher, aliases included); `rename` (it is the `today` name of a `renames` entry); `inside_outlines` (the edge midpoint lies inside an outline, tested with `polygon.py` over a bbox index of the 2,072 outlines with geometry). Edges with no reason are dropped (A13, Req 38.5).
-4. **Names.** Display_Name = the `display` entry for the FULLNAME, else the FULLNAME. Name_1950 = the `renames` entry whose TIGER name is the FULLNAME and whose `extent` covers the edge, else the Display_Name (Req 38.4). An `extent` `{ from, to }` is turned into a stretch by finding the two corners (`corners.py`, the TIGER node shared by edges of both streets within 15 m) and walking the `today` street's edges between them. The Alias_Table is used only for eligibility, never for a name.
+4. **Names.** Display_Name = the `display` entry for the FULLNAME, else the FULLNAME. Name_1950 = the `renames` entry whose TIGER name is the FULLNAME and whose `extent` covers the edge, else the Display_Name (Req 38.4). Today_Name = that covering entry's `today_label` when it is not null, else the Display_Name (Req 38.1, 40.4; second coordinator round, answer 3). An `extent` `{ from, to }` is turned into a stretch by finding the two corners (`corners.py`, the TIGER node shared by edges of both streets within 15 m) and walking the `today` street's edges between them. The Alias_Table is used only for eligibility, never for a name.
 5. **Class.** `avenue` when the Street_Key type is `ave`, `blvd` or `dr`, the name is Broadway, Bowery or Park Row, or the key is in `major`; else `street`.
-6. **Runs.** Edges with the same (Name_1950, Display_Name, class) are joined at shared TIGER nodes (TNIDF, TNIDT) into maximal LineStrings. Each walk starts at the end node with the lowest node id, so the result does not depend on input order.
+6. **Runs.** Edges with the same (Name_1950, Today_Name, class) are joined at shared TIGER nodes (TNIDF, TNIDT) into maximal LineStrings. Each walk starts at the end node with the lowest node id, so the result does not depend on input order.
 7. **Simplify** with Douglas-Peucker on the ground (local equirectangular metres at the line's mean latitude): 8 m for the Avenue_Label_Set, 2 m for the Street_Label_Set; coordinates rounded to 5 decimal places (Req 39.2).
-8. **Write** two FeatureCollections, `avenues.<sha8>.json` (the `avenue` runs) and `streets.<sha8>.json` (every run), with only the properties `n`, `t` (only when it differs from `n`) and `c` (Req 39.1). The builder exits 1 and writes neither when the avenue file is over 40 KB or the street file over 200 KB gzip, or when a label text holds a character outside U+0020 to U+00FF (Req 39.3, 38.9).
+8. **Write** two FeatureCollections, `avenues.<sha8>.json` (the `avenue` runs) and `streets.<sha8>.json` (every run), with only the properties `n` (Name_1950), `t` (the Today_Name, only when it differs from `n`) and `c` (Req 39.1). The builder exits 1 and writes neither when the avenue file is over 40 KB or the street file over 200 KB gzip, or when a label text holds a character outside U+0020 to U+00FF (Req 39.3, 38.9).
 9. **Server copy** `data/ref/rename_extents.json`: for each `renames` entry its `today` Street_Key, its `name_1950` and its stretch as one simplified line (8 m), so the Here_Route can state "In 1950 this street was …" (Req 44.1).
 10. **Report** `tests/results/tmp/street-labels-report.json`: counts per eligibility reason, the names eligible only by `inside_outlines` (for the coordinator, Q26), and every excluded name with its reason (Req 38.6).
 
-Expected results on the committed data, checked by tests on the committed files (Req 38.10): TIGER Malcolm X Blvd gives `n: "Lenox Ave", t: "Malcolm X Blvd"`; W End Ave gives `n: "West End Ave"` with no `t`; 6th Ave and Ave of the Americas give `n: "Avenue of the Americas"` with no `t` (Q25: both TIGER names have `display` "Avenue of the Americas", which is also today's official name); Park Ave S at E 20th St gives `n: "4th Ave", t: "Park Ave S"`; no run is named N End Ave or S End Ave. Battery Park City lies outside the 1950 outlines and has no Side, so those two streets fail every eligibility reason; if the report shows otherwise, the coordinator adds `exclude` entries.
+Expected results on the committed data, checked by tests on the committed files (Req 38.10): TIGER Lenox Ave (its edges FULLNAME; "Malcolm X Blvd" is only a featnames alternate) gives `n: "Lenox Ave", t: "Malcolm X Blvd"` through the entry `{ today: "Lenox Ave", name_1950: "Lenox Ave", today_label: "Malcolm X Blvd", … }`; W End Ave gives `n: "West End Ave"` with no `t`; 6th Ave and Ave of the Americas give `n: "Avenue of the Americas"` with no `t` (Q25: both TIGER names have `display` "Avenue of the Americas", which is also today's official name); Park Ave S at E 20th St gives `n: "4th Ave", t: "Park Ave S"`; no run is named N End Ave or S End Ave. Battery Park City lies outside the 1950 outlines and has no Side, so those two streets fail every eligibility reason; if the report shows otherwise, the coordinator adds `exclude` entries.
 
 #### 15.3 The Vanished_Street_Builder (Req 41)
 
@@ -647,14 +649,14 @@ The Lot_Index is unchanged in shape (Req 19.3, 19.12). On load the server groups
 - **Search_Address:** the Display_Address with the lowest house number of a range, and the city `Manhattan`.
 - **Lot_Key round trip (Req 19.14, Property 20):** for a single-number Lot_Point, `lotKey(house, street)` of its Display_Address, computed with `keyOf()`, is one of its Lot_Keys. Ordinal removal in `keyOf()` makes "E 7th St" and PLUTO's "EAST 7 STREET" give the same key.
 
-The about 42,550 PLUTO lots give about 39,000 Lot_Points once lots with no year (2,445), no position (485) or a lower-priority duplicate key (348) are left out; the data checkpoint records the measured figure (Req 19.13).
+Measured at the data checkpoint (Lot_Index_Builder report, Req 19.13): the 42,550 PLUTO lots give 39,903 Lot_Points, one per BBL written (39,954 Lot_Keys; 15 range records expand into 66 keys). Left out, each lot counted under the first reason it meets in the builder's order: no house number 894, no Street_Key 0, no year 1,651, no position 42, a range wider than the limit 5, a lower-priority duplicate key 55. Of the Lot_Points, 5,572 are Post_1950_Buildings (5,590 keys) and 19,473 carry an Approximate_Year (19,487 keys); 30 keys are conflicts.
 
 #### 16.2 The Reverse_Grid (`lib/lot/reverseGrid.ts`, pure)
 
 - **Projection.** Local metres: `x = (lon − lon0) × 111,320 × cos(lat0)`, `y = (lat − lat0) × 110,574`, with `lon0`, `lat0` the south-west corner of the Manhattan_Tile_Bounds and `cos(lat0)` fixed at the bounds' mid-latitude (40.79°). Over 50 m this differs from the haversine distance by far less than a metre; both the grid and the brute-force reference use the same `groundDistanceM`, so Property 19 compares like with like.
 - **Cells.** 100 m squares over the bounds: about 11.2 km × 21.5 km, so 112 × 215 = 24,080 cells. Stored in compressed sparse row form: `cellStart: Int32Array(24,081)` and `pointIdx: Int32Array(N)`, built by a counting sort over the cell ids, plus `x, y: Float64Array(N)` and the BBLs in sorted order. Memory: about 0.1 MB for the cell table and 0.9 MB for 39,000 points.
 - **Query.** For a position, read the 3 × 3 cells around its cell (a 50 m radius never reaches further than one cell from the 100 m cell that holds the position), keep points with distance at most 50 m, return the nearest; on equal distance the lowest BBL (Req 43.2). None within 50 m gives `null` (Req 43.3).
-- **Cost on Vercel (Node runtime).** Built on the first request of a function instance and kept in module scope. JSON-parsing the about 3 MB Lot_Index takes tens of milliseconds and the counting sort a few more; the budget is 300 ms for the build and 20 ms for a query on the owner's machine (Req 43.7), checked by a timed test on the committed index. The parsed index takes on the order of 10 to 15 MB of heap, well inside a Hobby function's memory. The Lot_Route and the Here_Route share the same loader, so an instance that serves both parses the file once.
+- **Cost on Vercel (Node runtime).** Built on the first request of a function instance and kept in module scope. JSON-parsing the about 3 MB Lot_Index takes tens of milliseconds and the counting sort a few more; the budget is 300 ms for the build and 20 ms for a query on the owner's machine (Req 43.7), checked by a timed test on the committed index (measured in task 2.18: a cold grid build of 61 to 63 ms and one warm query of about 0.004 ms). The parsed index takes on the order of 10 to 15 MB of heap, well inside a Hobby function's memory. The Lot_Route and the Here_Route share the same loader, so an instance that serves both parses the file once.
 
 #### 16.3 The Here_Route (`app/src/app/api/here/route.ts`, `lib/here/here.ts`)
 
@@ -723,7 +725,7 @@ The card has exactly one primary action, and only in the `lot` state. Several di
 
 #### 17.3 Tap detection (`lib/map/tap.ts`)
 
-The overlay map is created with `clickTolerance: 6`. `tap.ts` keeps the `pointerdown` position and time and classifies the `pointerup` as a tap when it is within 6 px and 500 ms and not on a Map_Control (Req 37.3). A tap is acted on after 300 ms unless a `dblclick` (or MapLibre's double-tap zoom) arrives first, so a double-tap or double-click only zooms (Req 37.4). Drags, pinches and wheels never reach `tap.ts`. A tap first tests the `landmarks` layer (44 × 44 px box on touch, 24 × 24 px with a mouse), then `landmark-line` within 12 px, and otherwise calls `openPlaceAt(lngLat)`.
+The `then` map is created with `clickTolerance: 6`. `tap.ts` keeps the `pointerdown` position and time and classifies the `pointerup` as a tap when it is within 6 px and 500 ms and not on a Map_Control (Req 37.3). A tap is acted on after 300 ms unless a `dblclick` (or MapLibre's double-tap zoom) arrives first, so a double-tap or double-click only zooms (Req 37.4). Drags, pinches and wheels never reach `tap.ts`. A tap first tests the `landmarks` layer (44 × 44 px box on touch, 24 × 24 px with a mouse), then `landmark-line` within 12 px, and otherwise calls `openPlaceAt(lngLat)`.
 
 #### 17.4 Opening a card from a record (Req 44.9, A15)
 
@@ -745,7 +747,8 @@ A plain-Python validator (no schema library), used by the Landmark_Builder, by `
 - A Point or `point` inside the Manhattan_Tile_Bounds.
 - `note` at most 160 characters; `name`, `name_1950` and `fate` at most 60.
 - `kind` `el` or `highway` needs a `route` and a null `geometry`; any other `kind` must have no `route`.
-- `built` later than 1950 needs `status_1950: under_construction`.
+- `built` null or a string of at most 80 characters, kept exactly as the source states it ("1906–1908", "1890; rebuilt after a 1911 fire"); `built_year` null or an integer equal to the first four-digit year (`\b\d{4}\b`, first match) that `built` states, and null when `built` is null or states none (Req 47.2, 47.4; second coordinator round, answer 17).
+- `built_year` later than 1950 needs `status_1950: under_construction`.
 - A non-null `geometry` or `point` needs a non-empty `coord_source` or `point_source`.
 - Every name drawn on the map (`name`, `name_1950`, `name_today`) uses only U+0020 to U+00FF.
 - Any unknown field is a violation, which also keeps person data out by construction (Req 30.9, Q38).
@@ -773,7 +776,7 @@ Top to bottom: `name` as the heading; "Today: {name_today}"; the state line from
 
 #### 18.5 The Landmark_Fixture
 
-`app/tests/fixtures/map/landmarks_fixture.json` is a valid Landmark_Table holding entries copied unchanged from the committed table for the two Demo_Areas, including one Landmark whose Compare_Action camera the E2E_Suite uses. It can only be written after the coordinator commits `data/ref/landmarks_1950.json` (Q33); until then the landmark E2E flows are skipped with a stated reason, and the validator and builder are tested on generated tables only. Its built set is committed as `landmarks_fixture.<sha8>.json` and named in `dataManifest.json`; a Fixture_Mode build (decided at build time, like the badge) reads that file in the client and its server copy in the Here_Route, so the E2E results do not change when the real table grows.
+`app/tests/fixtures/map/landmarks_fixture.json` is a valid Landmark_Table holding entries copied unchanged from the committed table for the two Demo_Areas, including one Landmark whose Compare_Action camera the E2E_Suite uses. It can only be written once the committed `data/ref/landmarks_1950.json` (`ab6daf9`) passes the validator, after the coordinator adds the `route` legs, the corner `location_text` values and `built_year` (Q33); until then the landmark E2E flows are skipped with a stated reason, and the validator and builder are tested on generated tables only. Generated tables give `built` as a source-style string (a year, a range with an en dash, or a year with a clause) or null, with the matching `built_year`; violations include an over-long `built`, a `built_year` that differs from the first year in `built`, and a `built_year` after 1950 without `under_construction`. Its built set is committed as `landmarks_fixture.<sha8>.json` and named in `dataManifest.json`; a Fixture_Mode build (decided at build time, like the badge) reads that file in the client and its server copy in the Here_Route, so the E2E results do not change when the real table grows.
 
 ### 19. The Camera_URL (Req 52, 30.8)
 
@@ -799,6 +802,7 @@ Example: `/?at=40.72680,-73.98620,17z&place=1004340012`.
 - **Reading (Req 52.5, 52.6, 23.7).** `place=` fetches `/api/here?bbl=` and opens the Place_Card with its Place_Pin, at the `at` camera or centred on the Lot_Point at zoom 17. `landmark=` opens the Landmark_Card at the `at` camera or centred on the Landmark at `min_zoom + 1`. Map_Home with a Camera_URL loads the Map_Chunk after its LCP (Req 29.5); the Hero_Image still paints first and the live map cross-fades over it, and the alignment check of Req 29.4 applies only at the Home_Camera.
 - **What the URL may hold (Req 30.8, 52.8).** The path (the Record_URL path on a Map_Record) plus `at` and at most one of `place` or `landmark`. Every other query parameter is dropped at the next write, except the parameters of the experience Record_URL format (read from the experience code's own list, `RECORD_URL_PARAMS`). No person value, typed text, Divider, Year_Switch or Layers_Control state is written, and nothing goes to `localStorage`, `sessionStorage` or cookies (Req 30.5, 22.5, 53.2). Property 22 covers it.
 - **Static HTML (Req 52.7).** The page never reads `searchParams` on the server, so the prerendered HTML is the same for every Camera_URL.
+- **Share (Req 52.9, 52.10; second coordinator round, answer 14).** `components/map/ShareButton.tsx`, a native `<button>` named "Share", sits in the Card_Actions of the Place_Card and the Landmark_Card and in the Record_Panel's action row. On activation it flushes the pending 500 ms Camera_URL write, builds `location.origin + path + "?" + format(camera, card)` and calls `navigator.clipboard.writeText`. On success a visually quiet `role="status"` (`aria-live="polite"`) region beside the button says "Link copied" and is cleared after 4 s. When `navigator.clipboard` is missing or the promise rejects, a `<input type="text" readonly>` named "Link to this view" appears beside the button holding the same URL, is focused and has its whole text selected. The button is not a Choice_Control and is excluded from Property 18 by role and name (Req 33.7). It writes nothing to storage and sends nothing to the server.
 
 ### 20. The Layers_Control (Req 53)
 
@@ -833,7 +837,7 @@ A change calls `setLayoutProperty(id, "visibility", …)` at once (Req 53.3). Th
 | CLS on every Map_App page | exactly 0 (Req 29.12) | 0 | backdrop reserves the viewport; every control, notice, card and the Layers_Control absolutely positioned or at its final height; Landmarks_In_View at the Panel foot; pending card at final height |
 | First Map_Intent to first live frame | 1.5 s at 1440 × 900 (Req 29.13) | | first frame needs only Then_Layer tiles, no Map_Data or glyphs |
 | First live frame to Avenue_Labels and Neighbourhood_Labels drawn | 1.0 s (Req 29.14) | | gate opens on the first frame; files are small and on our origin; parse in the worker |
-| Longest main-thread task while panning at zoom 15+ | 100 ms (Req 29.15) | | GeoJSON parsing and tiling in the worker; MapLibre's placement is time-sliced across frames; the `move` handler only syncs the two raster followers and writes one DOM transform; Landmarks_In_View (300 ms), Camera_URL (500 ms) and the longest-edge District_Label run on `moveend` only |
+| Longest main-thread task while panning at zoom 15+ | 100 ms (Req 29.15) | | GeoJSON parsing and tiling in the worker; MapLibre's placement is time-sliced across frames; the `move` handler only syncs the one follower map and writes one DOM transform; Landmarks_In_View (300 ms), Camera_URL (500 ms) and the longest-edge District_Label run on `moveend` only |
 
 The Lighthouse floors of Req 29.8 to 29.10 are unchanged. The E2E_Suite measures the Home_Camera transfer by summing `transferSize` of `/map-data/` and `/map-glyphs/` resource entries, the label timing with a `sourcedata` plus `idle` probe exposed only in Fixture_Mode builds, and long tasks with a `PerformanceObserver` of type `longtask` during a scripted two-second pan.
 
@@ -885,6 +889,9 @@ export type LotKey = string;                                // `${houseUpperTrim
 export type LotIndex = Record<LotKey, LotEntry>;
 export function lotKey(house: string, street: string): LotKey | null;   // uses reader keyOf(): ordinal removal
 export function lotMatch(index: LotIndex, house: string, street: string, aliases: AliasIndex): LotEntry | null;
+// On disk (data/ref/lot_index.json) each value is the tuple [bbl, year, approximate, conflict, lat, lon]
+// (LOT_ENTRY_ORDER): the object form measured 4,812,334 bytes on the PLUTO_Extract, over the 4 MB cap of Req 19.9;
+// the tuple form is 2,814,634 bytes. parseLotIndex (lib/lot/loadLotIndex.ts) expands it into LotEntry objects.
 
 // lib/lot/lotPoints.ts
 export interface LotPoint {
@@ -987,7 +994,7 @@ type DistrictProps = { ed: string };
 // landmarks.<sha8>.json and data/ref/landmarks.json
 type LandmarkFeature = { id: string; name: string; name_today: string | null; kind: LandmarkKind;
   status_1950: "standing" | "under_construction" | "operating"; fate: string;
-  fate_kind: "demolished" | "standing" | "renamed" | "closed" | "moved"; built: number | null; note: string;
+  fate_kind: "demolished" | "standing" | "renamed" | "closed" | "moved"; built: string | null; note: string;
   sources: { title: string; url: string; evidence: string }[]; confidence: "high" | "medium"; min_zoom: number;
   from_route: boolean };                                                        // Point or LineString
 type NeighbourhoodFeature = { id: string; name_1950: string; name_today: string | null; nb: true };   // Point
@@ -1000,7 +1007,7 @@ type DataManifest = { districts: string; avenues: string; streets: string; vanis
 
 **Street_Name_Table (input, `data/ref/street_names_1950.json`).** As Req 38.1.
 
-**Lot_Index size and build.** The PLUTO_Extract holds 42,550 Manhattan lots. Of lots with a year, about 5,688 are after 1950 and about 34,417 at or before; 2,445 have no year, 485 no position, 348 addresses are duplicated, 21 carry a range. With range expansion the index has on the order of 40,000 to 45,000 keys, about 2.8 to 3.3 MB, under the 4 MB cap (Req 19.9). These are estimates; the data checkpoint replaces them with the builder report's figures, including the Approximate_Year and Post_1950_Building counts (Req 19.13). The Lot_Index is read only on the server (Req 19.11).
+**Lot_Index size and build.** Measured by the Lot_Index_Builder report at the data checkpoint (Req 19.13). The PLUTO_Extract holds 42,550 Manhattan lots; 39,903 are written, one Lot_Point per BBL. Dropped, each under the first reason it meets: no house number 894, no Street_Key 0, no year 1,651, no position 42, range too wide 5, lower-priority duplicate key 55. With 15 ranges expanded into 66 keys, the index has 39,954 Lot_Keys. Post_1950_Buildings: 5,572 lots (5,590 keys). Approximate_Years: 19,473 lots (19,487 keys). Conflicts: 30 keys on 30 lots. The file is 2,814,634 bytes in the tuple form, under the 4 MB cap (Req 19.9). The Lot_Index is read only on the server (Req 19.11).
 
 ## Correctness Properties
 
@@ -1112,9 +1119,9 @@ Properties 1 to 18 keep their numbers. Properties 19 to 33 are added by the amen
 
 ### Property 18: No Map_App state renders a choice control other than the excluded controls
 
-*For any* Search_Flow state and any open card on the Map_App, the rendered output contains no radio group, select, button list or selectable outline that selects, ranks or offers a district, Candidate or neighbourhood, except the Map_Controls, the Card_Actions, the Layers_Control checkboxes and the Landmarks_In_View links, identified by role and accessible name.
+*For any* Search_Flow state and any open card on the Map_App, the rendered output contains no radio group, select, button list or selectable outline that selects, ranks or offers a district, Candidate or neighbourhood, except the Map_Controls, the Card_Actions, the Layers_Control checkboxes, the Landmarks_In_View links and the "Share" button with its read-only link field (Place_Card, Landmark_Card and Record_Panel), identified by role and accessible name.
 
-**Validates: Requirements 17.12, 33.4, 33.5**
+**Validates: Requirements 17.12, 33.4, 33.5, 33.7**
 
 ### Property 19: Reverse lookup finds the nearest lot within 50 m, or none, exactly as brute force does
 
@@ -1154,7 +1161,7 @@ Properties 1 to 18 keep their numbers. Properties 19 to 33 are added by the amen
 
 ### Property 25: A label never shows a name the data does not hold
 
-*For any* synthetic TIGER edge set, Street_Name_Table, outline set and Landmark_Table: every Street_Label `n` is the Name_1950 of a Label_Eligible input edge of class S1100, S1200 or S1400 (its `renames` name when an entry covers it, else its Display_Name, never an Alias_Table name), every `t` is that edge's Display_Name and is present only when it differs from `n`; every Vanished_Street name is a Side name of an ED the line lists; every Neighbourhood_Label text is the `name_1950` and `name_today` of a table Neighbourhood; and every label text uses only U+0020 to U+00FF, or the builder exits non-zero.
+*For any* synthetic TIGER edge set, Street_Name_Table, outline set and Landmark_Table: every Street_Label `n` is the Name_1950 of a Label_Eligible input edge of class S1100, S1200 or S1400 (its `renames` name when an entry covers it, else its Display_Name, never an Alias_Table name), every `t` is that edge's Today_Name (the covering `renames` entry's `today_label` when not null, else its Display_Name) and is present only when it differs from `n`; every Vanished_Street name is a Side name of an ED the line lists; every Neighbourhood_Label text is the `name_1950` and `name_today` of a table Neighbourhood; and every label text uses only U+0020 to U+00FF, or the builder exits non-zero.
 
 **Validates: Requirements 38.4, 38.5, 38.7, 38.9, 41.6, 42.4, 46.4**
 
@@ -1269,10 +1276,11 @@ Sharp-backed properties (6 to 9) and the Python builder properties stay at 20 ru
 - Place_Card: every state, a range lot, several districts, the Vanished_Street statement, close and focus return, the Back link from a record (Req 44).
 - Landmark_Card: every line, medium confidence, the route line, sources as links, Compare_Action with the 10 and 90 clamps (Req 50, 21.11).
 - Layers_Control: markup, keys, Escape and outside click, "not loading right now" (Req 53, 14.7).
+- Share button: with a stubbed `navigator.clipboard.writeText`, activation copies the absolute URL with the canonical Camera_URL of the current camera and card and the polite status says "Link copied"; with no clipboard API or a rejected write, the read-only field holds the same URL, is focused and fully selected (Req 52.9, 52.10).
 - What_Is_Here_Control and Enter on the canvas reach `openPlaceAt` with the visible-area centre (Req 45, 27.9).
 - Tap classifier boundaries: 5, 6 and 7 px; 499, 500 and 501 ms; a double-click opens nothing (Req 37.3, 37.4).
-- Style and layers: layer order of section 5.1, zoom ranges, the street label layout, no line layer under labels, `glyphs` on our origin and no `sprite` in any style (Req 7.2, 7.3, 40, 42.2).
-- Committed data: the Street_Name_Table required entries (Req 38.3); the label cases of Req 38.10; no Vanished_Street inside ED 31-949 (Req 41.8); every committed Map_Data file's hash matches its name (Req 54.5); every label text in U+0020 to U+00FF and every TTF with its licence file (Req 42.4); at most 16 icons of at most 1.5 KB (Req 42.5); the committed Landmark_Fixture passes the validator (Req 34.8), skipped with a reason while it does not exist.
+- Style and layers: layer order of section 5.1, zoom ranges, the street label layout, no line layer under labels, `glyphs` on our origin and no `sprite` in any style (Req 7.2, 7.3, 40, 42.2); the `then` and `today` styles hold identical vector and label layer lists and set `glyphs` both or neither (second coordinator round, answer 6).
+- Committed data: the Street_Name_Table required entries (Req 38.3); the label cases of Req 38.10; no Vanished_Street inside ED 31-949 (Req 41.8); every committed Map_Data file's hash matches its name (Req 54.5); every label text in U+0020 to U+00FF and both `@fontsource` packages pinned exactly with an SIL Open Font License licence file (Req 42.4); at most 16 icons of at most 1.5 KB (Req 42.5); the committed Landmark_Fixture passes the validator (Req 34.8), skipped with a reason while it does not exist.
 - Carry-over examples: lines 11 to 14 of the `found` fixture (Req 1.4), a page-break run with no `also_on` (Req 2.4), partial figures once (Req 3.3), the geometry snapshot (Req 6.2).
 
 **MCP tests (Req 32.4).** `get_year_built` for 74 E 7th St, 92 E 7th St, 331 E 6th St and a no-lot address; five Tools listed.
@@ -1280,17 +1288,18 @@ Sharp-backed properties (6 to 9) and the Python builder properties stay at 20 ru
 **End-to-end (Playwright, Fixture_Mode with the Fixture_Tile_Set, Viewports 390 and 1440, Req 35).**
 
 - The flows and states of Req 35.1 to 35.8, as before.
-- Explore flows (Req 35.9): pan and zoom by pointer and keyboard with Avenue_Labels and Neighbourhood_Labels at zoom 13 and Street_Labels at zoom 16 in the East Village (checked with `queryRenderedFeatures` on the overlay map, exposed only in Fixture_Mode builds); a tap on the 74 E 7th St lot gives "Built 1897 (NYC PLUTO)" and district 31-533, then the Place_Action gives "Ten people lived at 74 East 7th Street."; What's here and Enter reach the same card; a tap with no lot within 50 m gives the no-lot card with no Place_Action; Landmark_Card and Compare_Action (skipped until the Landmark_Fixture exists); `place=` and `landmark=` restored on a fresh load; each layer switched off and on.
+- Explore flows (Req 35.9): pan and zoom by pointer and keyboard with Avenue_Labels and Neighbourhood_Labels at zoom 13 and Street_Labels at zoom 16 in the East Village (checked with `queryRenderedFeatures` on the `then` map, exposed only in Fixture_Mode builds); a tap on the 74 E 7th St lot gives "Built 1897 (NYC PLUTO)" and district 31-533, then the Place_Action gives "Ten people lived at 74 East 7th Street."; What's here and Enter reach the same card; a tap with no lot within 50 m gives the no-lot card with no Place_Action; Landmark_Card and Compare_Action (skipped until the Landmark_Fixture exists); `place=` and `landmark=` restored on a fresh load; each layer switched off and on.
 - At 390 px (Req 35.10): tap, Place_Card in the sheet at `half`, Place_Action, Record_Panel in the sheet.
 - Requests (Req 35.11, 35.5, 35.6): no request leaves the local server; every `/map-data/` and `/map-glyphs/` request is HTTP 200 from our origin; no lookup, scan or read before the Place_Action; no Map_Chunk before the first Map_Intent; no Tile_Proxy 404.
 - Measurements (Req 29.12 to 29.15, 54.3): CLS exactly 0 with the shifting element reported; Map_Intent to first frame at most 1.5 s; first frame to labels at most 1.0 s; no long task over 100 ms during a two-second pan at zoom 15 or more; Map_Data and glyph transfer at the Home_Camera at most 250 KB.
+- Seam check (group 13, second coordinator round, answer 6): a screenshot at both Viewports with the Divider through a Street_Label, compared left and right of the Divider; a visible seam leads to the third-map fallback of section 10, reported.
 - Screenshot_Set: the names of Req 35.7 and 35.12, every camera inside the Fixture_Tile_Set coverage or the Landmark_Fixture camera (Req 11.9).
 
 **Fixture sizes.** Fixture_Tile_Set at most 900 tiles and 12 MB (about 552 planned), plus only the Landmark_Fixture camera tiles not already held. The Landmark_Fixture holds only the Demo_Area entries (expected under 10 KB). No Map_Data fixture is added: the E2E_Suite uses the committed production files, except the fixture Landmark_Set.
 
 **Tooling checks (Req 29, 54).** The Budget_Check adds the three `(map)` routes at 170 KB, the Map_Chunk at 300 KB JS and 12 KB CSS, each Map_Data file at its Req 54.1 limit, the glyph files at 120 KB uncompressed and at most four, prints each size with its limit, and fails when a first-load chunk holds Map_Engine code or a Map_Data or glyph file. The Lighthouse_Check keeps the floors of Req 29.8 to 29.10 and prints Total Blocking Time and Map_Chunk main-thread time.
 
-**Checkpoints (Req 36).** Each group: `bash scripts/regression-check.sh` (at most 42 s after group 1, at most 45 s from group 2, 50 s hard cap); `bash scripts/e2e.sh` with the Budget_Check, Lighthouse_Check and screenshots reviewed once at both Viewports; `.venv/bin/pytest -q` and the Reader_Harness baseline when the reader changed. Groups that add builders also re-run them and check the committed outputs are byte-identical (Req 36.5): `.venv/bin/python pipeline/build_street_labels.py`, `build_vanished_streets.py`, `build_district_set.py`, `build_landmarks.py` and `npm --prefix app run glyphs:build`. No checkpoint calls the Anthropic API or the Upstream_Tile_Service.
+**Checkpoints (Req 36).** Each group: `bash scripts/regression-check.sh` (at most 42 s after group 1, at most 45 s from group 2, 50 s hard cap, which a session may use without asking; every checkpoint reports the measured time); `bash scripts/e2e.sh` with the Budget_Check, Lighthouse_Check and screenshots reviewed once at both Viewports; `.venv/bin/pytest -q` and the Reader_Harness baseline when the reader changed. Groups that add builders also re-run them and check the committed outputs are byte-identical (Req 36.5): `.venv/bin/python pipeline/build_street_labels.py`, `build_vanished_streets.py`, `build_district_set.py`, `build_landmarks.py` and `npm --prefix app run glyphs:build`. Landmark checks on the committed Landmark_Table (the Landmark_Validator test, the Landmark_Builder re-run) start in the group that builds them (tasks group 7); the checkpoints of groups 2 to 4 do not run them, so a committed table that does not yet validate never blocks those groups (second coordinator round, answer 1). No checkpoint calls the Anthropic API or the Upstream_Tile_Service.
 
 ## Requirement traceability
 
@@ -1356,8 +1365,8 @@ Sharp-backed properties (6 to 9) and the Python builder properties stay at 20 ru
 
 Each has the default this design applies until the owner or coordinator decides.
 
-1. **N1. Three map instances on low-memory phones.** Default: three instances (about 71 MB of drawing buffers at 390 × 844, DPR 3, against about 47 MB for two); on `webglcontextlost` the WebGL failure path applies. Alternative if the 390 px E2E or a real phone shows trouble: two instances with the symbol layers in both maps and `fadeDuration: 0`, accepting that labels are placed twice.
-2. **N2. Glyph fonts.** Default: the coordinator commits `IBMPlexMono-Medium.ttf` and `InterTight-SemiBold.ttf` with their OFL texts under `app/src/assets/fonts/`; group 5's label work waits for them. Alternative: the 400 weights the Panel uses.
+1. **N1. Map instances on low-memory phones. Decided (second coordinator round, answer 6).** Two instances with identical label layers and `fadeDuration: 0` (about 47 MB of drawing buffers at 390 × 844, DPR 3, against about 71 MB for three); on `webglcontextlost` the WebGL failure path applies. A third, raster-free `overlay` map that alone draws the labels is added only if the group 13 straddling-label screenshot shows a seam, and that change is reported.
+2. **N2. Glyph fonts. Decided (second coordinator round, answer 2).** No committed TTFs: the Glyph_Builder reads the latin-subset WOFF files at weights 500 and 600 of the exact-pinned, OFL-licensed `@fontsource/ibm-plex-mono` and `@fontsource/inter-tight` dev dependencies (section 5.3). This is group 6 work and waits on nothing from the coordinator.
 3. **N3. Glyph generator.** Default: `app/scripts/build-glyphs.ts` with pinned `opentype.js` and `pbf` and an in-repo SDF step ported from `@mapbox/tiny-sdf`. If a maintained, pinned, pure-JS or WASM generator is available at build time, the task may use it instead and report the reason.
 4. **N4. Python builders and Component_Tests.** Requirement 34 names the builder and validator properties as Component_Tests. Default: they run under pytest and Hypothesis inside the Regression_Check, because the builders are Python and share `pipeline/` code; the TS side tests only the committed outputs.
 5. **N5. Route group and segment priority.** Default: `(map)` route group with static `manhattan` and `san-juan-hill` segments, checked against the installed Next.js 16.4.6 docs first; if it resolves differently, keep the dynamic pages and branch on the city inside them, with the map island in a client layout component shared by both.

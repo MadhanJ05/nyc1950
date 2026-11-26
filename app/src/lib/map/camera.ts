@@ -1,0 +1,329 @@
+// Camera math of the Map_App (nyc-map Req 17.6, 11.4, 13.16; design sections 3, 4 and 6).
+//
+// Pure: no I/O, no DOM and no MapLibre import, so the Map_Engine, the Tile_Recorder and the Hero_Builder share it.
+//
+// Conventions (MapLibre's):
+// - A Camera's `zoom` is a MapLibre zoom: the world is 512 × 2^zoom px wide (Web Mercator). The map is north-up with
+//   no pitch and no rotation (A10).
+// - A camera is placed with a `padding` (the Panel or the Bottom_Sheet, design section 4). The camera centre is drawn
+//   at the centre of the padded, visible map area, as MapLibre's `padding` option does.
+// - A raster source with 256 px tiles is drawn from XYZ level round(zoom + 1) (MapLibre's raster `roundZoom` and its
+//   512 px tile size), so `tileLevelsFor()` returns the two levels on either side of a fractional zoom.
+
+import { intersectsBounds, MANHATTAN_TILE_BOUNDS, PROXIED_ZOOM, tileExtent, type LonLatBox } from "../tiles/bounds";
+
+export type { LonLatBox } from "../tiles/bounds";
+
+/** Same shape as `Camera` in `lib/map/controller.ts` (design, Data Models). */
+export interface Camera {
+  lon: number;
+  lat: number;
+  zoom: number;
+}
+
+export type LonLat = readonly [number, number];
+
+/** A viewport size in CSS px. The two Viewports are 390 × 844 and 1440 × 900. */
+export interface Viewport {
+  width: number;
+  height: number;
+}
+
+export type ViewportClass = "mobile" | "desktop";
+
+/** Insets in CSS px of the viewport that the Panel, the Bottom_Sheet or the floating search cover. */
+export interface Padding {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+export type SheetState = "peek" | "half" | "full";
+
+export interface TileXYZ {
+  z: number;
+  x: number;
+  y: number;
+}
+
+export const VIEWPORTS: Readonly<Record<ViewportClass, Viewport>> = {
+  mobile: { width: 390, height: 844 },
+  desktop: { width: 1440, height: 900 },
+};
+
+/** The Panel becomes a fixed left column at this width and wider (design section 4). */
+export const DESKTOP_MIN_WIDTH = 900;
+/** Width of the desktop Panel column. */
+export const PANEL_WIDTH = 424;
+/** Below 900 px: height of the `peek` sheet, and the top band of the floating Map_Search_Field (`full` = 100svh − 72). */
+export const SHEET_PEEK_PX = 132;
+export const SEARCH_BAND_PX = 72;
+/** Margin kept inside the visible map area between framed content and its edge. */
+export const FRAME_MARGIN_PX = 32;
+
+/** The Landing_Camera zoom clamp (Req 17.6 glossary), and the lowest zoom for several districts (Req 13.16). */
+export const LANDING_ZOOM = { min: 16, max: 18, severalMin: 14 } as const;
+
+const WORLD_TILE = 512;
+const RAD = Math.PI / 180;
+const MAX_LAT = 85.0511287798066;
+
+export function viewportClass(v: Viewport): ViewportClass {
+  return v.width >= DESKTOP_MIN_WIDTH ? "desktop" : "mobile";
+}
+
+/** Height in px of the Bottom_Sheet in `state` (`peek` 132 px, `half` 50svh, `full` 100svh − 72 px). */
+export function sheetHeight(v: Viewport, state: SheetState): number {
+  if (state === "peek") return SHEET_PEEK_PX;
+  if (state === "half") return v.height / 2;
+  return v.height - SEARCH_BAND_PX;
+}
+
+/**
+ * The covered insets: the 424 px Panel on the left at 900 px and wider; below 900 px the search band on top and the
+ * Bottom_Sheet in `sheet` at the bottom. The Landing_Camera uses `half` (Req 17.6), Map_Home starts at `peek`.
+ */
+export function mapPadding(v: Viewport, sheet: SheetState = "half"): Padding {
+  if (viewportClass(v) === "desktop") return { top: 0, right: 0, bottom: 0, left: PANEL_WIDTH };
+  return { top: SEARCH_BAND_PX, right: 0, bottom: sheetHeight(v, sheet), left: 0 };
+}
+
+/** Web Mercator in world units 0..1 (x east, y south). */
+export function toWorld([lon, lat]: LonLat): [number, number] {
+  const phi = Math.max(-MAX_LAT, Math.min(MAX_LAT, lat)) * RAD;
+  return [(lon + 180) / 360, (1 - Math.log(Math.tan(phi) + 1 / Math.cos(phi)) / Math.PI) / 2];
+}
+
+export function fromWorld([x, y]: readonly [number, number]): [number, number] {
+  const lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) / RAD;
+  return [x * 360 - 180, lat];
+}
+
+/** World size in px at a MapLibre zoom. */
+const worldPx = (zoom: number): number => WORLD_TILE * 2 ** zoom;
+
+/** The screen position in CSS px of the visible-area centre, where the camera centre is drawn. */
+function centrePx(v: Viewport, p: Padding): [number, number] {
+  return [p.left + (v.width - p.left - p.right) / 2, p.top + (v.height - p.top - p.bottom) / 2];
+}
+
+/** Screen position in CSS px of a ground point at `camera`. */
+export function project(camera: Camera, v: Viewport, p: Padding, point: LonLat): [number, number] {
+  const [cx, cy] = centrePx(v, p);
+  const [wx, wy] = toWorld(point);
+  const [ox, oy] = toWorld([camera.lon, camera.lat]);
+  const s = worldPx(camera.zoom);
+  return [cx + (wx - ox) * s, cy + (wy - oy) * s];
+}
+
+/** The lon/lat box of the whole viewport (not only the visible area) at `camera`. */
+export function viewBounds(camera: Camera, v: Viewport, p: Padding = NO_PADDING): [number, number, number, number] {
+  const [cx, cy] = centrePx(v, p);
+  const [ox, oy] = toWorld([camera.lon, camera.lat]);
+  const s = worldPx(camera.zoom);
+  const [w, n] = fromWorld([ox - cx / s, oy - cy / s]);
+  const [e, south] = fromWorld([ox + (v.width - cx) / s, oy + (v.height - cy) / s]);
+  return [w, south, e, n];
+}
+
+export const NO_PADDING: Padding = { top: 0, right: 0, bottom: 0, left: 0 };
+
+const floor2 = (z: number): number => Math.floor(z * 100 + 1e-9) / 100;
+
+/**
+ * The largest zoom at which every point lies inside the visible area (less FRAME_MARGIN_PX) with `centre` drawn at the
+ * visible-area centre, and an optional box of `tag` px above the centre point. Infinity when nothing constrains it.
+ */
+function fitZoom(centre: LonLat, points: readonly LonLat[], v: Viewport, p: Padding, tag?: TagBox): number {
+  const halfW = (v.width - p.left - p.right) / 2 - FRAME_MARGIN_PX;
+  const halfH = (v.height - p.top - p.bottom) / 2 - FRAME_MARGIN_PX;
+  if (!(halfW > 0 && halfH > 0)) throw new RangeError("camera: the visible map area is empty");
+  const [ox, oy] = toWorld(centre);
+  let maxScale = Infinity;
+  for (const pt of points) {
+    const [wx, wy] = toWorld(pt);
+    const dx = Math.abs(wx - ox);
+    const dy = Math.abs(wy - oy);
+    if (dx > 0) maxScale = Math.min(maxScale, halfW / dx);
+    if (dy > 0) maxScale = Math.min(maxScale, halfH / dy);
+  }
+  if (tag && (tag.width / 2 > halfW || tag.height + tag.gap > halfH)) return -Infinity;
+  return maxScale === Infinity ? Infinity : Math.log2(maxScale / WORLD_TILE);
+}
+
+const corners = (b: LonLatBox): LonLat[] => [
+  [b[0], b[1]],
+  [b[0], b[3]],
+  [b[2], b[1]],
+  [b[2], b[3]],
+];
+
+export function unionBox(boxes: readonly LonLatBox[]): LonLatBox {
+  if (boxes.length === 0) throw new RangeError("camera: no box");
+  return [
+    Math.min(...boxes.map((b) => b[0])),
+    Math.min(...boxes.map((b) => b[1])),
+    Math.max(...boxes.map((b) => b[2])),
+    Math.max(...boxes.map((b) => b[3])),
+  ];
+}
+
+/** The Pin_Tag box in px: centred over the Pin, its bottom `gap` px above it. */
+export interface TagBox {
+  width: number;
+  height: number;
+  gap: number;
+}
+
+/**
+ * A camera centred on `box` that fits it inside the visible area, zoom rounded down to 2 decimals. Used for the
+ * Home_Camera and for framing districts with no position (Req 17.5, before its clamp).
+ */
+export function fitCamera(box: LonLatBox, v: Viewport, p: Padding): Camera {
+  const [w, n] = toWorld([box[0], box[3]]);
+  const [e, s] = toWorld([box[2], box[1]]);
+  const [lon, lat] = fromWorld([(w + e) / 2, (n + s) / 2]);
+  const z = fitZoom([lon, lat], corners(box), v, p);
+  return { lon, lat, zoom: floor2(Math.min(z, PROXIED_ZOOM.max)) };
+}
+
+export interface LandingOptions {
+  /** The Pin_Tag box; it must also fit inside the visible area. */
+  pinTag?: TagBox;
+  /** The lowest zoom: 16, or down to 14 when several districts are shown (Req 13.16, design section 5.1). */
+  minZoom?: number;
+}
+
+/**
+ * The Landing_Camera (Req 17.6, glossary): centred on the Pin in the visible map area (right of the 424 px Panel at
+ * 900 px and wider, above the `half` sheet and below the search band under 900 px) at the largest zoom, rounded down
+ * to 2 decimals, at which every corner of `bboxes` and the Pin_Tag fit inside it, clamped to [minZoom, 18].
+ * North-up with no pitch. With no Pin (Req 17.5) the camera centres on the union of the boxes.
+ * Several-district label fitting (Req 13.16) is the caller's: it passes `minZoom` 14.
+ */
+export function landingCamera(
+  bboxes: LonLatBox | readonly LonLatBox[],
+  pin: LonLat | null,
+  v: Viewport,
+  padding: Padding = mapPadding(v, "half"),
+  opts: LandingOptions = {},
+): Camera {
+  const list: readonly LonLatBox[] = isBox(bboxes) ? [bboxes] : bboxes;
+  const minZoom = opts.minZoom ?? LANDING_ZOOM.min;
+  if (!(minZoom >= LANDING_ZOOM.severalMin && minZoom <= LANDING_ZOOM.max)) throw new RangeError("camera: minZoom");
+  let centre: LonLat;
+  if (pin) centre = pin;
+  else if (list.length > 0) {
+    const c = fitCamera(unionBox(list), v, padding);
+    centre = [c.lon, c.lat];
+  } else throw new RangeError("camera: landingCamera needs a pin or a box");
+  const pts = list.flatMap(corners);
+  if (pin) pts.push(pin);
+  const z = fitZoom(centre, pts, v, padding, opts.pinTag);
+  return { lon: centre[0], lat: centre[1], zoom: Math.max(minZoom, Math.min(LANDING_ZOOM.max, floor2(z))) };
+}
+
+function isBox(b: LonLatBox | readonly LonLatBox[]): b is LonLatBox {
+  return typeof b[0] === "number";
+}
+
+/** The XYZ levels MapLibre draws a 256 px raster from at `zoom`: either side of zoom + 1, in the Proxied_Zoom_Range. */
+export function tileLevelsFor(zoom: number): number[] {
+  const t = zoom + 1;
+  const clamp = (z: number): number => Math.max(PROXIED_ZOOM.min, Math.min(PROXIED_ZOOM.max, z));
+  return [...new Set([clamp(Math.floor(t)), clamp(Math.ceil(t))])];
+}
+
+/**
+ * Every XYZ tile of the given levels that covers the viewport at `camera` (half-open: a tile that only touches the
+ * view's edge is out) and has a positive-area overlap with the Manhattan_Tile_Bounds (the Tile_Proxy serves no other).
+ * Sorted by z, x, y; no duplicates. Throws on a level that is not an integer in the Proxied_Zoom_Range.
+ */
+export function tilesForCamera(
+  camera: Camera,
+  v: Viewport,
+  zooms: readonly number[],
+  padding: Padding = NO_PADDING,
+  bounds: LonLatBox = MANHATTAN_TILE_BOUNDS,
+): TileXYZ[] {
+  const [cx, cy] = centrePx(v, padding);
+  const [ox, oy] = toWorld([camera.lon, camera.lat]);
+  const s = worldPx(camera.zoom);
+  const x0 = ox - cx / s;
+  const y0 = oy - cy / s;
+  const x1 = ox + (v.width - cx) / s;
+  const y1 = oy + (v.height - cy) / s;
+  const out: TileXYZ[] = [];
+  for (const z of [...new Set(zooms)].sort((a, b) => a - b)) {
+    if (!Number.isInteger(z) || z < PROXIED_ZOOM.min || z > PROXIED_ZOOM.max) {
+      throw new RangeError(`camera: tile level ${z} is outside the Proxied_Zoom_Range`);
+    }
+    const n = 2 ** z;
+    const lo = (t: number): number => Math.max(0, Math.floor(t * n));
+    const hi = (t: number): number => Math.min(n - 1, Math.ceil(t * n) - 1);
+    for (let x = lo(x0); x <= hi(x1); x++) {
+      for (let y = lo(y0); y <= hi(y1); y++) {
+        if (intersectsBounds(tileExtent(z, x, y), bounds)) out.push({ z, x, y });
+      }
+    }
+  }
+  return out;
+}
+
+// --- Committed frames and cameras --------------------------------------------------------------------------------
+
+/**
+ * Manhattan south of 110th Street, [west, south, east, north]. West and south: the bbox of the committed Manhattan
+ * outlines (Battery Park City, the Battery). East: the East River shore near E 110th St (-73.937; outline vertices
+ * east of it south of 40.80 are the river edge north of 110th). North: W 110th St (Cathedral Pkwy) at Riverside Dr,
+ * where 110th St reaches furthest north, about 40.806.
+ */
+export const HOME_FRAME: LonLatBox = [-74.0163, 40.7024, -73.937, 40.806];
+
+/**
+ * The two Demo_Areas (Req 11.4 glossary), each a lon/lat box that must be in view at the Home_Camera.
+ * - `eastVillage`: 74 E 7th St (Census geocoder, `app/data/geocode_cache.json`: 40.727296, -73.986638) grown 250 m
+ *   each way, which also holds 331 E 6th St (one block south, between First and Second Avenues).
+ * - `sanJuanHill`: the bbox of the San Juan Hill Showcase_ED outlines with a geometry in the committed
+ *   `manhattan.geojson` (10 of the 20; 31-323 to 31-345), [-73.990596, 40.768906, -73.982195, 40.774808], grown by the
+ *   Frame_Box rule of `lib/ui/mapGeometry.ts` (`frameBox()` below).
+ */
+export const DEMO_AREAS: Readonly<Record<"eastVillage" | "sanJuanHill", LonLatBox>> = {
+  eastVillage: [-73.989601, 40.72505, -73.983675, 40.729542],
+  sanJuanHill: [-73.993116, 40.767135, -73.979675, 40.776579],
+};
+
+/**
+ * The Home_Camera per Viewport class: `fitCamera(HOME_FRAME, VIEWPORTS[c], mapPadding(VIEWPORTS[c], "peek"))`
+ * rounded to 6 decimals, committed as constants so the Hero_Image and the live map agree (Req 29.4).
+ */
+export const HOME_CAMERA: Readonly<Record<ViewportClass, Camera>> = {
+  mobile: { lon: -73.97665, lat: 40.75422, zoom: 11.49 },
+  desktop: { lon: -73.97665, lat: 40.75422, zoom: 12.06 },
+};
+
+/** The Home_Camera padding: the Panel at 900 px and wider, the search band and the `peek` sheet below. */
+export const homePadding = (v: Viewport): Padding => mapPadding(v, "peek");
+
+const M_PER_DEG = 111000;
+const FRAME = { minM: 500, scale: 1.6, marginM: 150, minAspect: 0.6, maxAspect: 1.2 } as const;
+
+/**
+ * The Frame_Box (experience glossary) of a box as lon/lat: grown about its centre to at least 500 m across, or 1.6
+ * times its size, never less than 150 m beyond it on a side, then widened on its short side to keep height/width in
+ * 0.6..1.2. The same rule as `makeFrame()` in `lib/ui/mapGeometry.ts`.
+ */
+export function frameBox(b: LonLatBox): LonLatBox {
+  const cLon = (b[0] + b[2]) / 2;
+  const cLat = (b[1] + b[3]) / 2;
+  const k = Math.cos(cLat * RAD);
+  const minDeg = FRAME.minM / M_PER_DEG;
+  const pad = (2 * FRAME.marginM) / M_PER_DEG;
+  let wDeg = Math.max(FRAME.scale * (b[2] - b[0]) * k, (b[2] - b[0]) * k + pad, minDeg);
+  let hDeg = Math.max(FRAME.scale * (b[3] - b[1]), b[3] - b[1] + pad, minDeg);
+  if (hDeg / wDeg < FRAME.minAspect) hDeg = FRAME.minAspect * wDeg;
+  else if (hDeg / wDeg > FRAME.maxAspect) wDeg = hDeg / FRAME.maxAspect;
+  const halfLon = wDeg / k / 2;
+  return [cLon - halfLon, cLat - hDeg / 2, cLon + halfLon, cLat + hDeg / 2];
+}

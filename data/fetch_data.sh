@@ -4,11 +4,12 @@
 #   - US Census Bureau TIGER/Line 2024 edges + feature names (streets, railroads, water), for district outlines
 #   - US Census Bureau TIGER/Line 2024 county subdivisions + area landmarks (city and town limits, parks), for the
 #     non-street boundaries of the outlines (design 1.6; Requirements 7.7-7.9)
+#   - NYC PLUTO 26v3 (NYC Open Data 64uk-42ks), Manhattan lots only, for the year-built Lot_Index (nyc-map Req 19.1)
 # Every download goes through fetch(): a file that is already there is skipped, a download that fails is removed,
 # named on stderr, and makes the script exit 1 after it has tried all the others.
 set -euo pipefail
 cd "$(dirname "$0")"
-mkdir -p nara tiger cache/pages
+mkdir -p nara tiger cache/pages pluto
 
 failed=()
 
@@ -51,8 +52,14 @@ for item in "${LANDMARKS[@]}"; do
   fetch "$TIGER/$dir/$file" "tiger/$file"
 done
 
+# PLUTO_Extract (gitignored): the twelve fields the Lot_Index_Builder reads, Manhattan only. The `\$` keeps the
+# Socrata `$select`/`$where`/`$limit` parameters literal; 50000 is above Manhattan's ~42,550 lots.
+PLUTO='https://data.cityofnewyork.us/resource/64uk-42ks.json'
+PLUTO_QUERY="\$select=bbl,address,zipcode,yearbuilt,yearalter1,yearalter2,numfloors,unitsres,bldgclass,landuse,latitude,longitude&\$where=borough='MN'&\$limit=50000"
+fetch "$PLUTO?$PLUTO_QUERY" "pluto/pluto_manhattan.json"
+
 if [ "${#failed[@]}" -gt 0 ]; then
   echo "${#failed[@]} download(s) failed: ${failed[*]}" >&2
   exit 1
 fi
-echo "data ready: $(du -sh nara tiger | tr '\n' ' ')"
+echo "data ready: $(du -sh nara tiger pluto | tr '\n' ' ')"

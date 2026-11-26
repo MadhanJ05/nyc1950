@@ -74,6 +74,8 @@ def sandbox(tmp_path):
     for c in ("36061", "25025"):
         for kind in ("edges", "featnames"):
             (data / "tiger" / f"tl_2024_{c}_{kind}.zip").write_text("zip")
+    (data / "pluto").mkdir()
+    (data / "pluto" / "pluto_manhattan.json").write_text("[]")   # PLUTO_Extract already there: skipped
     bin_ = tmp_path / "bin"
     bin_.mkdir()
     curl = bin_ / "curl"
@@ -107,4 +109,28 @@ def test_every_landmark_file_is_downloaded_once_and_then_skipped(sandbox):
     assert r.returncode == 0, r.stderr
     assert set(os.listdir(data / "tiger")) >= set(LANDMARK_FILES) and len(urls) == 4
     r2, urls2 = run()                                     # the log is cumulative: nothing new was requested
+    assert r2.returncode == 0 and urls2 == urls
+
+
+# nyc-map Requirement 19.1: the PLUTO_Extract, copied verbatim from the requirement (the endpoint, then the query)
+REQS = os.path.join(REPO, ".kiro", "specs", "nyc-map", "requirements.md")
+PLUTO_ENDPOINT = "https://data.cityofnewyork.us/resource/64uk-42ks.json"
+PLUTO_QUERY = ("$select=bbl,address,zipcode,yearbuilt,yearalter1,yearalter2,numfloors,unitsres,bldgclass,landuse,"
+               "latitude,longitude&$where=borough='MN'&$limit=50000")
+
+
+def test_the_pluto_extract_is_downloaded_from_the_req_19_1_url_once_and_then_skipped(sandbox):
+    with open(REQS, encoding="utf-8") as f:
+        reqs = f.read()
+    assert f"`{PLUTO_ENDPOINT}` with the Socrata query `{PLUTO_QUERY}`" in reqs   # the constants match Req 19.1
+    data, run = sandbox
+    for fname in LANDMARK_FILES:                            # the landmark zips are there too ...
+        (data / "tiger" / fname).write_text("zip")
+    (data / "pluto" / "pluto_manhattan.json").unlink()      # ... so the PLUTO_Extract is the only file missing
+    r, urls = run()
+    assert r.returncode == 0, r.stderr
+    assert urls == [f"{PLUTO_ENDPOINT}?{PLUTO_QUERY}"]        # exactly that URL, once, and nothing else
+    out = data / "pluto" / "pluto_manhattan.json"
+    assert out.stat().st_size > 0 and not (data / "pluto" / "pluto_manhattan.json.part").exists()
+    r2, urls2 = run()                                       # the log is cumulative: nothing new was requested
     assert r2.returncode == 0 and urls2 == urls

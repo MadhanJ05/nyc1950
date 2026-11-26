@@ -3,7 +3,7 @@
 # next/font download needs. NOT called by scripts/regression-check.sh.
 #
 # Steps, all run even when an earlier one fails (Req 28.6):
-#   build -> Playwright (scenarios, axe, full Screenshot_Set in tests/results/tmp/ui/) -> Budget_Check -> Lighthouse_Check.
+#   build -> secret scan -> Playwright (scenarios, axe, full Screenshot_Set in tests/results/tmp/ui/) -> Budget_Check -> Lighthouse_Check.
 # Playwright starts and stops its own `next start` per fixture world (3101 to 3103). Lighthouse needs a main-world server
 # after that, so this script starts one itself on 3101 (free again once Playwright has exited) and stops it on exit.
 # Prints one PASS/FAIL line per step plus total wall time. Exit 1 if any step failed. Full logs: tests/results/tmp/e2e/*.log
@@ -60,12 +60,17 @@ step() {
 }
 
 # Home is prerendered, so Fixture_Mode (the badge, the stand-in reel strips) must be on at build time too.
-step "build (READER_FIXTURES=1)" build env READER_FIXTURES=1 npm --prefix app run build
+# The build alone gets an obvious fake NYC_API_KEY (nyc-map Req 10.9), so that the secret scan below can look for it;
+# it is not exported, and no server of this run gets it.
+step "build (READER_FIXTURES=1)" build env READER_FIXTURES=1 NYC_API_KEY=fake-nyc-key-DO-NOT-USE npm --prefix app run build
 if [ "$FAILED" -ne 0 ]; then
   printf '%s\n' "${SUMMARY[@]}"
   echo "FAIL  total $((SECONDS - START)) s (build failed, later steps skipped)"
   exit 1
 fi
+
+# Build output (.next/static, prerendered HTML and RSC) holds neither the fake key nor api.nyc.gov (Req 10.9).
+step "Secret scan (build output)" secret-scan env NYC_API_KEY=fake-nyc-key-DO-NOT-USE node app/scripts/secret-scan.mjs
 
 step "Playwright (scenarios, axe, Screenshot_Set)" playwright bash -c 'cd app && exec node_modules/.bin/playwright test'
 

@@ -28,6 +28,9 @@ export const DATA_FILES = [
   // Fixture_Mode (experience task 3.4): the committed geocode cache, read only by /api/resolve when READER_FIXTURES=1.
   // Optional: only Fixture_Mode reads it, so a build without it still works.
   { src: "tests/fixtures/geocode_cache.json", required: false },
+  // Lot_Index (nyc-map task 2.3): built by scripts/build-lot-index.ts (`npm run lot:build`) from PLUTO and committed.
+  // Read only on the server by lib/lot/loadLotIndex.ts from `<cwd>/data/lot_index.json` (Req 19.11).
+  { src: "data/ref/lot_index.json", required: true },
 ];
 
 /**

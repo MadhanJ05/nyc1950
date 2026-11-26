@@ -15,13 +15,13 @@ Rules for every task:
 - `NYC_API_KEY` is read only from the environment. It goes into no file, fixture, log, response or client bundle.
 - The executing sessions write no Landmark, Neighbourhood, Street_Name_Table entry, date, fate or note (Req 47.7, A16). Those files are compiled by the coordinator.
 - Scratch output goes to `tests/results/tmp/`, never `/tmp`.
-- Each group ends with a checkpoint: `bash scripts/regression-check.sh` (at most 45 s, never more than the 50 s hard cap, Req 6.5, 36.1), `bash scripts/e2e.sh` (Budget_Check, Lighthouse_Check, E2E_Suite, screenshots), and a one-time review of that group's screenshots at 390×844 and 1440×900 in `tests/results/tmp/ui/`. Groups that add offline builders also re-run them and check the committed outputs are byte-identical to a fresh run (Req 36.5).
+- Each group ends with a checkpoint: `bash scripts/regression-check.sh` (target at most 45 s; a session may go up to the 50 s hard cap without asking and never beyond it; every checkpoint reports the measured time, Req 6.5, 36.1), `bash scripts/e2e.sh` (Budget_Check, Lighthouse_Check, E2E_Suite, screenshots), and a one-time review of that group's screenshots at 390×844 and 1440×900 in `tests/results/tmp/ui/`. Groups that add offline builders also re-run them and check the committed outputs are byte-identical to a fresh run (Req 36.5).
 
 Coordinator deliverables and what proceeds meanwhile:
 
-- **Label fonts (N2):** `app/src/assets/fonts/IBMPlexMono-Medium.ttf` with `IBMPlexMono-OFL.txt`, and `InterTight-SemiBold.ttf` with `InterTight-OFL.txt`. Not committed yet. Task 6.3 stops and reports when they are missing. Until they land, the symbol layers of groups 6 and 7 are built and unit-tested against the layer specs, but no label is drawn and the label E2E flows are skipped with a stated reason.
-- **Street_Name_Table:** `data/ref/street_names_1950.json`. Not committed yet (`data/ref/street_names.json` is the Suggestion street list, a different file). The Street_Label_Builder runs on an empty table and reports `street_name_table_missing`, so labels show Display_Names with no renames. The committed-data examples of Req 38.3 and 38.10 are skipped with that reason until the table lands.
-- **Landmark_Table:** `data/ref/landmarks_1950.json` is committed (`ab6daf9`, 44 landmarks, 35 neighbourhoods). It has no `route` field, and its five `el` and `highway` entries carry only `route_text`, so it fails the Landmark_Validator of Req 47.2 and 47.4. The coordinator adds `route` (legs for the five lines, `null` elsewhere). Until then, task 7.3 stops and reports, the validator and builder are tested on generated tables, and the shipped Landmark_Set stays empty (Req 48.8).
+- **Label fonts (N2, decided):** no coordinator deliverable and no committed TTF. Task 6.3 adds the OFL-licensed `@fontsource/ibm-plex-mono` and `@fontsource/inter-tight` packages as exact-pinned devDependencies, and the Glyph_Builder reads their latin-subset WOFF files at weights 500 and 600 (opentype.js reads WOFF). Labels are drawn from group 6 on.
+- **Street_Name_Table:** `data/ref/street_names_1950.json`, compiled by the coordinator from cited sources, with the `today_label` field of Req 38.1 (TIGER 2024 names the Harlem avenue "Lenox Ave", so its entry is `{ today: "Lenox Ave", name_1950: "Lenox Ave", today_label: "Malcolm X Blvd", … }`). Not committed yet (`data/ref/street_names.json` is the Suggestion street list, a different file). The Street_Label_Builder runs on an empty table and reports `street_name_table_missing`, so labels show Display_Names with no renames. The committed-data examples of Req 38.3 and 38.10 are skipped with that reason until the table lands.
+- **Landmark_Table:** `data/ref/landmarks_1950.json` is committed (`ab6daf9`, 44 landmarks, 35 neighbourhoods). It has no `route` or `built_year` field, its `built` values are source strings (Req 47.2), and its five `el` and `highway` entries carry only `route_text`, so it fails the Landmark_Validator of Req 47.2 and 47.4. The coordinator adds `route` (legs for the five lines, `null` elsewhere), the corner `location_text` values and `built_year`. Until then, task 7.3 stops and reports, the validator and builder are tested on generated tables, and the shipped Landmark_Set stays empty (Req 48.8). This must not block groups 2–4: landmark checks run only in the group that builds them (group 7), never in the checkpoints of groups 2–4.
 
 Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Property N: <title>`, and use `numRuns: QUICK ? 20 : 100` with the `PROPERTY_QUICK`/`PROPERTY_SEED` pattern. Python properties use Hypothesis under pytest, start with `# Feature: nyc-map, Property N: <title>`, and use `max_examples=100`, or 20 under `PROPERTY_QUICK=1`. Sharp-backed and builder properties cap at 20 runs and use small synthetic inputs (at most about 40 edges, 10 outlines, 15 table entries), never the full TIGER files (Q37). Required property tests (not optional): Properties 1, 2, 4, 5, 6, 10–14, 16–29 and 33. Properties 3, 7, 8, 9, 15, 30, 31 and 32 are optional (`*`). Example tests that a requirement names explicitly (Req 1.4, 3.3, 4.4, 6.2, 19.10, 32.4, 34.3, 34.8, 38.10, 42.4, 54.5) and the E2E flows of Requirement 35 are required.
 
@@ -82,124 +82,124 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - Run `.venv/bin/pytest -q`, `npm --prefix app run eval:reader` (Reader_Harness baseline, offline), `bash scripts/regression-check.sh` (at most 42 s from now on) and `bash scripts/e2e.sh`; confirm the cached `found` Record_Page Lighthouse performance is at least 96 before any map code. Review `scenario-not-found-nearby`, `scenario-partial`, `reading-scanning` and `record-found` at 390 and 1440 px once. Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 2.5, 5.3, 6.3, 36.1, 36.2, 36.3, 36.4_
 
-- [ ] 2. Data foundations: PLUTO, Lot_Index, reverse lookup and Manhattan bounds
-  - [ ] 2.1 Add the PLUTO_Extract download to `data/fetch_data.sh`
+- [x] 2. Data foundations: PLUTO, Lot_Index, reverse lookup and Manhattan bounds
+  - [x] 2.1 Add the PLUTO_Extract download to `data/fetch_data.sh`
     - Download `https://data.cityofnewyork.us/resource/64uk-42ks.json` with the exact Socrata query of Req 19.1 to `data/pluto/pluto_manhattan.json`, skipped when the file exists (it already does locally); `data/pluto/` stays gitignored. No test runs the script
     - _Requirements: 19.1_
-  - [ ] 2.2 Implement the Lot_Index lookup
+  - [x] 2.2 Implement the Lot_Index lookup
     - `app/src/lib/lot/lotIndex.ts`: `lotKey(house, street)` (house trimmed and upper-cased, Street_Key through the reader's `keyOf()` in `lib/reader/match.ts`, the existing Street_Normalizer path with ordinal removal, so PLUTO's `74 EAST 7 STREET` and "74 E 7th St" give the same key (design N6); null when unusable), `lotMatch(index, house, street, aliases)` (direct key, then the Alias_Table), `loadLotIndex()` server-only (reads the copy in `app/data/lot_index.json` that `copy-data.mjs` makes from the source of truth `data/ref/lot_index.json`, where the other loaders read their data; imported with `server-only` so it never reaches a client bundle; one parse per function instance, shared by the Lot_Route and the Here_Route)
     - _Requirements: 19.2, 19.8, 19.11_
-  - [ ] 2.3 Implement the Lot_Index_Builder
+  - [x] 2.3 Implement the Lot_Index_Builder
     - `app/scripts/build-lot-index.ts` (tsx, offline, no `fetch(`): reads only the PLUTO_Extract and committed files; pure core `buildLotIndex(records)` returns `{ index, report }`; range expansion per Req 19.4; duplicates keep the lowest BBL with a non-zero year and set `conflict` when years differ; `approximate` only when the year is at or before 1950 and divisible by 5 (years after 1950 are exact); writes only `bbl, year, approximate, conflict, lat, lon` (no new field for reverse lookup, Req 19.12)
     - Writes `data/ref/lot_index.json` with sorted keys and no timestamp, the report to `tests/results/tmp/lot-index-report.json` (input count, per-reason counts, Post_1950_Buildings, Approximate_Years); exits 1 and writes nothing above 4 MB. Add npm script `lot:build`, add the file to `app/scripts/copy-data.mjs`, commit the generated index
     - _Requirements: 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.9, 19.11, 19.12_
-  - [ ] 2.4 Write property test for Lot_Index totality
+  - [x] 2.4 Write property test for Lot_Index totality
     - **Property 11: The Lot_Index build is total over its input** (required), `app/tests/lot/totality.property.test.ts`
     - **Validates: Requirements 19.4, 19.6**
-  - [ ] 2.5 Write property test for Lot_Index determinism
+  - [x] 2.5 Write property test for Lot_Index determinism
     - **Property 12: The Lot_Index build is deterministic** (required), `app/tests/lot/determinism.property.test.ts`: shuffled record orders give byte-identical output
     - **Validates: Requirements 19.7**
-  - [ ] 2.6 Write property test for the Lot_Index round trip
+  - [x] 2.6 Write property test for the Lot_Index round trip
     - **Property 13: Lot_Index round trip** (required), `app/tests/lot/roundTrip.property.test.ts`
     - **Validates: Requirements 19.8**
-  - [ ] 2.7 Write the committed Lot_Index example test
+  - [x] 2.7 Write the committed Lot_Index example test
     - `app/tests/lot/committed.test.ts`: `74 EAST 7 STREET` → 1897, `92 EAST 7 STREET` → 2009, `331 EAST 6 STREET` → 2012; "74 E 7th St" finds the same entry as `74 EAST 7 STREET`; every entry has exactly the six fields; no entry with `approximate` true has a year after 1950; file ≤ 4 MB; no file under `app/src` imports `lot_index.json` outside `lib/lot`
     - _Requirements: 19.3, 19.9, 19.10, 19.11, 30.6_
-  - [ ] 2.8 Implement the Manhattan_Tile_Bounds
+  - [x] 2.8 Implement the Manhattan_Tile_Bounds
     - `app/src/lib/tiles/bounds.ts`: `MANHATTAN_TILE_BOUNDS = [-74.028207, 40.693425, -73.895365, 40.886811]`, `PROXIED_ZOOM`, `tileExtent(z, x, y)`, `intersectsBounds(extent)`, and a pure `computeTileBounds(geojson)` (outline bbox grown 1,000 m per side)
     - _Requirements: 7.6, 8.3_
-  - [ ] 2.9 Write the bounds recompute test
+  - [x] 2.9 Write the bounds recompute test
     - `app/tests/tiles/bounds.test.ts`: `computeTileBounds(manhattan.geojson)` equals the committed constants to 6 decimals; `tileExtent` round-trips known tiles
     - _Requirements: 7.6, 8.3_
-  - [ ] 2.10 Derive Lot_Points and the Display_Address
+  - [x] 2.10 Derive Lot_Points and the Display_Address
     - `app/src/lib/lot/lotPoints.ts` (pure): group the Lot_Index keys by `bbl` into Lot_Points (centroid = mean `lat`/`lon`; one Street_Key per BBL, the most-keyed then the lexically lowest if a BBL ever holds two); `displayAddress(keys, display)`: house number, or lowest and highest joined by an en dash for a range, then the Street_Key formatted by the Street_Normalizer with the ordinal restored on a numeric core by the rule of `lib/ui/suggest.ts` (`7` → `7th`), direction in capitals, type in title case, then the Street_Name_Table `display` replacement when that table exists ("74 E 7th St"); `searchAddress` with the lowest number and `, Manhattan`; sorted by BBL
     - _Requirements: 19.12, 19.14, 43.1_
-  - [ ] 2.11 Write property test for Lot_Points and the Display_Address
+  - [x] 2.11 Write property test for Lot_Points and the Display_Address
     - **Property 20: Lot_Points and the Display_Address round trip** (required), `app/tests/lot/lotPoints.property.test.ts`: generated Lot_Index maps with shared BBLs, ranges and ordinal and non-ordinal street names; one Lot_Point per BBL with the mean centroid; `lotKey` of a single-number Display_Address is one of its Lot_Keys; Search_Address uses the lowest number
     - **Validates: Requirements 19.12, 19.14**
-  - [ ] 2.12 Implement the Reverse_Grid
+  - [x] 2.12 Implement the Reverse_Grid
     - `app/src/lib/lot/reverseGrid.ts` (pure): `groundDistanceM` in local metres from the south-west corner of the Manhattan_Tile_Bounds with `cos` fixed at 40.79°; `buildGrid(points)` with 100 m cells in compressed sparse row form (`cellStart`, `pointIdx`, `x`, `y`), built by a counting sort; `nearestLot(grid, lat, lon)` reads the 3 × 3 cells around the position, keeps centroids within `REVERSE_RADIUS_M = 50`, returns the nearest, the lowest BBL on a tie, `null` when none; `nearestLotBrute` as the test reference
     - _Requirements: 43.2, 43.3, 43.7, 43.8_
-  - [ ] 2.13 Write property test for the Reverse_Grid
+  - [x] 2.13 Write property test for the Reverse_Grid
     - **Property 19: Reverse lookup finds the nearest lot within 50 m, or none, exactly as brute force does** (required), `app/tests/lot/reverseGrid.property.test.ts`: generated Lot_Points including cell borders, coincident centroids with different BBLs and empty cells; `nearestLot` equals `nearestLotBrute`, never farther than 50 m
     - **Validates: Requirements 43.2, 43.3, 43.8**
-  - [ ] 2.14 Implement the Lot_Route
+  - [x] 2.14 Implement the Lot_Route
     - `app/src/app/api/lot/route.ts` (Node): `GET ?house=&street=` → `{ year, approximate, conflict }` or `{ "lot": null }`; HTTP 400 for a missing or overlong parameter (house > 12, street > 80); `Cache-Control: public, max-age=86400, s-maxage=86400` and `CDN-Cache-Control: public, max-age=86400` (coordinator answer 6), so the Vercel CDN caches it; no network, no model, no person value; add `data/lot_index.json` to this route's `outputFileTracingIncludes` in `next.config.ts`
     - _Requirements: 20.1, 30.6_
-  - [ ] 2.15 Write Lot_Route example tests
+  - [x] 2.15 Write Lot_Route example tests
     - `app/tests/lot/route.test.ts`: 74 E 7th St → 1897, an address with no lot → `{ "lot": null }`, 400 for missing and overlong parameters, both cache headers with `s-maxage` on 200, no `fetch` call
     - _Requirements: 20.1, 34.3_
-  - [ ] 2.16 Implement the Here_Route over lots and districts
+  - [x] 2.16 Implement the Here_Route over lots and districts
     - `app/src/lib/here/here.ts` (pure over loaded data) and `app/src/app/api/here/route.ts` (Node): `parseHereQuery` (`lat`/`lon` matching `^-?\d{1,3}(\.\d{1,6})?$` inside the Manhattan_Tile_Bounds, or `bbl` matching `^1\d{9}$`, no other key, never `bbl` with `lat` or `lon`; else HTTP 400 `{"error":"bad_request"}` with `Cache-Control: no-store`); position rounded to 5 decimals; the Reverse_Grid built on first request in module scope; answer `{ lot, districts, neighbourhood, landmark, vanished }` with `lot` as `{ bbl, address, search_address, year, approximate, conflict, lat, lon, name_1950, range_lowest }` or null, and `districts` = every Manhattan outline containing the Lot_Point centroid (or the position when `lot` is null), sorted by ED, through the resolver dataset's Flatbush index; `neighbourhood`, `landmark`, `vanished` and `name_1950` are null in this group (task 9.3 fills them once the Map_Data server copies exist)
     - `?bbl=` returns the same object for that Lot_Point or HTTP 404 `{"error":"not_found"}`; 200 and 404 carry `Cache-Control: public, max-age=86400, s-maxage=86400` and `CDN-Cache-Control: public, max-age=86400`; a missing or unreadable data file gives HTTP 503 `{"error":"unavailable"}`, `no-store`; `lib/here/log.ts` logs only `here_ok` with `found` and elapsed ms, `here_bad_request`, `here_not_found` or `here_error`, never a position, BBL, address or client address; no network, no model call; data files added to `outputFileTracingIncludes`
     - _Requirements: 43.1, 43.3, 43.4, 43.5, 43.6, 43.7, 30.6, 30.9, 30.10_
-  - [ ] 2.17 Write property test for the Here_Route query
+  - [x] 2.17 Write property test for the Here_Route query
     - **Property 33: The Here_Route accepts exactly well-formed queries** (required), `app/tests/here/parseQuery.property.test.ts`: generated query strings with extra keys, mixed `bbl` and `lat`/`lon`, too many decimals, out-of-bounds values and malformed BBLs
     - **Validates: Requirements 43.5, 43.6**
-  - [ ] 2.18 Write Here_Route example and timing tests
+  - [x] 2.18 Write Here_Route example and timing tests
     - `app/tests/here/route.test.ts`: the 74 E 7th St centroid gives its lot ("74 E 7th St", 1897) and district 31-533; a river point gives `lot: null` and no districts; Central Park gives `lot: null` with its district; `?bbl=` hit and 404; 400 cases; cache headers on 200, 404 and 400; a log spy sees no position, BBL or address; a timed test on the committed index: grid build ≤ 300 ms and one query ≤ 20 ms
     - _Requirements: 43.1, 43.3, 43.4, 43.5, 43.6, 43.7, 30.10, 34.8_
-  - [ ] 2.19 Checkpoint: data foundations
+  - [x] 2.19 Checkpoint: data foundations
     - Run `npm --prefix app run lot:build` (offline) and read `tests/results/tmp/lot-index-report.json`. Record the measured counts of Approximate_Years and Post_1950_Buildings, and the measured Lot_Point count, in the design's Lot_Index size paragraph and section 16.1, replacing the estimates (coordinator answer 7); report the figures. Then run `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh`. No screen changes in this group; confirm the existing screenshots at 390 and 1440 px are unchanged. Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 19.13, 36.1, 36.2, 36.4_
 
-- [ ] 3. Tile proxy
-  - [ ] 3.1 Add the NYC network guard to the test setup
+- [x] 3. Tile proxy
+  - [x] 3.1 Add the NYC network guard to the test setup
     - `app/tests/setup/noNycApi.ts` registered in `vitest.config.ts`: any `fetch` whose URL host is `api.nyc.gov` fails the test
     - _Requirements: 11.8, 34.4_
-  - [ ] 3.2 Implement tile validation and the TMS URL
+  - [x] 3.2 Implement tile validation and the TMS URL
     - `app/src/lib/tiles/validate.ts` `validateTileRequest({ layer, z, x, y, searchKeys })` (Aerial_Layer allowlist, Canonical_Integer regex, z 11–18, x/y range, only `v`, bounds via `bounds.ts`)
     - `app/src/lib/tiles/tms.ts`: `UPSTREAM_ROOT`, `UPSTREAM_LAYER`, `tmsY`, `upstreamUrl(addr)` built only from the root, the layer string and the validated integers
     - _Requirements: 8.1, 8.2, 8.3, 8.4_
-  - [ ] 3.3 Write property test for tile validation
+  - [x] 3.3 Write property test for tile validation
     - **Property 4: The tile proxy accepts exactly the valid, in-bounds addresses and otherwise makes no upstream request** (required), `app/tests/tiles/validate.property.test.ts`; includes a fetch spy around the route handler recording zero upstream calls for every rejected tuple (completed once task 3.11 exists; the pure half first)
     - **Validates: Requirements 8.1, 8.2, 8.3**
-  - [ ] 3.4 Write property test for the TMS conversion
+  - [x] 3.4 Write property test for the TMS conversion
     - **Property 5: TMS conversion is an involution and the upstream URL carries only validated integers** (required), `app/tests/tiles/tms.property.test.ts`
     - **Validates: Requirements 8.4**
-  - [ ] 3.5 Implement the Tone_Map
+  - [x] 3.5 Implement the Tone_Map
     - `app/src/lib/tiles/tone.ts`: `TONE` constants (shadow `#2E241B` = `--sepia`, highlight `#F3EDE1` = `--paper`, per-layer levels, softness), a 256-entry Duotone LUT applied to the gray channel, the Muted_Tone per-pixel function, `toneVersion()` (8 hex), `toneTile(bytes, layer)` (256×256 JPEG, quality stepped down from 72 until ≤ 45 KB, `failOn: "none"`, no metadata kept); expose the pure per-pixel functions for tests. No grain, vignette or glow in tiles
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.9, 9.10, 12.8_
-  - [ ] 3.6 Write property test for per-pixel toning
+  - [x] 3.6 Write property test for per-pixel toning
     - **Property 6: The tone map is a pure per-pixel function with no seam** (required), `app/tests/tiles/tonePure.property.test.ts`, including two generated tiles sharing pixel values
     - **Validates: Requirements 9.3**
-  - [ ]* 3.7 Write property test for the Duotone line
+  - [x]* 3.7 Write property test for the Duotone line
     - **Property 7: Duotone output lies on the shadow→highlight line**, `app/tests/tiles/duotone.property.test.ts`
     - **Validates: Requirements 9.4**
-  - [ ]* 3.8 Write property test for the Muted_Tone
+  - [x]* 3.8 Write property test for the Muted_Tone
     - **Property 8: The muted tone at most halves saturation**, `app/tests/tiles/muted.property.test.ts`
     - **Validates: Requirements 9.5**
-  - [ ]* 3.9 Write property test for the toned tile size
+  - [x]* 3.9 Write property test for the toned tile size
     - **Property 9: A toned tile is a 256×256 JPEG within the size cap**, `app/tests/tiles/toneSize.property.test.ts` (≤ 20 runs)
     - **Validates: Requirements 9.1, 9.2**
-  - [ ] 3.10 Implement the fallback tile, the tile log and the fixture tile reader
+  - [x] 3.10 Implement the fallback tile, the tile log and the fixture tile reader
     - `app/src/lib/tiles/fallback.ts` (frozen transparent 256×256 PNG bytes, header builder per failure kind), `log.ts` (`logTile(code, { layer, z, status?, ms })` only), `fixtureTiles.ts` (reads `app/tests/fixtures/map-tiles/<layer>/<z>/<x>/<y>.jpg` and `manifest.json`, no network)
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.7, 11.1, 11.2_
-  - [ ] 3.11 Implement the Tile_Proxy route
+  - [x] 3.11 Implement the Tile_Proxy route
     - `app/src/app/api/tiles/[layer]/[z]/[x]/[y]/route.ts`, `runtime = "nodejs"`: GET and HEAD, 405 otherwise; validate before any fetch or sharp; 404 `{"error":"not_found"}` on rejects; `fixtureMode(env)`: `refused` → 503 + `fixture_refused`, `on` → Fixture_Tile_Set only (missing → Fallback_Tile + `tile_fixture_missing`); key unset → Fallback_Tile `no-store` + `tiles_unconfigured`; otherwise fetch `upstreamUrl` with `Ocp-Apim-Subscription-Key` only, 8 s `AbortController`, 1 MB streamed cap, the Fallback_Tile table of the design; cache headers by `v` against `toneVersion()`, each lifetime sent in `Cache-Control` `max-age` and `s-maxage` and in `CDN-Cache-Control` (Vercel caches at the CDN only with those); copy no upstream header; never an HTML page, stack trace or upstream body
     - _Requirements: 8.1, 8.2, 8.3, 8.5, 8.6, 9.6, 9.7, 9.9, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 11.1, 11.2, 11.3_
-  - [ ] 3.12 Write property test for key secrecy
+  - [x] 3.12 Write property test for key secrecy
     - **Property 10: The key never leaves the server** (required), `app/tests/tiles/keySecrecy.property.test.ts`: mocked upstream (fail, 429, slow, oversize, throw, 200) that puts a generated key in its body, headers and error messages; no response header, body byte or captured log line contains the key
     - **Validates: Requirements 10.8**
-  - [ ] 3.13 Write Tile_Proxy example tests
+  - [x] 3.13 Write Tile_Proxy example tests
     - `app/tests/tiles/route.test.ts` with a mocked upstream: each failure of Req 10.1–10.5 (status, `Cache-Control` with `s-maxage`, `CDN-Cache-Control`, `X-Tile-Fallback`, log code), no retry on 429, 405, extra query key, fresh vs stale `v` headers (including `s-maxage` and `CDN-Cache-Control`), Fixture_Mode hit, miss and production refusal, no upstream header copied
     - _Requirements: 8.5, 9.6, 9.7, 9.9, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 11.1, 11.2, 11.3, 34.3_
-  - [ ] 3.14 Add `NYC_API_KEY` to `.env.example` and the build-output secret scan
+  - [x] 3.14 Add `NYC_API_KEY` to `.env.example` and the build-output secret scan
     - `.env.example` and `app/.env.example` (if present): `NYC_API_KEY=` with a comment; never read `.env` (the guard hook blocks it)
     - `app/scripts/secret-scan.mjs`: grep `.next/static` (HTML, chunks, CSS, source maps) for the key value and `api.nyc.gov`; `scripts/e2e.sh` builds with `NYC_API_KEY=fake-nyc-key-DO-NOT-USE` and runs the scan; a Component_Test checks no committed file holds a `NYC_API_KEY=` value
     - _Requirements: 10.9, 10.10_
-  - [ ] 3.15 Checkpoint: tile proxy
+  - [x] 3.15 Checkpoint: tile proxy
     - Run `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh` (with the secret scan). No visible screen yet; screenshots at 390 and 1440 px unchanged. Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 36.1, 36.2, 36.4_
 
 - [ ] 4. Fixture_Tile_Set recording and Hero_Image
-  - [ ] 4.1 Implement the camera math
+  - [x] 4.1 Implement the camera math
     - `app/src/lib/map/camera.ts` (pure): `HOME_CAMERA` per Viewport class (Manhattan south of 110th St, both Demo_Areas in view), `landingCamera(bbox, pin, viewport, padding)` clamped to 16–18, north-up, and `tilesForCamera(camera, viewport, zooms)` returning the XYZ set in view
     - _Requirements: 17.6, 11.4_
-  - [ ]* 4.2 Write unit tests for the camera math
+  - [x]* 4.2 Write unit tests for the camera math
     - Pin inside the visible area right of the 424 px Panel and above the `half` sheet; zoom clamp; Home_Camera frames both Demo_Areas at both Viewports
     - _Requirements: 17.6_
-  - [ ] 4.3 Implement the Tile_Recorder with a dry mode
+  - [x] 4.3 Implement the Tile_Recorder with a dry mode
     - `app/scripts/record-tiles.ts`: computes the set of Req 11.4 from `camera.ts` (Home_Camera; East Village around 74 E 7th St and 331 E 6th St; San Juan Hill Frame_Box; 200 W 63rd St) for `1951`/`today`, plus `1924` landing tiles; `--dry` writes the plan to `tests/results/tmp/tile-plan.json` with no network; real mode reads `NYC_API_KEY` from the environment only and writes raw JPEGs, `manifest.json` (addresses, sizes, SHA-256, sorted, no timestamp) and the CC BY 4.0 `README.md`; exits 1 and writes nothing above 900 tiles or 12 MB; never writes the key
     - _Requirements: 11.4, 11.5, 11.6_
   - [ ] 4.4 COORDINATOR STEP (approved): record the Fixture_Tile_Set
@@ -221,28 +221,28 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
 - [ ] 5. Map island and search overlays
   - [ ] 5.1 Add MapLibre and the style builder
     - Add `maplibre-gl` `6.18.0` (exact, no range) to `app/package.json` dependencies and write the code against the 6.18.0 typings in `node_modules`, not against memory of 5.x; confirm its gzip size fits the 300 KB Map_Chunk_Budget before accepting it. If 6.18.0 exceeds the budget or blocks a required feature, fall back to `5.24.1` (exact) and report why
-    - `app/src/lib/map/style.ts`: three `StyleSpecification`s built in code, no style URL. `then` and `today`: version 8, no `glyphs`, no `sprite`, one raster source `po-tile:///api/tiles/<layer>/{z}/{x}/{y}?v=<Tone_Version>` (`tileSize 256`, `minzoom 11`, `maxzoom 18`, `bounds` = Manhattan_Tile_Bounds), an `--ink` background. `overlay`: version 8, transparent background, no `sprite`, and `glyphs` = `<location.origin>/map-glyphs/{fontstack}/{range}.pbf` set only once `lib/map/dataManifest.json` names glyph stacks (task 6.3)
+    - `app/src/lib/map/style.ts`: two `StyleSpecification`s built in code, no style URL, `then` and `today` (two map instances, not three: design section 10). Each: version 8, no `sprite`, an `--ink` background, one raster source `po-tile:///api/tiles/<layer>/{z}/{x}/{y}?v=<Tone_Version>` (`tileSize 256`, `minzoom 11`, `maxzoom 18`, `bounds` = Manhattan_Tile_Bounds), and above it the same vector and label sources and layers from one `layers.ts` function, so both styles carry identical label layers; both set `glyphs` = `<location.origin>/map-glyphs/{fontstack}/{range}.pbf` only once `lib/map/dataManifest.json` names glyph stacks (task 6.3), and neither has `glyphs` before that
     - `maplibregl.addProtocol("po-tile", …)`: fetch the same path from our own origin, read `X-Tile-Fallback`, feed a pure `fallbackShare(tiles)` counter, return the bytes
     - _Requirements: 7.1, 7.2, 7.3, 7.6, 7.7, 9.8, 14.4, 42.2_
   - [ ] 5.2 Implement the MapController, Map_Intent detection and camera sync
-    - `app/src/lib/map/controller.ts` (the design's `MapController` and `MapState`, including `toggles`, `health`, `card` and `firstFrame`; a search state with no subscriber on visitor camera events), `intent.ts` (`onFirstMapIntent(el, cb)`: pointer down/move, wheel, touch start over the Map_View or the Hero_Image, focus/input in the search field, any key, submit), `sync.ts` (the overlay map leads; on its `move` the followers `jumpTo` the same centre and zoom and `redraw()` in the same handler; one `ResizeObserver` resizes all instances; a `syncing` guard)
+    - `app/src/lib/map/controller.ts` (the design's `MapController` and `MapState`, including `toggles`, `health`, `card` and `firstFrame`; a search state with no subscriber on visitor camera events), `intent.ts` (`onFirstMapIntent(el, cb)`: pointer down/move, wheel, touch start over the Map_View or the Hero_Image, focus/input in the search field, any key, submit), `sync.ts` (the `then` map leads; on its `move` the `today` follower `jumpTo`s the same centre and zoom and `redraw()`s in the same handler; one `ResizeObserver` resizes both instances; a `syncing` guard)
     - _Requirements: 17.12, 17.15, 21.2, 29.5, 37.2_
   - [ ] 5.3 Build the `(map)` layout, MapShell and MapBackdrop
     - Check the route-group and segment-priority rules of the installed Next.js 16.4.6 in `node_modules/next/dist/docs/` first (`app/AGENTS.md`, design N5). `app/src/app/(map)/layout.tsx` mounts `MapShell` once for the map routes, so the island, camera and loaded data survive client navigation between them; if the installed version resolves the static segments differently, keep the dynamic pages and branch on the city inside them, with the island in a shared client layout component, and report it
     - `components/map/MapShell.tsx` (server: brand line, Panel slot, backdrop, island mount), `MapBackdrop.tsx` (Hero_Image `<picture>` with a 900 px media condition, explicit `width`/`height`, `fetchpriority="high"`, `object-fit: cover` on the Home_Camera centre; `--ink` ground with `Grain` for record and exhibition; reserves the full viewport), film grain at 3–5% and vignette with no pointer events; tokens only
     - _Requirements: 12.1, 12.3, 12.8, 14.1, 29.3, 29.12_
-  - [ ] 5.4 Build the MapIsland with the overlay and Then_Layer maps
-    - `components/map/MapIsland.tsx` (`"use client"`), loaded through `next/dynamic(..., { ssr: false })` as the `map-island` chunk. This group creates the `then` raster map (`interactive: false`) and the transparent `overlay` map that owns all input; task 13.3 adds the `today` map and the clip. All maps: `dragRotate: false`, touch rotation disabled, `pitchWithRotate: false`, `maxPitch: 0`, `renderWorldCopies: false`, `maxBounds` = Manhattan_Tile_Bounds, zoom 11–19.5, `attributionControl: false`; the overlay map `fadeDuration: 0`, `clickTolerance: 6`
+  - [ ] 5.4 Build the MapIsland with the Then_Layer map
+    - `components/map/MapIsland.tsx` (`"use client"`), loaded through `next/dynamic(..., { ssr: false })` as the `map-island` chunk. This group creates the `then` map (Then_Layer raster plus every vector and label layer), which owns all input; task 13.3 adds the `today` map on top with the clip. Both maps: `dragRotate: false`, touch rotation disabled, `pitchWithRotate: false`, `maxPitch: 0`, `renderWorldCopies: false`, `maxBounds` = Manhattan_Tile_Bounds, zoom 11–19.5, `attributionControl: false`, `fadeDuration: 0`; the `then` map `clickTolerance: 6`
     - Explore_Mode from the first frame: mouse drag, wheel, pinch, double-tap, keyboard and the zoom buttons pan and zoom anywhere inside the bounds with no Search; the camera stops at the bounds edge, and the `--ink` ground with grain shows wherever no tile covers the view
     - Cross-fade over 300 ms on the first frame with Then_Layer tiles; tile develop 300–600 ms (`raster-fade-duration`); `ZoomButtons` ("Zoom in"/"Zoom out", ≥ 44×44 px, at the right edge); `MapNotice` for ≥ half Fallback_Tiles and for chunk, WebGL or `webglcontextlost` failure ("…is below" / "…is in the panel"); a map failure never touches the Panel
     - _Requirements: 7.4, 7.5, 7.6, 7.8, 12.4, 12.6, 12.9, 14.2, 14.3, 14.4, 14.5, 14.6, 37.1, 37.4, 37.6, 37.7_
   - [ ] 5.5 Draw the search overlays and the Pin_Tag
     - `app/src/lib/map/layers.ts` (pure): the layer order of design section 5.1 as one exported list with ids, zoom ranges and paint; this group adds the non-symbol layers of a Search or record: `search-district-fill` (16+, `--lamp-soft`), `search-district-line` (below 14 solid 1 px at 70%; 14+ 1.5 px dashed `[6, 4]`), `search-vanished-casing`/`search-vanished-line` (dashed `--oxblood` on a 1 px `--paper` casing), `pin-halo`, `pin` (12 px `--paper`, 2 px `--lamp` ring, 28 px `--lamp-soft` halo) and the 14 px dashed hollow Estimated_Pin. Symbol layers (district labels, `pin-blocker`) come in task 6.15, once glyphs exist
-    - `components/map/PinTag.tsx`: DOM Pin_Tag in the Data_Font small caps, `--sepia` on a `--paper` chip right of the Pin, text per the Glossary (`· APRIL 1950` for found, `· ABOUT HERE` for an Estimated_Pin), positioned from the overlay map's `project()` in one rAF write per `render`; Lamp_Glow follows the Pin through CSS variables
+    - `components/map/PinTag.tsx`: DOM Pin_Tag in the Data_Font small caps, `--sepia` on a `--paper` chip right of the Pin, text per the Glossary (`· APRIL 1950` for found, `· ABOUT HERE` for an Estimated_Pin), positioned from the `then` map's `project()` in one rAF write per `render`; Lamp_Glow follows the Pin through CSS variables
     - Null geometry draws no overlay; several districts draw every outline with nothing selectable; no layer reads a Person_Record value or race; the Vanished_Label of a record's Vanished_Segment is a DOM chip in `--oxblood` on `--paper`
     - _Requirements: 13.1, 13.4, 13.5, 13.6, 13.9, 13.10, 13.11, 13.12, 13.13_
   - [ ]* 5.6 Write unit tests for the style, the layers and the map notices
-    - `buildStyle` has no `sprite`, only own-origin URLs with `v`, and `glyphs` only on the overlay style; the layer list order and zoom ranges of the search layers; `fallbackShare` threshold at exactly half; notice texts; Pin_Tag text for found, other and estimated cases
+    - `buildStyle` has no `sprite`, only own-origin URLs with `v`, identical vector and label layer lists in the `then` and `today` styles, and `glyphs` on both or neither; the layer list order and zoom ranges of the search layers; `fallbackShare` threshold at exactly half; notice texts; Pin_Tag text for found, other and estimated cases
     - _Requirements: 7.2, 7.3, 9.8, 13.1, 13.6, 14.4, 14.5_
   - [ ] 5.7 Add the map rules to the Budget_Check
     - `app/scripts/budget-check.mjs`: read the `(map)` route keys of the build manifest; fail when a first-load chunk of `/`, `/record/manhattan/[slug]` or `/erased/san-juan-hill` contains MapLibre code or exceeds 170 KB gzip; measure the `map-island` chunk separately (≤ 300 KB JS, ≤ 12 KB CSS gzip)
@@ -255,7 +255,7 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - _Requirements: 36.1, 36.2, 36.4_
 
 - [ ] 6. Map data: glyphs, 1950 street names, vanished streets and the district layer
-  - Depends on coordinator deliverables: the two label TTFs with their OFL texts (task 6.3) and `data/ref/street_names_1950.json` (task 6.5). What proceeds without them is stated in each task and in the Overview
+  - Depends on one coordinator deliverable, `data/ref/street_names_1950.json` (task 6.5); the label fonts come from pinned `@fontsource` devDependencies added in task 6.3. What proceeds without the table is stated in each task and in the Overview
   - [ ] 6.1 Add the shared Map_Data writer
     - `pipeline/map_data.py`: compact JSON with sorted keys and no timestamp, `sha8` of the bytes, removal of the previous hashed file of the same set, Douglas-Peucker on the ground (local equirectangular metres), 5-decimal rounding, and a sorted merge into `app/src/lib/map/dataManifest.json` (`districts`, `avenues`, `streets`, `vanished`, `landmarks`, `landmarks_fixture`, `glyphs`); exit codes as `build_map_tiles.py` (0 ok, 2 missing input, 1 failed check or limit with nothing written)
     - `next.config.ts`: `Cache-Control: public, max-age=31536000, immutable` for `/map-data/:file([a-z_-]+\.[0-9a-f]{8}\.json)` and `/map-glyphs/:stack([a-z0-9-]+\.[0-9a-f]{8})/:range(0-255\.pbf)`
@@ -264,22 +264,23 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - `app/tests/map/dataManifest.test.ts`: every file named in `dataManifest.json` exists under `app/public/map-data/` or `app/public/map-glyphs/`, and each file name's hash matches its content; no Map_Data or glyph file is imported by any `app/src` module
     - _Requirements: 54.4, 54.5_
   - [ ] 6.3 Implement the Glyph_Builder
-    - Coordinator deliverable: `IBMPlexMono-Medium.ttf` + `IBMPlexMono-OFL.txt` and `InterTight-SemiBold.ttf` + `InterTight-OFL.txt` under `app/src/assets/fonts/` (design N2). If they are missing, stop here and report; tasks 6.5–6.14 proceed, and the label layers of task 6.15 are added to the style only once the stacks exist
+    - Fonts (design N2, decided): add `@fontsource/ibm-plex-mono` and `@fontsource/inter-tight` (OFL-licensed) to `app/package.json` `devDependencies` pinned exact (newest release at least two weeks old); no TTF is committed. The builder reads their latin-subset WOFF files at weight 500 (`ibm-plex-mono-latin-500-normal.woff`) and 600 (`inter-tight-latin-600-normal.woff`) from `node_modules` with `opentype.js`, which reads WOFF; check the file names against the installed packages
     - `app/scripts/build-glyphs.ts` (`npm run glyphs:build`, offline, deterministic): `opentype.js` and `pbf` as `devDependencies` pinned exact (newest release at least two weeks old); for every mapped code point in U+0020–U+00FF, a 24 px em coverage raster with 4 × 4 supersampling in integer arithmetic, a signed distance field (buffer 3, radius 8, cutoff 0.25) by the Felzenszwalb transform ported from `@mapbox/tiny-sdf` (ISC, credited), encoded in MapLibre's `glyphs.proto` layout in code-point order; writes `app/public/map-glyphs/<stack>.<sha8>/0-255.pbf` for `plex-mono-500` and `inter-tight-600` and their names into `dataManifest.json`; exits non-zero and writes nothing when a file is over 120 KB or there are more than four stacks, or when a committed Map_Data label holds a character its font does not map. No test runs it; its output is committed (design N3: a maintained pinned generator may be used instead, with the reason reported)
-    - _Requirements: 7.3, 42.1, 42.2, 42.3, 42.6_
+    - How_It_Works_Page: credit IBM Plex Mono and Inter Tight by name and the SIL Open Font License under which both are used
+    - _Requirements: 7.3, 31.7, 42.1, 42.2, 42.3, 42.6_
   - [ ] 6.4 Write the glyph and font file tests
-    - `app/tests/map/glyphs.test.ts`: every committed TTF has its licence file beside it; at most four stacks; each `.pbf` ≤ 120 KB uncompressed; every label text of the committed Avenue_Label_Set, Street_Label_Set, Vanished_Street_Set and Landmark_Set uses only U+0020–U+00FF
-    - _Requirements: 42.3, 42.4_
+    - `app/tests/map/glyphs.test.ts`: both `@fontsource` packages are pinned to exact versions in `app/package.json` `devDependencies` and each package's licence file names the SIL Open Font License; the How_It_Works_Page names both fonts and the SIL Open Font License; at most four stacks; each `.pbf` ≤ 120 KB uncompressed; every label text of the committed Avenue_Label_Set, Street_Label_Set, Vanished_Street_Set and Landmark_Set uses only U+0020–U+00FF
+    - _Requirements: 31.7, 42.3, 42.4_
   - [ ] 6.5 Implement the Street_Name_Table loader and checks
-    - `pipeline/street_name_table.py`: load `data/ref/street_names_1950.json` in the form of Req 38.1 and fail, naming each entry, when a `renames.name_1950` matches no Manhattan Side under the outline builder's Side matcher and no Alias_Table name, when a `today`, `tiger`, `from` or `to` is not a TIGER 2024 Manhattan edge name, when an entry has no `https://` source, or when two entries cover the same TIGER name and stretch. Coordinator deliverable: until the file is committed, return an empty table and report `street_name_table_missing`
+    - `pipeline/street_name_table.py`: load `data/ref/street_names_1950.json` in the form of Req 38.1 and fail, naming each entry, when a `renames.name_1950` matches no Manhattan Side under the outline builder's Side matcher and no Alias_Table name, when a `today`, `tiger`, `from` or `to` is not a TIGER 2024 Manhattan edge name, when a `today_label` is not null or a non-empty string different from `today` or holds a character outside U+0020–U+00FF, when an entry has no `https://` source, or when two entries cover the same TIGER name and stretch. Coordinator deliverable: until the file is committed, return an empty table and report `street_name_table_missing`
     - Example tests in `tests/test_street_name_table.py` on small hand-made tables: each failure is named; a valid table passes; the missing-file case
-    - _Requirements: 38.1, 38.2, 34.8_
+    - _Requirements: 38.1, 38.2, 38.11, 34.8_
   - [ ] 6.6 Implement the Street_Label_Builder
-    - `pipeline/build_street_labels.py` (`.venv/bin/python pipeline/build_street_labels.py`, no network): TIGER 2024 edges and featnames, the committed outlines, `data/ref/aliases.json` and the Street_Name_Table; edges of MTFCC S1100, S1200, S1400 with a FULLNAME, minus `exclude` names (no ramps, service drives, walkways, paths or unnamed edges); Label_Eligible by the first reason that holds (`side_match`, `rename`, `inside_outlines` by edge midpoint); Display_Name from `display`; Name_1950 from the `renames` entry whose TIGER name and `extent` cover the edge (corners by `corners.py`), else the Display_Name, never from an Alias_Table direction; class `avenue` or `street`; runs joined at shared TIGER nodes from the lowest end node id; simplified at 8 m (avenues) and 2 m (streets), 5 decimals
-    - Writes `app/public/map-data/avenues.<sha8>.json` and `streets.<sha8>.json` with only `n`, `t` (only when it differs from `n`) and `c`; exits 1 and writes neither above 40 KB or 200 KB gzip or on a character outside U+0020–U+00FF; writes the server copy `data/ref/rename_extents.json` (today Street_Key, `name_1950`, stretch at 8 m) and adds it to `copy-data.mjs`; report `tests/results/tmp/street-labels-report.json` with counts per eligibility reason, the `inside_outlines`-only names for coordinator review (Q26) and every excluded name with its reason
+    - `pipeline/build_street_labels.py` (`.venv/bin/python pipeline/build_street_labels.py`, no network): TIGER 2024 edges and featnames, the committed outlines, `data/ref/aliases.json` and the Street_Name_Table; edges of MTFCC S1100, S1200, S1400 with a FULLNAME, minus `exclude` names (no ramps, service drives, walkways, paths or unnamed edges); Label_Eligible by the first reason that holds (`side_match`, `rename`, `inside_outlines` by edge midpoint); Display_Name from `display`; Name_1950 from the `renames` entry whose TIGER name and `extent` cover the edge (corners by `corners.py`), else the Display_Name, never from an Alias_Table direction; Today_Name from that entry's `today_label` when not null, else the Display_Name; class `avenue` or `street`; runs joined at shared TIGER nodes from the lowest end node id; simplified at 8 m (avenues) and 2 m (streets), 5 decimals
+    - Writes `app/public/map-data/avenues.<sha8>.json` and `streets.<sha8>.json` with only `n` (Name_1950), `t` (Today_Name, only when it differs from `n`) and `c`; exits 1 and writes neither above 40 KB or 200 KB gzip or on a character outside U+0020–U+00FF; writes the server copy `data/ref/rename_extents.json` (today Street_Key, `name_1950`, stretch at 8 m) and adds it to `copy-data.mjs`; report `tests/results/tmp/street-labels-report.json` with counts per eligibility reason, the `inside_outlines`-only names for coordinator review (Q26) and every excluded name with its reason
     - _Requirements: 38.4, 38.5, 38.6, 38.9, 39.1, 39.2, 39.3, 44.1_
   - [ ] 6.7 Write the committed street label example tests
-    - `tests/test_street_labels.py` on the committed label sets: the Street_Name_Table holds the entries of Req 38.3; Malcolm X Blvd labelled "Lenox Ave · today Malcolm X Blvd"; W End Ave labelled "West End Ave" with no today part; 6th Ave and Ave of the Americas labelled "Avenue of the Americas" with no today part (Q25); Park Ave S at E 20th St labelled "4th Ave · today Park Ave S"; no label for N End Ave or S End Ave. Skipped with the reason `street_name_table_missing` until the coordinator commits the table
+    - `tests/test_street_labels.py` on the committed label sets: the Street_Name_Table holds the entries of Req 38.3; TIGER Lenox Ave labelled "Lenox Ave · today Malcolm X Blvd" (today part from its `today_label`); W End Ave labelled "West End Ave" with no today part; 6th Ave and Ave of the Americas labelled "Avenue of the Americas" with no today part (Q25); Park Ave S at E 20th St labelled "4th Ave · today Park Ave S"; no label for N End Ave or S End Ave. Skipped with the reason `street_name_table_missing` until the coordinator commits the table
     - _Requirements: 38.3, 38.10_
   - [ ] 6.8 Implement the Vanished_Street_Builder
     - `pipeline/build_vanished_streets.py` (no network): for each Block_Rule numbered-street block between consecutive avenues, corners from `intersections`, else the crossing of the line through the street's two nearest corners with the avenue's TIGER line, else `corner_unresolved`; a block is vanished when no TIGER 2024 edge of its Street_Key lies within 20 m of its midpoint and the boundary of an outline whose Sides name the street lies within 30 m; consecutive blocks merged; non-numbered streets reported `no_geometry_source` (Q31)
@@ -289,7 +290,7 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - **Property 30: A block is drawn as vanished exactly when the rule says so**, `tests/test_vanished_streets.py` (Hypothesis, small synthetic blocks, edges and outlines)
     - **Validates: Requirements 41.1**
   - [ ] 6.10 Write property test for label provenance
-    - **Property 25: A label never shows a name the data does not hold** (required), `tests/test_label_provenance.py` (Hypothesis): this task covers the Street_Label_Builder (every `n` is the Name_1950 of an eligible S1100/S1200/S1400 input edge, never an Alias_Table name; `t` is its Display_Name and present only when it differs) and the Vanished_Street_Builder (every name is a Side name of a listed ED), and the non-zero exit on a character outside U+0020–U+00FF; task 7.4 adds the Neighbourhood_Label half to the same file
+    - **Property 25: A label never shows a name the data does not hold** (required), `tests/test_label_provenance.py` (Hypothesis): this task covers the Street_Label_Builder (every `n` is the Name_1950 of an eligible S1100/S1200/S1400 input edge, never an Alias_Table name; `t` is its Today_Name, the covering entry's `today_label` when not null, else its Display_Name, and present only when it differs) and the Vanished_Street_Builder (every name is a Side name of a listed ED), and the non-zero exit on a character outside U+0020–U+00FF; task 7.4 adds the Neighbourhood_Label half to the same file
     - **Validates: Requirements 38.4, 38.5, 38.7, 38.9, 41.6, 42.4**
   - [ ] 6.11 Write property test for builder determinism
     - **Property 26: The map data builders are deterministic** (required), `tests/test_builder_determinism.py` (Hypothesis): any permutation of edges, Sides and table entries gives byte-identical Street_Label and Vanished_Street files and reports; task 7.5 adds the Landmark_Builder half
@@ -305,7 +306,7 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - **Validates: Requirements 39.4, 54.2, 37.7**
   - [ ] 6.15 Draw the street, vanished and district label layers
     - Add to `layers.ts` at their design-table positions: `districts-explore` (14+, 1 px `--lamp` at 35%, no fill) and `districts-explore-label` (16+); `streets` (15+), `avenues` (13 to below 15) and `streets-sides` (15+, filtered to the Sides of the shown districts, which `streets` filters out) with the shared layout of design 5.2 (`text-transform: uppercase`, `text-letter-spacing 0.12`, `symbol-spacing 300`, `text-keep-upright`, the "· today" part at 0.8 scale on the same line, `--paper` on an `--ink` halo, no line layer under them); `vanished-casing`, `vanished-line` and `vanished-label` (14+, `--oxblood` on a `--paper` halo); `search-district-label` (14–16 at the interior `labelPoint()`, 16+ along `longestEdgeInView()` with `line-center` placement); `pin-blocker` (an invisible image the size of the Pin and the measured Pin_Tag, registered with `updateImage`)
-    - The Search District_Labels win every collision and nothing is drawn over the Pin, Pin_Tag or Place_Pin; labels draw once, on the overlay map, at the same positions on both sides of the Divider and on `TODAY`; a Map_Data or glyph `error` marks the layers that need it `unavailable` in `MapState.health` with no retry this page load; a newly loaded label set appears with a 300 ms `text-opacity` transition (none under reduced motion) and no placeholder
+    - The Search District_Labels win every collision and nothing is drawn over the Pin, Pin_Tag or Place_Pin; the label layers go into both the `then` and `today` styles (identical lists), so with one camera the labels sit at the same positions on both sides of the Divider and on `TODAY`; a Map_Data or glyph `error` marks the layers that need it `unavailable` in `MapState.health` with no retry this page load; a newly loaded label set appears with a 300 ms `text-opacity` transition (none under reduced motion) and no placeholder
     - _Requirements: 12.10, 13.2, 13.3, 13.10, 13.14, 13.15, 14.7, 14.8, 40.1, 40.2, 40.3, 40.4, 40.5, 40.6, 40.7, 41.5_
   - [ ]* 6.16 Write unit tests for the label layers
     - Layer order and zoom ranges against the design table; the street label layout keys; no line layer under a Street_Label; `streets` excludes the `streets-sides` lines; a token contrast test (`--paper` on `--ink` ≥ 4.5:1, `--lamp` against `--sepia` ≥ 3:1, `--oxblood` on `--paper` ≥ 4.5:1) over `app/src/app/styles/tokens.css`; the `health` change on a source error
@@ -314,22 +315,22 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - `app/scripts/budget-check.mjs`: District_Set ≤ 60 KB, Avenue_Label_Set ≤ 40 KB, Street_Label_Set ≤ 200 KB, Vanished_Street_Set ≤ 20 KB, Landmark_Set ≤ 40 KB gzip; each glyph file ≤ 120 KB uncompressed and at most four; print each size with its limit; fail when a first-load chunk or a `map-island` file holds Map_Data or glyph content
     - _Requirements: 54.1, 54.4_
   - [ ] 6.18 Add the explore-by-labels flow and screenshots
-    - `app/e2e/flows.spec.ts` at both Viewports: Map_Home panned and zoomed by pointer and keyboard; Avenue_Labels at zoom 13 and Street_Labels at zoom 16 in the East Village (checked with `queryRenderedFeatures` on the overlay map, exposed only in Fixture_Mode builds); every `/map-data/` and `/map-glyphs/` request is HTTP 200 from our origin; no request leaves the local server. `screens.json`: `map-explore-z13` (Home_Camera) and `map-explore-z16` (East Village Landing_Camera). Label assertions are skipped with a stated reason while the TTFs are missing
+    - `app/e2e/flows.spec.ts` at both Viewports: Map_Home panned and zoomed by pointer and keyboard; Avenue_Labels at zoom 13 and Street_Labels at zoom 16 in the East Village (checked with `queryRenderedFeatures` on the `then` map, exposed only in Fixture_Mode builds); every `/map-data/` and `/map-glyphs/` request is HTTP 200 from our origin; no request leaves the local server. `screens.json`: `map-explore-z13` (Home_Camera) and `map-explore-z16` (East Village Landing_Camera).
     - _Requirements: 35.9, 35.11, 35.12_
   - [ ] 6.19 Checkpoint: map data and street labels
     - Re-run `.venv/bin/python pipeline/build_street_labels.py`, `build_vanished_streets.py`, `build_district_set.py` and `npm --prefix app run glyphs:build` and check the committed outputs are byte-identical; read the street-label report's `inside_outlines`-only list and the vanished report's San Juan Hill list and send both to the coordinator. Run `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh`; review `map-explore-z13` and `map-explore-z16` at 390 and 1440 px once. Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 36.1, 36.2, 36.4, 36.5_
 
 - [ ] 7. Neighbourhoods, landmarks and the Layers_Control
-  - Depends on the coordinator adding the `route` field to the committed `data/ref/landmarks_1950.json` (legs for its five `el` and `highway` entries, `null` elsewhere). Until then the validator and builder are tested on generated tables, the shipped Landmark_Set is empty, and the landmark E2E flows are skipped with that reason
+  - Depends on the coordinator adding the `route` field to the committed `data/ref/landmarks_1950.json` (legs for its five `el` and `highway` entries, `null` elsewhere), the corner `location_text` values and `built_year`. This group is the first whose checkpoint runs landmark checks; groups 2–4 never do. Until then the validator and builder are tested on generated tables, the shipped Landmark_Set is empty, and the landmark E2E flows are skipped with that reason
   - [ ] 7.1 Implement the Landmark_Validator
-    - `pipeline/landmark_table.py` (plain Python, no schema library, offline): returns a sorted list of `(json_path, rule)` violations for every rule of Req 47.1–47.4 (exact top-level and entry fields with types and enums, `route` legs `{ along, from, to }`, unique ids matching `^[a-z0-9]+(-[a-z0-9]+)*$`, sources with `https://` urls and non-empty title and evidence, Points inside the bounds, length limits, `el`/`highway` route rules, `built` after 1950 only when under construction, coordinate sources, Latin-1 names, no unknown field); runs in the Landmark_Builder and in the Regression_Check on the committed table and the Landmark_Fixture (skipped with a reason while the fixture is absent)
+    - `pipeline/landmark_table.py` (plain Python, no schema library, offline): returns a sorted list of `(json_path, rule)` violations for every rule of Req 47.1–47.4 (exact top-level and entry fields with types and enums, `route` legs `{ along, from, to }`, unique ids matching `^[a-z0-9]+(-[a-z0-9]+)*$`, sources with `https://` urls and non-empty title and evidence, Points inside the bounds, length limits, `el`/`highway` route rules, `built` null or a source string of at most 80 characters, `built_year` null or the first four-digit year `built` states (null when it states none), `built_year` after 1950 only when under construction, coordinate sources, Latin-1 names, no unknown field); runs in the Landmark_Builder and, from this group on, in the Regression_Check on the committed table and the Landmark_Fixture (skipped with a reason while the fixture is absent); while the committed table fails, report its violation list to the coordinator
     - _Requirements: 47.1, 47.2, 47.3, 47.4, 47.6, 30.9_
   - [ ] 7.2 Write property test for the Landmark_Validator
-    - **Property 23: The Landmark_Validator accepts exactly the valid tables** (required), `tests/test_landmark_table.py` (Hypothesis): generated valid tables pass; each generated single violation yields a violation whose path points at the changed field. Invalid tables are generated in the test, never committed
+    - **Property 23: The Landmark_Validator accepts exactly the valid tables** (required), `tests/test_landmark_table.py` (Hypothesis): generated valid tables pass, with `built` drawn as a source-style string (a year, a range with an en dash such as "1906–1908", or a year with a clause such as "1890; rebuilt after a 1911 fire") or null and `built_year` its first four-digit year or null; each generated single violation (among them a `built` over 80 characters, a `built_year` that differs from the first year in `built`, and a `built_year` after 1950 without `under_construction`) yields a violation whose path points at the changed field. Invalid tables are generated in the test, never committed
     - **Validates: Requirements 47.1, 47.2, 47.3, 47.4, 47.5**
   - [ ] 7.3 Implement the Landmark_Builder
-    - `pipeline/build_landmarks.py` (no network): validate first and exit 1 with the violation list (on the committed table without `route`, stop and report to the coordinator); place a Landmark with null `geometry`, no `route` and a Corner_Text at that corner (Block_Rule `intersections`, else the TIGER node shared by both streets within 15 m) with `coord_source` "corner of {a} and {b}, TIGER/Line 2024", else `unplaced`; build Landmark_Lines by following each leg's `along` street between its corners (Dijkstra on edge length, ties by lower TLID), joined in order, simplified at 5 m, else `route_unresolved` with the leg; Neighbourhoods with null `point` reported `no_point`
+    - `pipeline/build_landmarks.py` (no network): validate first and exit 1 with the violation list (while the committed table fails the validator, for example without `route` or `built_year`, stop and report to the coordinator); place a Landmark with null `geometry`, no `route` and a Corner_Text at that corner (Block_Rule `intersections`, else the TIGER node shared by both streets within 15 m) with `coord_source` "corner of {a} and {b}, TIGER/Line 2024", else `unplaced`; build Landmark_Lines by following each leg's `along` street between its corners (Dijkstra on edge length, ties by lower TLID), joined in order, simplified at 5 m, else `route_unresolved` with the leg; Neighbourhoods with null `point` reported `no_point`
     - Writes `app/public/map-data/landmarks.<sha8>.json` with only the fields of Req 48.5 plus `from_route`, and Neighbourhood points with `id`, `name_1950`, `name_today`, `nb: true`; the server copy `data/ref/landmarks.json`, copied by `copy-data.mjs`; 40 KB gzip limit; report `tests/results/tmp/landmarks-report.json`; with no table, an empty set and `landmark_table_missing`
     - _Requirements: 46.5, 48.1, 48.2, 48.3, 48.4, 48.5, 48.6, 48.8, 54.1_
   - [ ] 7.4 Extend the label provenance property to neighbourhoods
@@ -397,7 +398,7 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - Manhattan-only list, comma split, Boston navigation, empty error, Try_Chip focus move, fetch called only with the static suggest paths
     - _Requirements: 15.3, 15.4, 16.1, 16.3, 16.4, 16.5, 16.7_
   - [ ] 8.3 Run the Search on the map
-    - Host the reused `SearchApp` in the Panel and expose `submitSearch({ address, city })`, the one entry point the form and the Place_Action share; Reading_Screen in place of the Home_Card; on a Resolve_Response with a position, the overlay map `flyTo(landingCamera(...))` 1.6 s with the `--ease` bezier and `essential: true` (instant `jumpTo` under reduced motion), followers synced; overlays fade in 500 ms, then Pin and Pin_Tag 0.6→1 over 300 ms; no position → fit candidate outlines; outcome routing per Req 17.7–17.9 (Searched_Districts_Map replaced by on-map overlays); cancel keeps the camera and field text and clears overlays; a Search from a record flies from the current camera; polite live region "Map moved to {address}, district {ED}" once; back navigation to `/` shows the Home_Card and clears Pin and overlays
+    - Host the reused `SearchApp` in the Panel and expose `submitSearch({ address, city })`, the one entry point the form and the Place_Action share; Reading_Screen in place of the Home_Card; on a Resolve_Response with a position, the `then` map `flyTo(landingCamera(...))` 1.6 s with the `--ease` bezier and `essential: true` (instant `jumpTo` under reduced motion), follower synced; overlays fade in 500 ms, then Pin and Pin_Tag 0.6→1 over 300 ms; no position → fit candidate outlines; outcome routing per Req 17.7–17.9 (Searched_Districts_Map replaced by on-map overlays); cancel keeps the camera and field text and clears overlays; a Search from a record flies from the current camera; polite live region "Map moved to {address}, district {ED}" once; back navigation to `/` shows the Home_Card and clears Pin and overlays
     - The map stays explorable during and after a Search: visitor camera events reach only the explore state, which a unit test asserts
     - _Requirements: 15.7, 17.1, 17.2, 17.3, 17.4, 17.5, 17.6, 17.7, 17.8, 17.9, 17.10, 17.11, 17.13, 17.15_
   - [ ] 8.4 Re-host the progress line in the Panel
@@ -471,10 +472,17 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
   - [ ] 9.14 Write property test for what the URL may hold
     - **Property 22: The URL holds only the path, the camera and one card** (required), `app/tests/map/mapAppUrl.property.test.ts`: generated Map_App states and incoming queries; the written URL is the path plus at most `at` and one card (plus the Record_URL parameters), with no person value, typed text, Divider, year or toggle value; a `Storage.prototype.setItem` and `document.cookie` spy sees no write
     - **Validates: Requirements 30.5, 30.8, 52.8, 22.5, 53.2**
-  - [ ] 9.15 Add the tap, What's here and shared-link flows and screenshots
+  - [ ] 9.15 Build the Share button
+    - `components/map/ShareButton.tsx` (design section 19, second coordinator round answer 14): a native `<button>` "Share" in the Card_Actions of the Place_Card and the Landmark_Card (task 10.1 mounts it in the Record_Panel); on activation it flushes the pending Camera_URL write and copies `location.origin` + path + the canonical Camera_URL with `navigator.clipboard.writeText`, then a polite `role="status"` region says "Link copied"; without the clipboard API, or when the write is rejected, a read-only text field "Link to this view" beside the button shows the same URL, focused with its whole text selected. No storage write and no request
+    - Add the Share button and its read-only field to the Property 18 exclusions by role and accessible name, next to the Card_Actions; it is not a choice control
+    - _Requirements: 52.9, 52.10, 33.7_
+  - [ ] 9.16 Write Share button example tests
+    - `app/tests/map/shareButton.test.tsx`: with a stubbed `navigator.clipboard.writeText`, activation on a Place_Card and a Landmark_Card copies the absolute URL with the canonical Camera_URL of the current camera and card and the status says "Link copied"; with no `navigator.clipboard` and with a rejected write, the read-only field holds the same URL, has focus and is fully selected; the Property 18 check still passes with the button rendered
+    - _Requirements: 34.8, 52.9, 52.10, 33.7_
+  - [ ] 9.17 Add the tap, What's here and shared-link flows and screenshots
     - `flows.spec.ts` at both Viewports: a tap on the lot of 74 E 7th St → Place_Card with "Built 1897 (NYC PLUTO)" and district 31-533 → Place_Action → the Search starts with the same resolve request as typing the address (the household is asserted in task 10.4); no lookup, scan or read request before the Place_Action; What's here and Enter on the focused canvas reach the same card; a tap with no lot within 50 m shows the no-lot card with no Place_Action; a tap on 331 E 6th St shows "This building went up in 2012, after the census."; `/?at=…&place=1004340012` and `/?at=…&landmark=<fixture id>` restore the camera and the card on a fresh load (the landmark case skipped until the Landmark_Fixture exists); no request leaves the local server. `screens.json`: `map-place-card`, `map-place-card-post1950`, `map-place-no-lot`, `map-shared-link-restored`, every camera inside the Fixture_Tile_Set coverage
     - _Requirements: 35.9, 35.11, 35.12_
-  - [ ] 9.16 Checkpoint: tap anything
+  - [ ] 9.18 Checkpoint: tap anything
     - Run `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh`; review the group's screenshots at 390 and 1440 px once. Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 36.1, 36.2, 36.4_
 
@@ -484,7 +492,8 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - Captions (coordinator answer 5): under each Line_Crop of an Unread_Line or a No_Person_Line, "Line {n} · not read" or "Line {n} · no person recorded" in the Data_Font at label size, from the `lineAccounting()` category, in the Record_Panel and the Not_Found_Answer
     - `found_unconfirmed`: the experience Req 8.13 statement directly under the Summary_Heading and the Household_Groups directly under it, with no reserved slot; name the cause of the empty block the old Record_Page showed
     - The map stays explorable beside the record: a tap opens a Place_Card without changing the record (the record-to-card history entry is task 11.2)
-    - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8, 18.10, 18.11, 18.12, 18.13, 18.14, 30.1, 30.4, 30.7, 55.4_
+    - Mount the Share button of task 9.15 in the Record_Panel's action row (Req 52.9, 52.10)
+    - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8, 18.10, 18.11, 18.12, 18.13, 18.14, 30.1, 30.4, 30.7, 52.9, 55.4_
   - [ ]* 10.2 Write property test for the Summary_Heading and Address_Phrase
     - **Property 15: The Summary_Heading and Address_Phrase follow their rules**
     - **Validates: Requirements 18.2**
@@ -492,7 +501,7 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - Summary_Heading ("Ten people lived at 74 East 7th Street.", "One person…", 21 as digits, `found_unconfirmed` text), Address_Phrase leaves unlisted tokens unchanged, Person_Disclosure (`aria-expanded`, focus move, all rows in SSR markup), eyebrow plural and `IMAGE` forms, the captions for lines 11, 13 and 14 of the `found` fixture with the category its coverage supports
     - _Requirements: 18.2, 18.3, 18.5, 18.6, 18.12, 34.3_
   - [ ] 10.4 Add the record and tap-to-household flows and screenshots
-    - `flows.spec.ts` at both Viewports: the search of task 8.10 ends on the Record_Panel "Ten people lived at 74 East 7th Street."; the tap of task 9.15 → Place_Card → "See who lived here in April 1950" → the same Record_Panel; the `found_unconfirmed` gap between the statement and the first Household_Group is at most the Panel paragraph spacing. `screens.json`: `map-record-found`, `map-record-disclosed`, `map-place-to-record`
+    - `flows.spec.ts` at both Viewports: the search of task 8.10 ends on the Record_Panel "Ten people lived at 74 East 7th Street."; the tap of task 9.17 → Place_Card → "See who lived here in April 1950" → the same Record_Panel; the `found_unconfirmed` gap between the statement and the first Household_Group is at most the Panel paragraph spacing. `screens.json`: `map-record-found`, `map-record-disclosed`, `map-place-to-record`
     - _Requirements: 18.13, 35.1, 35.7, 35.9, 35.12_
   - [ ] 10.5 Checkpoint: the Record_Panel
     - Run `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh`; review `map-record-found`, `map-record-disclosed`, `map-place-to-record` and the `found_unconfirmed` record at 390 and 1440 px once, checking the captions and the gap. Ensure all tests pass, ask the user if questions arise.
@@ -539,17 +548,17 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
 
 - [ ] 13. Then and now, the year switch and the Compare_Action
   - [ ] 13.1 Implement the Divider arithmetic
-    - `app/src/lib/map/divider.ts` (pure): `thenWidth(p, width)`, `clipInset(p)`, `stepDivider(p, key)` (±2, ±10, Home 0, End 100, clamped)
+    - `app/src/lib/map/divider.ts` (pure): `thenWidth(p, width)`, `clipInset(p)` (the `today` map's `inset(0 0 0 <p>%)`), `stepDivider(p, key)` (±2, ±10, Home 0, End 100, clamped)
     - _Requirements: 21.4, 21.8_
   - [ ] 13.2 Write property test for the Divider width
     - **Property 16: The Divider width is proportional and monotonic** (required), `app/tests/map/divider.property.test.ts`
     - **Validates: Requirements 21.8**
   - [ ] 13.3 Add the `today` map and the Compare_Slider
-    - `MapIsland`: the third instance, `today` raster at the bottom (`interactive: false`), the `then` map clipped by `clip-path` from `clipInset`, the overlay map on top still drawing every label once; `sync.ts` drives both followers in one `move` handler; with the Year_Switch on `TODAY` the `then` container is hidden and its sync skipped; `webglcontextlost` takes the failure path of Req 14.5 (design N1)
+    - `MapIsland`: the second and last instance (two maps, not three: design section 10), `today` on top of the `then` map with `interactive: false` and `pointer-events: none`, clipped by `clip-path` from `clipInset` so it shows right of the Divider; its style carries the same vector and label layers as the `then` style, so with one camera, viewport size and style the labels coincide and the Divider shows no seam; `sync.ts` drives the follower in the leader's `move` handler; with the Year_Switch on `TODAY` the clip is removed and the `then` raster layer set to `visibility: none`; `webglcontextlost` takes the failure path of Req 14.5 (design N1). Two instances take about 47 MB of drawing buffers at 390 × 844, DPR 3, against about 71 MB for three
     - `components/map/CompareSlider.tsx` (role `slider`, name, values, `aria-valuetext`, keys via `stepDivider`, pointer and touch drag, 44×44 handle, Layer_Tags to 100 and 0), start 78 (50 on the exhibition), appears only after the engine loads, no layout space, no transition
     - _Requirements: 12.2, 13.10, 21.1, 21.2, 21.3, 21.4, 21.5, 21.6, 21.7, 21.9, 21.10, 40.5_
   - [ ]* 13.4 Write the camera-sync unit test
-    - With a stub engine: a move on the overlay map copies centre and zoom to both followers once, in the same handler, with no feedback loop; `TODAY` skips the `then` follower
+    - With a stub engine: a move on the `then` map copies centre and zoom to the `today` follower once, in the same handler, with no feedback loop; `TODAY` removes the clip and hides the `then` raster layer
     - _Requirements: 21.2_
   - [ ] 13.5 Build the Year_Switch
     - `components/map/YearSwitch.tsx`: fieldset "Aerial year", three native radios `1924`/`1951`/`TODAY`, `--lamp` underline, default `1951` each load, kept in the MapController across Searches in a tab, no storage, cookie or URL; `TODAY` hides the slider and removes it from the focus order; no Search or Panel change
@@ -561,10 +570,10 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - Slider keys and clamps, ARIA values, Layer_Tags; Year_Switch arrow keys, default, `TODAY` removes the slider, no `Storage.prototype.setItem` or `document.cookie` write; `compareView` from `TODAY`, the clamp at 10 and at 90, the line-midpoint case
     - _Requirements: 21.3, 21.4, 21.6, 21.11, 22.1, 22.3, 22.5, 34.3, 34.8_
   - [ ] 13.8 Add the slider, year and compare flows and screenshots
-    - `flows.spec.ts`: slider by keyboard, pointer drag and Layer_Tags; Year_Switch to `1924` and `TODAY`; a camera-sync check of a point on the Divider within 1 px; Street_Labels at the same positions on both sides; the Landmark_Fixture's Landmark_Card → Compare_Action moving the Divider through it (skipped until the fixture exists); `screens.json`: `map-slider-30`, `map-year-1924`, `map-year-today`, `map-landmark-compare`
+    - `flows.spec.ts`: slider by keyboard, pointer drag and Layer_Tags; Year_Switch to `1924` and `TODAY`; a camera-sync check of a point on the Divider within 1 px; Street_Labels at the same positions on both sides; the seam check: a screenshot at both Viewports with the Divider through a Street_Label (`map-label-straddle`), compared left and right of the Divider; only if a seam is visible, add a third, raster-free `overlay` map that alone draws the vector and label layers and owns input (design section 10), and report it; the Landmark_Fixture's Landmark_Card → Compare_Action moving the Divider through it (skipped until the fixture exists); `screens.json`: `map-slider-30`, `map-year-1924`, `map-year-today`, `map-landmark-compare`, `map-label-straddle`
     - _Requirements: 21.2, 35.1, 35.7, 35.9, 35.12_
   - [ ] 13.9 Checkpoint: then and now
-    - Run `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh` (Map_Chunk still within budget with three instances); review the group's screenshots at 390 and 1440 px once. Ensure all tests pass, ask the user if questions arise.
+    - Run `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh` (Map_Chunk still within budget with two instances); report the seam check result; review the group's screenshots at 390 and 1440 px once. Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 36.1, 36.2, 36.4_
 
 - [ ] 14. Mobile bottom sheet
@@ -572,7 +581,7 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - `app/src/lib/map/sheet.ts` (pure): heights per Sheet_State (132 px, 50svh, 100svh − 72 px), `settle(offset, velocity)` (nearest, or next on a flick > 0.5 px/ms), `stepSheet(state, key)`, start state per screen
     - _Requirements: 26.3, 26.4, 26.5_
   - [ ] 14.2 Build the Bottom_Sheet
-    - `components/map/BottomSheet.tsx` used by `Panel` below 900 px: handle "Show more"/"Show less", `aria-expanded` only in `full`, pointer/touch drag, transform-only 300 ms `--ease` (instant under reduced motion), `half` on Search start and when a Place_Card or Landmark_Card opens; Map_Search_Field floating at the top, the Year_Switch, Layers_Control and What_Is_Here_Control below it on the right, each touchable at ≥ 44 × 44 px, the open Layers_Control inside the visible area above the sheet; overlay map padding updated so the Pin, Place_Pin or Landmark stays above the sheet; slider spans the area above the sheet; Attribution_Line at the sheet foot in `full`, above the sheet edge otherwise
+    - `components/map/BottomSheet.tsx` used by `Panel` below 900 px: handle "Show more"/"Show less", `aria-expanded` only in `full`, pointer/touch drag, transform-only 300 ms `--ease` (instant under reduced motion), `half` on Search start and when a Place_Card or Landmark_Card opens; Map_Search_Field floating at the top, the Year_Switch, Layers_Control and What_Is_Here_Control below it on the right, each touchable at ≥ 44 × 44 px, the open Layers_Control inside the visible area above the sheet; both maps' padding updated so the Pin, Place_Pin or Landmark stays above the sheet; slider spans the area above the sheet; Attribution_Line at the sheet foot in `full`, above the sheet edge otherwise
     - _Requirements: 12.9, 17.6, 26.1, 26.2, 26.3, 26.4, 26.5, 26.6, 26.7, 26.8, 26.9, 26.10, 26.11_
   - [ ] 14.3 Write Bottom_Sheet example tests
     - Keys, Enter/Space cycle, settle and flick, handle name and `aria-expanded`, start states, `half` on a card opening
@@ -617,7 +626,7 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - _Requirements: 14.8, 28.1, 28.2, 28.3, 28.4, 28.5_
   - [ ] 16.3 Add the Attribution_Line and credits
     - `components/map/AttributionLine.tsx`: bottom right (above the sheet on mobile), Data_Font label size, ≥ 4.5:1, "Aerial survey <years> · © City of New York, CC BY 4.0 · Streets: U.S. Census Bureau TIGER/Line · Building years: NYC PLUTO, NYC Open Data · Census: National Archives", plus "· Landmarks: sources on each card" while the Landmark_Layer is on; "CC BY 4.0" and "NYC PLUTO" links with descriptive names; hero attribution before the engine loads
-    - How_It_Works credits the 1924/1951/2024 aerials, NYC PLUTO 26v3, MapLibre GL JS (licence), TIGER/Line 2024, the Landmark_Table sources, the OFL licences of IBM Plex Mono and Inter Tight, and the experience Req 19.3 sources; explains in plain words the year built, how the 1950 street names were chosen, that streets whose 1950 existence the data cannot show are unlabelled, and that a tap finds the nearest lot centre and can miss on large buildings; footer credits, Report_Link and How_It_Works link at the Panel/sheet foot
+    - How_It_Works credits the 1924/1951/2024 aerials, NYC PLUTO 26v3, MapLibre GL JS (licence), TIGER/Line 2024, the Landmark_Table sources, IBM Plex Mono and Inter Tight under the SIL Open Font License (already added in task 6.3), and the experience Req 19.3 sources; explains in plain words the year built, how the 1950 street names were chosen, that streets whose 1950 existence the data cannot show are unlabelled, and that a tap finds the nearest lot centre and can miss on large buildings; footer credits, Report_Link and How_It_Works link at the Panel/sheet foot
     - _Requirements: 12.5, 22.6, 31.1, 31.2, 31.3, 31.4, 31.6, 31.7_
   - [ ]* 16.4 Write attribution and accessibility component tests
     - Attribution text per year view and with the Landmark_Layer on and off, link names, region name per screen, hidden description, skip link target, focus order of the Map_App controls
@@ -689,7 +698,7 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
 - The Here_Route is built in group 2 with `lot` and `districts` only; task 9.3 fills `neighbourhood`, `landmark`, `vanished` and `name_1950` once the Map_Data server copies exist (groups 6 and 7).
 - The Landmark_Card ships in group 7 without the Compare_Action; task 13.6 adds it once the Compare_Slider exists.
 - Gated steps: tasks 4.4 and 7.7 (Tile_Recorder, free keyed NYC download) and task 12.3 (one free Census geocoder lookup, only if the cache lacks 331 E 6th St) are approved and run by the coordinator, never by the executing session, which stops and reports. Task 15.2's showcase pre-read (paid Anthropic run) is not approved; the Map_Exhibition is built without markers.
-- Coordinator deliverables: the two label TTFs with OFL texts (task 6.3), `data/ref/street_names_1950.json` (task 6.5), the `route` field in `data/ref/landmarks_1950.json` (task 7.3), the `.kiro/settings/mcp.json` edit (task 18.3) and the `design-system.md` Maps bullet (Req 33.6). The planning run did not touch `.kiro/settings`, `.kiro/steering`, `.kiro/hooks` or `.kiro/agents`.
+- Coordinator deliverables: `data/ref/street_names_1950.json` with `today_label` (task 6.5), the `route` legs, corner `location_text` values and `built_year` in `data/ref/landmarks_1950.json` (task 7.3; landmark checks run only from group 7, never in the checkpoints of groups 2–4), the `.kiro/settings/mcp.json` edit (task 18.3) and the `design-system.md` Maps bullet (Req 33.6). The planning run did not touch `.kiro/settings`, `.kiro/steering`, `.kiro/hooks` or `.kiro/agents`.
 - The Lot_Index source of truth is `data/ref/lot_index.json`; `copy-data.mjs` copies it and the builders' server copies (`landmarks.json`, `vanished_streets.json`, `rename_extents.json`) to `app/data/`, where the server loaders read them.
 - Coordinator decisions: the steering (`design-system.md`, `tech.md`, commit 1b12431) describes the map pages and the mock wins there (A1); `Surname, Given` order (A2); 331 E 6th St as the post-1950 fixture (A8/Q14); `maplibre-gl` `6.18.0` (fallback `5.24.1`); answers 1–7 of 25 Nov 2026 (Req 5.3 waived as a gate and measured on the Map_Record in task 17.4; 45 s regression limit with a 50 s hard cap; fixture coverage from `transcribed_lines`, done in group 1; captions in task 10.1; CDN-cached Lot_Route in task 2.14; measured PLUTO counts recorded in task 2.19). The Washington St multi-place Boston fixture stays deferred (A9).
 - Checkpoints before group 17 use the existing Lighthouse floors, with the Home floor of Req 29.8 set in task 8.9 and the map rules of the Budget_Check added in tasks 5.7 and 6.17.
@@ -747,9 +756,9 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     { "id": 45, "tasks": ["9.2", "9.4", "9.5", "9.12"] },
     { "id": 46, "tasks": ["9.6", "9.9"] },
     { "id": 47, "tasks": ["9.7", "9.8", "9.10", "9.13"] },
-    { "id": 48, "tasks": ["9.14"] },
-    { "id": 49, "tasks": ["9.15"] },
-    { "id": 50, "tasks": ["9.16"] },
+    { "id": 48, "tasks": ["9.14", "9.15"] },
+    { "id": 49, "tasks": ["9.16", "9.17"] },
+    { "id": 50, "tasks": ["9.18"] },
     { "id": 51, "tasks": ["10.1"] },
     { "id": 52, "tasks": ["10.2", "10.3"] },
     { "id": 53, "tasks": ["10.4"] },
