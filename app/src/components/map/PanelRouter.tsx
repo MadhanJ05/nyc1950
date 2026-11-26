@@ -18,7 +18,8 @@ const LandmarkCard = dynamic(() => import("./LandmarkCard").then((m) => m.Landma
  * in the first-load JS; the card itself is its own chunk, loaded on the first tap.
  */
 export function PanelRouter({ children }: { children: ReactNode }) {
-  const world = mapWorld(useSelectedLayoutSegments());
+  const segments = useSelectedLayoutSegments();
+  const world = mapWorld(segments);
   const [card, setCard] = useState<{ kind: string } | null>(null);
   const content = useRef<HTMLDivElement | null>(null);
   const saved = useRef<{ el: Element; top: number } | null>(null);
@@ -52,8 +53,8 @@ export function PanelRouter({ children }: { children: ReactNode }) {
   }, [open]);
   return (
     <>
-      {card?.kind === "place" ? <PlaceCard world={world} /> : null}
-      {card?.kind === "landmark" ? <LandmarkCard world={world} /> : null}
+      {card?.kind === "place" ? <PlaceCard world={world} segments={segments} /> : null}
+      {card?.kind === "landmark" ? <LandmarkCard world={world} segments={segments} /> : null}
       <div ref={content} hidden={open} style={open ? undefined : { display: "contents" }} data-panel-content="">
         {children}
       </div>

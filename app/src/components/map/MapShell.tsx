@@ -7,6 +7,7 @@ import { MapBackdropRoute } from "./MapBackdropRoute";
 import { LandmarksInView } from "./LandmarksInView";
 import { PanelRouter } from "./PanelRouter";
 import { SheetHandle } from "./SheetHandle";
+import { SkipLink } from "./SkipLink";
 import styles from "./MapShell.module.css";
 
 /**
@@ -24,9 +25,7 @@ import styles from "./MapShell.module.css";
 export function MapShell({ children, island, fixtures = false }: { children: ReactNode; island?: ReactNode; fixtures?: boolean }) {
   return (
     <div className={styles.shell} data-map-shell="" data-fixtures={fixtures ? "on" : undefined}>
-      <a className={styles.skip} href="#main">
-        Skip to the panel
-      </a>
+      <SkipLink className={styles.skip} />
       <MapBackdropRoute hero={heroPicture()}>{island}</MapBackdropRoute>
       <div className={styles.panel} data-panel-slot="">
         <SheetHandle />

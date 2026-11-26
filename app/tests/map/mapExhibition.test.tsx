@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MapExhibition } from "@/components/map/MapExhibition";
 import { PLACE_TEXT, PlaceCard, placeActionTarget } from "@/components/map/PlaceCard";
+import { backLabel } from "@/lib/map/backLabel";
 import { DIVIDER_START, getMapController } from "@/lib/map/controller";
 import { openPlaceAt } from "@/lib/map/place";
 import type { HereResponse } from "@/lib/here/here";
@@ -55,7 +56,7 @@ describe("MapExhibition", () => {
 
 describe("cards on the Map_Exhibition", () => {
   it("offer 'Back to San Juan Hill', which closes the card; other worlds have no back link", async () => {
-    render(<PlaceCard world="exhibition" />);
+    render(<PlaceCard world="exhibition" segments={["erased", "san-juan-hill"]} />);
     await act(async () => openPlaceAt(controller, { lat: 40.7735, lon: -73.9875 }, { fetch: answer(LOT) }));
     const back = screen.getByRole("button", { name: PLACE_TEXT.back });
     fireEvent.click(back);
@@ -102,5 +103,13 @@ describe("routes", () => {
     dirs.forEach(walk);
     expect(files.length).toBeGreaterThan(10);
     for (const f of files) expect(readFileSync(f, "utf8"), f).not.toMatch(/erased\/west-end/);
+  });
+});
+
+describe("backLabel (Req 24.9, 18.14)", () => {
+  it("goes back to San Juan Hill, to the record's address, or nowhere on Map_Home", () => {
+    expect(backLabel(["erased", "san-juan-hill"])).toBe("Back to San Juan Hill");
+    expect(backLabel(["record", "manhattan", "74-E-7th-St"])).toBe("Back to 74 East 7th Street");
+    expect(backLabel([])).toBeUndefined();
   });
 });

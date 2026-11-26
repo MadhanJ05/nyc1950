@@ -10,6 +10,7 @@ import { placeYearText } from "@/lib/lot/postNotice";
 import { addressPhrase } from "@/lib/ui/summary";
 import { recordUrl as recordPathOf } from "@/lib/ui/recordUrl";
 import type { MapWorld } from "@/lib/map/world";
+import { backLabel } from "@/lib/map/backLabel";
 import type { HereResponse } from "@/lib/here/here";
 import { ShareButton } from "./ShareButton";
 import styles from "./PlaceCard.module.css";
@@ -115,7 +116,8 @@ function Body({ answer, state, onLandmark }: { answer: HereResponse | null; stat
  * census page and starts no Lookup: its one request is the Here_Route's. Close or Escape shows the Panel content again
  * and removes the Place_Pin (Req 44.10). Focus moves to the heading; it returns to the map canvas on close.
  */
-export function PlaceCard({ world = "home" }: { world?: MapWorld }) {
+export function PlaceCard({ world = "home", segments = null }: { world?: MapWorld; segments?: readonly string[] | null }) {
+  const back = backLabel(segments);
   const controller = getMapController({ camera: HOME_CAMERA[viewportClass({ width: window.innerWidth, height: window.innerHeight })] });
   const card = useCard(controller);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
@@ -148,7 +150,7 @@ export function PlaceCard({ world = "home" }: { world?: MapWorld }) {
             : PLACE_TEXT.error;
   return (
     <section className={styles.card} aria-labelledby="place-heading" data-place-card={state}>
-      {world === "exhibition" ? <BackLink onClick={close} /> : null}
+      {back ? <BackLink label={back} onClick={close} /> : null}
       <div className={styles.top}>
         <p className={`label ${styles.eyebrow}`}>{state === "lot" ? "This lot today · in 1950" : "This spot"}</p>
         <button type="button" className={styles.close} onClick={close} aria-label={PLACE_TEXT.close}>
@@ -201,11 +203,14 @@ function PlaceAction({ target, onGo, onLeave }: { target: ReturnType<typeof plac
   );
 }
 
-/** The Map_Exhibition's way back from a card (Req 24.9): the Exhibition_Text again, where the visitor left it. */
-export function BackLink({ onClick }: { onClick: () => void }) {
+/**
+ * The way back from a card to the page under it (Req 24.9, 18.14): "Back to San Juan Hill" on the Map_Exhibition,
+ * "Back to 74 East 7th Street" on a Map_Record; the page content again, where the visitor left it.
+ */
+export function BackLink({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button type="button" className={styles.back} onClick={onClick} data-card-back="">
-      <span aria-hidden="true">&larr;</span> {PLACE_TEXT.back}
+      <span aria-hidden="true">&larr;</span> {label}
     </button>
   );
 }
