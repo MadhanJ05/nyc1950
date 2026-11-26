@@ -653,7 +653,7 @@
       },
       {
         "do": "wait",
-        "selector": "[data-map] [data-loaded=\"true\"] path >> nth=0"
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
       },
       {
         "do": "wait",
@@ -664,7 +664,7 @@
         "ms": 400
       }
     ],
-    "note": "Includes the Then_And_Now_Map; the shot waits until its street paths are drawn."
+    "note": "Includes the Then_And_Now_Map; the shot waits until its street paths are drawn. Map_Record (nyc-map task 11.1): the Record_Panel beside the map."
   },
   {
     "screen": "record",
@@ -678,7 +678,7 @@
       },
       {
         "do": "wait",
-        "selector": "[data-map] [data-loaded=\"true\"] path >> nth=0"
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
       },
       {
         "do": "wait",
@@ -692,7 +692,7 @@
     "absent": [
       "[data-reel]"
     ],
-    "note": "A Direct_Load of the cached found Record_URL: the Server_Rendered_Record (Req 33). The page is opened with no prior navigation; no Reel is in the document."
+    "note": "A Direct_Load of the cached found Record_URL: the Server_Rendered_Record (Req 33). The page is opened with no prior navigation; no Reel is in the document. Map_Record (nyc-map task 11.1): the Record_Panel beside the map."
   },
   {
     "screen": "record",
@@ -713,7 +713,7 @@
         "selector": "[data-withheld-lines]"
       }
     ],
-    "note": "Same address and world as record-found (74 E 7th St, main): the suppressed line 12 of sheet 7 is house 74 but lies outside the ten fixture persons. The shot frames the withheld-lines statement and the No_Person_Lines below the households (lines 11 and 13-14 are shown, line 12 is neither a person nor a crop), and the entry fails if any element or image URL for line 12 exists.",
+    "note": "Same address and world as record-found (74 E 7th St, main): the suppressed line 12 of sheet 7 is house 74 but lies outside the ten fixture persons. The shot frames the withheld-lines statement and the No_Person_Lines below the households (lines 11 and 13-14 are shown, line 12 is neither a person nor a crop), and the entry fails if any element or image URL for line 12 exists. Map_Record (nyc-map task 11.1): the Record_Panel beside the map.",
     "target": "[data-segment-extras]",
     "absent": [
       "[data-line=\"12\"]",
@@ -735,7 +735,8 @@
         "do": "wait",
         "images": true
       }
-    ]
+    ],
+    "note": "Map_Record (nyc-map task 11.1): the Record_Panel beside the map."
   },
   {
     "screen": "reading",
@@ -869,7 +870,7 @@
         "ms": 1500
       }
     ],
-    "note": "Dialog opened on the first detected line; the page mask and the Line_Outline are visible.",
+    "note": "Dialog opened on the first detected line; the page mask and the Line_Outline are visible. Map_Record (nyc-map task 11.1): the Record_Panel beside the map.",
     "target": "dialog[open]"
   },
   {
@@ -907,7 +908,7 @@
         "ms": 900
       }
     ],
-    "note": "After \"Whole page\": the whole sheet with the Line_Outline and the mask of the withheld line 12.",
+    "note": "After \"Whole page\": the whole sheet with the Line_Outline and the mask of the withheld line 12. Map_Record (nyc-map task 11.1): the Record_Panel beside the map.",
     "target": "dialog[open]"
   },
   {
@@ -937,7 +938,7 @@
         "ms": 1500
       }
     ],
-    "note": "Calibrated_Caption, no outline.",
+    "note": "Calibrated_Caption, no outline. Map_Record (nyc-map task 11.1): the Record_Panel beside the map.",
     "target": "dialog[open]"
   },
   {
@@ -954,7 +955,8 @@
         "do": "wait",
         "images": true
       }
-    ]
+    ],
+    "note": "Map_Record (nyc-map task 11.1): the Record_Panel beside the map."
   },
   {
     "screen": "viewer",
@@ -988,7 +990,7 @@
         "atMs": 0
       }
     ],
-    "note": "The viewer's zoom from the line into the page (FLIP, 450 ms), animations paused 0 ms after the click (after a 900 ms hover, so the preview is preloaded, as for a real visitor)."
+    "note": "The viewer's zoom from the line into the page (FLIP, 450 ms), animations paused 0 ms after the click (after a 900 ms hover, so the preview is preloaded, as for a real visitor). Map_Record (nyc-map task 11.1): the Record_Panel beside the map."
   },
   {
     "screen": "viewer",
@@ -1022,7 +1024,7 @@
         "atMs": 120
       }
     ],
-    "note": "The viewer's zoom from the line into the page (FLIP, 450 ms), animations paused 120 ms after the click (after a 900 ms hover, so the preview is preloaded, as for a real visitor)."
+    "note": "The viewer's zoom from the line into the page (FLIP, 450 ms), animations paused 120 ms after the click (after a 900 ms hover, so the preview is preloaded, as for a real visitor). Map_Record (nyc-map task 11.1): the Record_Panel beside the map."
   },
   {
     "screen": "viewer",
@@ -1056,7 +1058,7 @@
         "atMs": 240
       }
     ],
-    "note": "The viewer's zoom from the line into the page (FLIP, 450 ms), animations paused 240 ms after the click (after a 900 ms hover, so the preview is preloaded, as for a real visitor)."
+    "note": "The viewer's zoom from the line into the page (FLIP, 450 ms), animations paused 240 ms after the click (after a 900 ms hover, so the preview is preloaded, as for a real visitor). Map_Record (nyc-map task 11.1): the Record_Panel beside the map."
   },
   {
     "screen": "viewer",
@@ -1090,7 +1092,7 @@
         "atMs": 450
       }
     ],
-    "note": "The viewer's zoom from the line into the page (FLIP, 450 ms), animations paused 450 ms after the click (after a 900 ms hover, so the preview is preloaded, as for a real visitor)."
+    "note": "The viewer's zoom from the line into the page (FLIP, 450 ms), animations paused 450 ms after the click (after a 900 ms hover, so the preview is preloaded, as for a real visitor). Map_Record (nyc-map task 11.1): the Record_Panel beside the map."
   },
   {
     "screen": "sharecard",
@@ -1098,7 +1100,7 @@
     "path": "/record/manhattan/74-E-7th-St/opengraph-image",
     "world": "main",
     "image": true,
-    "note": "The Share_Card PNG itself, 1200x630."
+    "note": "The Share_Card PNG itself, 1200x630. Map_Record (nyc-map task 11.1): the Record_Panel beside the map."
   },
   {
     "screen": "sharecard",
@@ -1106,7 +1108,7 @@
     "path": "/record/manhattan/74-E-7th-St/opengraph-image",
     "world": "withheld",
     "image": true,
-    "note": "Same URL in the withheld world: the text-only card."
+    "note": "Same URL in the withheld world: the text-only card. Map_Record (nyc-map task 11.1): the Record_Panel beside the map."
   },
   {
     "screen": "scenario",

@@ -217,6 +217,9 @@ describe("route module", () => {
         path.join("app", "erased", "[hood]", "page.tsx"), // Exhibition_Page (task 7.6): passes the environment to `loadStreetIndex`, which binds the Reader_Cache read-only
         path.join("app", "record", "[city]", "[slug]", "page.tsx"), // Record_Page (experience task 11.10): passes the environment to `bindCachedRecordDeps`, which binds the Reader_Cache with no model client and no fetch
         path.join("app", "layout.tsx"), // metadataBase: passes the environment to `siteBase` (experience task 8.x review)
+        // The Manhattan Map_Record (nyc-map task 11.1): the same two bindings as the Record_Page's page and Share_Card.
+        path.join("app", "(map)", "record", "manhattan", "[slug]", "page.tsx"),
+        path.join("app", "(map)", "record", "manhattan", "[slug]", "opengraph-image.tsx"),
       ].sort(),
     );
   });

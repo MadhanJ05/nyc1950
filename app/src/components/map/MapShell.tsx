@@ -5,6 +5,7 @@ import { heroPicture } from "@/lib/map/heroPicture";
 import { AttributionLine } from "./AttributionLine";
 import { MapBackdropRoute } from "./MapBackdropRoute";
 import { PanelRouter } from "./PanelRouter";
+import { SheetHandle } from "./SheetHandle";
 import styles from "./MapShell.module.css";
 
 /**
@@ -27,6 +28,7 @@ export function MapShell({ children, island, fixtures = false }: { children: Rea
       </a>
       <MapBackdropRoute hero={heroPicture()}>{island}</MapBackdropRoute>
       <div className={styles.panel} data-panel-slot="">
+        <SheetHandle />
         {fixtures ? (
           <div className={styles.badge}>
             <FixtureBadge />

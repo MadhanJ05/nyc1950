@@ -52,6 +52,27 @@ export function MapIslandLoader({ toneVersion }: { toneVersion: string }) {
   const [failure, setFailure] = useState<MapFailure | null>(null);
   const [fallbackShown, setFallbackShown] = useState(false);
 
+  // A Map_Record or the Map_Exhibition (Req 23.6, 29.5): the map starts by itself once the Panel has painted (after the
+  // load event, in an idle period), without waiting for a Map_Intent; Map_Home keeps the intent rule.
+  useEffect(() => {
+    if (phase !== "idle" || world === "home") return;
+    let cancelled = false;
+    const go = (): void => {
+      if (!cancelled) setPhase("loading");
+    };
+    const idle = (): void => {
+      const ric = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      if (ric) ric(go, { timeout: 1500 });
+      else requestAnimationFrame(() => setTimeout(go, 0));
+    };
+    if (document.readyState === "complete") idle();
+    else window.addEventListener("load", idle, { once: true });
+    return () => {
+      cancelled = true;
+      window.removeEventListener("load", idle);
+    };
+  }, [phase, world]);
+
   useEffect(() => {
     if (phase !== "idle") return;
     const root = rootRef.current;

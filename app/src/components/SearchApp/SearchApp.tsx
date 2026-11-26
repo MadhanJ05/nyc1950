@@ -76,6 +76,7 @@ export function SearchApp({
   initial,
   children,
   standIns = null,
+  autoStart,
 }: {
   mode: "home" | "record";
   versions: AssetVersions;
@@ -85,6 +86,8 @@ export function SearchApp({
   children?: ReactNode;
   /** Fixture_Mode only (Home): see `SearchApi.standIns`. */
   standIns?: readonly StandIn[] | null;
+  /** Home mode on a Map_Record that the caches cannot answer (nyc-map task 11.1): the Search to start on mount. */
+  autoStart?: { address: string; city: string };
 }) {
   const [state, setState] = useState<SearchState | null>(null);
   // Set when the visitor goes back to a page that is not a record: the hero shows again.
@@ -98,6 +101,7 @@ export function SearchApp({
     stopRef.current?.(); // a new Search replaces the old one: its late states are dropped
     setBackHome(false);
     warmEndScreens(); // the screen the Search ends on is fetched while it runs
+    window.dispatchEvent(new Event("po:search-start")); // the Bottom_Sheet goes to half (nyc-map Req 26.6)
     void loadRecordPanel();
     inputRef.current = input;
     let live = true;
@@ -129,6 +133,13 @@ export function SearchApp({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one Search per mount
   }, [mode, initial?.address, initial?.city, start]);
 
+  // A Map_Record the caches cannot answer: its Search starts on mount, as typed on Map_Home.
+  useEffect(() => {
+    if (mode !== "home" || autoStart === undefined) return;
+    start({ address: autoStart.address, city: autoStart.city });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one Search per mount
+  }, [mode, autoStart?.address, autoStart?.city, start]);
+
   // Home mode: stop a running Search when the page goes away.
   useEffect(() => (mode === "home" ? () => stopRef.current?.() : undefined), [mode]);
 
@@ -145,7 +156,9 @@ export function SearchApp({
     const city = state.resolve?.city;
     if ((outcome === "found" || outcome === "found_unconfirmed") && city && pushedFor.current !== state.searchId) {
       pushedFor.current = state.searchId;
-      window.history.pushState({}, "", recordPathOf(city, state.input.address));
+      const path = recordPathOf(city, state.input.address);
+      // Already on that Record_URL (a Map_Record's own Search): no second history entry.
+      if (window.location.pathname !== path) window.history.pushState({}, "", path);
     }
   }, [mode, state, showRecord]);
 

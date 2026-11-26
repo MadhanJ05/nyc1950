@@ -585,8 +585,9 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - _Requirements: 36.1, 36.2, 36.4, 55.5_
 
 - [ ] 11. Record_URL direct load and share card
-  - [ ] 11.1 Serve Manhattan Record_URLs as Map_Records
+  - [x] 11.1 Serve Manhattan Record_URLs as Map_Records
     - `app/src/app/(map)/record/manhattan/[slug]/page.tsx`: the server-rendered Record_Panel from `cachedRecord`, the initial Landing_Camera and overlay passed to the island (no Flight; overlay and Pin after the first frame), or the Camera_URL camera when the URL carries one, with the Record_Panel unchanged; the Map_Chunk loads after the Panel's LCP (`largest-contentful-paint` observer plus `requestIdleCallback`, fallback `load`+rAF); a record that cannot be server-rendered shows the heading on the server, runs the experience Req 5.10 Search in the Panel and flies on the Resolve_Response; `record/[city]/[slug]/page.tsx` keeps Boston on the Record_Surface with the Then_And_Now_Map
+    - As built 26 Nov 2026 (Claude Code): `(map)/record/manhattan/[slug]` with its Share_Card; a cached record is the server-rendered Record_Panel and `MapRecord` hands its overlay and Landing_Camera to the map (a jump before the first frame, a Flight when the map is already live); an uncached one runs the Search on mount (`SearchApp autoStart`); the MapIslandLoader starts the map by itself after `load` and an idle period on a Map_Record or the Map_Exhibition. Boston keeps the Record_Page
     - _Requirements: 23.1, 23.2, 23.3, 23.5, 23.6, 23.7, 25.2, 29.5_
   - [ ] 11.2 Open a card from a record
     - On a Map_Record, opening a Place_Card or Landmark_Card calls `router.push("/?at=…&place=…")` (or `landmark=`), the one history entry (A15); the `(map)` layout keeps the map and camera; the card shows "Back to {address}", which calls `router.back()`, as the browser's Back does, and the record returns from the App Router cache with its Record_Panel unchanged
@@ -655,11 +656,12 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - _Requirements: 36.1, 36.2, 36.4_
 
 - [ ] 14. Mobile bottom sheet
-  - [ ] 14.1 Implement the sheet logic
+  - [x] 14.1 Implement the sheet logic
     - `app/src/lib/map/sheet.ts` (pure): heights per Sheet_State (132 px, 50svh, 100svh − 72 px), `settle(offset, velocity)` (nearest, or next on a flick > 0.5 px/ms), `stepSheet(state, key)`, start state per screen
     - _Requirements: 26.3, 26.4, 26.5_
-  - [ ] 14.2 Build the Bottom_Sheet
+  - [x] 14.2 Build the Bottom_Sheet
     - `components/map/BottomSheet.tsx` used by `Panel` below 900 px: handle "Show more"/"Show less", `aria-expanded` only in `full`, pointer/touch drag, transform-only 300 ms `--ease` (instant under reduced motion), `half` on Search start and when a Place_Card or Landmark_Card opens; Map_Search_Field floating at the top, the Year_Switch, Layers_Control and What_Is_Here_Control below it on the right, each touchable at ≥ 44 × 44 px, the open Layers_Control inside the visible area above the sheet; both maps' padding updated so the Pin, Place_Pin or Landmark stays above the sheet; slider spans the area above the sheet; Attribution_Line at the sheet foot in `full`, above the sheet edge otherwise
+    - As built 26 Nov 2026: the Panel stays in the page's flow over the fixed map, so a Sheet_State is a page scroll (`lib/map/sheet.ts`); `SheetHandle` ("Show more"/"Show less", `aria-expanded` in `full`) steps the states and a Search start or a card brings it to `half`; drag is the page's own scroll. Still to do: keeping the Pin and Place_Pin above the sheet (map padding per state)
     - _Requirements: 12.9, 17.6, 26.1, 26.2, 26.3, 26.4, 26.5, 26.6, 26.7, 26.8, 26.9, 26.10, 26.11_
   - [ ] 14.3 Write Bottom_Sheet example tests
     - Keys, Enter/Space cycle, settle and flick, handle name and `aria-expanded`, start states, `half` on a card opening

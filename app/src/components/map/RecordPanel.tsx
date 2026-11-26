@@ -47,6 +47,7 @@ export function RecordPanel({
   service,
   versions,
   onRetry,
+  rendering = "client",
 }: {
   address: string;
   city: CoveredCity;
@@ -56,6 +57,8 @@ export function RecordPanel({
   service: ServiceKind | null;
   versions: AssetVersions;
   onRetry?: () => void;
+  /** `"server"`: the Server_Rendered_Record of a Direct_Load (Req 23.1), as the Record_Page marks it. */
+  rendering?: "client" | "server";
 }) {
   const recordPath = recordPathOf(city, address);
   const viewer = usePageViewer(versions);
@@ -70,7 +73,7 @@ export function RecordPanel({
 
   let index = 0;
   return (
-    <article className={styles.panel} data-record-panel="" aria-labelledby="record-heading">
+    <article className={styles.panel} data-record-panel="" data-record="" data-rendering={rendering} aria-labelledby="record-heading">
       <p className={`label ${styles.eyebrow}`}>{segments.length > 0 ? panelEyebrow(segments) : "APRIL 1950"}</p>
       <h1 id="record-heading" className={styles.heading}>
         {personCount > 0

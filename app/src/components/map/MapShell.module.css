@@ -51,6 +51,32 @@
   border-radius: 14px 14px 0 0;
 }
 
+/* The Bottom_Sheet handle (task 14.2): a 44 px button across the sheet's top edge with a grip bar; hidden from 900 px. */
+.handle {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 28px;
+  margin: 0;
+  padding: 8px 0 4px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.handle:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: -2px;
+}
+
+.grip {
+  display: block;
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--paper) 36%, transparent);
+}
+
 /* A two-line lockup: the brand link, then the place line under it (one line does not fit the 360 px column). */
 .brand {
   display: flex;
@@ -113,6 +139,10 @@
 
   .brand {
     min-height: 72px;
+  }
+
+  .handle {
+    display: none;
   }
 }
 

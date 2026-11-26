@@ -76,3 +76,14 @@
   font-size: 1.75rem;
   overflow-wrap: normal;
 }
+
+/* The withheld-sheet statements (experience Req 10) were set on paper; on the Panel's dark ground they keep AA contrast. */
+.panel [data-withheld-sheets] > * {
+  border-color: color-mix(in srgb, var(--paper) 18%, transparent);
+  background: color-mix(in srgb, var(--paper) 6%, transparent);
+  color: var(--paper);
+}
+
+.panel [data-withheld-sheets] > * > * {
+  color: inherit;
+}
