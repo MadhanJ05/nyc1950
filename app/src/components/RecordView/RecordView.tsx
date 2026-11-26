@@ -54,11 +54,13 @@ export type ShownMatch = Omit<MatchOut, "segments"> & { segments: ShownSegment[]
 export function shownMatches(result: LookupResult | null): ShownMatch[] {
   return (result?.matches ?? []).map((m) => ({
     ...m,
-    segments: m.segments.map((s) => ({
-      ...s,
-      persons: s.persons.filter(validPerson),
-      unshown_lines: s.persons.filter((p) => !validPerson(p)).map(unshownLine),
-    })),
+    segments: m.segments.map((s) => {
+      // A person on a suppressed line is dropped here too (nyc-map Req 30.3): the reader already withholds them, and
+      // the line is still counted as withheld by its Line_Accounting.
+      const suppressed = new Set(s.suppressed_lines ?? []);
+      const kept = s.persons.filter((p) => !suppressed.has((p as { person?: { line?: number } | null }).person?.line ?? NaN));
+      return { ...s, persons: kept.filter(validPerson), unshown_lines: kept.filter((p) => !validPerson(p)).map(unshownLine) };
+    }),
   }));
 }
 
