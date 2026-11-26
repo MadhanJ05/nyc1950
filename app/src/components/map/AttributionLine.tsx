@@ -16,12 +16,16 @@ export const CC_BY_URL = "https://creativecommons.org/licenses/by/4.0/";
 export function AttributionLine({ years = "1951" }: { years?: string }) {
   return (
     <aside className={styles.line} aria-label="Map credits" data-attribution-line="">
-      <p className={styles.chip}>
+      <p className={`${styles.chip} ${styles.photo}`}>
         Aerial survey {years} · © City of New York,{" "}
         <a href={CC_BY_URL} aria-label="CC BY 4.0 licence text" rel="license noopener noreferrer">
           CC BY 4.0
         </a>{" "}
         · Census: National Archives
+      </p>
+      {/* The Drawn_Map (nyc-map Req 58): its own sources. Shown instead of the line above while the Base is Map. */}
+      <p className={`${styles.chip} ${styles.drawn}`}>
+        Map: U.S. Census TIGER/Line 2024, 1950 shoreline from the City of New York 1951 aerial · Census: National Archives
       </p>
     </aside>
   );

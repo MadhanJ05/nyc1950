@@ -127,6 +127,16 @@ describe("the page text", () => {
     }
   });
 
+  it("says where the map's colour comes from and what Show original shows (nyc-map Req 57.6)", () => {
+    expect(text).toContain("Colour and the drawn map");
+    expect(text).toMatch(/colour you see is an interpretation drawn from map data/);
+    expect(text).toMatch(/water, parks and streets come from public map files/);
+    expect(text).toMatch(/No colour comes from a model/);
+    expect(text).toMatch(/Show original/);
+    // Req 58.4: the drawn map has no buildings, and why.
+    expect(text).toMatch(/It draws no buildings, because no record of every building of that year exists/);
+  });
+
   it("states the privacy rules and the removal scope", () => {
     expect(text).toContain("72-year rule");
     expect(text).toMatch(/Race is never read out, stored or shown as text/);

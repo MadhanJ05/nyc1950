@@ -8,11 +8,12 @@
 import type { LayerToggles } from "./controller";
 
 /** The Map_Data sets the island can load (dataManifest.json keys), in request order. */
-export const MAP_DATA_SETS = ["landmarks", "avenues", "districts", "vanished", "streets"] as const;
+export const MAP_DATA_SETS = ["basemap", "landmarks", "avenues", "districts", "vanished", "streets"] as const;
 export type MapDataSet = (typeof MAP_DATA_SETS)[number];
 
 /** The zoom at which each set is first requested (design section 15: Landmark_Set 11, Avenue_Label_Set 13, ...). */
 export const FIRST_ZOOM: Readonly<Record<MapDataSet, number>> = Object.freeze({
+  basemap: 11,
   landmarks: 11,
   avenues: 13,
   districts: 13.5,
@@ -20,8 +21,20 @@ export const FIRST_ZOOM: Readonly<Record<MapDataSet, number>> = Object.freeze({
   streets: 14.5,
 });
 
+/**
+ * While the Base is Map (Req 58.5, design 24.3) the Drawn_Map needs its land and water at once and draws its streets
+ * from the Street_Label_Set, so those come at the first frame; the label zooms of the Avenue_Label_Set stay.
+ */
+export const MAP_BASE_FIRST_ZOOM: Readonly<Record<MapDataSet, number>> = Object.freeze({
+  ...FIRST_ZOOM,
+  basemap: 11,
+  avenues: 11,
+  streets: 11,
+});
+
 /** The GeoJSON source each set feeds (lib/map/layers.ts). */
 export const MAP_DATA_SOURCE: Readonly<Record<MapDataSet, string>> = Object.freeze({
+  basemap: "map-basemap",
   landmarks: "map-landmarks",
   avenues: "map-avenues",
   districts: "map-districts",
@@ -30,12 +43,18 @@ export const MAP_DATA_SOURCE: Readonly<Record<MapDataSet, string>> = Object.free
 });
 
 /** Whether the Layers_Control has a set's layer on. The Landmark_Set feeds both "Landmarks" and "Neighbourhoods". */
-export function setIsOn(set: MapDataSet, t: LayerToggles): boolean {
+export function setIsOn(set: MapDataSet, t: LayerToggles, base: "photo" | "map" = "photo"): boolean {
   switch (set) {
+    case "basemap":
+      return base === "map";
     case "landmarks":
       return t.landmarks || t.neighbourhoods;
     case "districts":
       return t.districts;
+    case "streets":
+    case "avenues":
+      // The Drawn_Map draws its streets from these sets whether or not "Street names" is on.
+      return t.streets || base === "map";
     default:
       return t.streets;
   }
@@ -43,6 +62,7 @@ export function setIsOn(set: MapDataSet, t: LayerToggles): boolean {
 
 /** The Layers_Control toggle whose health a set's failure marks `unavailable`. */
 export const HEALTH_KEY: Readonly<Record<MapDataSet, keyof LayerToggles>> = Object.freeze({
+  basemap: "streets",
   landmarks: "landmarks",
   avenues: "streets",
   districts: "districts",
@@ -58,14 +78,15 @@ export interface GateInput {
   requested: ReadonlySet<MapDataSet>;
   /** Sets that have a committed file (dataManifest.json); the others are never requested. */
   available: ReadonlySet<MapDataSet>;
+  /** The Base (Req 60); default Photo. */
+  base?: "photo" | "map";
 }
 
 /** The sets to request now, in MAP_DATA_SETS order. */
-export function filesToRequest({ firstFrame, zoom, toggles, requested, available }: GateInput): MapDataSet[] {
+export function filesToRequest({ firstFrame, zoom, toggles, requested, available, base = "photo" }: GateInput): MapDataSet[] {
   if (!firstFrame || !Number.isFinite(zoom)) return [];
-  return MAP_DATA_SETS.filter(
-    (s) => available.has(s) && !requested.has(s) && setIsOn(s, toggles) && zoom >= FIRST_ZOOM[s],
-  );
+  const first = base === "map" ? MAP_BASE_FIRST_ZOOM : FIRST_ZOOM;
+  return MAP_DATA_SETS.filter((s) => available.has(s) && !requested.has(s) && setIsOn(s, toggles, base) && zoom >= first[s]);
 }
 
 const FILE = /^[a-z_-]+\.[0-9a-f]{8}\.json$/;

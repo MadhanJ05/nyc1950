@@ -161,6 +161,196 @@
     "note": "Explore by labels (nyc-map task 6.18): the East Village at zoom 16 with its 1950 Street_Labels (Plex Mono capitals on an ink halo) and the District_Layer outlines. Viewport shot."
   },
   {
+    "screen": "map-photo-z13",
+    "state": "colour",
+    "path": "/",
+    "world": "main",
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.9772,
+        "lat": 40.754,
+        "zoom": 13
+      }
+    ],
+    "note": "The colour photo (nyc-map task 6A.12): Midtown at zoom 13, water, parks and built areas coloured from the map data, lightness from the 1951 photograph."
+  },
+  {
+    "screen": "map-photo-z16",
+    "state": "colour",
+    "path": "/",
+    "world": "main",
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.9905,
+        "lat": 40.768,
+        "zoom": 16
+      }
+    ],
+    "note": "The colour photo at zoom 16: the Hudson piers, the rail yards and DeWitt Clinton Park beside San Juan Hill, streets at 55 %."
+  },
+  {
+    "screen": "map-photo-original",
+    "state": "pressed",
+    "path": "/",
+    "world": "main",
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.9905,
+        "lat": 40.768,
+        "zoom": 16
+      },
+      {
+        "do": "click",
+        "selector": "[data-map-control=\"base\"] button[data-original]"
+      },
+      {
+        "do": "wait",
+        "ms": 1800
+      }
+    ],
+    "note": "Show original pressed (Req 57): the same view as map-photo-z16 in the photograph as taken."
+  },
+  {
+    "screen": "map-drawn-z13",
+    "state": "map",
+    "path": "/",
+    "world": "main",
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "click",
+        "selector": "[data-map-control=\"base\"] button[data-base=\"map\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 700
+      },
+      {
+        "do": "camera",
+        "lon": -73.9772,
+        "lat": 40.754,
+        "zoom": 13
+      }
+    ],
+    "note": "The drawn 1950 map (nyc-map task 6B.10): Midtown at zoom 13 in the light paper palette, avenues with casings, 1950 avenue names in --sepia."
+  },
+  {
+    "screen": "map-drawn-z16",
+    "state": "map",
+    "path": "/",
+    "world": "main",
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "click",
+        "selector": "[data-map-control=\"base\"] button[data-base=\"map\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 700
+      },
+      {
+        "do": "camera",
+        "lon": -73.986638,
+        "lat": 40.727296,
+        "zoom": 16
+      }
+    ],
+    "note": "The drawn map at zoom 16 in the East Village: every 1950 street with its name, district outlines in amber."
+  },
+  {
+    "screen": "map-base-switch",
+    "state": "photo",
+    "path": "/",
+    "world": "main",
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "The Base_Switch on the map (Photo pressed, Show original beside it). Review at 390 px for its place under the search band."
+  },
+  {
     "screen": "howitworks",
     "state": "page",
     "path": "/how-it-works",
@@ -399,7 +589,7 @@
     "reelInViewport": true,
     "absent": [
       "[data-choice]",
-      "[aria-pressed]",
+      "[data-panel-slot] [aria-pressed]",
       "select",
       "[role=\"radio\"]"
     ]
@@ -1244,7 +1434,7 @@
     "note": "Fixture_Scenario not_found_kenwood: one Not_Found_Answer over the 2 districts of the incident, every page read, no choice.",
     "absent": [
       "[data-choice]",
-      "[aria-pressed]",
+      "[data-panel-slot] [aria-pressed]",
       "select",
       "[role=\"radio\"]"
     ]
@@ -1293,7 +1483,7 @@
     "note": "Fixture_Scenario not_found_nearby: house 75 is on no page; the households at 74 and 76 with their Line_Crops.",
     "absent": [
       "[data-choice]",
-      "[aria-pressed]",
+      "[data-panel-slot] [aria-pressed]",
       "select",
       "[role=\"radio\"]"
     ]
@@ -1342,7 +1532,7 @@
     "note": "Fixture_Scenario partial (scripted): 2 pages not loaded, then the daily budget stopped the scan; the message states the counts once, then the budget statement and Search again.",
     "absent": [
       "[data-choice]",
-      "[aria-pressed]",
+      "[data-panel-slot] [aria-pressed]",
       "select",
       "[role=\"radio\"]"
     ]
@@ -1391,7 +1581,7 @@
     "note": "Fixture_Scenario multi_place_washington: typed with no suggestion picked; every district of 2 Places is read automatically.",
     "absent": [
       "[data-choice]",
-      "[aria-pressed]",
+      "[data-panel-slot] [aria-pressed]",
       "select",
       "[role=\"radio\"]"
     ]
@@ -1440,7 +1630,7 @@
     "note": "Fixture_Scenario erased_w63: street_position candidates scanned with no choice.",
     "absent": [
       "[data-choice]",
-      "[aria-pressed]",
+      "[data-panel-slot] [aria-pressed]",
       "select",
       "[role=\"radio\"]"
     ]

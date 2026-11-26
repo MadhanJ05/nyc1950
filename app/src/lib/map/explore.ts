@@ -38,6 +38,7 @@ const AVAILABLE = availableSets(manifest as unknown);
 const SOURCE_SET = new Map<string, MapDataSet>(MAP_DATA_SETS.map((s) => [MAP_DATA_SOURCE[s], s]));
 /** The layers each Map_Data set feeds, for the fade-in. */
 const FADE_BY_SET: Partial<Record<MapDataSet, LayerId[]>> = {
+  // The Drawn_Map's own layers fade with the Base switch (lib/map/base.ts), not here.
   districts: ["districts-explore-label"],
   avenues: ["avenues"],
   streets: ["streets", "streets-sides"],
@@ -97,11 +98,13 @@ export function attachExplore(map: MapLibreMap, controller: MapController, opts:
   const runGate = (): void => {
     const s = controller.getState();
     const due = filesToRequest({
-      firstFrame: s.firstFrame,
+      // The Drawn_Map has no raster first frame to wait for: its land, water and streets are the first frame.
+      firstFrame: s.firstFrame || s.base === "map",
       zoom: map.getZoom(),
       toggles: s.toggles,
       requested,
       available: AVAILABLE,
+      base: s.base,
     });
     for (const set of due) {
       const src = map.getSource(MAP_DATA_SOURCE[set]) as GeoJSONSource | undefined;
@@ -188,6 +191,7 @@ export function attachExplore(map: MapLibreMap, controller: MapController, opts:
 
   const onStyleLoad = (): void => {
     const s = controller.getState();
+    runGate();
     applyToggles(s.toggles);
     applySides(s);
     paintSearchLabels();
@@ -210,6 +214,7 @@ export function attachExplore(map: MapLibreMap, controller: MapController, opts:
       runGate();
     }),
     controller.subscribeTo((s) => s.firstFrame, runGate),
+    controller.subscribeTo((s) => s.base, runGate),
     controller.subscribeTo((s) => s.overlay, (_, s) => {
       applySides(s);
       paintSearchLabels();

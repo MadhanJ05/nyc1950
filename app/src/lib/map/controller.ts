@@ -46,8 +46,15 @@ export type Card =
     }
   | { kind: "landmark"; id: string; openedBy: "tap" | "list" | "nearest" | "url" };
 
+/** The map's base view (nyc-map Req 60): the colour photo or the drawn 1950 map. */
+export type MapBase = "photo" | "map";
+
 export interface MapState {
   camera: Camera;
+  /** Req 60.1: "photo" (default) or "map". */
+  base: MapBase;
+  /** Req 57: the Original_View of the Then_Layer is shown (Photo only). Never in the URL. */
+  original: boolean;
   flying: boolean;
   then: "1951" | "1924";
   yearView: "1924" | "1951" | "today";
@@ -80,6 +87,8 @@ export interface MapController {
   subscribeTo<T>(select: (s: MapState) => T, fn: (v: T, s: MapState) => void): () => void;
   /** The island's channel for `flyTo` requests (a camera target, not a camera event). */
   onFlyRequest(fn: (r: FlyRequest) => void): () => void;
+  /** The last Flight requested, or null: the island jumps to it when it mounts after the request (task 8.3). */
+  lastFly(): FlyRequest | null;
 
   // Panel intents (design Data Models).
   flyTo(c: Camera, o: FlyOptions): void;
@@ -99,6 +108,10 @@ export interface MapController {
   /** The first live frame with Then_Layer tiles is drawn; it never goes back to false. */
   setFirstFrame(): void;
   setHealth(k: keyof LayerToggles, h: "ok" | "unavailable"): void;
+  /** Req 60: switching to Map turns the Original_View off (Req 57.5). */
+  setBase(b: MapBase): void;
+  /** Req 57: ignored while the Base is Map. */
+  setOriginal(on: boolean): void;
 }
 
 export const EMPTY_OVERLAY: SearchOverlay = Object.freeze({ districts: [], pin: null, vanished: null }) as SearchOverlay;
@@ -128,6 +141,7 @@ export interface InitialMapState {
   yearView?: MapState["yearView"];
   overlay?: SearchOverlay;
   card?: Card;
+  base?: MapBase;
 }
 
 const clampDivider = (p: number): number => (Number.isFinite(p) ? Math.max(0, Math.min(100, p)) : 50);
@@ -142,6 +156,8 @@ export function createMapController(init: InitialMapState): MapController {
   if (!validCamera(init.camera)) throw new RangeError("MapController: the initial camera is not finite");
   let state: MapState = {
     camera: { ...init.camera },
+    base: init.base ?? "photo",
+    original: false,
     flying: false,
     then: init.then ?? "1951",
     yearView: init.yearView ?? "1951",
@@ -157,6 +173,7 @@ export function createMapController(init: InitialMapState): MapController {
   const listeners = new Set<(s: MapState) => void>();
   const flyListeners = new Set<(r: FlyRequest) => void>();
   let seq = 0;
+  let last: FlyRequest | null = null;
 
   /** Applies a partial change; does nothing (and notifies nobody) when no field changes identity. */
   function set(patch: Partial<MapState>): void {
@@ -187,6 +204,7 @@ export function createMapController(init: InitialMapState): MapController {
       listeners.add(l);
       return () => void listeners.delete(l);
     },
+    lastFly: () => last,
     onFlyRequest(fn) {
       flyListeners.add(fn);
       return () => void flyListeners.delete(fn);
@@ -196,6 +214,7 @@ export function createMapController(init: InitialMapState): MapController {
       if (!validCamera(c)) return;
       set({ flying: true });
       const r: FlyRequest = { camera: { ...c }, options: { reducedMotion: o.reducedMotion }, seq: ++seq };
+      last = r;
       for (const l of [...flyListeners]) l(r);
     },
     setOverlay: (o) => set({ overlay: o }),
@@ -220,6 +239,14 @@ export function createMapController(init: InitialMapState): MapController {
     setHealth(k, h) {
       if (state.health[k] === h) return;
       set({ health: { ...state.health, [k]: h } });
+    },
+    setBase(b) {
+      if (b !== "photo" && b !== "map") return;
+      set(b === "map" ? { base: b, original: false } : { base: b });
+    },
+    setOriginal(on) {
+      if (state.base === "map") return;
+      set({ original: Boolean(on) });
     },
   };
 }

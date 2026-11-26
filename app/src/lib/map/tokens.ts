@@ -22,3 +22,22 @@ export const MAP_TOKEN_VARS: Readonly<Record<keyof typeof MAP_TOKENS, string>> =
   lampSoft: "--lamp-soft",
   oxblood: "--oxblood",
 });
+
+/**
+ * The Drawn_Map palette (nyc-map Req 58.3): `.kiro/steering/design-system.md` "Map view (light paper)", the only colours
+ * of the drawn map besides the Design_Tokens (labels `--sepia` on `--paper`, District_Layer `--lamp`, Vanished_Streets
+ * `--oxblood`). tests/map/drawnMap.test.ts compares it with the steering table.
+ */
+export const MAP_VIEW_PALETTE = Object.freeze({
+  manhattanLand: "#EFE9DF",
+  otherLand: "#E6E0D5",
+  water: "#AFC6CC",
+  park: "#C9D4B4",
+  parkEdge: "#B4C29C",
+  street: "#FFFDF8",
+  streetCasing: "#DCD3C4",
+  avenue: "#FFFFFF",
+  avenueCasing: "#CFC4B2",
+  rail: "#A99F92",
+  el: "#3A332C",
+});

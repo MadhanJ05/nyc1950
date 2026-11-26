@@ -21,13 +21,15 @@
 
 // Aliased: the imagery scan of tests/ui/tokens.test.ts reads a call to a name ending in "Url" as a CSS url.
 import { getVersion, getWorkerUrl as workerSource, LngLat, Map as MapLibreMap, setWorkerUrl as setWorkerSource } from "maplibre-gl";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { HOME_CAMERA, mapPadding, tileLevelsFor, tilesForCamera, viewportClass, type Viewport } from "@/lib/map/camera";
-import { getMapController, type MapController } from "@/lib/map/controller";
+import { getMapController, type FlyRequest, type MapController } from "@/lib/map/controller";
 import { ESTIMATED_RING_ICON } from "@/lib/map/layers";
 import { clampCentre, developMs, initialThenCamera, mapWorkerPath, thenMapOptions } from "@/lib/map/mapOptions";
 import { viewFallbackNoticeShown, type MapFailure } from "@/lib/map/notice";
-import { attachExplore } from "@/lib/map/explore";
+import { parseBase, withBase } from "@/lib/map/cameraUrl";
+import { MAP_DATA_SOURCE } from "@/lib/map/dataGate";
 import { drawOverlay, estimatedRingImage, overlayData } from "@/lib/map/overlay";
 import { MARK_FIRST_FRAME, MARK_INTENT, MEASURE_FIRST_FRAME } from "@/lib/map/marks";
 import { registerTileProtocol } from "@/lib/map/protocol";
@@ -47,6 +49,23 @@ export interface MapIslandProps {
 }
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+/** The Base_Switch is its own chunk, loaded once the map is live, so the Map_Chunk stays within its 300 KB (Req 29.7). */
+const BaseSwitch = dynamic(() => import("./BaseSwitch").then((m) => m.BaseSwitch), { ssr: false });
+/** The Flight (Req 17.2): 1.6 s on the `--ease` curve, cubic-bezier(.2, .7, .1, 1). */
+const FLIGHT_MS = 1600;
+function easeBezier(t: number): number {
+  // cubic-bezier(.2, .7, .1, 1): solve x(u) = t for u by Newton steps, return y(u).
+  const [x1, y1, x2, y2] = [0.2, 0.7, 0.1, 1];
+  const bx = (u: number) => 3 * x1 * u * (1 - u) ** 2 + 3 * x2 * u * u * (1 - u) + u ** 3;
+  const by = (u: number) => 3 * y1 * u * (1 - u) ** 2 + 3 * y2 * u * u * (1 - u) + u ** 3;
+  let u = t;
+  for (let i = 0; i < 6; i++) {
+    const d = 3 * x1 * (1 - u) ** 2 + 6 * (x2 - x1) * u * (1 - u) + 3 * (1 - x2) * u * u;
+    if (Math.abs(d) < 1e-6) break;
+    u = Math.min(1, Math.max(0, u - (bx(u) - t) / d));
+  }
+  return by(u);
+}
 
 function viewportOf(el: HTMLElement): Viewport {
   return { width: el.clientWidth || window.innerWidth, height: el.clientHeight || window.innerHeight };
@@ -119,8 +138,10 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
       schedule();
     });
 
+    // The Base from the Camera_URL (task 6B.7): read once on the client, before the style is built.
+    controller.setBase(parseBase(window.location.search));
     const camera = initialThenCamera(world, controller.getState().camera, v0);
-    const style = buildStyle({ instance: "then", year: thenYear, toneVersion, rasterFadeMs: 0 });
+    const style = buildStyle({ instance: "then", year: thenYear, toneVersion, rasterFadeMs: 0, base: controller.getState().base });
     let map: MapLibreMap;
     try {
       map = new MapLibreMap({
@@ -143,7 +164,9 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
 
     let first = false;
     const onRender = (): void => {
-      if (first || thenLoads === 0 || !map.isStyleLoaded() || !map.areTilesLoaded()) return;
+      if (first || !map.isStyleLoaded() || !map.areTilesLoaded()) return;
+      // Photo: the first frame with the Then_Layer tiles. Map: the first frame with the Basemap_Set drawn.
+      if (controller.getState().base === "photo" ? thenLoads === 0 : !map.isSourceLoaded(MAP_DATA_SOURCE.basemap)) return;
       first = true;
       map.off("render", onRender);
       // The frame with the tiles is drawn by now; reveal it on the next animation frame.
@@ -168,6 +191,18 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
     });
     map.on("webglcontextlost", () => callbacks.current.onFailure("context"));
 
+    // Flights (task 8.3, Req 17.2): the Panel asks, the island flies. 1.6 s on the --ease bezier, `essential` so the
+    // visitor sees the answer; an instant jump under reduced motion. A Flight requested before this map existed (the
+    // first Map_Intent is the search field's focus) is caught up with a jump once the style has loaded.
+    const fly = (r: FlyRequest): void => {
+      const target = { center: new LngLat(r.camera.lon, r.camera.lat), zoom: r.camera.zoom };
+      if (r.options.reducedMotion || reduced) map.jumpTo(target);
+      else map.flyTo({ ...target, duration: FLIGHT_MS, easing: easeBezier, essential: true });
+    };
+    const offFly = controller.onFlyRequest(fly);
+    const pending = controller.lastFly();
+    if (pending) map.once("style.load", () => map.jumpTo({ center: new LngLat(pending.camera.lon, pending.camera.lat), zoom: pending.camera.zoom }));
+
     // The search overlay (Req 13.4, 13.5, 13.9, 13.13): the controller's overlay goes to the GeoJSON sources by
     // setData, on every style load and every overlay change. No click or hover handler on these layers: nothing selects.
     map.on("styleimagemissing", (e) => {
@@ -178,11 +213,27 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
     map.on("style.load", paintOverlay);
     const offOverlay = controller.subscribeTo((s) => s.overlay, paintOverlay);
     paintOverlay();
-    // Map_Data, the label layers, the Layers_Control and the pin blocker (tasks 6.13, 6.15).
-    const offExplore = attachExplore(map, controller, {
-      reducedMotion: reduced,
-      origin: window.location.origin,
-      tagRoot: mount ?? container.parentElement,
+    // The explore layers and Map_Data gate, "Show original" and the Base (tasks 6.13, 6.15, 6A.10, 6B.5): one chunk of
+    // their own, attached as soon as it arrives.
+    let offLive: (() => void) | null = null;
+    void import("@/lib/map/live").then((m) => {
+      if (disposed) return;
+      offLive = m.attachLive(map, controller, {
+        reducedMotion: reduced,
+        origin: window.location.origin,
+        tagRoot: mount ?? container.parentElement,
+        toneVersion,
+        year: thenYear,
+      });
+    });
+    // The Base on the backdrop (no vignette over the paper map) and in the URL: replaceState, no history entry (Req
+    // 60.3, 52.2).
+    const backdrop = container.closest<HTMLElement>("[data-map-shell]");
+    if (backdrop) backdrop.dataset.base = controller.getState().base;
+    const offBaseUrl = controller.subscribeTo((s) => s.base, (b) => {
+      if (backdrop) backdrop.dataset.base = b;
+      const next = withBase(window.location.search, b);
+      if (next !== window.location.search) window.history.replaceState(window.history.state, "", `${window.location.pathname}${next}${window.location.hash}`);
     });
     // Fixture_Mode builds only (the E2E_Suite's `queryRenderedFeatures`, task 6.18): the shell says so on the server.
     const fixtures = container.closest<HTMLElement>("[data-map-shell]")?.dataset.fixtures === "on";
@@ -191,7 +242,10 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
 
     return () => {
       disposed = true;
-      offExplore();
+      offLive?.();
+      offFly();
+      offBaseUrl();
+      if (backdrop) delete backdrop.dataset.base;
       if (fixtures) delete (window as unknown as { __poMaps?: unknown }).__poMaps;
       offOverlay();
       setReady(null);
@@ -223,6 +277,7 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
       />
       {live && ready ? <PinTag map={ready.map} controller={ready.controller} /> : null}
       {live ? <ZoomButtons onZoomIn={() => zoomBy(1)} onZoomOut={() => zoomBy(-1)} /> : null}
+      {live && ready ? <BaseSwitch controller={ready.controller} /> : null}
     </>
   );
 }

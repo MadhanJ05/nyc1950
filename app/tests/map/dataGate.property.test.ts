@@ -63,7 +63,7 @@ describe("the Map_Data gate (examples)", () => {
     expect(at(13)).toEqual(["landmarks", "avenues"]);
     expect(at(13.5)).toEqual(["landmarks", "avenues", "districts"]);
     expect(at(14)).toEqual(["landmarks", "avenues", "districts", "vanished"]);
-    expect(at(14.5)).toEqual([...MAP_DATA_SETS]);
+    expect(at(14.5)).toEqual(MAP_DATA_SETS.filter((s) => s !== "basemap")); // the Basemap_Set only in Map
   });
   it("asks for nothing before the first frame or with every layer off", () => {
     expect(filesToRequest({ firstFrame: false, zoom: 18, toggles: on, requested: new Set(), available: all })).toEqual([]);

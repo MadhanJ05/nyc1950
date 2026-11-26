@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchOnMap } from "@/components/map/useSearchOnMap";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ProgressLine } from "@/components/ProgressLine/ProgressLine";
 import type { PersonOut } from "@/lib/reader/types";
@@ -125,6 +126,8 @@ export function SearchApp({
   useEffect(() => (mode === "home" ? () => stopRef.current?.() : undefined), [mode]);
 
   const { person: moment, holding } = useFoundMoment(mode === "home" ? state : null);
+  // Map_Home: the Search's districts and Pin on the map, and the Flight to them (nyc-map task 8.3).
+  useSearchOnMap(mode === "home" ? state : null, backHome);
   const done = state?.phase === "done";
   const showRecord = state !== null && done && hasRecord(state.result) && !holding;
 

@@ -69,9 +69,12 @@ describe("label layers (design 5.1 and 5.2)", () => {
     expect(layers.some((l) => (l as AnyLayer).source === MAP_DATA_SOURCE.districts && l.type === "fill")).toBe(false);
   });
 
-  it("draws no line under a Street_Label (Req 40.7)", () => {
+  it("draws no line under a Street_Label in Photo (Req 40.7); only the hidden Drawn_Map layers draw street lines", () => {
     for (const l of layers as AnyLayer[]) {
-      if (l.source === MAP_DATA_SOURCE.streets || l.source === MAP_DATA_SOURCE.avenues) expect(l.type, l.id).toBe("symbol");
+      if (l.source !== MAP_DATA_SOURCE.streets && l.source !== MAP_DATA_SOURCE.avenues) continue;
+      if (l.type === "symbol") continue;
+      expect(l.id.startsWith("map-"), l.id).toBe(true);
+      expect((l.layout as { visibility?: string } | undefined)?.visibility, l.id).toBe("none");
     }
   });
 

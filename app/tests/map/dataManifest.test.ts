@@ -19,7 +19,7 @@ const PUBLIC = join(APP, "public");
 const SRC = join(APP, "src");
 
 /** The file-set keys of the manifest (pipeline/map_data.py FILE_SETS); `glyphs` is the other key. */
-const FILE_SETS = ["avenues", "districts", "landmarks", "landmarks_fixture", "streets", "vanished"] as const;
+const FILE_SETS = ["avenues", "basemap", "districts", "landmarks", "landmarks_fixture", "streets", "vanished"] as const;
 const NULLABLE = new Set<string>(["landmarks_fixture"]);
 const GLYPH_ROLES = ["mono", "text"] as const;
 const GLYPH_RANGE = "0-255.pbf";

@@ -3,8 +3,9 @@
 `.venv/bin/python pipeline/build_colour_masks.py`, offline, no network. Writes `data/ref/colour_masks.json`, the
 server-only vector data the Tile_Proxy rasterises into Class_Masks:
 
-- `water`: Shoreline_1950 (`data/ref/shoreline_1950.json`) when it exists, else TIGER 2024 AREAWATER of the six
-  counties the Manhattan_Tile_Bounds reach; then the sourced water polygons of `data/ref/shoreline_corrections.json`.
+- `water`: Shoreline_1950 (`data/ref/shoreline_1950.json`, which holds the sourced corrections) when it exists, else
+  TIGER 2024 AREAWATER of the six counties the Manhattan_Tile_Bounds reach plus the sourced water polygons of
+  `data/ref/shoreline_corrections.json`.
 - `park`: TIGER 2024 AREALM (NY), MTFCC K2180 to K2189.
 - `street`: TIGER 2024 Manhattan edges of MTFCC S1100, S1200 and S1400 with a name that the Street_Name_Table does not
   exclude, plus the Vanished_Streets (1950 streets TIGER no longer has); `w` is 28 m for an Avenue_Class line, else 16.
@@ -202,12 +203,14 @@ def read_json(path, default=None):
 
 
 # ---------- build ----------
-def build(water, parks, streets, corrections):
-    """The Colour_Mask_Data object from in-memory inputs (sorted, so any input order gives the same bytes)."""
+def build(water, parks, streets, corrections, piers=()):
+    """The Colour_Mask_Data object from in-memory inputs (sorted, so any input order gives the same bytes). `pier`
+    polygons (Shoreline_1950) are land over the water: the rasteriser subtracts them from the water coverage."""
     water = list(water) + [[c["ring"]] for c in corrections.get("water", ())]
     key = lambda p: json.dumps(p, separators=(",", ":"))
     doc = {
         "park": sorted(parks, key=key),
+        "pier": sorted(piers, key=key),
         "street": sorted(streets, key=lambda s: (s["w"], key(s["line"]))),
         "version": 1,
         "water": sorted(water, key=key),
@@ -227,20 +230,24 @@ def run_build(argv=None):
     corrections = read_json(CORRECTIONS, {"water": []})
     shoreline = read_json(SHORELINE)
     if shoreline is not None:
+        # Shoreline_1950 already holds the sourced corrections (pipeline/build_shoreline_1950.py).
         water = [p for p in shoreline.get("water", ())]
+        piers = [p for p in shoreline.get("piers", ())]
+        corrections = {"water": []}
         water_source = "shoreline_1950"
     else:
         water = read_water(args.tiger_dir, box)
+        piers = []
         water_source = "tiger_areawater (shoreline_1950.json not built yet)"
     parks = read_parks(args.tiger_dir, box)
     vanished = (read_json(VANISHED, {"lines": []}) or {"lines": []})["lines"]
     streets = read_streets(args.tiger_dir, table, box, vanished)
-    doc = build(water, parks, streets, corrections)
+    doc = build(water, parks, streets, corrections, piers)
     data = map_data.data_bytes(doc) + b"\n"
     if len(data) > LIMIT_BYTES:
         raise CheckFailed(f"colour_masks.json is {len(data)} bytes, limit {LIMIT_BYTES}")
     map_data._write_atomic(args.out, data)
-    print(f"colour masks: {len(doc['water'])} water, {len(doc['park'])} park, {len(doc['street'])} street features "
+    print(f"colour masks: {len(doc['water'])} water, {sum(len(p) for p in doc['pier'])} pier rings, {len(doc['park'])} park, {len(doc['street'])} street features "
           f"(water from {water_source}); {len(data)} B, sha8 {doc['sha8']}")
 
 

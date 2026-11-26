@@ -53,3 +53,16 @@
     left: calc(424px + 12px);
   }
 }
+
+/* One line per Base (nyc-map Req 58): the island sets data-base on the shell. */
+.drawn {
+  display: none;
+}
+
+:global([data-base="map"]) .drawn {
+  display: block;
+}
+
+:global([data-base="map"]) .photo {
+  display: none;
+}

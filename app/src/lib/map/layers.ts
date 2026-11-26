@@ -15,7 +15,7 @@
 import type { MapOptions } from "maplibre-gl";
 import manifest from "./dataManifest.json";
 import { MAP_DATA_SOURCE } from "./dataGate";
-import { MAP_TOKENS } from "./tokens";
+import { MAP_TOKENS, MAP_VIEW_PALETTE } from "./tokens";
 
 /** MapLibre's style object, as the installed maplibre-gl types it (MapOptions.style minus the style-URL form). */
 export type StyleSpecification = Exclude<NonNullable<MapOptions["style"]>, string>;
@@ -37,6 +37,7 @@ export const OVERLAY_SOURCES = [SEARCH_DISTRICTS_SOURCE, SEARCH_VANISHED_SOURCE,
 
 /** The Map_Data sources (task 6.13): empty until the data gate sets each to its committed file's URL. */
 export const MAP_DATA_SOURCES = [
+  MAP_DATA_SOURCE.basemap,
   MAP_DATA_SOURCE.districts,
   MAP_DATA_SOURCE.avenues,
   MAP_DATA_SOURCE.streets,
@@ -66,6 +67,17 @@ export const ESTIMATED_RING_ICON = "po-estimated-ring";
  * them), so one stepped layer would already show a half-dashed line between 13 and 14 (Req 13.1).
  */
 export const LAYER_ORDER = Object.freeze([
+  "map-land",
+  "map-pier",
+  "map-water",
+  "map-park",
+  "map-park-edge",
+  "map-avenue-casing",
+  "map-street-casing",
+  "map-street",
+  "map-avenue",
+  "map-rail",
+  "map-el",
   "districts-explore",
   "search-district-fill",
   "search-district-line",
@@ -116,6 +128,20 @@ export const LABEL_ZOOM = Object.freeze({
 export const EXPLORE_DISTRICT_LINE = { width: 1, opacity: 0.35 } as const;
 /** A newly loaded label set fades in over this many ms (none under reduced motion). */
 export const LABEL_FADE_MS = 300;
+
+/** The Drawn_Map layers (design 24.4): visible only while the Base is Map. `map-el` comes with group 7. */
+export const DRAWN_MAP_LAYERS: readonly LayerId[] = Object.freeze(LAYER_ORDER.filter((id) => id.startsWith("map-")));
+
+/** Line widths of the Drawn_Map by zoom (design 24.4), px; casings add 1.5 px. */
+export const DRAWN_WIDTH = Object.freeze({
+  street: [12, 0, 14, 1, 17, 8] as const,
+  avenue: [12, 1, 14, 3, 17, 14] as const,
+  casingPx: 1.5,
+  railPx: 1.5,
+});
+
+const widthExpr = (stops: readonly number[], add = 0) =>
+  ["interpolate", ["exponential", 1.6], ["zoom"], stops[0], stops[1] + add, stops[2], stops[3] + add, stops[4], stops[5] + add] as never;
 
 /** The layers each Layers_Control toggle shows and hides (Req 37.7). Search overlays are never switched. */
 export const TOGGLE_LAYERS = Object.freeze({
@@ -293,8 +319,70 @@ function layerSpecs(stacks: GlyphStacks): Partial<Record<LayerId, LayerSpecifica
         },
       }
     : {};
+  const M = MAP_VIEW_PALETTE;
+  const B = MAP_DATA_SOURCE.basemap;
+  const hidden = { visibility: "none" } as const;
+  const kind = (k: string): Filter => ["==", ["get", "k"], k];
+  const cls = (c: string): Filter => ["==", ["get", "c"], c];
+  const drawn: Partial<Record<LayerId, LayerSpecification>> = {
+    "map-land": { id: "map-land", type: "fill", source: B, filter: kind("land"), layout: hidden, paint: { "fill-color": M.manhattanLand } },
+    "map-pier": { id: "map-pier", type: "fill", source: B, filter: kind("pier"), layout: hidden, paint: { "fill-color": M.manhattanLand } },
+    "map-water": { id: "map-water", type: "fill", source: B, filter: kind("water"), layout: hidden, paint: { "fill-color": M.water } },
+    "map-park": { id: "map-park", type: "fill", source: B, filter: kind("park"), layout: hidden, paint: { "fill-color": M.park } },
+    "map-park-edge": {
+      id: "map-park-edge",
+      type: "line",
+      source: B,
+      filter: kind("park"),
+      layout: hidden,
+      paint: { "line-color": M.parkEdge, "line-width": 1 },
+    },
+    "map-avenue-casing": {
+      id: "map-avenue-casing",
+      type: "line",
+      source: S.streets,
+      filter: cls("avenue"),
+      layout: { ...hidden, ...ROUND },
+      paint: { "line-color": M.avenueCasing, "line-width": widthExpr(DRAWN_WIDTH.avenue, DRAWN_WIDTH.casingPx) },
+    },
+    "map-street-casing": {
+      id: "map-street-casing",
+      type: "line",
+      source: S.streets,
+      minzoom: 13,
+      filter: cls("street"),
+      layout: { ...hidden, ...ROUND },
+      paint: { "line-color": M.streetCasing, "line-width": widthExpr(DRAWN_WIDTH.street, DRAWN_WIDTH.casingPx) },
+    },
+    "map-street": {
+      id: "map-street",
+      type: "line",
+      source: S.streets,
+      minzoom: 13,
+      filter: cls("street"),
+      layout: { ...hidden, ...ROUND },
+      paint: { "line-color": M.street, "line-width": widthExpr(DRAWN_WIDTH.street) },
+    },
+    "map-avenue": {
+      id: "map-avenue",
+      type: "line",
+      source: S.streets,
+      filter: cls("avenue"),
+      layout: { ...hidden, ...ROUND },
+      paint: { "line-color": M.avenue, "line-width": widthExpr(DRAWN_WIDTH.avenue) },
+    },
+    "map-rail": {
+      id: "map-rail",
+      type: "line",
+      source: B,
+      filter: kind("rail"),
+      layout: hidden,
+      paint: { "line-color": M.rail, "line-width": DRAWN_WIDTH.railPx },
+    },
+  };
   return {
     ...text,
+    ...drawn,
     "districts-explore": {
       id: "districts-explore",
       type: "line",

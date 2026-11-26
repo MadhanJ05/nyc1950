@@ -26,12 +26,15 @@ import { tileLevelsFor, tilesForCamera, toWorld, homePadding, VIEWPORTS, type Vi
 import { HERO_IMAGES, heroCamera, heroCentrePx, heroFileName, heroScale, type HeroFormat } from "../src/lib/map/hero";
 import { intersectsBounds, tileExtent } from "../src/lib/tiles/bounds";
 import { readFixtureTile } from "../src/lib/tiles/fixtureTiles";
+import { loadColourMasks } from "../src/lib/tiles/masks";
 import { decodeTileRgb, noDataPixel, TILE_SIZE, toneTileRaw, toneVersion } from "../src/lib/tiles/tone";
 import type { TileAddress } from "../src/lib/tiles/validate";
 
 const APP_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const FIXTURE_ROOT = path.join(APP_DIR, "tests", "fixtures", "map-tiles");
 export const OUT_DIR = path.join(APP_DIR, "public", "map-hero");
+/** The committed Colour_Mask_Data (pipeline/build_colour_masks.py): the Hero_Image is coloured with it (task 6A.9). */
+export const COLOUR_MASKS = path.join(APP_DIR, "..", "data", "ref", "colour_masks.json");
 
 const LAYER = "1951" as const;
 /** `--ink`, the ground where no tile is served. */
@@ -57,10 +60,10 @@ export const QUALITY_RANGE: Readonly<Record<HeroFormat, { min: number; max: numb
  * its cap, the one at q + 1 is over it), so after a rebuild that changes a quality, update it here.
  */
 export const COMMITTED_QUALITY: Readonly<Record<string, number>> = {
-  "hero-desktop.avif": 38,
-  "hero-desktop.webp": 34,
+  "hero-desktop.avif": 36,
+  "hero-desktop.webp": 33,
   "hero-mobile.avif": 34,
-  "hero-mobile.webp": 28,
+  "hero-mobile.webp": 27,
 };
 
 /** Every encoder option, pinned (Req 29.2). No metadata is written: sharp strips it unless asked to keep it. */
@@ -296,6 +299,7 @@ export async function encodeWithinCap(
 
 /** The in-memory core: tile source in, the four Hero_Image buffers out. */
 export async function buildHero(readTile: TileSource = fixtureTileSource()): Promise<HeroBuild> {
+  loadColourMasks(COLOUR_MASKS);
   const frames: Omit<HeroFrame, "rgb">[] = [];
   const files: HeroFile[] = [];
   for (const c of VIEWPORT_ORDER) {

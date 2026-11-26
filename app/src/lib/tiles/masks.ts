@@ -9,7 +9,7 @@
 // 256 * 2^z; a sample: an integer pixel index plus a binary fraction). No value depends on the tile's own origin, so two
 // tiles compute bit-identical coverage for any world pixel they share. Nothing reads a neighbouring pixel.
 
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 type Pos = readonly [number, number];
@@ -18,6 +18,8 @@ export interface ColourMaskData {
   sha8: string;
   water: Pos[][][];
   park: Pos[][][];
+  /** Shoreline_1950 piers: land over the water (the water coverage is reduced by them). Optional in older files. */
+  pier?: Pos[][][];
   street: { w: number; line: Pos[] }[];
 }
 
@@ -35,8 +37,9 @@ export interface MaskIndex {
   sha8: string;
   water: Poly[];
   park: Poly[];
+  pier: Poly[];
   street: Line[];
-  grid: Map<number, { water: number[]; park: number[]; street: number[] }>;
+  grid: Map<number, { water: number[]; park: number[]; pier: number[]; street: number[] }>;
 }
 
 export const SUB = 4; // sub-samples per pixel side
@@ -86,45 +89,50 @@ export function indexColourMasks(data: ColourMaskData): MaskIndex {
     const rings = p.map(ringWorld);
     return { rings, bbox: bboxOf(rings) };
   });
+  const pier = (data.pier ?? []).map((p) => {
+    const rings = p.map(ringWorld);
+    return { rings, bbox: bboxOf(rings) };
+  });
   const street = data.street.map((s) => {
     const pts = ringWorld(s.line);
     const lat = s.line.reduce((t, p) => t + p[1], 0) / s.line.length;
     const half = s.w / 2 / (EARTH_M * Math.cos((lat * Math.PI) / 180));
     return { pts, half, bbox: bboxOf([pts], half) };
   });
-  const grid = new Map<number, { water: number[]; park: number[]; street: number[] }>();
-  const add = (kind: "water" | "park" | "street", i: number, [x0, y0, x1, y1]: [number, number, number, number]) => {
+  const grid = new Map<number, { water: number[]; park: number[]; pier: number[]; street: number[] }>();
+  const add = (kind: "water" | "park" | "pier" | "street", i: number, [x0, y0, x1, y1]: [number, number, number, number]) => {
     for (let gx = Math.floor(x0 * GRID_N); gx <= Math.floor(x1 * GRID_N); gx++) {
       for (let gy = Math.floor(y0 * GRID_N); gy <= Math.floor(y1 * GRID_N); gy++) {
         const k = gy * GRID_N + gx;
         let cell = grid.get(k);
-        if (!cell) grid.set(k, (cell = { water: [], park: [], street: [] }));
+        if (!cell) grid.set(k, (cell = { water: [], park: [], pier: [], street: [] }));
         cell[kind].push(i);
       }
     }
   };
   water.forEach((p, i) => add("water", i, p.bbox));
   park.forEach((p, i) => add("park", i, p.bbox));
+  pier.forEach((p, i) => add("pier", i, p.bbox));
   street.forEach((l, i) => add("street", i, l.bbox));
-  return { sha8: data.sha8, water, park, street, grid };
+  return { sha8: data.sha8, water, park, pier, street, grid };
 }
 
 let cached: MaskIndex | undefined;
 
-/** The Colour_Mask_Data path the Tile_Proxy reads: `<cwd>/data/colour_masks.json` (copy-data.mjs). */
-export const colourMasksPath = (cwd = process.cwd()): string => path.join(cwd, "data", "colour_masks.json");
-
 /**
- * The indexed Colour_Mask_Data, read once per server instance. Tests and the offline builders may pass a file; when the
- * route copy is absent (a dev server before `prebuild`), the committed `../data/ref/colour_masks.json` is used.
+ * The indexed Colour_Mask_Data. With no argument it is read once per server instance from the route copy
+ * `<cwd>/data/colour_masks.json` (copy-data.mjs, traced for /api/tiles only), a statically scoped path. Tests and the
+ * offline builders pass the committed `data/ref/colour_masks.json` explicitly; that read is not traced.
  */
 export function loadColourMasks(file?: string): MaskIndex {
-  if (!file && cached) return cached;
-  let p = file ?? colourMasksPath();
-  if (!file && !existsSync(p)) p = path.join(process.cwd(), "..", "data", "ref", "colour_masks.json");
-  const index = indexColourMasks(JSON.parse(readFileSync(p, "utf8")) as ColourMaskData);
-  if (!file) cached = index;
-  return index;
+  if (file !== undefined) {
+    const index = indexColourMasks(JSON.parse(readFileSync(/*turbopackIgnore: true*/ file, "utf8")) as ColourMaskData);
+    cached = index;
+    return index;
+  }
+  if (cached) return cached;
+  cached = indexColourMasks(JSON.parse(readFileSync(path.join(process.cwd(), "data", "colour_masks.json"), "utf8")) as ColourMaskData);
+  return cached;
 }
 
 /** The Colour_Mask_Data `sha8` for the Tone_Version, or "none" when the file cannot be read. */
@@ -136,7 +144,7 @@ export function colourMasksSha8(): string {
   }
 }
 
-function candidates(index: MaskIndex, kind: "water" | "park" | "street", box: [number, number, number, number]): number[] {
+function candidates(index: MaskIndex, kind: "water" | "park" | "pier" | "street", box: [number, number, number, number]): number[] {
   const seen = new Set<number>();
   for (let gx = Math.floor(box[0] * GRID_N); gx <= Math.floor(box[2] * GRID_N); gx++) {
     for (let gy = Math.floor(box[1] * GRID_N); gy <= Math.floor(box[3] * GRID_N); gy++) {
@@ -282,7 +290,7 @@ export function classMasks(index: MaskIndex, z: number, x: number, y: number, ma
   const oy = tile * y - margin;
   const box: [number, number, number, number] = [ox / scale, oy / scale, (ox + n) / scale, (oy + n) / scale];
   const S = n * SUB;
-  const run = (kind: "water" | "park"): Uint8Array => {
+  const run = (kind: "water" | "park" | "pier"): Uint8Array => {
     const polys = candidates(index, kind, box).map((i) => index[kind][i]).filter((p) => meets(p.bbox, box));
     if (polys.length === 0) return new Uint8Array(n * n);
     const bits = new Uint8Array(S * S);
@@ -299,5 +307,9 @@ export function classMasks(index: MaskIndex, z: number, x: number, y: number, ma
       street = coverage(bits, n);
     }
   }
-  return { size: n, water: run("water"), park: run("park"), street };
+  // Piers (Shoreline_1950) are land over the water: the water coverage is reduced by theirs.
+  const water = run("water");
+  const pier = run("pier");
+  for (let p = 0; p < water.length; p++) if (pier[p]) water[p] = Math.max(0, water[p] - pier[p]);
+  return { size: n, water, park: run("park"), street };
 }

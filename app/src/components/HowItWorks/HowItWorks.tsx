@@ -89,6 +89,25 @@ export function HowItWorksView({ figures }: { figures: readonly BaselineFigure[]
         </p>
       </section>
 
+      <section className={styles.block} aria-labelledby="colour">
+        <h2 id="colour" className={styles.heading}>
+          Colour and the drawn map
+        </h2>
+        <p className={styles.text}>
+          The city&rsquo;s old aerial photographs are black and white. The colour you see is an interpretation drawn from map
+          data, not from the photograph: water, parks and streets come from public map files of the city, and the light
+          and dark of every roof come from the photograph itself. No colour comes from a model.
+        </p>
+        <p className={styles.text}>
+          Press &ldquo;Show original&rdquo; on the map to see the photograph exactly as it was taken.
+        </p>
+        <p className={styles.text}>
+          &ldquo;Map&rdquo; switches to a drawn map of the city in 1950: its water, parks, rail lines and every street under
+          its 1950 name. It draws no buildings, because no record of every building of that year exists, and today&rsquo;s
+          buildings did not all stand then. Land made later, such as Battery Park City, is drawn as the river it was.
+        </p>
+      </section>
+
       <section className={styles.block} aria-labelledby="credits">
         <h2 id="credits" className={styles.heading}>
           Sources and credits

@@ -75,3 +75,30 @@ for (const vp of [
     expect(foreign, "requests that left the local server").toEqual([]);
   });
 }
+
+// Property 38 (nyc-map task 6B.8): after the switch to Map no /api/tiles request is made, and the URL carries base=map.
+for (const vp of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(`the drawn map at ${vp.width} px makes no tile request after the switch to Map`, { tag: "@world-main" }, async ({ page, context }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize(vp);
+    await page.goto("/", { waitUntil: "load" });
+    await expect(page.locator("[data-hero-image] img")).toBeVisible();
+    await page.keyboard.press("Shift");
+    await expect(page.locator('[data-map-island-mount][data-first-frame="true"]')).toBeAttached({ timeout: 20_000 });
+    await page.locator('[data-map-control="base"] button[data-base="map"]').click();
+    await page.waitForTimeout(600); // the 300 ms cross-fade, then the raster layer is hidden
+    const tiles: string[] = [];
+    context.on("request", (r) => {
+      if (new URL(r.url()).pathname.startsWith("/api/tiles/")) tiles.push(r.url());
+    });
+    await jumpAndIdle(page, -73.986638, 40.727296, 16);
+    await jumpAndIdle(page, -73.9772, 40.754, 13);
+    expect(tiles, "tile requests in Map").toEqual([]);
+    expect(new URL(page.url()).searchParams.get("base")).toBe("map");
+    const drawn = await rendered(page, ["map-water", "map-land", "map-avenue"]);
+    expect(drawn.length, "Drawn_Map features rendered").toBeGreaterThan(0);
+  });
+}

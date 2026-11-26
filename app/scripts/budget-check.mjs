@@ -386,7 +386,7 @@ function mapChecks(buildDir, root, gzipBytes) {
 }
 
 /** Gzip limits of the Map_Data sets (Req 54.1), in KiB (1024 B) as pipeline/map_data.py GZIP_LIMITS. */
-export const MAP_DATA_LIMITS_KIB = Object.freeze({ districts: 60, avenues: 40, streets: 200, vanished: 20, landmarks: 40 });
+export const MAP_DATA_LIMITS_KIB = Object.freeze({ districts: 60, avenues: 40, streets: 200, vanished: 20, landmarks: 40, basemap: 120 });
 /** Each glyph file at most 120 KB uncompressed (KiB, as scripts/build-glyphs.ts), and at most four stacks (Req 42.3). */
 export const GLYPH_LIMIT_KIB = 120;
 export const GLYPH_MAX_STACKS = 4;

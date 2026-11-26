@@ -24,11 +24,11 @@ MANIFEST = os.path.join(REPO, "app", "src", "lib", "map", "dataManifest.json")
 
 # The keys of dataManifest.json (design, Data Models: DataManifest). `glyphs` is {mono, text} (written by the
 # Glyph_Builder); `landmarks_fixture` may be null; every other value is a `<set>.<sha8>.json` file name.
-FILE_SETS = ("avenues", "districts", "landmarks", "landmarks_fixture", "streets", "vanished")
+FILE_SETS = ("avenues", "basemap", "districts", "landmarks", "landmarks_fixture", "streets", "vanished")
 MANIFEST_KEYS = tuple(sorted(FILE_SETS + ("glyphs",)))
 # Gzip limits of Requirement 54.1 (bytes). The fixture has no limit of its own.
 GZIP_LIMITS = {"districts": 60 * 1024, "avenues": 40 * 1024, "streets": 200 * 1024,
-               "vanished": 20 * 1024, "landmarks": 40 * 1024}
+               "vanished": 20 * 1024, "landmarks": 40 * 1024, "basemap": 120 * 1024}   # basemap: Req 58.5
 
 EXIT_OK, EXIT_FAILED, EXIT_MISSING = 0, 1, 2
 PLACES = 5

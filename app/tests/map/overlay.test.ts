@@ -11,7 +11,7 @@ import { EMPTY_OVERLAY, type SearchOverlay } from "@/lib/map/controller";
 import { DISTRICT_DASH_ZOOM, LAYER_ORDER, PIN_SOURCE, SEARCH_DISTRICTS_SOURCE, SEARCH_VANISHED_SOURCE, sharedOverlay } from "@/lib/map/layers";
 import { ESTIMATED_RING, estimatedRingImage, lineMidpoint, overlayData, pinTagText } from "@/lib/map/overlay";
 import { buildStyles } from "@/lib/map/style";
-import { MAP_TOKENS } from "@/lib/map/tokens";
+import { MAP_TOKENS, MAP_VIEW_PALETTE } from "@/lib/map/tokens";
 import type { LookupOutcome } from "@/lib/reader/types";
 
 const SRC = join(__dirname, "..", "..", "src");
@@ -117,11 +117,13 @@ describe("search layers (Req 13.1, 13.5, 13.11, 13.12)", () => {
     const text = JSON.stringify(layers);
     const colours = [...text.matchAll(/"[a-z-]+-color":"([^"]+)"/g)].map((m) => m[1]);
     expect(colours.length).toBeGreaterThan(0);
-    for (const c of colours) expect(Object.values(MAP_TOKENS)).toContain(c);
+    // Design_Tokens, and the Drawn_Map palette of the steering's Map view table (Req 58.3).
+    for (const c of colours) expect([...Object.values(MAP_TOKENS), ...Object.values(MAP_VIEW_PALETTE)]).toContain(c);
     const gets = [...text.matchAll(/\["get","([^"]+)"\]/g)].map((m) => m[1]);
     // Req 13.12: no Person_Record value. `n`/`t` are street names from Map_Data, `ed` an ED id, `label` the
     // "DISTRICT <ed> · 1950" text of a Search District_Label.
-    expect(new Set(gets)).toEqual(new Set(["estimated", "ed", "n", "t", "label"]));
+    // `k` is a Basemap_Set kind and `c` a street class (Drawn_Map, Req 58.2).
+    expect(new Set(gets)).toEqual(new Set(["estimated", "ed", "n", "t", "label", "k", "c"]));
     expect(text).not.toMatch(/"(name|given|surname|age|occupation|race|relationship|sex|person\w*)"/i);
   });
 
@@ -133,6 +135,17 @@ describe("search layers (Req 13.1, 13.5, 13.11, 13.12)", () => {
   // nyc-map task 5.6. Validates: Requirements 13.1.
   it("exports exactly the design 5.1 order, and both styles draw background, aerial, then that order", () => {
     expect([...LAYER_ORDER]).toEqual([
+      "map-land",
+      "map-pier",
+      "map-water",
+      "map-park",
+      "map-park-edge",
+      "map-avenue-casing",
+      "map-street-casing",
+      "map-street",
+      "map-avenue",
+      "map-rail",
+      "map-el",
       "districts-explore",
       "search-district-fill",
       "search-district-line",

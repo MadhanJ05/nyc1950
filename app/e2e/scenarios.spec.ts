@@ -41,8 +41,9 @@ const worldOf = (e: Entry): string => e.world ?? "main";
 async function assertNoChoiceControl(page: import("@playwright/test").Page): Promise<void> {
   const found = await page.evaluate(() => {
     // The address form's own Combobox (a closed listbox of suggestions) is the search input, not a choice of the search flow.
+    // The Map_Controls (nyc-map Req 60.4: the Base_Switch and "Show original") change the view, not the answer.
     const hits = [...document.querySelectorAll("[data-choice], [aria-pressed], select, [role=radio], [role=listbox], [role=option]")]
-      .filter((el) => el.closest("form") === null)
+      .filter((el) => el.closest("form") === null && el.closest("[data-map-control]") === null)
       .map((el) => el.tagName.toLowerCase());
     const text = document.body.innerText;
     if (/\b(pick|choose|select one)\b/i.test(text)) hits.push("text:pick/choose/select one");

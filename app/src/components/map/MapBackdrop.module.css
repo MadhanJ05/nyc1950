@@ -89,3 +89,8 @@
     --vignette-at: calc(50% + 212px) 50%;
   }
 }
+
+/* The Drawn_Map (nyc-map Req 58.3): the paper map has no lamp vignette; the Base is set on the backdrop by the island. */
+:global([data-base="map"]) .vignette {
+  opacity: 0;
+}

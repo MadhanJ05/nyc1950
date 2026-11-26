@@ -967,6 +967,8 @@ The Tile_Recorder gets a plan named `shoreline`: every zoom 15 tile of the `1951
 
 Without the tile set, steps 1 to 6 are skipped and the report says `shoreline_tiles_missing`.
 
+**As built (26 Nov 2026, coordinator).** The recorded set is 175 tiles (`app/scripts/record-shoreline.ts`: every zoom 15 tile whose water coverage is mixed, plus the all-water tiles beside them). In the 1951 photograph the pier sheds are darker than the water, so step 2 is replaced by a structure test: within TIGER water of a water body of at least 1 km² (rivers and harbour, not park lakes) and within 400 m of TIGER land, a pixel is a structure when it differs by more than 22 gray levels from the local water level (the mean of smooth water pixels over about 300 m) or its 5 × 5 gray range exceeds 34; pixels within 12 px of the blank survey area and of the TIGER bridge lines (carried 1.2 km on across the county line) are never structures. After a 1 px closing and opening, the components joined to TIGER land with at least 70 px (about 1,600 m²) are the 1950 piers, traced along pixel edges into one even-odd polygon and simplified at 2 m. No TIGER land is turned into water except by the sourced corrections. The Colour_Mask_Data carries the piers as `pier`, and the rasteriser subtracts their coverage from the water's.
+
 #### 24.3 The Basemap_Set
 
 `pipeline/build_basemap.py` writes `app/public/map-data/basemap.<sha8>.json`, at most 120 KB gzip. Each feature has one property `k`:
@@ -977,7 +979,7 @@ Without the tile set, steps 1 to 6 are skipped and the report says `shoreline_ti
 - `park`;
 - `rail`: TIGER R1xxx edges of the Manhattan file.
 
-Other land is the style's background colour. The Drawn_Map's streets are the Street_Label_Set and Avenue_Label_Set lines, drawn as lines. Req 40.7 ("no line under a Street_Label") applies to Photo only. While the Base is Map, the data gate requests the Avenue_Label_Set from zoom 11 and the Street_Label_Set from zoom 13. Other boroughs are drawn as plain land; this is a Manhattan map.
+Other land is the style's background colour. The Drawn_Map's streets are the Street_Label_Set lines (both classes), drawn as lines. **[As built 26 Nov 2026: in Map the data gate requests the Basemap_Set, the Avenue_Label_Set and the Street_Label_Set from zoom 11 and does not wait for a raster first frame; the island's first live frame in Map is the first frame with the Basemap_Set drawn. The style is built in the Base the Camera_URL names, so a page opened with `base=map` requests no tile at all.]** Req 40.7 ("no line under a Street_Label") applies to Photo only. While the Base is Map, the data gate requests the Avenue_Label_Set from zoom 11 and the Street_Label_Set from zoom 13. Other boroughs are drawn as plain land; this is a Manhattan map.
 
 #### 24.4 Layers and the Base
 

@@ -15,7 +15,7 @@ import type { AerialLayer } from "../tiles/validate";
 import manifest from "./dataManifest.json";
 import { MANIFEST_STACKS, sharedOverlay, type LayerSpecification, type SourceSpecification, type StyleSpecification } from "./layers";
 import { tileTemplate } from "./tileUrl";
-import { MAP_TOKENS } from "./tokens";
+import { MAP_TOKENS, MAP_VIEW_PALETTE } from "./tokens";
 
 export type { StyleSpecification } from "./layers";
 
@@ -66,6 +66,8 @@ export interface StyleOptions {
   glyphStacks?: readonly string[];
   /** The raster layer's `raster-fade-duration` in ms (the tile develop, Req 14.3). Default: MapLibre's own. */
   rasterFadeMs?: number;
+  /** The Base (Req 60). Map hides the raster layer and shows the Drawn_Map from the first frame. Default Photo. */
+  base?: "photo" | "map";
 }
 
 /** The Aerial_Layer an instance draws. */
@@ -88,12 +90,19 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
     maxzoom: PROXIED_ZOOM.max,
     bounds: [w, s, e, n],
   };
+  const drawn = opts.base === "map";
+  const rasterLayout = drawn ? { layout: { visibility: "none" as const } } : {};
   const base: LayerSpecification[] = [
-    { id: BACKGROUND_LAYER_ID, type: "background", paint: { "background-color": MAP_TOKENS.ink } },
+    { id: BACKGROUND_LAYER_ID, type: "background", paint: { "background-color": drawn ? MAP_VIEW_PALETTE.otherLand : MAP_TOKENS.ink } },
     opts.rasterFadeMs === undefined
-      ? { id: RASTER_LAYER_ID, type: "raster", source: RASTER_SOURCE_ID }
-      : { id: RASTER_LAYER_ID, type: "raster", source: RASTER_SOURCE_ID, paint: { "raster-fade-duration": opts.rasterFadeMs } },
+      ? { id: RASTER_LAYER_ID, type: "raster", source: RASTER_SOURCE_ID, ...rasterLayout }
+      : { id: RASTER_LAYER_ID, type: "raster", source: RASTER_SOURCE_ID, ...rasterLayout, paint: { "raster-fade-duration": opts.rasterFadeMs } },
   ];
+  if (drawn) {
+    for (const l of overlay.layers) {
+      if (l.id.startsWith("map-")) (l as { layout?: Record<string, unknown> }).layout = { ...(l as { layout?: object }).layout, visibility: "visible" };
+    }
+  }
 
   const style: StyleSpecification = {
     version: 8,

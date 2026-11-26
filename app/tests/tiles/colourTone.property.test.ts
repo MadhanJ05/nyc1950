@@ -2,7 +2,8 @@
 import fc from "fast-check";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { classMasks, indexColourMasks, type ColourMaskData } from "../../src/lib/tiles/masks";
+import path from "node:path";
+import { classMasks, indexColourMasks, loadColourMasks, type ColourMaskData } from "../../src/lib/tiles/masks";
 import {
   classColours,
   colourPixel,
@@ -16,6 +17,9 @@ import {
   type HistoricLayer,
   type Rgb,
 } from "../../src/lib/tiles/tone";
+
+// The committed Colour_Mask_Data, so the addressed tiles below are coloured as the Tile_Proxy colours them.
+loadColourMasks(path.join(import.meta.dirname, "..", "..", "..", "data", "ref", "colour_masks.json"));
 
 const QUICK = process.env.PROPERTY_QUICK === "1";
 const RUNS = QUICK ? 40 : 200;

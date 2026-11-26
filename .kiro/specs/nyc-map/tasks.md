@@ -321,7 +321,7 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - Re-run `.venv/bin/python pipeline/build_street_labels.py`, `build_vanished_streets.py`, `build_district_set.py` and `npm --prefix app run glyphs:build` and check the committed outputs are byte-identical; read the street-label report's `inside_outlines`-only list and the vanished report's San Juan Hill list and send both to the coordinator. Run `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh`; review `map-explore-z13` and `map-explore-z16` at 390 and 1440 px once. Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 36.1, 36.2, 36.4, 36.5_
 
-- [ ] 6A. The colour photo: Colour_Tone, Light_Grade and Show original
+- [x] 6A. The colour photo: Colour_Tone, Light_Grade and Show original
   - Added 26 Nov 2026 by the coordinator (owner direction "colorise it ... in a modern premium way", choice "Colour photo + map view"). Inserted after group 6 so that later numbers stay stable. Design section 23
   - [x] 6A.1 Fetch the extra TIGER files
     - `data/fetch_data.sh`: TIGER 2024 AREAWATER for 36061, 36047, 36081, 36005, 34017 and 34003, the NJ AREALM (`tl_2024_34_arealm`), and the edges of 36047, 36081 and 36005, listed like the others (the script keeps no checksums); `tests/test_fetch_data.py` covers the new entries offline. As built: the AREAWATER files; the other boroughs' edges and the NJ AREALM wait until needed (Q42)
@@ -350,46 +350,46 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
   - [x] 6A.9 Rebuild the Hero_Image in colour
     - `npm run hero:build` with the Colour_Tone; caps of Req 29 kept; the Hero alignment property (17) still passes
     - _Requirements: 56.11_
-  - [ ] 6A.10 Add the Show original toggle
+  - [x] 6A.10 Add the Show original toggle
     - `MapState.original` and `setOriginal`; the `aerial-original` source and layer added on first use; the toggle in the Base_Switch group (Photo only; before group 6B lands, beside the ZoomButtons), with `aria-pressed`, press and hold (250 ms) and Enter/Space; unit tests for the timer logic with fake timers and for "no Original_View tile before first use"
     - _Requirements: 57.1, 57.3, 57.4, 57.5_
-  - [ ] 6A.11 Say what the colour is on How it works
+  - [x] 6A.11 Say what the colour is on How it works
     - The "Colour and the drawn map" section of design 24.6 (the colour half now); a content test checks the statements of Req 57.6
     - _Requirements: 57.6_
-  - [ ] 6A.12 Checkpoint: the colour photo
+  - [x] 6A.12 Checkpoint: the colour photo
     - Rebuild the Colour_Mask_Data and check it is byte-identical; run `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh`; add and review `map-photo-z13`, `map-photo-z16` and `map-photo-original` at 390 and 1440 px; look at the recorded Hudson tiles for the two mock defects (Req 56.13). Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 36.1, 36.2, 36.4, 56.13_
 
-- [ ] 6B. The drawn map, the 1950 shoreline and the Base_Switch
+- [x] 6B. The drawn map, the 1950 shoreline and the Base_Switch
   - Added 26 Nov 2026 by the coordinator. Design section 24. The Base_Switch is here rather than with the Layers_Control (group 7) because it needs both bases and is separate from the overlays (Req 60.7)
-  - [ ] 6B.1 Record the Shoreline_Tile_Set (coordinator)
+  - [x] 6B.1 Record the Shoreline_Tile_Set (coordinator)
     - Tile_Recorder plan `shoreline` (design 24.1), run by the coordinator with the key; raw tiles in `data/shoreline-tiles/` (gitignored), committed `manifest.json` with SHA-256 per tile. Kiro never runs it
     - _Requirements: 59.1_
-  - [ ] 6B.2 Implement the Shoreline_Builder
-    - `pipeline/build_shoreline_1950.py` (design 24.2) with `data/ref/shoreline_corrections.json` (sourced: Battery Park City at least); `shoreline_tiles_missing` fallback; report and review image; tests: Battery Park City point is water, determinism (Property 39), the fallback
+  - [x] 6B.2 Implement the Shoreline_Builder
+    - `pipeline/build_shoreline_1950.py` (design 24.2) with `data/ref/shoreline_corrections.json` (sourced: Battery Park City at least); `shoreline_tiles_missing` fallback; report and review image; tests: Battery Park City point is water, determinism (Property 39), the fallback. As built 26 Nov 2026: the owner approved the recording ("yes record the piers"); 175 tiles recorded; 255 pier rings traced (design 24.2, as built)
     - _Requirements: 59.1, 59.2, 59.3, 59.4, 59.5_
-  - [ ]* 6B.3 Write property test for Shoreline_Builder determinism
+  - [x]* 6B.3 Write property test for Shoreline_Builder determinism
     - **Property 39: The Shoreline_Builder is deterministic**, `tests/test_shoreline_1950.py` (Hypothesis, small synthetic rasters and polygons)
     - **Validates: Requirements 59.5**
-  - [ ] 6B.4 Implement the Basemap builder
+  - [x] 6B.4 Implement the Basemap builder
     - `pipeline/build_basemap.py` (design 24.3), `basemap.<sha8>.json` via `map_data.py` with a 120 KB gzip limit (`GZIP_LIMITS`, `FILE_SETS`, the budget check of task 6.17); determinism test
     - _Requirements: 58.2, 58.5_
-  - [ ] 6B.5 Draw the Drawn_Map layers and the Base
+  - [x] 6B.5 Draw the Drawn_Map layers and the Base
     - `layers.ts`: the `map-*` layers of design 24.4 in the order table and a `basemap` Map_Data source; `MapState.base` and `setBase`; base-dependent visibility, background and label paint; the data gate's Map-base zooms (basemap at the first frame or first switch, avenues 11, streets 13); the `map-el` hook for group 7; unit tests for order, palette (only the steering's Map view colours), visibility per base
     - _Requirements: 58.1, 58.2, 58.3, 58.5, 58.6_
-  - [ ] 6B.6 Build the Base_Switch
+  - [x] 6B.6 Build the Base_Switch
     - `components/map/BaseSwitch.tsx` (design 24.5): two `aria-pressed` buttons in a labelled group, "Show original" beside them in Photo; 300 ms cross-fade (none under reduced motion); keyboard; 44 px targets; Property 18's exclusion list gains the Base_Switch and the "Show original" toggle (task 8.x test); component tests
     - _Requirements: 60.1, 60.2, 60.4, 60.5, 60.7_
-  - [ ] 6B.7 Carry the Base in the Camera_URL
+  - [x] 6B.7 Carry the Base in the Camera_URL
     - Task 9.11's `cameraUrl.ts` formats and parses `base=map` (until group 9 lands, a `base` reader in `lib/map/cameraUrl.ts` with only that rule, which 9.11 extends); **Property 37: The Base round-trips in the Camera_URL** (required) in the Camera_URL property test
     - **Validates: Requirements 60.3**
-  - [ ] 6B.8 Write the no-tile test for the Drawn_Map
+  - [x] 6B.8 Write the no-tile test for the Drawn_Map
     - **Property 38: The Drawn_Map requests no tile** (required): a unit test over both styles for every Base and toggle state, and an E2E flow that switches to Map and records no `/api/tiles` request after the switch
     - **Validates: Requirements 58.1**
-  - [ ] 6B.9 Finish How it works and the Compare hook
+  - [x] 6B.9 Finish How it works and the Compare hook
     - The drawn-map half of design 24.6 (no buildings, the traced shoreline); Req 60.6 noted on task 13.x so the Compare_Action shows Map left of the Divider when the Base is Map
     - _Requirements: 58.4, 60.6_
-  - [ ] 6B.10 Checkpoint: the drawn map
+  - [x] 6B.10 Checkpoint: the drawn map
     - Re-run the Shoreline_Builder and the Basemap builder and check byte-identical outputs; read the shoreline report and review image with the coordinator; run `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh`; add and review `map-drawn-z13`, `map-drawn-z16` and `map-base-switch-mobile` at 390 and 1440 px. Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 36.1, 36.2, 36.4, 59.4_
 
