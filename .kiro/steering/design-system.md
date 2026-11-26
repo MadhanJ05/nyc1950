@@ -7,7 +7,14 @@ fileMatchPattern: ["app/src/**/*.tsx", "app/src/**/*.css", "app/src/app/**/*", "
 The UI must feel like a finished, premium product: a top-0.1% hackathon submission. Read `docs/design-direction.md` before building any screen.
 
 - **Concept (New York, owner decision 25 Nov 2026):** "1950 New York", a full-screen 1951 aerial map in the manner of a premium map app. The approved first-pass mock is `docs/design-preview/map-mock-1440.jpg`; the spec is `.kiro/specs/nyc-map/`.
-  - The map is full bleed: the NYC 1951 aerial toned in the duotone (`--sepia` to `--paper`), with grain, a vignette and a lamp glow at the pin.
+  - The map is full bleed, with grain, a vignette and a lamp glow at the pin.
+  - **Colour, not duotone (owner decision 26 Nov 2026):** "we're gonna colorise it, and digitize it in a modern premium way". The owner chose two base views, like a map app's Satellite and Map buttons. References: `docs/design/colour-and-map-view/`.
+    - **Colour photo:** the 1951 and 1924 aerials are colourised from data, never by AI.
+      - Luminance comes from the photo; hue comes from class masks: water, parks, streets and built.
+      - Areas the survey left blank (New Jersey) are `--ink` with grain.
+      - The 2024 aerial stays in true colour, lightly graded to sit with the others.
+    - **Map:** a drawn 1950 map in the light "paper" palette: vector land, water, parks, 1950 streets with casings, vanished streets, rail and the Els, under the same labels.
+    - The map palettes below are the only colours used on the map canvas.
   - An opaque dark (`--ink`) panel on the left (a bottom sheet on mobile) holds search, reading progress and the record. On map pages, the mock wins over the older paper Record layout.
   - Boston pages keep the original concept: a modern microfilm reader, with a dark lamp-lit "Reading Room" for search and scan and a paper, daylight "Record" for results.
   - No ghosts, skulls, spooky fonts or Halloween clichés.
@@ -30,6 +37,33 @@ The UI must feel like a finished, premium product: a top-0.1% hackathon submissi
   | `--rule` | rgba(46,36,27,.16) |
 
   Amber is for focus, not decoration.
+- **Map palettes (map canvas only, 26 Nov 2026):**
+  - **Colour photo:** each class is a luminance ramp from dark to light. Photo luminance picks the point on the ramp.
+
+    | Class | Ramp |
+    |---|---|
+    | built, stone | #1A1918 · #4A4540 · #8F857A · #D4CABB · #F5F0E7 |
+    | built, brick | #1B1614 · #4D3A32 · #8E6C5C · #CFB7A5 · #F1E7DD |
+    | street | #222325 · #5D5F60 · #9C9D9A · #E6E6E2 |
+    | park | #141C15 · #2C3F2C · #5A7550 · #A3B38A · #DDE3C8 |
+    | water | #0C1F27 · #1B3C48 · #356170 · #7FA3AD |
+
+    Built blends stone and brick by local block brightness. Blank survey areas are `--ink`.
+  - **Map view (light paper):**
+
+    | Element | Colour |
+    |---|---|
+    | Manhattan land | #EFE9DF |
+    | Other boroughs and NJ | #E6E0D5 |
+    | Water | #AFC6CC |
+    | Park | #C9D4B4, edge #B4C29C |
+    | Street | #FFFDF8, casing #DCD3C4 |
+    | Avenue | #FFFFFF, casing #CFC4B2 |
+    | Rail | #A99F92 |
+    | Els and elevated highway | #3A332C |
+    | Labels | `--sepia`, with a `--paper` halo |
+
+    The district outline stays amber and vanished streets stay dashed `--oxblood` in both views.
 - **Texture:** inline SVG noise grain at 3–5% opacity; a lamp vignette in the Reading Room. No glassmorphism, neon or decorative gradients.
 - **Motion:** `cubic-bezier(.2,.7,.1,1)`, 300–700 ms; names "develop" with an ink fade. Everything must work under `prefers-reduced-motion` (static fallbacks).
 - **Evidence:** every person shows their handwritten line crop beside the typeset record. Click zooms into the full page with the line outlined.
