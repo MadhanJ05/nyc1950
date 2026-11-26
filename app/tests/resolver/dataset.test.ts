@@ -355,15 +355,19 @@ describe("performance on the committed Outline_Dataset (19.4, 19.5, 13.10)", () 
       }
     }
     expect(points).toHaveLength(1000);
+    // The 100 ms limit is asserted on CPU time (`process.cpuUsage`, user + system), not wall time, as in the Here_Route
+    // timing test (tests/here/route.test.ts): under the regression check's parallel vitest run, wall time includes time
+    // this process waited for a core (149 ms seen under full-suite load), which is load on the machine, not search cost.
     let slowest = 0;
     let withCandidates = 0;
     for (const { city, p } of points) {
       const cd = ds.cities[city];
-      const t0 = performance.now();
+      const c0 = process.cpuUsage();
       let found = search(cd, p);
       if (found.length === 0) found = nearby(cd, p);
       const d = decide(cd, p, found);
-      const ms = performance.now() - t0;
+      const cpu = process.cpuUsage(c0);
+      const ms = (cpu.user + cpu.system) / 1000;
       if (d.candidates.length > 0) withCandidates++;
       if (ms > slowest) slowest = ms;
       expect(ms).toBeLessThan(100);

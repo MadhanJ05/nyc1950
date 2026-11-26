@@ -9,7 +9,12 @@
 // Exit 0 when both pages are within budget, 1 when one is over, 2 when the build output is unusable.
 // nyc-map Req 5.2: it also prints each Record_Page first-load chunk (name, gzip size) and exits 1 when a chunk holds
 // the code of a lazy answer or state screen (LAZY_SCREEN_MARKERS). `--build-dir <dir>` reads another build copy.
-import { existsSync, readFileSync } from "node:fs";
+// nyc-map Req 7.4, 29.6, 29.7 (task 5.7): the `(map)` pages (the `/(map)/…/page` keys of app-path-routes-manifest.json)
+// Map_Home `/`, Map_Record `/record/manhattan/[slug]` and Map_Exhibition `/erased/san-juan-hill` at 170 KB each (a
+// route not yet in the group prints "not present"); no route's first-load JS may hold MapLibre code (MAPLIBRE_MARKERS)
+// or a Map_Chunk file; the Map_Chunk (the dynamic-import entry of react-loadable-manifest.json whose JS holds
+// MAP_ISLAND_MARKER) at 300 KB JS and 12 KB CSS. With a (map) page built, a Map_Chunk that cannot be found fails.
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -88,6 +93,117 @@ export function overBudget(bytes, limitKB) {
 }
 
 /**
+ * nyc-map Req 7.4, 29.6, 29.7. The three Map_App routes, each with the 170 KB first-load limit, once they are pages of
+ * the `(map)` route group (`/(map)/…/page` keys of app-path-routes-manifest.json). A route not yet in the group is
+ * reported as not present and is not a failure: Map_Home moves there in task 5.8, the other two in later tasks.
+ */
+export const MAP_ROUTES = [
+  { name: "Map_Home", route: "/", limitKB: 170 },
+  { name: "Map_Record", route: "/record/manhattan/[slug]", limitKB: 170 },
+  { name: "Map_Exhibition", route: "/erased/san-juan-hill", limitKB: 170 },
+];
+
+/** The Map_Chunk limits (gzip, KB = 1000 B), Req 29.7. */
+export const MAP_CHUNK_LIMITS = { jsKB: 300, cssKB: 12 };
+
+/**
+ * The marker literal of components/map/MapIsland.tsx (`data-map-island="po-map-island"`); it survives minification
+ * and occurs in no other source file, so the dynamic-import entry whose JS holds it is the Map_Chunk.
+ */
+export const MAP_ISLAND_MARKER = '"po-map-island"';
+
+/**
+ * Strings of maplibre-gl's main bundle (dist/maplibre-gl.mjs) that survive minification: an error message and three
+ * DOM class names the engine builds in JS. App code names some `maplibregl-*` classes in CSS only, never in JS, and a
+ * chunk counts as holding Map_Engine code only when it has at least MAPLIBRE_MIN_HITS of them, so one class name in
+ * app code would not trip the check and one renamed string in a MapLibre release would not blind it.
+ * tests/scripts/budgetCheck.test.ts checks every marker is still in the installed maplibre-gl.mjs.
+ */
+export const MAPLIBRE_MARKERS = [
+  "Style is not done loading",
+  "maplibregl-ctrl-attrib-inner",
+  "maplibregl-canvas-container",
+  "maplibregl-ctrl-logo",
+];
+export const MAPLIBRE_MIN_HITS = 2;
+
+/** The MapLibre markers that occur in a chunk's text. */
+export function mapLibreMarkersIn(code, markers = MAPLIBRE_MARKERS) {
+  return markers.filter((m) => code.includes(m));
+}
+
+/** True when a chunk's text holds Map_Engine code (at least MAPLIBRE_MIN_HITS markers). */
+export function hasMapLibreCode(code) {
+  return mapLibreMarkersIn(code).length >= MAPLIBRE_MIN_HITS;
+}
+
+/**
+ * The `(map)` route-group pages of an app-path-routes-manifest.json object (`{"/(map)/page": "/", …}`), as a map
+ * from the served route to the manifest key. Only `page` entries count; route handlers and other groups do not.
+ */
+export function mapGroupPages(appPathRoutes) {
+  const pages = new Map();
+  for (const [key, route] of Object.entries(appPathRoutes)) {
+    if (key.startsWith("/(map)/") && key.endsWith("/page")) pages.set(route, key);
+  }
+  return pages;
+}
+
+/**
+ * The dynamic-import entries of react-loadable-manifest.json objects, as unique file lists (paths relative to .next).
+ * Several pages list the same import; an entry is kept once per distinct file list.
+ */
+export function loadableEntries(manifests) {
+  const seen = new Map();
+  for (const manifest of manifests) {
+    for (const entry of Object.values(manifest)) {
+      const files = (entry?.files ?? []).map(normalise);
+      seen.set(files.join("\n"), files);
+    }
+  }
+  return [...seen.values()];
+}
+
+/**
+ * The Map_Chunk files: the JS and CSS of every dynamic-import entry with a JS file whose text holds
+ * MAP_ISLAND_MARKER. `readText(file)` returns a file's text. Returns null when no entry matches.
+ */
+export function mapIslandFiles(entries, readText) {
+  const js = new Set();
+  const css = new Set();
+  for (const files of entries) {
+    const scripts = files.filter((f) => f.endsWith(".js"));
+    if (!scripts.some((f) => readText(f).includes(MAP_ISLAND_MARKER))) continue;
+    for (const f of scripts) js.add(f);
+    for (const f of files.filter((f) => f.endsWith(".css"))) css.add(f);
+  }
+  return js.size ? { js: [...js], css: [...css] } : null;
+}
+
+/** Every react-loadable-manifest.json under `<buildDir>/server/app`, parsed. */
+export function readLoadableManifests(buildDir) {
+  const root = path.join(buildDir, "server/app");
+  if (!existsSync(root)) return [];
+  return readdirSync(root, { recursive: true })
+    .filter((f) => path.basename(f) === "react-loadable-manifest.json")
+    .sort()
+    .map((f) => JSON.parse(readFileSync(path.join(root, f), "utf8")));
+}
+
+/** The app-path-routes-manifest.json of a build, or `{}` when the build has none. */
+export function readAppPathRoutes(buildDir) {
+  const file = path.join(buildDir, "app-path-routes-manifest.json");
+  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+}
+
+/** Every route of .next/diagnostics/route-bundle-stats.json with its first-load chunk paths. */
+function allRouteStats(buildDir) {
+  const file = path.join(buildDir, "diagnostics/route-bundle-stats.json");
+  if (!existsSync(file)) throw new Error(`missing ${file}; run \`npm run build\` first`);
+  return JSON.parse(readFileSync(file, "utf8"));
+}
+
+/**
  * Chunks a route loads on first visit, as Next itself lists them in .next/diagnostics/route-bundle-stats.json
  * (shared bootstrap plus the layout and page entry chunks; the nomodule polyfill is not loaded by current browsers).
  */
@@ -127,18 +243,7 @@ function main() {
   const gzipBytes = (file) => gzipSync(readFileSync(path.join(buildDir, file)), { level: 9 }).length;
   let failed = false;
   for (const page of PAGES) {
-    let bytes;
-    let excluded = [];
-    try {
-      excluded = noModuleChunks(buildDir, page).map(normalise).filter((f) => existsSync(path.join(buildDir, f)));
-      const lists = firstLoadChunks(buildDir, page);
-      const listed = new Set(lists.flat().map(normalise));
-      excluded = excluded.filter((f) => listed.has(f));
-      bytes = sumGzipBytes(lists, gzipBytes, excluded);
-    } catch (err) {
-      console.error(`budget-check: ${page.name} (${page.route}): ${err.message}`);
-      process.exit(2);
-    }
+    const { bytes, excluded } = measureFirstLoad(buildDir, page, gzipBytes);
     const over = overBudget(bytes, page.limitKB);
     failed ||= over;
     console.log(`${over ? "FAIL" : "ok  "} ${page.name.padEnd(6)} ${page.route.padEnd(24)} ${(bytes / KB).toFixed(1)} KB gzip, limit ${page.limitKB} KB`);
@@ -162,7 +267,109 @@ function main() {
       failed ||= hits > 0;
     }
   }
+  failed = mapChecks(buildDir, root, gzipBytes) || failed;
   process.exit(failed ? 1 : 0);
+}
+
+/** First-load JS bytes of a route (gzip), without the noModule scripts its HTML marks. Exits 2 on unusable output. */
+function measureFirstLoad(buildDir, page, gzipBytes) {
+  try {
+    let excluded = noModuleChunks(buildDir, page).map(normalise).filter((f) => existsSync(path.join(buildDir, f)));
+    const lists = firstLoadChunks(buildDir, page);
+    const listed = new Set(lists.flat().map(normalise));
+    excluded = excluded.filter((f) => listed.has(f));
+    return { bytes: sumGzipBytes(lists, gzipBytes, excluded), excluded };
+  } catch (err) {
+    console.error(`budget-check: ${page.name} (${page.route}): ${err.message}`);
+    process.exit(2);
+  }
+}
+
+const kb = (bytes) => `${(bytes / KB).toFixed(1)} KB`;
+
+/**
+ * nyc-map Req 7.4, 29.6, 29.7: the Map_App routes at 170 KB, no Map_Engine code and no Map_Chunk file in the
+ * first-load JS of any route, and the Map_Chunk measured on its own. Returns true when a rule fails.
+ */
+function mapChecks(buildDir, root, gzipBytes) {
+  let failed = false;
+  const readText = (file) => readFileSync(path.join(buildDir, file), "utf8");
+  const mapPages = mapGroupPages(readAppPathRoutes(buildDir));
+  console.log(`     (map) route group pages in the build: ${mapPages.size ? [...mapPages.keys()].join(", ") : "none"}`);
+
+  // Req 29.6: each Map_App route at 170 KB once it is a (map) page.
+  for (const page of MAP_ROUTES) {
+    if (!mapPages.has(page.route)) {
+      console.log(`--   ${page.name.padEnd(14)} ${page.route.padEnd(26)} not present in the (map) group yet; not measured`);
+      continue;
+    }
+    const { bytes } = measureFirstLoad(buildDir, page, gzipBytes);
+    const over = overBudget(bytes, page.limitKB);
+    failed ||= over;
+    console.log(`${over ? "FAIL" : "ok  "} ${page.name.padEnd(14)} ${page.route.padEnd(26)} ${kb(bytes)} gzip first-load JS, limit ${page.limitKB} KB`);
+  }
+  // Any other (map) page (none is planned; a temporary probe, say) shares the layout and gets the same limit.
+  const named = new Set(MAP_ROUTES.map((p) => p.route));
+  for (const route of [...mapPages.keys()].filter((r) => !named.has(r)).sort()) {
+    const page = { name: "(map) page", route, limitKB: MAP_ROUTES[0].limitKB };
+    const { bytes } = measureFirstLoad(buildDir, page, gzipBytes);
+    const over = overBudget(bytes, page.limitKB);
+    failed ||= over;
+    console.log(`${over ? "FAIL" : "ok  "} ${page.name.padEnd(14)} ${route.padEnd(26)} ${kb(bytes)} gzip first-load JS, limit ${page.limitKB} KB`);
+  }
+
+  // Req 29.7: the Map_Chunk, found by its marker among the dynamic-import entries.
+  const island = mapIslandFiles(loadableEntries(readLoadableManifests(buildDir)), readText);
+  if (!island) {
+    if (mapPages.size) {
+      failed = true;
+      console.log(`FAIL Map_Chunk not found: no dynamic-import entry holds ${MAP_ISLAND_MARKER} although the build has (map) pages`);
+    } else {
+      console.log(`--   Map_Chunk not present (the build has no (map) page yet); not measured`);
+    }
+  } else {
+    const js = island.js.reduce((n, f) => n + gzipBytes(f), 0);
+    const css = island.css.reduce((n, f) => n + gzipBytes(f), 0);
+    const jsOver = overBudget(js, MAP_CHUNK_LIMITS.jsKB);
+    const cssOver = overBudget(css, MAP_CHUNK_LIMITS.cssKB);
+    console.log(`${jsOver ? "FAIL" : "ok  "} Map_Chunk JS  ${kb(js)} gzip, limit ${MAP_CHUNK_LIMITS.jsKB} KB (${island.js.join(", ")})`);
+    console.log(`${cssOver ? "FAIL" : "ok  "} Map_Chunk CSS ${kb(css)} gzip, limit ${MAP_CHUNK_LIMITS.cssKB} KB (${island.css.join(", ") || "no CSS file"})`);
+    failed ||= jsOver || cssOver;
+    // Self-check of the detector: the Map_Chunk is the one place MapLibre code must be found.
+    const found = mapLibreMarkersIn(island.js.map(readText).join("\n"));
+    const seen = found.length >= MAPLIBRE_MIN_HITS;
+    failed ||= !seen;
+    console.log(seen
+      ? `ok   MapLibre detector fires on the Map_Chunk (${found.length} of ${MAPLIBRE_MARKERS.length} markers)`
+      : `FAIL MapLibre detector finds only ${found.length} of ${MAPLIBRE_MARKERS.length} markers in the Map_Chunk; update MAPLIBRE_MARKERS`);
+  }
+  const islandJs = new Set(island?.js ?? []);
+
+  // Req 7.4, 29.6: no route's first-load JS holds Map_Engine code or a Map_Chunk file.
+  let stats;
+  try {
+    stats = allRouteStats(buildDir);
+  } catch (err) {
+    console.error(`budget-check: ${err.message}`);
+    process.exit(2);
+  }
+  for (const { route, firstLoadChunkPaths } of stats) {
+    const files = uniqueChunks([firstLoadChunkPaths]);
+    const bad = files.filter((f) => islandJs.has(f) || hasMapLibreCode(readText(f)));
+    failed ||= bad.length > 0;
+    console.log(bad.length
+      ? `FAIL MapLibre code in the first-load JS of ${route}: ${bad.join(", ")}; load it only through the map-island dynamic import`
+      : `ok   no MapLibre code in the first-load JS of ${route} (${files.length} chunks)`);
+  }
+
+  // The Map_Engine worker is a static copy in public/, fetched by the worker thread only once the map starts; it is
+  // no part of the Map_Chunk or of any first-load JS, so it is printed for information and has no limit here.
+  const engineDir = path.join(root, "public/map-engine");
+  for (const name of existsSync(engineDir) ? readdirSync(engineDir).filter((f) => f.endsWith(".js")).sort() : []) {
+    const bytes = gzipSync(readFileSync(path.join(engineDir, name)), { level: 9 }).length;
+    console.log(`info Map_Engine worker /map-engine/${name} ${kb(bytes)} gzip (separate file, loaded by the map's worker; not in the Map_Chunk sum)`);
+  }
+  return failed;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

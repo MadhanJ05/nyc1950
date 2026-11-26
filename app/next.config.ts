@@ -36,6 +36,8 @@ const nextConfig: NextConfig = {
       // Map_Tiles (<ed>.<sha8>.json) are immutable; the manifest that names them is re-read every 5 minutes.
       { source: "/map/:file([0-9A-Za-z-]+\\.[0-9a-f]+\\.json)", headers: [{ key: "Cache-Control", value: IMMUTABLE }] },
       { source: "/map/manifest.json", headers: [{ key: "Cache-Control", value: POINTER }] },
+      // The Map_Engine worker copy (scripts/copy-data.mjs): its name carries the exact maplibre-gl version.
+      { source: "/map-engine/:file(maplibre-gl-worker-[0-9]+\\.[0-9]+\\.[0-9]+\\.js)", headers: [{ key: "Cache-Control", value: IMMUTABLE }] },
     ];
   },
   outputFileTracingIncludes: {

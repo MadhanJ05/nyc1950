@@ -114,7 +114,11 @@
   transform: translateX(4px);
 }
 
-@media (min-width: 900px) {
+/*
+ * The three-column row needs room: it follows the width of the search area (HomeSearch is the query container), not the
+ * viewport, so the form stays stacked in the 424 px Map_App Panel.
+ */
+@container (min-width: 640px) {
   .fields {
     grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) auto;
     column-gap: 12px;

@@ -57,6 +57,54 @@
     "note": "Corlear Pl is a 1950 street that no longer exists: its option carries the Vanished_Label."
   },
   {
+    "screen": "map-home",
+    "state": "hero",
+    "path": "/",
+    "world": "main",
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "absent": [
+      "[data-map-island]",
+      "[data-first-frame]"
+    ],
+    "note": "Map_Home before the Map_Chunk: the Hero_Image, vignette and grain behind the Panel, no island mounted. Viewport shot, no scroll (a scroll under the pointer would be a Map_Intent); the load event has waited for the Hero_Image."
+  },
+  {
+    "screen": "map-home",
+    "state": "live",
+    "path": "/",
+    "world": "main",
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 1200
+      }
+    ],
+    "note": "A key press is the first Map_Intent: the island loads and the live 1951 map replaces the Hero_Image at the same camera. Viewport shot."
+  },
+  {
     "screen": "howitworks",
     "state": "page",
     "path": "/how-it-works",

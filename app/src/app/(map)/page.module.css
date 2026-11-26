@@ -1,0 +1,72 @@
+/*
+ * Map_Home's Panel content (nyc-map task 5.8): the existing Home content set for the Panel, a 424 px column from 900 px
+ * (360 px of text) and the full width less 40 px below it. Sizes are fixed for that column instead of following the
+ * viewport, so the question stays one focal point at 1440 px too. Colours: the Panel's surface roles only.
+ */
+.hero {
+  --hero-gap: 20px;
+
+  display: grid;
+  gap: var(--hero-gap);
+  padding-block: 20px 0;
+}
+
+.eyebrow {
+  margin: 0;
+}
+
+/* Instrument Serif, set for the column: two lines at 390 px and in the 424 px Panel. */
+.question {
+  max-width: 10ch;
+  font-size: 3rem;
+  line-height: 1;
+  letter-spacing: -.015em;
+}
+
+.lede {
+  max-width: 32em;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  color: var(--surface-fg-2);
+}
+
+.search {
+  margin-top: 4px;
+}
+
+.explore {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+  padding-top: 24px;
+  border-top: 1px solid var(--surface-rule);
+}
+
+/* The two doors are stacked in the column, the same width. */
+.doors {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.doors > li {
+  display: grid;
+}
+
+/* 44 px touch target. */
+.more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--surface-fg);
+}
+
+.more a:hover {
+  color: var(--surface-fg-strong);
+}
+
+@media (min-width: 900px) {
+  .question {
+    font-size: 3.5rem;
+  }
+}

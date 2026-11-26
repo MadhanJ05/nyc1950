@@ -1,0 +1,47 @@
+/*
+ * Pin_Tag and Vanished_Label chips (nyc-map Req 13.6, 13.9, 13.11; design section 5.5). Each anchor sits at the map
+ * container's origin and is moved by a transform written once per map frame (PinTag.tsx), so it never takes part in
+ * layout and nothing shifts. Above the vignette and grain, below the controls' hit areas (no pointer events).
+ * Colours: tokens only. --sepia on --paper and --oxblood on --paper are both above 4.5:1.
+ */
+.anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.tag,
+.vanished {
+  position: absolute;
+  top: 0;
+  display: block;
+  padding: 3px 8px 4px;
+  border-radius: 3px;
+  background: var(--paper);
+  font-family: var(--f-data);
+  font-size: var(--text-label);
+  font-variant-caps: all-small-caps;
+  letter-spacing: .08em;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 40%, transparent);
+}
+
+/* Right of the Pin: past the 8 px dot-and-ring radius plus a 6 px gap, centred on the Pin's height. */
+.tag {
+  left: 14px;
+  color: var(--sepia);
+  transform: translateY(-50%);
+}
+
+/* Centred on the Vanished_Segment's midpoint, just above the line. */
+.vanished {
+  left: 0;
+  color: var(--oxblood);
+  transform: translate(-50%, calc(-100% - 5px));
+}

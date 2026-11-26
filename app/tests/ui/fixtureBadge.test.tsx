@@ -72,10 +72,13 @@ describe("Shell with modeAt=build (Home and How it works stay static)", () => {
     expect(screen.queryByText("Fixture data")).toBeNull();
   });
 
-  it("is what Home and How it works ask for", () => {
-    for (const f of ["page.tsx", join("how-it-works", "page.tsx")]) {
-      expect(readFileSync(join(__dirname, "..", "..", "src", "app", f), "utf8")).toContain('modeAt="build"');
-    }
+  it("is what How it works asks for, and Map_Home's (map) layout decides the badge at build time too", () => {
+    const app = (...p: string[]) =>
+      readFileSync(join(__dirname, "..", "..", "src", "app", ...p), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(app("how-it-works", "page.tsx")).toContain('modeAt="build"');
+    // Map_Home (nyc-map Req 15.5) has no Shell: MapShell shows the badge from the build-time read, with no connection().
+    expect(app("(map)", "layout.tsx")).toContain('fixtures={buildTimeFixtureMode() === "on"}');
+    expect(app("(map)", "layout.tsx") + app("(map)", "page.tsx")).not.toMatch(/serverFixtureMode|connection\(/);
   });
 });
 

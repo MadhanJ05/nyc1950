@@ -1,0 +1,55 @@
+/*
+ * MapIsland (nyc-map Req 14.2, 29.12; design sections 1 and 11). The live map fills the island mount and stays
+ * transparent over the Hero_Image or the --ink ground until its first frame with the Then_Layer tiles, then
+ * cross-fades in over 300 ms with --ease (the global reduced-motion rule in base.css makes it instant). Below the
+ * vignette and grain; the controls sit above them.
+ *
+ * Only the MapLibre rules this map needs, instead of maplibre-gl.css (10.2 KB gzip, almost all of it for the
+ * controls, popups and markers we do not use): the canvas position and the touch-action of its gesture handlers.
+ * No colours.
+ */
+.live {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease);
+}
+
+.live[data-live="true"] {
+  opacity: 1;
+}
+
+.live:global(.maplibregl-map) {
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+.live :global(.maplibregl-canvas) {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.live :global(.maplibregl-canvas-container.maplibregl-interactive) {
+  cursor: grab;
+}
+
+.live :global(.maplibregl-canvas-container.maplibregl-interactive:active) {
+  cursor: grabbing;
+}
+
+.live :global(.maplibregl-canvas-container.maplibregl-touch-zoom-rotate),
+.live :global(.maplibregl-canvas-container.maplibregl-touch-zoom-rotate .maplibregl-canvas) {
+  touch-action: pan-x pan-y;
+}
+
+.live :global(.maplibregl-canvas-container.maplibregl-touch-drag-pan),
+.live :global(.maplibregl-canvas-container.maplibregl-touch-drag-pan .maplibregl-canvas) {
+  touch-action: pinch-zoom;
+}
+
+.live :global(.maplibregl-canvas-container.maplibregl-touch-zoom-rotate.maplibregl-touch-drag-pan),
+.live :global(.maplibregl-canvas-container.maplibregl-touch-zoom-rotate.maplibregl-touch-drag-pan .maplibregl-canvas) {
+  touch-action: none;
+}

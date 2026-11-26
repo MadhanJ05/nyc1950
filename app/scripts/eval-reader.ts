@@ -130,6 +130,12 @@ export interface HarnessOptions {
   log?: (line: string) => void;
   /** Test seam: runs right after the network guard is installed (a test makes a connection attempt here). */
   onGuardInstalled?: () => void | Promise<void>;
+  /**
+   * Test seam: builds the NYC_Boston interpretation contexts. Default `loadNycContexts`. A property test that runs the
+   * harness many times on the same committed data root passes a memoized `loadNycContexts`, so the Outline_Dataset is
+   * parsed once per file instead of once per run.
+   */
+  loadNycContexts?: typeof loadNycContexts;
 }
 
 export interface HarnessResult {
@@ -396,7 +402,7 @@ export async function runReaderHarness(opts: HarnessOptions): Promise<HarnessRes
         scans[tag] = adaptNycBostonPage(page, tag, k.ed);
       }
       // The interpretation context of each ED (city, Alias_Table, Known_Street_Set), read offline from committed files.
-      const ctxOf = await loadNycContexts(key, paths.dataRoot ?? path.join(paths.repoRoot, "data"));
+      const ctxOf = await (opts.loadNycContexts ?? loadNycContexts)(key, paths.dataRoot ?? path.join(paths.repoRoot, "data"));
       return { key, recs, scans, ctxOf };
     } catch (e) {
       if (e instanceof NycBostonInputError) throw new HarnessInputError(e.message);

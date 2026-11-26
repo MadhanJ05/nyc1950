@@ -238,6 +238,22 @@ export function toneVersion(): string {
  * that into a Fallback_Tile.
  */
 export async function toneTile(bytes: Uint8Array, layer: AerialLayer): Promise<Uint8Array> {
+  const { rgb, width, height } = await decodeTileRgb(bytes);
+  const toned = toneRaw(rgb, layer);
+  const raw = { raw: { width, height, channels: 3 as const } };
+  for (let q = JPEG_QUALITY_START; q >= JPEG_QUALITY_MIN; q -= JPEG_QUALITY_STEP) {
+    // Encoded from raw pixels and without keepMetadata/withMetadata: the JPEG carries no EXIF, ICC or XMP.
+    const jpeg = await sharp(toned, raw).jpeg({ quality: q }).toBuffer();
+    if (jpeg.length <= MAX_TILE_BYTES) return new Uint8Array(jpeg.buffer, jpeg.byteOffset, jpeg.length);
+  }
+  throw new Error(`toned tile exceeds ${MAX_TILE_BYTES} bytes at quality ${JPEG_QUALITY_MIN}`);
+}
+
+/**
+ * Decodes an upstream tile to 256 x 256 interleaved sRGB (resized first when it has another size; gray inputs are
+ * spread to three channels). The step `toneTile` runs before toning; the Hero_Builder reuses it.
+ */
+export async function decodeTileRgb(bytes: Uint8Array): Promise<{ rgb: Uint8Array; width: number; height: number }> {
   let img = sharp(bytes, { failOn: "none" }).toColourspace("srgb");
   const meta = await sharp(bytes, { failOn: "none" }).metadata();
   if (meta.width !== TILE_SIZE || meta.height !== TILE_SIZE) {
@@ -257,12 +273,5 @@ export async function toneTile(bytes: Uint8Array, layer: AerialLayer): Promise<U
       rgb[p * 3] = rgb[p * 3 + 1] = rgb[p * 3 + 2] = data[s];
     }
   }
-  const toned = toneRaw(rgb, layer);
-  const raw = { raw: { width: info.width, height: info.height, channels: 3 as const } };
-  for (let q = JPEG_QUALITY_START; q >= JPEG_QUALITY_MIN; q -= JPEG_QUALITY_STEP) {
-    // Encoded from raw pixels and without keepMetadata/withMetadata: the JPEG carries no EXIF, ICC or XMP.
-    const jpeg = await sharp(toned, raw).jpeg({ quality: q }).toBuffer();
-    if (jpeg.length <= MAX_TILE_BYTES) return new Uint8Array(jpeg.buffer, jpeg.byteOffset, jpeg.length);
-  }
-  throw new Error(`toned tile exceeds ${MAX_TILE_BYTES} bytes at quality ${JPEG_QUALITY_MIN}`);
+  return { rgb, width: info.width, height: info.height };
 }

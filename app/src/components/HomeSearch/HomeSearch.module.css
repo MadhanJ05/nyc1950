@@ -1,4 +1,6 @@
 .search {
+  /* The Address_Form lays out its fields by this width (AddressForm.module.css). */
+  container-type: inline-size;
   display: grid;
   gap: 24px;
   max-width: 62rem;

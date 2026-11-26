@@ -1,0 +1,1 @@
+self.boot=1;

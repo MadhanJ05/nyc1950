@@ -67,11 +67,17 @@ export function seededRandom(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    return mulberryOut(a);
   };
+}
+
+/** The output step of mulberry32 for state `a` (already advanced). Shared by the per-pixel loops below, which keep the
+ * state in a local variable instead of calling a closure 5 million times a page (about 40% faster, same numbers). */
+function mulberryOut(a: number): number {
+  let t = a;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
 const ALL_RULES = Array.from({ length: 31 }, (_, k) => k);
@@ -138,10 +144,11 @@ export function drawSyntheticPage(opts: SyntheticOptions = {}): SyntheticPage {
   }
 
   if (opts.noise) {
-    const rnd = seededRandom(opts.noise.seed);
+    let state = opts.noise.seed >>> 0; // seededRandom(opts.noise.seed), inlined
     const a = opts.noise.amplitude;
     for (let i = 0; i < data.length; i++) {
-      const v = data[i] + (rnd() - 0.5) * 2 * a;
+      state = (state + 0x6d2b79f5) >>> 0;
+      const v = data[i] + (mulberryOut(state) - 0.5) * 2 * a;
       data[i] = v < 0 ? 0 : v > 255 ? 255 : Math.round(v);
     }
   }
@@ -167,9 +174,12 @@ export function blankPage(width = 2000, height = 2400, grey = 255): GrayImage {
 
 /** A page of uniform noise over the whole grey range, from a fixed seed. */
 export function noisePage(seed: number, width = 2000, height = 2400): GrayImage {
-  const rnd = seededRandom(seed);
+  let state = seed >>> 0; // seededRandom(seed), inlined
   const data = new Uint8Array(width * height);
-  for (let i = 0; i < data.length; i++) data[i] = Math.floor(rnd() * 256);
+  for (let i = 0; i < data.length; i++) {
+    state = (state + 0x6d2b79f5) >>> 0;
+    data[i] = Math.floor(mulberryOut(state) * 256);
+  }
   return { width, height, data };
 }
 

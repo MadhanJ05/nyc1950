@@ -101,10 +101,10 @@ export function fromWorld([x, y]: readonly [number, number]): [number, number] {
 }
 
 /** World size in px at a MapLibre zoom. */
-const worldPx = (zoom: number): number => WORLD_TILE * 2 ** zoom;
+export const worldPx = (zoom: number): number => WORLD_TILE * 2 ** zoom;
 
 /** The screen position in CSS px of the visible-area centre, where the camera centre is drawn. */
-function centrePx(v: Viewport, p: Padding): [number, number] {
+export function centrePx(v: Viewport, p: Padding): [number, number] {
   return [p.left + (v.width - p.left - p.right) / 2, p.top + (v.height - p.top - p.bottom) / 2];
 }
 
@@ -294,17 +294,77 @@ export const DEMO_AREAS: Readonly<Record<"eastVillage" | "sanJuanHill", LonLatBo
   sanJuanHill: [-73.993116, 40.767135, -73.979675, 40.776579],
 };
 
-/**
- * The Home_Camera per Viewport class: `fitCamera(HOME_FRAME, VIEWPORTS[c], mapPadding(VIEWPORTS[c], "peek"))`
- * rounded to 6 decimals, committed as constants so the Hero_Image and the live map agree (Req 29.4).
- */
-export const HOME_CAMERA: Readonly<Record<ViewportClass, Camera>> = {
-  mobile: { lon: -73.97665, lat: 40.75422, zoom: 11.49 },
-  desktop: { lon: -73.97665, lat: 40.75422, zoom: 12.06 },
-};
-
 /** The Home_Camera padding: the Panel at 900 px and wider, the search band and the `peek` sheet below. */
 export const homePadding = (v: Viewport): Padding => mapPadding(v, "peek");
+
+/**
+ * Below 900 px, the height the Attribution_Line takes above the `peek` sheet: its 10 px gap and its two-line chip
+ * (`components/map/AttributionLine.module.css`). The Home_Camera frame clears it, so the chip never covers the Battery.
+ */
+export const ATTRIBUTION_CLEAR_PX = 52;
+
+/** The same camera expressed for another padding: the ground point drawn at the centre of `to` becomes the centre. */
+export function repadCamera(cam: Camera, v: Viewport, from: Padding, to: Padding): Camera {
+  const [fx, fy] = centrePx(v, from);
+  const [tx, ty] = centrePx(v, to);
+  const [ox, oy] = toWorld([cam.lon, cam.lat]);
+  const s = worldPx(cam.zoom);
+  const [lon, lat] = fromWorld([ox + (tx - fx) / s, oy + (ty - fy) / s]);
+  return { lon, lat, zoom: cam.zoom };
+}
+
+/**
+ * Screen x in CSS px of the west edge of the westernmost served tile and of the east edge of the easternmost one
+ * (tiles overlapping the Manhattan_Tile_Bounds) at the level drawn at `cam.zoom`, round(zoom + 1) (the level the
+ * first frame and the Hero_Image show). Outside these edges the view shows the `--ink` ground.
+ */
+export function servedEdgesPx(cam: Camera, v: Viewport, p: Padding, bounds: LonLatBox = MANHATTAN_TILE_BOUNDS): [number, number] {
+  const [cx] = centrePx(v, p);
+  const [ox] = toWorld([cam.lon, cam.lat]);
+  const s = worldPx(cam.zoom);
+  const [bw] = toWorld([bounds[0], bounds[3]]);
+  const [be] = toWorld([bounds[2], bounds[3]]);
+  const n = 2 ** Math.max(PROXIED_ZOOM.min, Math.min(PROXIED_ZOOM.max, Math.round(cam.zoom + 1)));
+  const west = Math.floor(bw * n) / n;
+  const east = Math.ceil(be * n) / n;
+  return [cx + (west - ox) * s, cx + (east - ox) * s];
+}
+
+const round6 = (n: number): number => Math.round(n * 1e6) / 1e6;
+
+/**
+ * The Home_Camera rule for a Viewport class (Req 17.6 glossary "Home_Camera", 11.4, 29.4):
+ * 1. `fitCamera(HOME_FRAME)` in the visible area of `homePadding()`, below 900 px less ATTRIBUTION_CLEAR_PX at the
+ *    bottom, then expressed for `homePadding()` (the padding the live map and the Hero_Image place it with);
+ * 2. then moved east by whole px until the west edge of the served tiles lies under the Panel (at or left of its right
+ *    edge), so no `--ink` column shows between the Panel and the aerial, as far as HOME_FRAME stays inside the visible
+ *    area (less FRAME_MARGIN_PX) and no `--ink` column opens at the right edge. Below 900 px the served tiles already
+ *    reach past both edges, so the move is 0.
+ * Centre rounded to 6 decimals.
+ */
+export function homeCamera(c: ViewportClass): Camera {
+  const v = VIEWPORTS[c];
+  const p = homePadding(v);
+  const fitPad = c === "mobile" ? { ...p, bottom: p.bottom + ATTRIBUTION_CLEAR_PX } : p;
+  const cam = repadCamera(fitCamera(HOME_FRAME, v, fitPad), v, fitPad, p);
+  const [westPx, eastPx] = servedEdgesPx(cam, v, p);
+  const frameWestPx = project(cam, v, p, [HOME_FRAME[0], HOME_FRAME[3]])[0];
+  const room = Math.floor(Math.min(eastPx - v.width, frameWestPx - (p.left + FRAME_MARGIN_PX)));
+  const dx = Math.max(0, Math.min(Math.ceil(westPx - p.left), room));
+  const [ox, oy] = toWorld([cam.lon, cam.lat]);
+  const [lon, lat] = fromWorld([ox + dx / worldPx(cam.zoom), oy]);
+  return { lon: round6(lon), lat: round6(lat), zoom: cam.zoom };
+}
+
+/**
+ * The Home_Camera per Viewport class: `homeCamera(c)`, committed as constants so the Hero_Image, the live map and the
+ * Fixture_Tile_Set plan agree (Req 29.4, 11.4). A change here needs every planned tile in the Fixture_Tile_Set
+ * (tests/tiles/fixtureSet.test.ts) and a `hero:build`.
+ */
+export const HOME_CAMERA: Readonly<Record<ViewportClass, Camera>> = {
+  mobile: { lon: -73.97665, lat: 40.74906, zoom: 11.39 },
+  desktop: { lon: -73.964135, lat: 40.75422, zoom: 12.06 },
+};
 
 const M_PER_DEG = 111000;
 const FRAME = { minM: 500, scale: 1.6, marginM: 150, minAspect: 0.6, maxAspect: 1.2 } as const;

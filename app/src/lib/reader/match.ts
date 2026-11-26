@@ -118,9 +118,24 @@ const houseSuffix = (h: string): string => (/[0-9/½]\s*([A-Za-z]+)\s*$/.exec(h)
  * digits equals nothing. Reflexive on every string with a digit, and symmetric.
  */
 export function houseEqual(a: string, b: string): boolean {
-  const da = houseDigits(a);
-  const db = houseDigits(b);
-  return da !== "" && da === db && houseSuffix(a) === houseSuffix(b);
+  const ka = houseKey(a);
+  return ka !== null && ka === houseKey(b);
+}
+
+/**
+ * Comparison key of a house number: digits-and-fraction, a NUL, then the suffix; null when there are no digits. NUL is
+ * in neither part, so two keys are equal exactly when both parts are. Memoized: the scorers compare every key line
+ * with every scanned line, and the regular expressions dominated their time. Bounded, so arbitrary input cannot grow it.
+ */
+const HOUSE_KEYS = new Map<string, string | null>();
+function houseKey(h: string): string | null {
+  const hit = HOUSE_KEYS.get(h);
+  if (hit !== undefined) return hit;
+  const d = houseDigits(h);
+  const k = d === "" ? null : `${d}\u0000${houseSuffix(h)}`;
+  if (HOUSE_KEYS.size >= 10_000) HOUSE_KEYS.clear();
+  HOUSE_KEYS.set(h, k);
+  return k;
 }
 
 // ---------- unit split and apartment rule ----------

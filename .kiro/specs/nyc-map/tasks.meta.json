@@ -763,6 +763,176 @@
         "chatSessionId": "sess_6d538a8b-0694-407c-8fda-d40b39785056",
         "timestamp": 1795664002321
       }
+    ],
+    "4.5 Write the Fixture_Tile_Set hygiene test": [
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795664749213
+      },
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795665919903
+      }
+    ],
+    "4.6 Implement the Hero_Builder": [
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795665919915
+      },
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795666645391
+      }
+    ],
+    "4.7 Write the Hero_Builder determinism test": [
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795666645402
+      },
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795667391087
+      }
+    ],
+    "4.8 Checkpoint: tiles and hero": [
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795667391098
+      },
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795668187871
+      }
+    ],
+    "4. Fixture_Tile_Set recording and Hero_Image": [
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795668187874
+      }
+    ],
+    "5.1 Add MapLibre and the style builder": [
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795668188224
+      },
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795668595350
+      }
+    ],
+    "5.2 Implement the MapController, Map_Intent detection and camera sync": [
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795668595362
+      },
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795668902949
+      }
+    ],
+    "5.3 Build the `(map)` layout, MapShell and MapBackdrop": [
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795668902965
+      },
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795669430796
+      }
+    ],
+    "5.4 Build the MapIsland with the Then_Layer map": [
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795669431421
+      },
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795670759793
+      }
+    ],
+    "5.5 Draw the search overlays and the Pin_Tag": [
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795670759803
+      },
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795671368001
+      }
+    ],
+    "5.6 Write unit tests for the style, the layers and the map notices": [
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795671368814
+      },
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795671588403
+      }
+    ],
+    "5.7 Add the map rules to the Budget_Check": [
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795671589103
+      },
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795671936586
+      }
+    ],
+    "5.8 Mount Map_Home in the `(map)` group": [
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795671935860
+      },
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795673735162
+      }
+    ],
+    "5.9 Checkpoint: map island": [
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795673735172
+      },
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795675560531
+      }
+    ],
+    "5. Map island and search overlays": [
+      {
+        "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
+        "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
+        "timestamp": 1795675560536
+      }
     ]
   }
 }

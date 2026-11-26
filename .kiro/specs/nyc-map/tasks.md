@@ -192,7 +192,7 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - Run `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh` (with the secret scan). No visible screen yet; screenshots at 390 and 1440 px unchanged. Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 36.1, 36.2, 36.4_
 
-- [ ] 4. Fixture_Tile_Set recording and Hero_Image
+- [x] 4. Fixture_Tile_Set recording and Hero_Image
   - [x] 4.1 Implement the camera math
     - `app/src/lib/map/camera.ts` (pure): `HOME_CAMERA` per Viewport class (Manhattan south of 110th St, both Demo_Areas in view), `landingCamera(bbox, pin, viewport, padding)` clamped to 16–18, north-up, and `tilesForCamera(camera, viewport, zooms)` returning the XYZ set in view
     - _Requirements: 17.6, 11.4_
@@ -205,52 +205,52 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
   - [x] 4.4 COORDINATOR STEP (approved): record the Fixture_Tile_Set
     - Approved, and run by the coordinator, not by the executing session, so that `NYC_API_KEY` never enters an agent session: a free download from the NYC GeoServer (`npx tsx app/scripts/record-tiles.ts`). The executing session stops here, after task 4.3's `--dry` plan, and reports the plan (tile count, estimated size). Once the coordinator has run it and committed the tiles, the next session checks the dry plan matches `app/tests/fixtures/map-tiles/manifest.json`. No test runs this script
     - _Requirements: 11.4, 11.5, 11.6, 36.4_
-  - [ ] 4.5 Write the Fixture_Tile_Set hygiene test
+  - [x] 4.5 Write the Fixture_Tile_Set hygiene test
     - `app/tests/tiles/fixtureSet.test.ts`: every file is in `manifest.json` with a matching SHA-256; ≤ 900 tiles and ≤ 12 MB; no file under `app/tests/fixtures/` contains `Ocp-Apim` or the value of `NYC_API_KEY` when set; the set covers every address of the dry plan
     - _Requirements: 11.4, 11.5, 11.7_
-  - [ ] 4.6 Implement the Hero_Builder
+  - [x] 4.6 Implement the Hero_Builder
     - `app/scripts/build-hero.ts` (offline): stitch the Home_Camera `1951` tiles, tone with `toneTile`'s per-pixel function, crop to desktop 1600×1000 and mobile 780×1688, write AVIF (≤ 70/45 KB) and WebP (≤ 110/70 KB) to `app/public/map-hero/`, byte-identical across runs, with no labels (the live map's labels arrive after the first live frame); fail with a clear message if a cap cannot be met at minimum quality. npm script `hero:build`; commit the images
     - _Requirements: 29.1, 29.2_
-  - [ ]* 4.7 Write the Hero_Builder determinism test
+  - [x]* 4.7 Write the Hero_Builder determinism test
     - Run the builder core twice in memory and compare bytes; check sizes and dimensions of the committed files
     - _Requirements: 29.1, 29.2_
-  - [ ] 4.8 Checkpoint: tiles and hero
+  - [x] 4.8 Checkpoint: tiles and hero
     - Run `npm --prefix app run hero:build`, `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh`. Open the four Hero_Image files and one toned fixture tile per layer at both sizes once. Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 36.1, 36.2, 36.4_
 
-- [ ] 5. Map island and search overlays
-  - [ ] 5.1 Add MapLibre and the style builder
+- [x] 5. Map island and search overlays
+  - [x] 5.1 Add MapLibre and the style builder
     - Add `maplibre-gl` `6.18.0` (exact, no range) to `app/package.json` dependencies and write the code against the 6.18.0 typings in `node_modules`, not against memory of 5.x; confirm its gzip size fits the 300 KB Map_Chunk_Budget before accepting it. If 6.18.0 exceeds the budget or blocks a required feature, fall back to `5.24.1` (exact) and report why
     - `app/src/lib/map/style.ts`: two `StyleSpecification`s built in code, no style URL, `then` and `today` (two map instances, not three: design section 10). Each: version 8, no `sprite`, an `--ink` background, one raster source `po-tile:///api/tiles/<layer>/{z}/{x}/{y}?v=<Tone_Version>` (`tileSize 256`, `minzoom 11`, `maxzoom 18`, `bounds` = Manhattan_Tile_Bounds), and above it the same vector and label sources and layers from one `layers.ts` function, so both styles carry identical label layers; both set `glyphs` = `<location.origin>/map-glyphs/{fontstack}/{range}.pbf` only once `lib/map/dataManifest.json` names glyph stacks (task 6.3), and neither has `glyphs` before that
     - `maplibregl.addProtocol("po-tile", …)`: fetch the same path from our own origin, read `X-Tile-Fallback`, feed a pure `fallbackShare(tiles)` counter, return the bytes
     - _Requirements: 7.1, 7.2, 7.3, 7.6, 7.7, 9.8, 14.4, 42.2_
-  - [ ] 5.2 Implement the MapController, Map_Intent detection and camera sync
+  - [x] 5.2 Implement the MapController, Map_Intent detection and camera sync
     - `app/src/lib/map/controller.ts` (the design's `MapController` and `MapState`, including `toggles`, `health`, `card` and `firstFrame`; a search state with no subscriber on visitor camera events), `intent.ts` (`onFirstMapIntent(el, cb)`: pointer down/move, wheel, touch start over the Map_View or the Hero_Image, focus/input in the search field, any key, submit), `sync.ts` (the `then` map leads; on its `move` the `today` follower `jumpTo`s the same centre and zoom and `redraw()`s in the same handler; one `ResizeObserver` resizes both instances; a `syncing` guard)
     - _Requirements: 17.12, 17.15, 21.2, 29.5, 37.2_
-  - [ ] 5.3 Build the `(map)` layout, MapShell and MapBackdrop
+  - [x] 5.3 Build the `(map)` layout, MapShell and MapBackdrop
     - Check the route-group and segment-priority rules of the installed Next.js 16.4.6 in `node_modules/next/dist/docs/` first (`app/AGENTS.md`, design N5). `app/src/app/(map)/layout.tsx` mounts `MapShell` once for the map routes, so the island, camera and loaded data survive client navigation between them; if the installed version resolves the static segments differently, keep the dynamic pages and branch on the city inside them, with the island in a shared client layout component, and report it
     - `components/map/MapShell.tsx` (server: brand line, Panel slot, backdrop, island mount), `MapBackdrop.tsx` (Hero_Image `<picture>` with a 900 px media condition, explicit `width`/`height`, `fetchpriority="high"`, `object-fit: cover` on the Home_Camera centre; `--ink` ground with `Grain` for record and exhibition; reserves the full viewport), film grain at 3–5% and vignette with no pointer events; tokens only
     - _Requirements: 12.1, 12.3, 12.8, 14.1, 29.3, 29.12_
-  - [ ] 5.4 Build the MapIsland with the Then_Layer map
+  - [x] 5.4 Build the MapIsland with the Then_Layer map
     - `components/map/MapIsland.tsx` (`"use client"`), loaded through `next/dynamic(..., { ssr: false })` as the `map-island` chunk. This group creates the `then` map (Then_Layer raster plus every vector and label layer), which owns all input; task 13.3 adds the `today` map on top with the clip. Both maps: `dragRotate: false`, touch rotation disabled, `pitchWithRotate: false`, `maxPitch: 0`, `renderWorldCopies: false`, `maxBounds` = Manhattan_Tile_Bounds, zoom 11–19.5, `attributionControl: false`, `fadeDuration: 0`; the `then` map `clickTolerance: 6`
     - Explore_Mode from the first frame: mouse drag, wheel, pinch, double-tap, keyboard and the zoom buttons pan and zoom anywhere inside the bounds with no Search; the camera stops at the bounds edge, and the `--ink` ground with grain shows wherever no tile covers the view
     - Cross-fade over 300 ms on the first frame with Then_Layer tiles; tile develop 300–600 ms (`raster-fade-duration`); `ZoomButtons` ("Zoom in"/"Zoom out", ≥ 44×44 px, at the right edge); `MapNotice` for ≥ half Fallback_Tiles and for chunk, WebGL or `webglcontextlost` failure ("…is below" / "…is in the panel"); a map failure never touches the Panel
     - _Requirements: 7.4, 7.5, 7.6, 7.8, 12.4, 12.6, 12.9, 14.2, 14.3, 14.4, 14.5, 14.6, 37.1, 37.4, 37.6, 37.7_
-  - [ ] 5.5 Draw the search overlays and the Pin_Tag
+  - [x] 5.5 Draw the search overlays and the Pin_Tag
     - `app/src/lib/map/layers.ts` (pure): the layer order of design section 5.1 as one exported list with ids, zoom ranges and paint; this group adds the non-symbol layers of a Search or record: `search-district-fill` (16+, `--lamp-soft`), `search-district-line` (below 14 solid 1 px at 70%; 14+ 1.5 px dashed `[6, 4]`), `search-vanished-casing`/`search-vanished-line` (dashed `--oxblood` on a 1 px `--paper` casing), `pin-halo`, `pin` (12 px `--paper`, 2 px `--lamp` ring, 28 px `--lamp-soft` halo) and the 14 px dashed hollow Estimated_Pin. Symbol layers (district labels, `pin-blocker`) come in task 6.15, once glyphs exist
     - `components/map/PinTag.tsx`: DOM Pin_Tag in the Data_Font small caps, `--sepia` on a `--paper` chip right of the Pin, text per the Glossary (`· APRIL 1950` for found, `· ABOUT HERE` for an Estimated_Pin), positioned from the `then` map's `project()` in one rAF write per `render`; Lamp_Glow follows the Pin through CSS variables
     - Null geometry draws no overlay; several districts draw every outline with nothing selectable; no layer reads a Person_Record value or race; the Vanished_Label of a record's Vanished_Segment is a DOM chip in `--oxblood` on `--paper`
     - _Requirements: 13.1, 13.4, 13.5, 13.6, 13.9, 13.10, 13.11, 13.12, 13.13_
-  - [ ]* 5.6 Write unit tests for the style, the layers and the map notices
+  - [x]* 5.6 Write unit tests for the style, the layers and the map notices
     - `buildStyle` has no `sprite`, only own-origin URLs with `v`, identical vector and label layer lists in the `then` and `today` styles, and `glyphs` on both or neither; the layer list order and zoom ranges of the search layers; `fallbackShare` threshold at exactly half; notice texts; Pin_Tag text for found, other and estimated cases
     - _Requirements: 7.2, 7.3, 9.8, 13.1, 13.6, 14.4, 14.5_
-  - [ ] 5.7 Add the map rules to the Budget_Check
+  - [x] 5.7 Add the map rules to the Budget_Check
     - `app/scripts/budget-check.mjs`: read the `(map)` route keys of the build manifest; fail when a first-load chunk of `/`, `/record/manhattan/[slug]` or `/erased/san-juan-hill` contains MapLibre code or exceeds 170 KB gzip; measure the `map-island` chunk separately (≤ 300 KB JS, ≤ 12 KB CSS gzip)
     - _Requirements: 7.4, 29.6, 29.7_
-  - [ ] 5.8 Mount Map_Home in the `(map)` group
+  - [x] 5.8 Mount Map_Home in the `(map)` group
     - `app/src/app/(map)/page.tsx` renders the existing Home content in the Panel slot for now; the island loads on the first Map_Intent only; add `map-home-hero` and `map-home-live` (world `main`, actions: press a key, wait for the first live frame) to `app/e2e/screens.json`; an E2E assertion that no `map-island` file is requested before the first Map_Intent
     - _Requirements: 12.1, 14.1, 29.5, 35.5, 37.2_
-  - [ ] 5.9 Checkpoint: map island
+  - [x] 5.9 Checkpoint: map island
     - Run `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh`; review `map-home-hero` and `map-home-live` at 390 and 1440 px once (toned 1951 aerial, grain, vignette, pan and zoom, no request off the local server). Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 36.1, 36.2, 36.4_
 

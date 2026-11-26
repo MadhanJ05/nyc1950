@@ -1,0 +1,47 @@
+/*
+ * MapNotice (nyc-map Req 14.4, 14.5, 29.12). Top left of the visible map area: below 900 px under the 72 px search band,
+ * leaving the right side to the map controls; from 900 px right of the 424 px Panel. Absolute, so it shifts nothing;
+ * above the vignette and grain. Colours: tokens only.
+ */
+.slot {
+  position: absolute;
+  top: calc(72px + 12px);
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: 72px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.notice {
+  max-width: 34ch;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--paper) 18%, transparent);
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--f-text);
+  font-size: var(--text-small);
+  line-height: 1.4;
+  pointer-events: auto;
+}
+
+.wide {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .slot {
+    top: 16px;
+    left: calc(424px + 16px);
+    right: auto;
+  }
+
+  .narrow {
+    display: none;
+  }
+
+  .wide {
+    display: inline;
+  }
+}

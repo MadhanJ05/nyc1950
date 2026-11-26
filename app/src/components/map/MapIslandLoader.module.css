@@ -1,0 +1,4 @@
+/* The loader adds no box of its own: the island's layers and the notice are placed against the island mount. */
+.root {
+  display: contents;
+}

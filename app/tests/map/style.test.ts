@@ -1,0 +1,259 @@
+// Style builder, tile URLs and the po-tile protocol (nyc-map tasks 5.1 and 5.6; Req 7.2, 7.3, 7.6, 9.8, 14.4, 42.2).
+// Offline. maplibre-gl is never loaded: style.ts, layers.ts and tileUrl.ts import only its types, and the protocol test
+// replaces the module with a stub that captures the registered handler.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import fc from "fast-check";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { MANHATTAN_TILE_BOUNDS } from "@/lib/tiles/bounds";
+import { buildStyle, buildStyles, glyphStacksOf, glyphsUrl, MANIFEST_GLYPH_STACKS } from "@/lib/map/style";
+import { fallbackNoticeShown, fallbackShare, poTileRequest, tileTemplate } from "@/lib/map/tileUrl";
+import { MAP_TOKEN_VARS, MAP_TOKENS } from "@/lib/map/tokens";
+
+const V = "0a1b2c3d";
+const SRC = join(__dirname, "..", "..", "src");
+
+const captured = vi.hoisted(() => ({ handlers: new Map<string, (p: { url: string }, a: AbortController) => Promise<unknown>>() }));
+vi.mock("maplibre-gl", () => ({
+  addProtocol: (name: string, fn: (p: { url: string }, a: AbortController) => Promise<unknown>) => captured.handlers.set(name, fn),
+}));
+
+describe("buildStyle", () => {
+  it("builds then and today with no sprite, an --ink background and one own-origin raster source with v", () => {
+    const { then, today } = buildStyles({ toneVersion: V, glyphStacks: [] });
+    for (const [style, layer] of [[then, "1951"], [today, "today"]] as const) {
+      expect(style.version).toBe(8);
+      expect(style).not.toHaveProperty("sprite");
+      expect(style).not.toHaveProperty("glyphs");
+      expect(style.layers[0]).toEqual({ id: "background", type: "background", paint: { "background-color": MAP_TOKENS.ink } });
+      expect(style.sources.aerial).toEqual({
+        type: "raster",
+        tiles: [`po-tile:///api/tiles/${layer}/{z}/{x}/{y}?v=${V}`],
+        tileSize: 256,
+        minzoom: 11,
+        maxzoom: 18,
+        bounds: [...MANHATTAN_TILE_BOUNDS],
+      });
+    }
+    expect(then.layers.slice(2)).toEqual(today.layers.slice(2));
+    expect(buildStyle({ instance: "then", year: "1924", toneVersion: V, glyphStacks: [] }).sources.aerial).toMatchObject({
+      tiles: [`po-tile:///api/tiles/1924/{z}/{x}/{y}?v=${V}`],
+    });
+  });
+
+  it("sets glyphs on both styles only when stacks exist, from our own origin", () => {
+    const { then, today } = buildStyles({ toneVersion: V, origin: "http://localhost:3000", glyphStacks: ["plex-mono-500.3fa2c1d0"] });
+    expect(then.glyphs).toBe("http://localhost:3000/map-glyphs/{fontstack}/{range}.pbf");
+    expect(today.glyphs).toBe(then.glyphs);
+    expect(() => glyphsUrl("https://example.org/x")).toThrow();
+    expect(() => buildStyle({ instance: "then", toneVersion: V, glyphStacks: ["a"] })).toThrow(/origin/);
+  });
+
+  it("reads glyph stacks from the manifest tolerantly; the committed manifest names none yet", () => {
+    expect(MANIFEST_GLYPH_STACKS).toEqual([]);
+    expect(glyphStacksOf({})).toEqual([]);
+    expect(glyphStacksOf(null)).toEqual([]);
+    expect(glyphStacksOf({ glyphs: { text: "inter-tight-600.12345678", mono: "plex-mono-500.3fa2c1d0", x: 3 } })).toEqual([
+      "inter-tight-600.12345678",
+      "plex-mono-500.3fa2c1d0",
+    ]);
+  });
+
+  it("rejects a Tone_Version that is not 8 hex digits", () => {
+    expect(() => tileTemplate("1951", "abc")).toThrow();
+  });
+
+  it("mirrors the Design_Tokens of tokens.css", () => {
+    const css = readFileSync(join(SRC, "app", "styles", "tokens.css"), "utf8");
+    for (const [k, v] of Object.entries(MAP_TOKENS)) {
+      const name = MAP_TOKEN_VARS[k as keyof typeof MAP_TOKENS];
+      expect(css).toContain(`${name}: ${v};`);
+    }
+  });
+
+  it("loads no MapLibre code outside lib/map/protocol.ts (type imports only)", () => {
+    for (const f of ["style.ts", "layers.ts", "tileUrl.ts", "tokens.ts"]) {
+      const text = readFileSync(join(SRC, "lib", "map", f), "utf8");
+      expect(text, f).not.toMatch(/^import(?! type)[^;]*from "maplibre-gl"/m);
+    }
+  });
+});
+
+// nyc-map task 5.6: every URL in both styles, the then/today identity and both manifest states.
+// Validates: Requirements 7.2, 7.3, 9.8.
+describe("style URLs and the then/today identity (task 5.6)", () => {
+  const ORIGIN = "http://localhost:3000";
+  const STACKS = ["inter-tight-600.12345678", "plex-mono-500.3fa2c1d0"];
+  const TILE = /^po-tile:\/\/\/api\/tiles\/(1951|1924|today)\/\{z\}\/\{x\}\/\{y\}\?v=[0-9a-f]{8}$/;
+  const GLYPHS = `${ORIGIN}/map-glyphs/{fontstack}/{range}.pbf`;
+
+  /** Every string anywhere in a value that looks like a URL or a path. */
+  const urlsIn = (v: unknown): string[] => {
+    if (typeof v === "string") return /:\/\/|^\/|^www\.|\.(pbf|png|json|pmtiles)\b/i.test(v) ? [v] : [];
+    if (Array.isArray(v)) return v.flatMap(urlsIn);
+    if (v && typeof v === "object") return Object.values(v).flatMap(urlsIn);
+    return [];
+  };
+
+  /** The style with the raster source's tile template removed: all that may differ between then and today. */
+  const withoutTiles = (s: ReturnType<typeof buildStyle>) => {
+    const copy = structuredClone(s);
+    delete (copy.sources.aerial as { tiles?: string[] }).tiles;
+    return copy;
+  };
+
+  const checkStyles = (then: ReturnType<typeof buildStyle>, today: ReturnType<typeof buildStyle>, glyphs: boolean) => {
+    for (const style of [then, today]) {
+      expect(style).not.toHaveProperty("sprite");
+      const urls = urlsIn(style);
+      for (const u of urls) expect(u === GLYPHS || TILE.test(u), u).toBe(true);
+      expect(urls.filter((u) => TILE.test(u))).toHaveLength(1);
+      // Only the raster source has URLs; the overlay sources carry inline GeoJSON, never a `url` or a data URL.
+      for (const [id, src] of Object.entries(style.sources)) {
+        expect(src, id).not.toHaveProperty("url");
+        if (id !== "aerial") expect(src).toMatchObject({ type: "geojson", data: { type: "FeatureCollection" } });
+      }
+      if (glyphs) expect(style.glyphs).toBe(GLYPHS);
+      else expect(style).not.toHaveProperty("glyphs");
+    }
+    expect(withoutTiles(then)).toEqual(withoutTiles(today));
+    expect(then.sources.aerial).not.toEqual(today.sources.aerial);
+  };
+
+  it("has own-origin URLs with v only, and then and today differ only in the raster tiles, for any options", () => {
+    fc.assert(
+      fc.property(
+        fc.stringMatching(/^[0-9a-f]{8}$/),
+        fc.constantFrom("1951" as const, "1924" as const),
+        fc.boolean(),
+        fc.option(fc.integer({ min: 0, max: 600 }), { nil: undefined }),
+        (v, year, glyphs, rasterFadeMs) => {
+          const opts = { toneVersion: v, origin: ORIGIN, glyphStacks: glyphs ? STACKS : [], rasterFadeMs };
+          const then = buildStyle({ ...opts, instance: "then", year });
+          const today = buildStyle({ ...opts, instance: "today" });
+          checkStyles(then, today, glyphs);
+          expect(then.sources.aerial).toMatchObject({ tiles: [`po-tile:///api/tiles/${year}/{z}/{x}/{y}?v=${v}`] });
+          expect(today.sources.aerial).toMatchObject({ tiles: [`po-tile:///api/tiles/today/{z}/{x}/{y}?v=${v}`] });
+        },
+      ),
+      { numRuns: 40 },
+    );
+  });
+
+  it("follows the committed manifest by default: no glyph stacks, so glyphs on neither style", () => {
+    const { then, today } = buildStyles({ toneVersion: V, origin: ORIGIN });
+    checkStyles(then, today, false);
+  });
+
+  it("sets glyphs on both styles once the manifest names stacks (stubbed manifest)", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/map/dataManifest.json", () => ({ default: { glyphs: { mono: STACKS[1], text: STACKS[0] } } }));
+    try {
+      const mod = await import("@/lib/map/style");
+      expect(mod.MANIFEST_GLYPH_STACKS).toEqual(STACKS);
+      const { then, today } = mod.buildStyles({ toneVersion: V, origin: ORIGIN });
+      checkStyles(then, today, true);
+    } finally {
+      vi.doUnmock("@/lib/map/dataManifest.json");
+      vi.resetModules();
+    }
+  });
+});
+
+describe("tile URLs and fallbackShare", () => {
+  it("maps exactly the Tile_Proxy shape to an own-origin path", () => {
+    expect(poTileRequest(`po-tile:///api/tiles/1951/15/9650/12314?v=${V}`)).toEqual({
+      path: `/api/tiles/1951/15/9650/12314?v=${V}`,
+      tile: { layer: "1951", z: 15, x: 9650, y: 12314 },
+    });
+    for (const bad of [
+      `po-tile://evil.example/api/tiles/1951/15/1/1?v=${V}`,
+      `https:///api/tiles/1951/15/1/1?v=${V}`,
+      `po-tile:///api/tiles/1950/15/1/1?v=${V}`,
+      `po-tile:///api/tiles/1951/15/01/1?v=${V}`,
+      `po-tile:///api/tiles/1951/15/1/1?v=${V}&k=1`,
+      `po-tile:///api/tiles/1951/15/1/1`,
+      `po-tile:///api/lot?v=${V}`,
+    ]) expect(poTileRequest(bad), bad).toBeNull();
+  });
+
+  it("shows the notice at exactly half and hides it below", () => {
+    const t = (fallback: boolean) => ({ fallback });
+    expect(fallbackShare([])).toBe(0);
+    expect(fallbackShare([t(true), t(false)])).toBe(0.5);
+    expect(fallbackNoticeShown(fallbackShare([t(true), t(false)]))).toBe(true);
+    expect(fallbackNoticeShown(fallbackShare([t(true), t(false), t(false)]))).toBe(false);
+    expect(fallbackNoticeShown(fallbackShare([]))).toBe(false);
+  });
+
+  // nyc-map task 5.6. Validates: Requirements 14.4.
+  it("shows the notice above half and at exactly half of a large view, not one tile below it", () => {
+    const tiles = (f: number, n: number) => Array.from({ length: n }, (_, i) => ({ fallback: i < f }));
+    expect(fallbackNoticeShown(fallbackShare(tiles(2, 3)))).toBe(true);
+    expect(fallbackNoticeShown(fallbackShare(tiles(4, 4)))).toBe(true);
+    expect(fallbackNoticeShown(fallbackShare(tiles(49, 100)))).toBe(false);
+    expect(fallbackNoticeShown(fallbackShare(tiles(50, 100)))).toBe(true);
+    expect(fallbackNoticeShown(fallbackShare(tiles(51, 100)))).toBe(true);
+    expect(fallbackNoticeShown(fallbackShare(tiles(0, 5)))).toBe(false);
+  });
+
+  it("shows the notice for any tile set exactly when at least half are Fallback_Tiles", () => {
+    fc.assert(
+      fc.property(fc.array(fc.boolean(), { maxLength: 300 }), (flags) => {
+        const n = flags.length;
+        const f = flags.filter(Boolean).length;
+        const share = fallbackShare(flags.map((fallback) => ({ fallback })));
+        expect(share).toBe(n === 0 ? 0 : f / n);
+        expect(fallbackNoticeShown(share)).toBe(n > 0 && 2 * f >= n);
+      }),
+      { numRuns: 200 },
+    );
+  });
+});
+
+describe("po-tile protocol", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const tileResponse = (fallback: boolean) =>
+    new Response(new Uint8Array([1, 2, 3]), {
+      status: 200,
+      headers: { "Cache-Control": "public, max-age=60", ...(fallback ? { "X-Tile-Fallback": "1" } : {}) },
+    });
+
+  it("fetches the same path from our origin, reports fallbacks, returns the bytes and honours abort", async () => {
+    const { registerTileProtocol } = await import("@/lib/map/protocol");
+    const loads: unknown[] = [];
+    const off = registerTileProtocol((l) => loads.push(l));
+    registerTileProtocol(); // idempotent
+    const handler = captured.handlers.get("po-tile")!;
+    expect(handler).toBeTypeOf("function");
+
+    const fetchSpy = vi.fn(async (_url: string, init: RequestInit) => {
+      if (init.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+      return tileResponse(true);
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const res = (await handler({ url: `po-tile:///api/tiles/1951/15/9650/12314?v=${V}` }, new AbortController())) as {
+      data: ArrayBuffer;
+      cacheControl: string;
+    };
+    expect(fetchSpy.mock.calls[0][0]).toBe(`/api/tiles/1951/15/9650/12314?v=${V}`);
+    expect(new Uint8Array(res.data)).toEqual(new Uint8Array([1, 2, 3]));
+    expect(res.cacheControl).toBe("public, max-age=60");
+    expect(loads).toEqual([{ tile: { layer: "1951", z: 15, x: 9650, y: 12314 }, fallback: true }]);
+
+    const ac = new AbortController();
+    ac.abort();
+    await expect(handler({ url: `po-tile:///api/tiles/1951/15/1/1?v=${V}` }, ac)).rejects.toThrow();
+    expect(loads).toHaveLength(1);
+
+    await expect(handler({ url: "po-tile://evil.example/x" }, new AbortController())).rejects.toThrow(/refused/);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+
+    off();
+    vi.stubGlobal("fetch", async () => tileResponse(false));
+    await handler({ url: `po-tile:///api/tiles/today/15/1/1?v=${V}` }, new AbortController());
+    expect(loads).toHaveLength(1);
+  });
+});

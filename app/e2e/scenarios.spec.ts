@@ -21,8 +21,12 @@ const scenarioIds = (
   JSON.parse(await readFile(path.join(APP_DIR, "tests", "fixtures", "ui", "scenarios.json"), "utf8")) as { scenarios: { id: string }[] }
 ).scenarios.map((s) => s.id);
 
-/** Screens whose full-page screenshot must show no vignette seam (Req 30.3). */
-const SEAM_CHECKED = new Set(["home-default", "home-suggestions", "reading-scanning"]);
+/**
+ * Screens whose full-page screenshot must show no Lamp_Vignette seam (Req 30.3). Home, its suggestions and the
+ * Reading_Screen were the Reading_Room screens; they now sit in the Map_App Panel over the Hero_Image, with no
+ * Lamp_Vignette (nyc-map Req 15.6, task 5.8), so no screen is checked until a Reading_Room screen is listed here again.
+ */
+const SEAM_CHECKED = new Set<string>([]);
 /**
  * The content boxes the sampled column must avoid: the form controls, the doors, the Home_Print, the Reel and the footer as element
  * boxes, and every other piece of text (heading, lede, labels, header links) as the box of its text lines.
@@ -88,22 +92,20 @@ for (const vp of VIEWPORTS) {
         else await page.screenshot({ path: file, fullPage: true, animations: "disabled", caret: "hide" });
 
         if (e.screen === "home" && e.state === "default") {
-          // Home_Print (Req 32.9): requested from 1100 px up only, one file, and no horizontal scroll (Req 32.6).
+          // Map_Home shows no Home_Print at any width (nyc-map Req 15.6, task 5.8), and has no horizontal scroll.
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no horizontal scroll").toBe(true);
-          if (vp.width < 1100) expect(printRequests, "no Home_Print request below 1100 px").toEqual([]);
-          else expect(printRequests, "one Home_Print file").toHaveLength(1);
+          expect(printRequests, "no Home_Print request on Map_Home").toEqual([]);
+          expect(await page.locator("[data-home-print]").count(), "no Home_Print on Map_Home").toBe(0);
         }
         if (e.screen === "home" && e.state === "default" && vp.width === 1440) {
-          // Equal Door_Cards (Req 31.3): one row, heights within 1 px.
+          // Equal Door_Cards (Req 31.3), now stacked in the 424 px Panel: the same width and left edge, one under the other.
           const rects = await page.locator('nav[aria-label="Explore"] ul a').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
           expect(rects).toHaveLength(2);
-          expect(Math.abs(rects[0]!.height - rects[1]!.height), "Door_Card height difference").toBeLessThan(1);
-          expect(Math.abs(rects[0]!.top - rects[1]!.top), "Door_Cards share one row").toBeLessThan(1);
-        }
-        if (e.screen === "reading" && e.state === "scanning" && vp.width >= 1100) {
-          // The Home_Print fades out with the hero collapse while a Search runs (Req 32.11).
-          const opacity = await page.evaluate(() => getComputedStyle(document.querySelector("[data-home-print]")!.parentElement!).opacity);
-          expect(opacity, "Home_Print opacity while a Search runs").toBe("0");
+          expect(Math.abs(rects[0]!.width - rects[1]!.width), "Door_Card width difference").toBeLessThan(1);
+          expect(Math.abs(rects[0]!.left - rects[1]!.left), "Door_Cards share one column").toBeLessThan(1);
+          expect(rects[1]!.top, "the second Door_Card is below the first").toBeGreaterThanOrEqual(rects[0]!.bottom);
+          const panel = await page.locator("[data-panel-slot]").evaluate((el) => el.getBoundingClientRect().toJSON());
+          for (const r of rects) expect(r.right, "Door_Card inside the Panel").toBeLessThanOrEqual(panel.right);
         }
         if (SEAM_CHECKED.has(`${e.screen}-${e.state}`) && !e.target && !e.freeze) {
           // Lamp_Vignette seam (Req 30.3): one column that crosses no content box, sampled over the full page height.
@@ -167,49 +169,22 @@ for (const vp of VIEWPORTS) {
 }
 
 /**
- * The Home_Print's boxes intersect no part of the heading, the intro paragraph, the form or the doors from 1100 to 1920 px
- * (Req 32.6). Bounding boxes of the rotated frame and of the caption are used. It starts at least 56 px right of the intro
- * paragraph, bleeds 10 to 15% of its width off the right edge, has no horizontal scroll, and its top sits level with the
- * eyebrow.
+ * The Home_Print left `/` with the Reading_Room Home (nyc-map Req 15.6, task 5.8). At each width it used to be checked
+ * at, Map_Home shows none, requests none of its files and has no horizontal scroll.
  */
 for (const width of [1100, 1280, 1440, 1920]) {
-  test(`the Home_Print clears the heading, the paragraph, the form and the doors at ${width} px`, { tag: "@world-main" }, async ({ page }) => {
+  test(`Map_Home shows no Home_Print and no horizontal scroll at ${width} px`, { tag: "@world-main" }, async ({ page }) => {
+    const printRequests: string[] = [];
+    page.on("request", (r) => {
+      if (/\/home\/print\./.test(r.url())) printRequests.push(new URL(r.url()).pathname);
+    });
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/", { waitUntil: "load" });
     await settle(page);
-    const boxes = await page.evaluate(() => {
-      const r = (el: Element | null) => (el ? el.getBoundingClientRect().toJSON() : null);
-      return {
-        client: document.documentElement.clientWidth,
-        scrollWidth: document.documentElement.scrollWidth,
-        print: r(document.querySelector("[data-home-print] picture")),
-        root: r(document.querySelector("[data-home-print]")),
-        caption: r(document.querySelector("[data-home-print] p")),
-        eyebrow: r(document.querySelector("section p.label")),
-        heading: r(document.querySelector("h1")),
-        lede: r(document.querySelector("section p.lede")),
-        controls: [...document.querySelectorAll("form input, form button")].map(r),
-        doors: [...document.querySelectorAll('nav[aria-label="Explore"] ul a')].map(r),
-      };
-    });
-    type Rect = { left: number; right: number; top: number; bottom: number; width: number };
-    const overlap = (a: Rect, b: Rect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-    expect(boxes.print, "the print is on the page").not.toBeNull();
-    for (const mine of [boxes.print!, boxes.caption!] as Rect[]) {
-      expect(overlap(mine, boxes.heading as Rect), "heading").toBe(false);
-      expect(overlap(mine, boxes.lede as Rect), "intro paragraph").toBe(false);
-      for (const c of boxes.controls as Rect[]) expect(overlap(mine, c), "form control").toBe(false);
-      for (const d of boxes.doors as Rect[]) expect(overlap(mine, d), "door card").toBe(false);
-    }
-    const print = boxes.print as Rect;
-    const root = boxes.root as Rect;
-    expect(print.left - (boxes.lede as Rect).right, "gap to the intro paragraph").toBeGreaterThanOrEqual(56);
-    const bleed = (root.right - boxes.client) / root.width;
-    expect(bleed, "share of the print's width past the right edge").toBeGreaterThanOrEqual(0.1);
-    expect(bleed, "share of the print's width past the right edge").toBeLessThanOrEqual(0.15);
-    expect((boxes.caption as Rect).right, "the caption is wholly inside the viewport").toBeLessThanOrEqual(boxes.client);
-    expect(boxes.scrollWidth, "no horizontal scroll").toBeLessThanOrEqual(boxes.client);
-    expect(Math.abs(print.top - (boxes.eyebrow as Rect).top), "print top level with the eyebrow").toBeLessThanOrEqual(6);
-    if (width === 1440) expect(root.width, "about 720 px wide at 1440").toBeGreaterThan(700);
+    expect(await page.locator("[data-home-print]").count(), "Home_Print elements").toBe(0);
+    expect(printRequests, "Home_Print requests").toEqual([]);
+    const { client, scrollWidth } = await page.evaluate(() => ({ client: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
+    expect(scrollWidth, "no horizontal scroll").toBeLessThanOrEqual(client);
+    await expect(page.locator("h1")).toHaveText("Who lived here before you?");
   });
 }

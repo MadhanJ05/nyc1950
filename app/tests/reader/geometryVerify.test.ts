@@ -116,9 +116,14 @@ describe("tests/fixtures/geometry_pages.json (design 23.1)", () => {
     const pageKey = JSON.parse(readFileSync(path.join(REPO, "tests/fixtures/house_numbers_key.json"), "utf8"));
     const households = JSON.parse(readFileSync(path.join(REPO, "tests/fixtures/households_key.json"), "utf8"));
     const stateFile: Record<string, string> = { il: "il", mi: "mi" };
+    const docs = new Map<string, ReturnType<typeof JSON.parse>>(); // each state's metadata (30 MB) is parsed once, not once per sheet
+    const naraDoc = (st: string) => {
+      if (!docs.has(st)) docs.set(st, JSON.parse(readFileSync(path.join(naraDir, `${st}.json`), "utf8")));
+      return docs.get(st);
+    };
     const expected = Object.keys(households).map((sheet) => {
       const { ed, idx } = pageKey[sheet] as { ed: string; idx: number };
-      const doc = JSON.parse(readFileSync(path.join(naraDir, `${stateFile[sheet.slice(0, 2)]}.json`), "utf8"));
+      const doc = naraDoc(stateFile[sheet.slice(0, 2)]);
       for (const c of doc["county/city"]) for (const e of c.enumeration) if (e.ed === ed) return { ed, file: e.schedule_image.files[idx] as string };
       throw new Error(`ED ${ed} not in the metadata`);
     });
@@ -158,9 +163,18 @@ describe("committed list on the local page cache", () => {
 });
 
 // ---- generated pages in a temp cache ----
+// The default synthetic page is drawn once and its JPEG encoded once: many cases write that same page (the encoder is
+// deterministic, so the bytes are the ones a fresh encode would give). Every written file is still decoded by the run.
+const jpegOf = new WeakMap<GrayImage, Promise<Buffer>>();
+let defaultImage: GrayImage | undefined;
+const defaultPage = (): GrayImage => (defaultImage ??= drawSyntheticPage().image);
 async function writeJpeg(dir: string, file: string, img: GrayImage): Promise<void> {
-  const out = await sharp(Buffer.from(img.data), { raw: { width: img.width, height: img.height, channels: 1 } }).jpeg({ quality: 92 }).toBuffer();
-  writeFileSync(path.join(dir, file), out);
+  let out = jpegOf.get(img);
+  if (out === undefined) {
+    out = sharp(Buffer.from(img.data), { raw: { width: img.width, height: img.height, channels: 1 } }).jpeg({ quality: 92 }).toBuffer();
+    jpegOf.set(img, out);
+  }
+  writeFileSync(path.join(dir, file), await out);
 }
 function newDir(name: string): string {
   const d = path.join(scratch, name);
@@ -178,7 +192,7 @@ const IL = (n: number) => `43290879-Illinois-${String(900000 + n).slice(-6)}-000
 describe("verifyGeometryPages on generated pages", () => {
   it("passes Check A and B on a grid at the hand-measured positions, and reports it as detected", async () => {
     const cache = newDir("pass");
-    await writeJpeg(cache, SHEET7.file, drawSyntheticPage().image);
+    await writeJpeg(cache, SHEET7.file, defaultPage());
     const result = await verifyGeometryPages({ listPath: writeList(cache, [{ ed: SHEET7.ed, file: SHEET7.file }]), cacheDir: cache });
     expect(result.failures.map(formatFailure)).toEqual([]);
     expect(result.pages[0]).toMatchObject({ outcome: "verified", source: "detected", state: "New_York" });
@@ -191,7 +205,7 @@ describe("verifyGeometryPages on generated pages", () => {
     const cache = newDir("wrong");
     // A regular grid with line 1 at 33.0%: detected and inside the confidence range, but 4.5 points from the hand measurement.
     await writeJpeg(cache, SHEET7.file, drawSyntheticPage({ line1Pct: 33.0 }).image);
-    await writeJpeg(cache, NY(1), drawSyntheticPage().image);
+    await writeJpeg(cache, NY(1), defaultPage());
     const result = await verifyGeometryPages({
       listPath: writeList(cache, [
         { ed: SHEET7.ed, file: SHEET7.file },
@@ -217,7 +231,7 @@ describe("verifyGeometryPages on generated pages", () => {
 
   it("fails Check B with the line, expected and found value for a wrong pitch or an out-of-order band", async () => {
     const cache = newDir("pitch");
-    await writeJpeg(cache, NY(2), drawSyntheticPage().image);
+    await writeJpeg(cache, NY(2), defaultPage());
     const list = writeList(cache, [{ ed: "31-2", file: NY(2) }]);
     const tooWide: PageGeometry = { v: 1, version: "x", source: "calibrated", bands: gridBands(28.5, 1.45, 0.78) };
     const r1 = await verifyGeometryPages({ listPath: list, cacheDir: cache, compute: () => ({ geometry: tooWide, rules: 0, diagnostics: null }) });
@@ -238,7 +252,7 @@ describe("verifyGeometryPages on generated pages", () => {
   it("fails an undecodable image as a Check B failure and goes on with the next page", async () => {
     const cache = newDir("undecodable");
     writeFileSync(path.join(cache, NY(3)), Buffer.from("this is not a jpeg"));
-    await writeJpeg(cache, NY(4), drawSyntheticPage().image);
+    await writeJpeg(cache, NY(4), defaultPage());
     const result = await verifyGeometryPages({
       listPath: writeList(cache, [
         { ed: "31-3", file: NY(3) },
@@ -255,7 +269,7 @@ describe("verifyGeometryPages on generated pages", () => {
 
   it("skips a missing page by name, never counts it, and makes no request", async () => {
     const cache = newDir("missing");
-    await writeJpeg(cache, SHEET7.file, drawSyntheticPage().image);
+    await writeJpeg(cache, SHEET7.file, defaultPage());
     const gone = "43290879-Michigan-099999-0003.jpg";
     const result = await verifyGeometryPages({
       listPath: writeList(cache, [
@@ -279,7 +293,7 @@ describe("verifyGeometryPages on generated pages", () => {
   it("is incomplete when sheet 7 is not among the verified pages, even with 10 or more verified", async () => {
     const cache = newDir("nosheet7");
     const pages: { ed: string; file: string }[] = [];
-    const img = drawSyntheticPage().image;
+    const img = defaultPage();
     for (let i = 0; i < 10; i++) {
       await writeJpeg(cache, NY(100 + i), img);
       pages.push({ ed: `31-${i}`, file: NY(100 + i) });
@@ -294,7 +308,7 @@ describe("verifyGeometryPages on generated pages", () => {
   it("is passed with 10 verified pages and sheet 7; reports the shares, the warning and the fallback reasons", async () => {
     const cache = newDir("rates");
     const pages: { ed: string; file: string }[] = [{ ed: SHEET7.ed, file: SHEET7.file }];
-    await writeJpeg(cache, SHEET7.file, drawSyntheticPage().image);
+    await writeJpeg(cache, SHEET7.file, defaultPage());
     // 4 more detected New York pages, 2 calibrated Illinois pages (a blank page and a page with 17 rules), 3 detected Michigan pages.
     for (let i = 0; i < 4; i++) {
       await writeJpeg(cache, NY(200 + i), drawSyntheticPage({ line1Pct: 25 + i }).image);
@@ -335,7 +349,7 @@ describe("verifyGeometryPages on generated pages", () => {
 
   it("--all mode verifies every .jpg of the cache, names an unknown ED '?', and ignores the list", async () => {
     const cache = newDir("all");
-    await writeJpeg(cache, NY(300), drawSyntheticPage().image);
+    await writeJpeg(cache, NY(300), defaultPage());
     await writeJpeg(cache, IL(300), blankPage());
     writeFileSync(path.join(cache, "notes.txt"), "not an image");
     const result = await verifyGeometryPages({ listPath: path.join(cache, "does-not-exist.json"), cacheDir: cache, all: true, naraDir: path.join(cache, "no-nara") });
@@ -429,7 +443,7 @@ describe("confidence re-check from the diagnostics (Req 19.4 via GEOMETRY_CONSTA
 describe("the script's reading of an image is the route's", () => {
   it("decodeGrayFile gives the raster that decodeGray (geometryOps) gives, and computeGeometry agrees", async () => {
     const cache = newDir("parity");
-    await writeJpeg(cache, NY(400), drawSyntheticPage().image);
+    await writeJpeg(cache, NY(400), defaultPage());
     const a = await decodeGrayFile(path.join(cache, NY(400)));
     const b = await decodeGray(readFileSync(path.join(cache, NY(400))));
     expect({ w: a.width, h: a.height }).toEqual({ w: b.width, h: b.height });

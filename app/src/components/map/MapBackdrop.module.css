@@ -1,0 +1,91 @@
+/*
+ * MapBackdrop (nyc-map Req 12.1, 12.3, 14.1, 29.3, 29.12). Fixed to the viewport and sized by inset, so it holds its box
+ * from the first paint whatever loads into it. Colours: --ink only (the vignette mixes --ink with transparent).
+ */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  contain: strict;
+  background: var(--ink);
+}
+
+.ground {
+  position: absolute;
+  inset: 0;
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The Hero_Image covers the viewport with the Home_Camera centre under the same fraction of it (lib/map/heroPicture.ts). */
+.hero {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--hero-pos-mobile);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+@media (min-width: 900px) {
+  .hero {
+    object-position: var(--hero-pos-desktop);
+  }
+}
+
+/*
+ * No z-index, so the island is no stacking context: its live map (z auto) stays under the vignette and grain (z 1),
+ * and its controls and Map_Notice (z 2) sit above them.
+ */
+.island {
+  position: absolute;
+  inset: 0;
+}
+
+/*
+ * Lamp_Glow (Req 12.4): a soft --lamp-soft radial centred on the Pin, over the map and under the vignette. PinTag.tsx
+ * writes --pin-x / --pin-y (map container pixels) once per map frame; only the transform reads them, so no layout.
+ * Not on the Map_Exhibition (Req 24.3). Static: no animation.
+ */
+.glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 480px;
+  height: 480px;
+  pointer-events: none;
+  visibility: hidden;
+  background: radial-gradient(closest-side, var(--lamp-soft), transparent);
+  transform: translate3d(calc(var(--pin-x, 0px) - 50%), calc(var(--pin-y, 0px) - 50%), 0);
+  will-change: transform;
+}
+
+.glow[data-on="true"] {
+  visibility: visible;
+}
+
+/*
+ * Vignette: the edges of the Map_View darken toward --ink. It is centred on the visible map area, where the Home_Camera
+ * centre is drawn: below 900 px between the 72 px search band and the 132 px peek sheet (50% + (72 − 132) / 2 px);
+ * from 900 px right of the 424 px Panel (50% + 424 / 2 px). Static: no animation.
+ */
+.vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  --vignette-at: 50% calc(50% - 30px);
+  background: radial-gradient(ellipse 78% 72% at var(--vignette-at), transparent 50%, color-mix(in srgb, var(--ink) 64%, transparent) 100%);
+}
+
+@media (min-width: 900px) {
+  .vignette {
+    --vignette-at: calc(50% + 212px) 50%;
+  }
+}

@@ -1,11 +1,14 @@
 import Link from "next/link";
 import styles from "./Footer.module.css";
 
-/** The footer of every screen: data credits, the Kiro credit and the Report_Link. */
-export function Footer() {
+/**
+ * The footer of every screen: data credits, the Kiro credit and the Report_Link. `layout="panel"` stacks it for the
+ * 424 px Map_App Panel, whatever the viewport width, and leaves the side margins to the Panel.
+ */
+export function Footer({ layout = "page" }: { layout?: "page" | "panel" }) {
   return (
-    <footer className={styles.footer}>
-      <div className={`wrap ${styles.inner}`}>
+    <footer className={layout === "panel" ? `${styles.footer} ${styles.panel}` : styles.footer}>
+      <div className={layout === "panel" ? styles.inner : `wrap ${styles.inner}`}>
         <div className={styles.credits}>
           <p className={styles.line}>
             Every name is set as the enumerator wrote it, with the sheet and line it came from.

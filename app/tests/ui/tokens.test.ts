@@ -158,8 +158,9 @@ const EXTERNAL_SRC = /\b(?:src|srcSet|poster)\s*=\s*\{?\s*["'`]\s*(?:https?:)?\/
 const CSS_URL = /url\(\s*(?!["']?#)[^)\s]/gi;
 const RASTER = /\.(?:png|jpe?g|gif|webp|avif|bmp|tiff?|ico)$/i;
 const ALLOWED_ICONS = /^(?:favicon|icon|apple-icon)\./i;
-// The one page-derived image the product ships: the Home_Print (Req 32), exactly these two files and nothing else in public/.
-const ALLOWED_PRINT = /^home\/print\.(?:avif|webp)$/;
+// The images the product ships in public/: the Home_Print (Req 32) and the Hero_Image (nyc-map Req 29.1), exactly
+// these files and nothing else.
+const ALLOWED_PRINT = /^(?:home\/print|map-hero\/hero-(?:desktop|mobile))\.(?:avif|webp)$/;
 const FONT_VAR = /^var\(--f-(?:display|text|data)\)$/;
 const FONT_SOURCE = /^var\(--font-(?:display|text|data)\)/;
 

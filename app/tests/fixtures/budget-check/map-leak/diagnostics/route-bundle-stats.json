@@ -1,0 +1,4 @@
+[
+  { "route": "/", "firstLoadUncompressedJsBytes": 0, "firstLoadChunkPaths": [".next/static/chunks/boot.js", ".next/static/chunks/home.js", ".next/static/chunks/island.js"] },
+  { "route": "/record/[city]/[slug]", "firstLoadUncompressedJsBytes": 0, "firstLoadChunkPaths": [".next/static/chunks/boot.js", ".next/static/chunks/record.js"] }
+]

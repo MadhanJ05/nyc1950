@@ -236,7 +236,14 @@ test("Strip_Image and Name_Side_Thumbnail widths stay within the Name_Side_Limit
   await page.keyboard.type("Manhattan");
   await page.keyboard.press("Enter");
   await expect(page.locator("[data-person]").first()).toBeVisible({ timeout: 30_000 });
-  await page.evaluate(() => Promise.all([...document.images].map((i) => (i.complete ? 0 : i.decode().catch(() => 0)))));
+  // Lazy images start only near the viewport; on Map_Home the record scrolls inside the Panel, so each is scrolled to.
+  await page.evaluate(async () => {
+    for (const i of [...document.images]) {
+      if (i.complete) continue;
+      i.scrollIntoView({ block: "center" });
+      await i.decode().catch(() => 0);
+    }
+  });
   await page.goto("/record/manhattan/74-E-7th-St", { waitUntil: "load" });
   await expect(page.locator("[data-person]").first()).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(500);

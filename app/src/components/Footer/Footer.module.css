@@ -66,3 +66,24 @@
     align-items: flex-end;
   }
 }
+
+/* In the Map_App Panel (a 424 px column from 900 px): one stacked column at every width, a smaller credit line. */
+.panel {
+  margin-top: 40px;
+}
+
+.panel .inner {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding-block: 28px 8px;
+}
+
+.panel .line {
+  font-size: 1.375rem;
+}
+
+.panel .links {
+  flex-direction: column;
+  gap: 0;
+  align-items: flex-start;
+}

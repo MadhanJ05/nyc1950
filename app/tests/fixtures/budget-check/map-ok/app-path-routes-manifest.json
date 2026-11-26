@@ -1,0 +1,5 @@
+{
+  "/(map)/page": "/",
+  "/record/[city]/[slug]/page": "/record/[city]/[slug]",
+  "/api/lot/route": "/api/lot"
+}

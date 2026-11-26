@@ -1,7 +1,7 @@
 // Copies the static data of the resolver and the page reader into app/data/ so that each route handler
 // bundle (outputFileTracingIncludes in next.config.ts) ships it.
 // Runs as the npm `prebuild` step. Offline: reads committed files only.
-import { copyFileSync, existsSync, mkdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -55,6 +55,33 @@ export function copyData({ repoRoot, destDir, files = DATA_FILES }) {
   return { copied, skipped };
 }
 
+/**
+ * The Map_Engine worker (nyc-map task 5.4). maplibre-gl 6.x finds its module worker next to its own module URL, which
+ * a bundle breaks, so the MapIsland calls `setWorkerUrl(mapWorkerPath(getVersion()))` (lib/map/mapOptions.ts) and this
+ * copies the installed worker to that own-origin path: `public/map-engine/maplibre-gl-worker-<version>.js`. The exact
+ * version in the name makes the URL change with the package, so it is served as immutable (next.config.ts). The
+ * trailing source-map comment is dropped, so no browser asks for a map file that is not served. Older copies in the
+ * directory (generated, gitignored) are removed.
+ */
+export const MAP_WORKER_PUBLIC_DIR = "public/map-engine";
+export const mapWorkerFileName = (version) => `maplibre-gl-worker-${version}.js`;
+
+export function copyMapWorker({ appRoot }) {
+  const pkgDir = path.join(appRoot, "node_modules", "maplibre-gl");
+  const { version } = JSON.parse(readFileSync(path.join(pkgDir, "package.json"), "utf8"));
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`copy-data: unexpected maplibre-gl version ${version}`);
+  const src = readFileSync(path.join(pkgDir, "dist", "maplibre-gl-worker.mjs"), "utf8");
+  const body = src.replace(/\n?\/\/# sourceMappingURL=\S+\s*$/, "\n");
+  const dir = path.join(appRoot, MAP_WORKER_PUBLIC_DIR);
+  mkdirSync(dir, { recursive: true });
+  const name = mapWorkerFileName(version);
+  for (const f of readdirSync(dir)) {
+    if (f !== name && /^maplibre-gl-worker-.*\.js$/.test(f)) rmSync(path.join(dir, f));
+  }
+  writeFileSync(path.join(dir, name), body);
+  return { version, file: path.join(MAP_WORKER_PUBLIC_DIR, name) };
+}
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -63,4 +90,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const { copied, skipped } = copyData({ repoRoot, destDir });
   console.log(`copy-data: copied ${copied.length} file(s) into app/data/`);
   if (skipped.length) console.log(`copy-data: skipped (absent): ${skipped.join(", ")}`);
+  const worker = copyMapWorker({ appRoot: path.resolve(here, "..") });
+  console.log(`copy-data: Map_Engine worker ${worker.version} -> app/${worker.file}`);
 }

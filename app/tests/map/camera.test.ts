@@ -2,10 +2,13 @@
 // Pure: no network, no DOM.
 import { describe, expect, it } from "vitest";
 import {
+  ATTRIBUTION_CLEAR_PX,
   DEMO_AREAS,
   fitCamera,
+  FRAME_MARGIN_PX,
   fromWorld,
   HOME_CAMERA,
+  homeCamera,
   HOME_FRAME,
   homePadding,
   landingCamera,
@@ -15,6 +18,7 @@ import {
   PANEL_WIDTH,
   project,
   SEARCH_BAND_PX,
+  servedEdgesPx,
   sheetHeight,
   tileLevelsFor,
   tilesForCamera,
@@ -115,12 +119,40 @@ describe("landingCamera (Req 17.6)", () => {
 });
 
 describe("HOME_CAMERA (Req 11.4)", () => {
-  it.each(CLASSES)("equals a fresh fitCamera(HOME_FRAME) at %s", (c) => {
+  it.each(CLASSES)("equals a fresh homeCamera() at %s", (c) => {
+    expect(HOME_CAMERA[c]).toEqual(homeCamera(c));
+  });
+
+  it.each(CLASSES)("is fitCamera(HOME_FRAME) when nothing moves it, and keeps HOME_FRAME in view at %s", (c) => {
     const v = VIEWPORTS[c];
-    const fresh = fitCamera(HOME_FRAME, v, homePadding(v));
-    expect(HOME_CAMERA[c].zoom).toBe(fresh.zoom);
-    expect(HOME_CAMERA[c].lon).toBeCloseTo(fresh.lon, 5);
-    expect(HOME_CAMERA[c].lat).toBeCloseTo(fresh.lat, 5);
+    const p = homePadding(v);
+    // The zoom is the fit of HOME_FRAME (in the area above the Attribution_Line below 900 px).
+    const fitPad = c === "mobile" ? { ...p, bottom: p.bottom + ATTRIBUTION_CLEAR_PX } : p;
+    expect(HOME_CAMERA[c].zoom).toBe(fitCamera(HOME_FRAME, v, fitPad).zoom);
+    for (const pt of [[HOME_FRAME[0], HOME_FRAME[3]], [HOME_FRAME[2], HOME_FRAME[1]]] as LonLat[]) {
+      const [x, y] = project(HOME_CAMERA[c], v, p, pt);
+      expect(x).toBeGreaterThanOrEqual(p.left + FRAME_MARGIN_PX - 0.5);
+      expect(x).toBeLessThanOrEqual(v.width - p.right - FRAME_MARGIN_PX + 0.5);
+      expect(y).toBeGreaterThanOrEqual(fitPad.top + FRAME_MARGIN_PX - 0.5);
+      expect(y).toBeLessThanOrEqual(v.height - fitPad.bottom - FRAME_MARGIN_PX + 0.5);
+    }
+  });
+
+  it.each(CLASSES)("shows no --ink column between the Panel (or the left edge) and the aerial, nor at the right edge, at %s", (c) => {
+    const v = VIEWPORTS[c];
+    const p = homePadding(v);
+    const [west, east] = servedEdgesPx(HOME_CAMERA[c], v, p);
+    expect(west).toBeLessThanOrEqual(p.left);
+    expect(east).toBeGreaterThanOrEqual(v.width);
+  });
+
+  it("moves the desktop camera east of the plain fit, which would leave a 76 px --ink column right of the Panel", () => {
+    const v = VIEWPORTS.desktop;
+    const p = homePadding(v);
+    const plain = fitCamera(HOME_FRAME, v, p);
+    expect(Math.round(servedEdgesPx(plain, v, p)[0] - p.left)).toBe(76);
+    expect(HOME_CAMERA.desktop.lon).toBeGreaterThan(plain.lon);
+    expect(HOME_CAMERA.desktop.lat).toBeCloseTo(plain.lat, 5);
   });
 
   it.each(CLASSES)("frames both Demo_Areas in the visible area at %s", (c) => {

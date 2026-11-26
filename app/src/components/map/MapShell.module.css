@@ -1,0 +1,128 @@
+/*
+ * MapShell (nyc-map design section 4). The Map_View fills the viewport behind the Panel (Req 12.1); the Panel is an
+ * opaque --ink column of 424 px from 900 px, with no backdrop blur (Req 12.7), scrolling inside. Below 900 px it is a
+ * plain panel that starts at the peek height (132 px) above the bottom of the small viewport, until the BottomSheet
+ * (group 14). Every box has its final size at first paint (Req 29.12). Colours come only from the Design_Tokens.
+ */
+.shell {
+  /* The dark Panel surface, the same roles as the Reading_Room in base.css, without its lamp glow. */
+  --surface-bg: var(--ink);
+  --surface-fg-strong: var(--paper);
+  --surface-fg: color-mix(in srgb, var(--paper) 88%, var(--ink));
+  --surface-fg-2: var(--smoke);
+  --surface-rule: color-mix(in srgb, var(--paper) 14%, transparent);
+  position: relative;
+  /* A new block formatting context: the Panel's top margin stays inside the shell instead of collapsing through it, so
+     the skip link is placed from the top of the page. */
+  display: flow-root;
+  min-height: 100svh;
+  color-scheme: dark;
+  color: var(--surface-fg);
+}
+
+.skip {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 3;
+  padding: 12px 18px;
+  background: var(--surface-fg-strong);
+  color: var(--surface-bg);
+  font-size: var(--text-small);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+.panel {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  min-height: 132px;
+  margin-top: calc(100svh - 132px);
+  padding: 0 max(20px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px))
+    max(20px, env(safe-area-inset-left, 0px));
+  background: var(--surface-bg);
+  border-top: 1px solid var(--surface-rule);
+  border-radius: 14px 14px 0 0;
+}
+
+/* A two-line lockup: the brand link, then the place line under it (one line does not fit the 360 px column). */
+.brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 56px;
+  padding-block: 4px 10px;
+  font-family: var(--f-data);
+  font-size: var(--text-label);
+  line-height: 1.4;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.brandLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--surface-fg-strong);
+  text-decoration: none;
+}
+
+.place {
+  margin-top: -10px;
+  color: var(--surface-fg-2);
+}
+
+.main {
+  flex: 1 0 auto;
+}
+
+/* The skip link moves focus here. It is not interactive, so it shows no ring. */
+.main:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+@media (min-width: 900px) {
+  .shell {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .panel {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 424px;
+    min-height: 0;
+    margin-top: 0;
+    padding: 0 32px 32px max(32px, env(safe-area-inset-left, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-top: 0;
+    border-right: 1px solid var(--surface-rule);
+    border-radius: 0;
+  }
+
+  .brand {
+    min-height: 72px;
+  }
+}
+
+/* The Fixture_Mode badge spans the Panel, above the brand line (Req 15.5). */
+.badge {
+  margin-inline: calc(-1 * max(20px, env(safe-area-inset-left, 0px))) calc(-1 * max(20px, env(safe-area-inset-right, 0px)));
+}
+
+@media (min-width: 900px) {
+  .badge {
+    margin-inline: calc(-1 * max(32px, env(safe-area-inset-left, 0px))) -32px;
+  }
+}

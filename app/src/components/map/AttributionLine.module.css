@@ -1,0 +1,55 @@
+/*
+ * Attribution_Line (nyc-map Req 31.1, 12.9, 29.12). Fixed over the MapBackdrop (z 0) and under the Panel (z 2), at the
+ * bottom right of the visible map area: from 900 px right of the
+ * 424 px Panel, below it above the 132 px peek of the Panel. The box is anchored on both sides, so its place does not
+ * depend on the text width; the chip sits at its right end. Above the vignette and grain, under nothing else; it
+ * clears the zoom buttons (vertically centred at the right edge). Data_Font at the label size, on an --ink chip, so the
+ * contrast holds over any part of the aerial. Colours: tokens only.
+ */
+.line {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: calc(132px + 10px);
+  left: max(12px, env(safe-area-inset-left, 0px));
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  margin: 0;
+  pointer-events: none;
+}
+
+.chip {
+  max-width: 100%;
+  margin: 0;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 80%, transparent);
+  color: color-mix(in srgb, var(--paper) 82%, var(--ink));
+  font-family: var(--f-data);
+  font-size: var(--text-label);
+  line-height: 1.5;
+  letter-spacing: .02em;
+  text-align: right;
+  pointer-events: auto;
+}
+
+.chip a {
+  color: inherit;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--paper) 45%, transparent);
+  text-underline-offset: .2em;
+}
+
+.chip a:hover {
+  color: var(--paper);
+  text-decoration-color: currentColor;
+}
+
+@media (min-width: 900px) {
+  .line {
+    right: 12px;
+    bottom: 12px;
+    left: calc(424px + 12px);
+  }
+}

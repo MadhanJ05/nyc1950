@@ -276,9 +276,28 @@ function makeRoot(name: string): string {
   return root;
 }
 
+// Every harness run below reads the same committed, read-only data root, so the contexts are built once per key and
+// shared across runs (the harness's `loadNycContexts` seam); a failed build is not kept.
+const contextMemo = new Map<string, Promise<NycContextOf>>();
+const sharedNycContexts: typeof loadNycContexts = (key, dataRoot) => {
+  const id = `${dataRoot}\u0000${JSON.stringify(key)}`;
+  let hit = contextMemo.get(id);
+  if (hit === undefined) {
+    hit = loadNycContexts(key, dataRoot);
+    contextMemo.set(id, hit);
+    hit.catch(() => contextMemo.delete(id));
+  }
+  return hit;
+};
+
 async function runHarness(root: string, updateBaseline = false): Promise<{ code: number; out: string[]; baselineWritten: boolean }> {
   const out: string[] = [];
-  const res = await runReaderHarness({ paths: { ...defaultPaths(root), dataRoot: DATA }, log: (l) => out.push(l), updateBaseline });
+  const res = await runReaderHarness({
+    paths: { ...defaultPaths(root), dataRoot: DATA },
+    log: (l) => out.push(l),
+    updateBaseline,
+    loadNycContexts: sharedNycContexts,
+  });
   return { code: res.exitCode, out, baselineWritten: res.baselineWritten };
 }
 

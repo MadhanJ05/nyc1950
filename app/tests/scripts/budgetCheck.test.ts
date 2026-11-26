@@ -1,6 +1,23 @@
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-// @ts-expect-error plain .mjs script without type declarations
-import { isCountedChunk, noModuleScripts, overBudget, sumGzipBytes, uniqueChunks } from "../../scripts/budget-check.mjs";
+import {
+  hasMapLibreCode,
+  isCountedChunk,
+  loadableEntries,
+  mapGroupPages,
+  mapIslandFiles,
+  MAPLIBRE_MARKERS,
+  MAPLIBRE_MIN_HITS,
+  noModuleScripts,
+  overBudget,
+  readAppPathRoutes,
+  readLoadableManifests,
+  sumGzipBytes,
+  uniqueChunks,
+  // @ts-expect-error plain .mjs script without type declarations
+} from "../../scripts/budget-check.mjs";
 
 // Budget_Check summing logic (Req 27.1, 27.2, 27.6). Offline: no build output needed.
 describe("budget-check summing", () => {
@@ -41,5 +58,61 @@ describe("budget-check summing", () => {
   it("fails strictly above the limit and passes at it", () => {
     expect(overBudget(170_000, 170)).toBe(false);
     expect(overBudget(170_001, 170)).toBe(true);
+  });
+});
+
+// nyc-map Req 7.4, 29.6, 29.7 (task 5.7): the map rules, on tiny synthetic build directories under
+// tests/fixtures/budget-check/ (map-ok: Map_Home in the (map) group, island lazy; map-leak: the same build with the
+// island chunk listed in Home's first-load JS). No real build output needed.
+const FIXTURES = fileURLToPath(new URL("../fixtures/budget-check/", import.meta.url));
+const SCRIPT = fileURLToPath(new URL("../../scripts/budget-check.mjs", import.meta.url));
+const runCheck = (dir: string) =>
+  spawnSync(process.execPath, [SCRIPT, "--build-dir", FIXTURES + dir], { encoding: "utf8" });
+
+describe("budget-check map rules", () => {
+  it("detects MapLibre code only with at least two markers, and every marker is in the installed maplibre-gl", () => {
+    const engine = readFileSync(fileURLToPath(new URL("../../node_modules/maplibre-gl/dist/maplibre-gl.mjs", import.meta.url)), "utf8");
+    for (const m of MAPLIBRE_MARKERS) expect(engine.includes(m), m).toBe(true);
+    expect(hasMapLibreCode(engine)).toBe(true);
+    expect(MAPLIBRE_MIN_HITS).toBe(2);
+    expect(hasMapLibreCode('x("Style is not done loading.");y="maplibregl-ctrl-logo"')).toBe(true);
+    expect(hasMapLibreCode('el.querySelector(".maplibregl-canvas-container")')).toBe(false);
+    expect(hasMapLibreCode('self.home={"data-map-backdrop":""}')).toBe(false);
+  });
+
+  it("reads the (map) group pages from the app-path routes, pages only", () => {
+    const pages = mapGroupPages({
+      "/(map)/page": "/",
+      "/(map)/record/manhattan/[slug]/page": "/record/manhattan/[slug]",
+      "/(map)/x/route": "/x",
+      "/record/[city]/[slug]/page": "/record/[city]/[slug]",
+    });
+    expect([...pages.entries()]).toEqual([
+      ["/", "/(map)/page"],
+      ["/record/manhattan/[slug]", "/(map)/record/manhattan/[slug]/page"],
+    ]);
+    expect(mapGroupPages({}).size).toBe(0);
+    expect([...mapGroupPages(readAppPathRoutes(FIXTURES + "map-ok")).keys()]).toEqual(["/"]);
+  });
+
+  it("finds the Map_Chunk by its marker among the dynamic-import entries, or null", () => {
+    const dir = FIXTURES + "map-ok/";
+    const entries = loadableEntries([...readLoadableManifests(dir), ...readLoadableManifests(dir)]);
+    expect(entries).toHaveLength(2);
+    const readText = (f: string) => readFileSync(dir + f, "utf8");
+    expect(mapIslandFiles(entries, readText)).toEqual({ js: ["static/chunks/island.js"], css: ["static/chunks/island.css"] });
+    expect(mapIslandFiles(entries.filter((e: string[]) => !e.includes("static/chunks/island.js")), readText)).toBeNull();
+  });
+
+  it("passes a build whose island is lazy and fails one whose first-load JS holds it", () => {
+    const ok = runCheck("map-ok");
+    expect(ok.status, ok.stdout + ok.stderr).toBe(0);
+    expect(ok.stdout).toMatch(/ok {3}Map_Home +\/ +0\.\d KB gzip first-load JS, limit 170 KB/);
+    expect(ok.stdout).toMatch(/-- {3}Map_Record +\/record\/manhattan\/\[slug\] +not present/);
+    expect(ok.stdout).toMatch(/ok {3}Map_Chunk JS +0\.\d KB gzip, limit 300 KB/);
+    expect(ok.stdout).toMatch(/ok {3}Map_Chunk CSS 0\.\d KB gzip, limit 12 KB/);
+    const leak = runCheck("map-leak");
+    expect(leak.status).toBe(1);
+    expect(leak.stdout).toContain("FAIL MapLibre code in the first-load JS of /: static/chunks/island.js");
   });
 });

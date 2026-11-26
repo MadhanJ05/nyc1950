@@ -180,14 +180,22 @@ export async function runActions(page: Page, actions: Action[]): Promise<void> {
 }
 
 // Lazy evidence images load only near the viewport, so each one is scrolled to; then the page waits for them and for
-// every finished-able animation (the develop fade), and returns to the top for the full-page shot.
+// every finished-able animation (the develop fade), and returns to the top for the full-page shot. On a Map_App screen
+// at 900 px and wider the content scrolls inside the Panel (`[data-panel-slot]`), not the window, so that is scrolled too.
 async function waitForImagesAndFades(page: Page): Promise<void> {
-  // Scroll through the page in screen-sized steps so that every lazy image starts to load.
+  // Scroll through the page, and through the Panel when it scrolls, in screen-sized steps so that every lazy image starts to load.
   await page.evaluate(async () => {
     const step = Math.max(200, window.innerHeight - 100);
     for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
       window.scrollTo(0, y);
       await new Promise((r) => setTimeout(r, 120));
+    }
+    const panel = document.querySelector<HTMLElement>("[data-panel-slot]");
+    if (panel && panel.scrollHeight > panel.clientHeight) {
+      for (let y = 0; y < panel.scrollHeight; y += step) {
+        panel.scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 120));
+      }
     }
   });
   // Every image has finished, loaded or not. A failed one is swapped for a text box by the app (after a HEAD check),
@@ -198,7 +206,10 @@ async function waitForImagesAndFades(page: Page): Promise<void> {
   await page.waitForFunction(allDone, undefined, { timeout: ACTION_TIMEOUT_MS });
   const broken = await page.evaluate(() => Array.from(document.images).filter((im) => im.naturalWidth === 0).length);
   if (broken > 0) console.warn(`  ${broken} image(s) did not load on ${page.url()}`);
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+    document.querySelector("[data-panel-slot]")?.scrollTo(0, 0);
+  });
   await page.waitForFunction(
     () => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
     undefined,

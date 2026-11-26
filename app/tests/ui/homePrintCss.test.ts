@@ -8,7 +8,6 @@ import { HomePrint, PRINT_ALT, PRINT_CAPTION } from "@/components/HomePrint/Home
 
 const read = (...p: string[]) => readFileSync(join(__dirname, "..", "..", "src", ...p), "utf8");
 const printCss = read("components", "HomePrint", "HomePrint.module.css");
-const pageCss = read("app", "page.module.css");
 
 describe("HomePrint", () => {
   const html = renderToStaticMarkup(createElement(HomePrint));
@@ -39,13 +38,6 @@ describe("HomePrint", () => {
     expect(printCss).toMatch(/prefers-reduced-motion: reduce\)\s*{\s*\.print\s*{\s*animation: none;/);
   });
 
-  it("fades out with the hero collapse, 400 ms with the design easing", () => {
-    expect(pageCss).toMatch(/\.hero:has\(\[data-collapsed\]\) \.printWrap\s*{\s*opacity: 0;/);
-    expect(pageCss).toMatch(/transition: opacity 400ms var\(--ease\)/);
-  });
-
-  it("is hidden below 1100 px and clipped, not scrolled, above it", () => {
-    expect(pageCss).toMatch(/\.printWrap\s*{\s*display: none;/);
-    expect(pageCss).toMatch(/@media \(min-width: 1100px\)[\s\S]*overflow-x: clip/);
-  });
+  // Its placement on the old Home (hidden below 1100 px, bleeding off the right edge, fading with the hero collapse)
+  // left with that page: Map_Home shows no Home_Print (nyc-map Req 15.6, task 5.8); task 8.9 deletes the component.
 });

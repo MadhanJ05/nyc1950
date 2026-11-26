@@ -9,9 +9,25 @@ import { buildHomePrint, FIXTURE_PATH, OUT_DIR } from "../../scripts/build-home-
 import { decodeGrayFile } from "../../scripts/verify-geometry";
 import { makeTmpDir } from "../ui/tmpDir";
 
+// Shared across cases: the fixture is decoded once, and the first Print_Builder run is reused by the test against the
+// committed files (it is a full, independent build; a third build would only repeat it). Its files are read into memory
+// at once, because makeTmpDir removes the directory after each test.
+const PRINT_FILES = ["print.avif", "print.webp"] as const;
+let fixtureImg: ReturnType<typeof decodeGrayFile> | undefined;
+const fixture = () => (fixtureImg ??= decodeGrayFile(FIXTURE_PATH));
+let firstRun: Promise<{ ok: boolean; files: Record<string, Buffer> }> | undefined;
+const firstBuild = () =>
+  (firstRun ??= (async () => {
+    const dir = makeTmpDir("home-print-a-");
+    const result = await buildHomePrint(dir);
+    const files: Record<string, Buffer> = {};
+    if (result.ok) for (const f of PRINT_FILES) files[f] = readFileSync(join(dir, f));
+    return { ok: result.ok, files };
+  })());
+
 describe("Home_Print crop box", () => {
   it("ends above the first population line and holds no pixel of one", async () => {
-    const img = await decodeGrayFile(FIXTURE_PATH);
+    const img = await fixture();
     expect([img.width, img.height]).toEqual([2400, 2869]);
     const { geometry } = computeGeometry(img);
     expect(geometry.source).toBe("detected");
@@ -25,7 +41,7 @@ describe("Home_Print crop box", () => {
   });
 
   it("keeps the numbered column-index row whole (no ink row of it cut by the bottom edge)", async () => {
-    const img = await decodeGrayFile(FIXTURE_PATH);
+    const img = await fixture();
     // The index numerals end at about y = 766; the next printed rule starts at 773. The box must end in between.
     const ink = (y: number) => {
       let n = 0;
@@ -41,7 +57,7 @@ describe("Home_Print crop box", () => {
   });
 
   it("starts inside the paper on the left, top and right, so no black microfilm border is in the crop", async () => {
-    const img = await decodeGrayFile(FIXTURE_PATH);
+    const img = await fixture();
     // The committed box is what the measurement finds: the first paper column/row (median luminance above the threshold, worst
     // of 12 bands along the edge) plus the inset.
     const m = measurePaperBox(img);
@@ -72,13 +88,12 @@ describe("Home_Print crop box", () => {
 
 describe("Print_Builder output", () => {
   it("gives byte-identical files on two runs, each at most 40 KB", async () => {
-    const a = makeTmpDir("home-print-a-");
+    const ra = await firstBuild();
     const b = makeTmpDir("home-print-b-");
-    const ra = await buildHomePrint(a);
     const rb = await buildHomePrint(b);
     expect(ra.ok && rb.ok).toBe(true);
-    for (const f of ["print.avif", "print.webp"]) {
-      const bytesA = readFileSync(join(a, f));
+    for (const f of PRINT_FILES) {
+      const bytesA = ra.files[f]!;
       expect(bytesA.equals(readFileSync(join(b, f)))).toBe(true);
       expect(bytesA.length).toBeLessThanOrEqual(PRINT_MAX_BYTES);
     }
@@ -105,10 +120,10 @@ describe("Print_Builder output", () => {
     }
     const meta = await sharp(join(OUT_DIR, "print.webp")).metadata();
     expect(meta.width! / meta.height!).toBeCloseTo(PRINT_ASPECT, 1);
-    const built = makeTmpDir("home-print-c-");
-    await buildHomePrint(built);
-    for (const f of ["print.avif", "print.webp"]) {
-      expect(readFileSync(join(built, f)).equals(readFileSync(join(OUT_DIR, f)))).toBe(true);
+    const built = await firstBuild();
+    expect(built.ok).toBe(true);
+    for (const f of PRINT_FILES) {
+      expect(built.files[f]!.equals(readFileSync(join(OUT_DIR, f)))).toBe(true);
     }
   }, 60_000);
 
