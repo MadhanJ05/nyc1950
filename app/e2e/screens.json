@@ -351,6 +351,49 @@
     "note": "The Base_Switch on the map (Photo pressed, Show original beside it). Review at 390 px for its place under the search band."
   },
   {
+    "screen": "map-record-found",
+    "state": "panel",
+    "path": "/",
+    "world": "main",
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "74 E 7th St, Manhattan"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-person][data-line=\"1\"]"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 2600
+      },
+      {
+        "do": "wait",
+        "images": true
+      }
+    ],
+    "note": "A Search on Map_Home (nyc-map tasks 8.3, 10.4): the record in the Panel, the map flown to the 31-533 district with its outline and the Pin."
+  },
+  {
     "screen": "howitworks",
     "state": "page",
     "path": "/how-it-works",
@@ -480,16 +523,7 @@
       {
         "do": "type",
         "selector": "input[name=\"address\"]",
-        "text": "74 E 7th St"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Manhattan"
+        "text": "74 E 7th St, Manhattan"
       },
       {
         "do": "press",
@@ -520,16 +554,7 @@
       {
         "do": "type",
         "selector": "input[name=\"address\"]",
-        "text": "74 E 7th St"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Manhattan"
+        "text": "74 E 7th St, Manhattan"
       },
       {
         "do": "press",
@@ -561,16 +586,7 @@
       {
         "do": "type",
         "selector": "input[name=\"address\"]",
-        "text": "100 Washington St"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Boston"
+        "text": "200 W 63rd St, Manhattan"
       },
       {
         "do": "press",
@@ -585,7 +601,7 @@
         "ms": 1200
       }
     ],
-    "note": "Scan responses are held 15 s, so the reel is mid-scan over a Lookup of 3 districts in 2 Places; the ledger says district 1 of 3.",
+    "note": "Scan responses are held 15 s, so the reel is mid-scan over a Lookup of 3 districts in 2 Places; the ledger says district 1 of 3. Map_Home is Manhattan-only (nyc-map Req 15.3): the multi-district reading is the erased_w63 search (four districts).",
     "reelInViewport": true,
     "absent": [
       "[data-choice]",
@@ -873,16 +889,7 @@
       {
         "do": "type",
         "selector": "input[name=\"address\"]",
-        "text": "74 E 8th St"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Manhattan"
+        "text": "74 E 8th St, Manhattan"
       },
       {
         "do": "press",
@@ -916,16 +923,7 @@
       {
         "do": "type",
         "selector": "input[name=\"address\"]",
-        "text": "71 E 7th St"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Manhattan"
+        "text": "71 E 7th St, Manhattan"
       },
       {
         "do": "press",
@@ -959,16 +957,7 @@
       {
         "do": "type",
         "selector": "input[name=\"address\"]",
-        "text": "69 E 7th St"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Manhattan"
+        "text": "69 E 7th St, Manhattan"
       },
       {
         "do": "press",
@@ -1002,16 +991,7 @@
       {
         "do": "type",
         "selector": "input[name=\"address\"]",
-        "text": "67 E 7th St"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Manhattan"
+        "text": "67 E 7th St, Manhattan"
       },
       {
         "do": "press",
@@ -1045,16 +1025,7 @@
       {
         "do": "type",
         "selector": "input[name=\"address\"]",
-        "text": "105 E 24th St"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Manhattan"
+        "text": "105 E 24th St, Manhattan"
       },
       {
         "do": "press",
@@ -1088,16 +1059,7 @@
       {
         "do": "type",
         "selector": "input[name=\"address\"]",
-        "text": "300 Blank St"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Manhattan"
+        "text": "300 Blank St, Manhattan"
       },
       {
         "do": "press",
@@ -1131,16 +1093,7 @@
       {
         "do": "type",
         "selector": "input[name=\"address\"]",
-        "text": "1153 W Superior St"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Chicago, IL"
+        "text": "1153 W Superior St, Chicago, IL"
       },
       {
         "do": "press",
@@ -1174,16 +1127,7 @@
       {
         "do": "type",
         "selector": "input[name=\"address\"]",
-        "text": "12 Gone Pl"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Manhattan"
+        "text": "12 Gone Pl, Manhattan"
       },
       {
         "do": "press",
@@ -1217,16 +1161,7 @@
       {
         "do": "type",
         "selector": "input[name=\"address\"]",
-        "text": "1 Nowhere Ave"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Manhattan"
+        "text": "1 Nowhere Ave, Manhattan"
       },
       {
         "do": "press",
@@ -1260,16 +1195,7 @@
       {
         "do": "type",
         "selector": "input[name=\"address\"]",
-        "text": "233 E 100th St"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Manhattan"
+        "text": "233 E 100th St, Manhattan"
       },
       {
         "do": "press",
@@ -1393,34 +1319,12 @@
   {
     "screen": "scenario",
     "state": "not-found-kenwood",
-    "path": "/",
+    "path": "/record/boston/15-Kenwood-St",
     "world": "main",
     "actions": [
       {
-        "do": "focus",
-        "selector": "input[name=\"address\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"address\"]",
-        "text": "15 Kenwood St"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Boston"
-      },
-      {
-        "do": "press",
-        "key": "Enter"
-      },
-      {
         "do": "wait",
-        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+        "selector": ":is([data-answer], [data-service-state]) >> nth=0"
       },
       {
         "do": "wait",
@@ -1431,7 +1335,7 @@
         "ms": 400
       }
     ],
-    "note": "Fixture_Scenario not_found_kenwood: one Not_Found_Answer over the 2 districts of the incident, every page read, no choice.",
+    "note": "Fixture_Scenario not_found_kenwood: one Not_Found_Answer over the 2 districts of the incident, every page read, no choice. Boston (nyc-map Req 16.4): a Boston address typed on Map_Home goes to its Record_URL, so this answer is shown on the Boston Record_Page.",
     "absent": [
       "[data-choice]",
       "[data-panel-slot] [aria-pressed]",
@@ -1452,16 +1356,7 @@
       {
         "do": "type",
         "selector": "input[name=\"address\"]",
-        "text": "75 E 7th St"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Manhattan"
+        "text": "75 E 7th St, Manhattan"
       },
       {
         "do": "press",
@@ -1491,34 +1386,12 @@
   {
     "screen": "scenario",
     "state": "partial",
-    "path": "/",
+    "path": "/record/boston/17-Kenwood-St",
     "world": "main",
     "actions": [
       {
-        "do": "focus",
-        "selector": "input[name=\"address\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"address\"]",
-        "text": "17 Kenwood St"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Boston"
-      },
-      {
-        "do": "press",
-        "key": "Enter"
-      },
-      {
         "do": "wait",
-        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+        "selector": ":is([data-answer], [data-service-state]) >> nth=0"
       },
       {
         "do": "wait",
@@ -1529,7 +1402,7 @@
         "ms": 400
       }
     ],
-    "note": "Fixture_Scenario partial (scripted): 2 pages not loaded, then the daily budget stopped the scan; the message states the counts once, then the budget statement and Search again.",
+    "note": "Fixture_Scenario partial (scripted): 2 pages not loaded, then the daily budget stopped the scan; the message states the counts once, then the budget statement and Search again. Boston (nyc-map Req 16.4): a Boston address typed on Map_Home goes to its Record_URL, so this answer is shown on the Boston Record_Page.",
     "absent": [
       "[data-choice]",
       "[data-panel-slot] [aria-pressed]",
@@ -1540,34 +1413,12 @@
   {
     "screen": "scenario",
     "state": "multi-place-washington",
-    "path": "/",
+    "path": "/record/boston/100-Washington-St",
     "world": "main",
     "actions": [
       {
-        "do": "focus",
-        "selector": "input[name=\"address\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"address\"]",
-        "text": "100 Washington St"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Boston"
-      },
-      {
-        "do": "press",
-        "key": "Enter"
-      },
-      {
         "do": "wait",
-        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+        "selector": ":is([data-answer], [data-service-state]) >> nth=0"
       },
       {
         "do": "wait",
@@ -1578,7 +1429,7 @@
         "ms": 400
       }
     ],
-    "note": "Fixture_Scenario multi_place_washington: typed with no suggestion picked; every district of 2 Places is read automatically.",
+    "note": "Fixture_Scenario multi_place_washington: typed with no suggestion picked; every district of 2 Places is read automatically. Boston (nyc-map Req 16.4): a Boston address typed on Map_Home goes to its Record_URL, so this answer is shown on the Boston Record_Page.",
     "absent": [
       "[data-choice]",
       "[data-panel-slot] [aria-pressed]",
@@ -1599,16 +1450,7 @@
       {
         "do": "type",
         "selector": "input[name=\"address\"]",
-        "text": "200 W 63rd St"
-      },
-      {
-        "do": "focus",
-        "selector": "input[name=\"city\"]"
-      },
-      {
-        "do": "type",
-        "selector": "input[name=\"city\"]",
-        "text": "Manhattan"
+        "text": "200 W 63rd St, Manhattan"
       },
       {
         "do": "press",

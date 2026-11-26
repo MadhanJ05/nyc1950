@@ -99,12 +99,10 @@ for (const vp of VIEWPORTS) {
           expect(await page.locator("[data-home-print]").count(), "no Home_Print on Map_Home").toBe(0);
         }
         if (e.screen === "home" && e.state === "default" && vp.width === 1440) {
-          // Equal Door_Cards (Req 31.3), now stacked in the 424 px Panel: the same width and left edge, one under the other.
+          // Map_Home is Manhattan-only (nyc-map Req 15.3, task 8.1): one Door_Card, San Juan Hill, inside the Panel.
           const rects = await page.locator('nav[aria-label="Explore"] ul a').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
-          expect(rects).toHaveLength(2);
-          expect(Math.abs(rects[0]!.width - rects[1]!.width), "Door_Card width difference").toBeLessThan(1);
-          expect(Math.abs(rects[0]!.left - rects[1]!.left), "Door_Cards share one column").toBeLessThan(1);
-          expect(rects[1]!.top, "the second Door_Card is below the first").toBeGreaterThanOrEqual(rects[0]!.bottom);
+          expect(rects).toHaveLength(1);
+          await expect(page.locator('nav[aria-label="Explore"] ul a')).toHaveAttribute("href", "/erased/san-juan-hill");
           const panel = await page.locator("[data-panel-slot]").evaluate((el) => el.getBoundingClientRect().toJSON());
           for (const r of rects) expect(r.right, "Door_Card inside the Panel").toBeLessThanOrEqual(panel.right);
         }

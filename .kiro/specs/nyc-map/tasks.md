@@ -462,11 +462,12 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
 
 - [ ] 8. Map_Home, search on the map and the re-hosted answer screens
   - The visual fixes of the coordinator's issue list for these screens are made here, in the Panel, not on the retiring pages (Req 55)
-  - [ ] 8.1 Build the Panel, Home_Card and Map_Search_Field
+  - [x] 8.1 Build the Panel, Home_Card and Map_Search_Field
     - `components/map/Panel.tsx` (424 px opaque `--ink` column ≥ 900 px, no backdrop blur, internal scroll, search pinned; below 900 px a plain stacked panel until group 14), `HomeCard.tsx` (h1 "Who lived here before you?", lede, Try_Chip `74 E 7th St, Manhattan`, San Juan Hill door with one sourced Exhibition_Text sentence, How_It_Works link; no Boston chip, door or Suggestion), the Landmarks_In_View under the Home_Card, `MapSearchField.tsx` wrapping `Combobox` with Manhattan-only Suggestions, `<house> <street>, Manhattan` with the city in a lighter weight, split on the last comma (default `Manhattan`), Boston Coverage_Alias/ZIP navigates to the Boston Record_URL, inline empty error with `aria-describedby`, button "Search 1950", no keystroke sent to a server
     - Closing a card on Map_Home shows the Home_Card again, keeps the camera and removes the Place_Pin
+    - As built 26 Nov 2026 (Claude Code): the Panel keeps MapShell's column; the Home_Card is `(map)/page.tsx` with `MapSearch` (the Reading_Screen and status under the field) and `MapSearchField` (Combobox `onlyCity`); the city part of a chosen Suggestion is not yet set in a lighter weight; the Landmarks_In_View waits for group 7. The Boston answer scenarios of the Screenshot_Set run on their Boston Record_URL (Req 16.4)
     - _Requirements: 12.7, 15.1, 15.2, 15.3, 15.4, 15.8, 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 18.9, 37.5_
-  - [ ]* 8.2 Write component tests for the Map_Search_Field and Home_Card
+  - [x]* 8.2 Write component tests for the Map_Search_Field and Home_Card
     - Manhattan-only list, comma split, Boston navigation, empty error, Try_Chip focus move, fetch called only with the static suggest paths
     - _Requirements: 15.3, 15.4, 16.1, 16.3, 16.4, 16.5, 16.7_
   - [ ] 8.3 Run the Search on the map

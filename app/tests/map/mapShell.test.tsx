@@ -187,7 +187,7 @@ describe("Map_Home in the (map) group (task 5.8)", () => {
     expect(page).not.toMatch(/<Shell\b|<Surface\b|<Grain\b|<main\b|href="#main"|HomePrint/);
     expect(page).toMatch(/<SearchApp mode="home"/);
     // Focus or input anywhere in the address form counts as the Map_Intent (MapIslandLoader).
-    expect(page).toMatch(/<div className=\{styles\.search\} data-map-search-field="">\s*<HomeSearch \/>/);
+    expect(page).toMatch(/<div className=\{styles\.search\} data-map-search-field="">\s*<MapSearch \/>/);
     expect(page).not.toMatch(/maplibre|MapIsland/);
     const html = shell(true);
     expect(html.match(/id="po-grain"/g)).toHaveLength(1);

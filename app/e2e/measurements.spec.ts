@@ -175,9 +175,7 @@ test("layout shift from the arrival of the found result to the last develop anim
   test.setTimeout(120_000);
   await page.goto("/", { waitUntil: "load" });
   await page.locator('input[name="address"]').focus();
-  await page.keyboard.type("74 E 7th St");
-  await page.locator('input[name="city"]').focus();
-  await page.keyboard.type("Manhattan");
+  await page.keyboard.type("74 E 7th St, Manhattan");
   await installShiftProbe(page);
   await page.keyboard.press("Enter");
   await expect(page.locator("[data-person]").first()).toBeVisible({ timeout: 30_000 });
@@ -231,9 +229,7 @@ test("Strip_Image and Name_Side_Thumbnail widths stay within the Name_Side_Limit
   // The Search (strips on the reading screen), then the record (thumbnails).
   await page.goto("/", { waitUntil: "load" });
   await page.locator('input[name="address"]').focus();
-  await page.keyboard.type("74 E 7th St");
-  await page.locator('input[name="city"]').focus();
-  await page.keyboard.type("Manhattan");
+  await page.keyboard.type("74 E 7th St, Manhattan");
   await page.keyboard.press("Enter");
   await expect(page.locator("[data-person]").first()).toBeVisible({ timeout: 30_000 });
   // Lazy images start only near the viewport; on Map_Home the record scrolls inside the Panel, so each is scrolled to.

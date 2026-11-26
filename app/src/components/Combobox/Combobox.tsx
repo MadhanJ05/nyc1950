@@ -17,6 +17,8 @@ export interface ComboboxProps {
   onPick: (s: Suggestion) => void;
   /** Index city that wins ties, from the city field. */
   cityHint?: string;
+  /** Show only Suggestions of this Covered_City (the Map_Search_Field: Manhattan, nyc-map Req 16.1). */
+  onlyCity?: "manhattan" | "boston";
   placeholder?: string;
   inputRef?: RefObject<HTMLInputElement | null>;
   className?: string;
@@ -38,6 +40,7 @@ export function Combobox({
   onChange,
   onPick,
   cityHint,
+  onlyCity,
   placeholder,
   inputRef,
   className,
@@ -72,8 +75,11 @@ export function Combobox({
   }
 
   const results = useMemo(
-    () => (index !== null && value.trim() !== "" ? query(index, value, cityHint) : []),
-    [index, value, cityHint],
+    () =>
+      index !== null && value.trim() !== ""
+        ? query(index, value, cityHint).filter((s) => onlyCity === undefined || s.city === onlyCity)
+        : [],
+    [index, value, cityHint, onlyCity],
   );
   const expanded = focused && !dismissed && results.length > 0;
   const current = expanded && active >= 0 && active < results.length ? active : -1;

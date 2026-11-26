@@ -1,0 +1,42 @@
+/*
+ * The Map_Search_Field (nyc-map Req 16): the one address field and "Search 1950" side by side in the Panel, the single
+ * Try_Chip below. Built on the Address_Form's field styles; tokens only.
+ */
+.form {
+  gap: 12px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.field {
+  position: relative;
+  min-width: 0;
+}
+
+.try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 0;
+}
+
+.chip {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid color-mix(in srgb, var(--paper) 26%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: color-mix(in srgb, var(--paper) 50%, transparent);
+}

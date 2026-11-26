@@ -22,9 +22,8 @@ test("keyboard-only Search for 74 E 7th St ends on the record", { tag: "@world-m
   await page.keyboard.type("74 e 7");
   await expect(page.locator('[role="listbox"] [role="option"]').first()).toBeVisible();
   await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Enter"); // picks the active option: fills both fields, focus stays in the street field
-  await expect(page.locator('input[name="address"]')).toHaveValue(/^74 E 7th St/i);
-  await expect(page.locator('input[name="city"]')).toHaveValue(/manhattan/i);
+  await page.keyboard.press("Enter"); // picks the active option: "<house> <street>, Manhattan" (nyc-map Req 16.2)
+  await expect(page.locator('input[name="address"]')).toHaveValue(/^74 E 7th St, Manhattan$/i);
   expect(await page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.name)).toBe("address");
   await page.keyboard.press("Enter"); // no active option now: submits the form
   await expect(page.locator('[data-person][data-line="1"]').first()).toBeVisible({ timeout: 30_000 });
@@ -60,8 +59,7 @@ test("the Page_Viewer opens from the keyboard, closes with Escape and returns fo
 
 test("an unrecorded address shows the Offline demo screen, and its example search ends on the record (Req 24.7)", { tag: "@world-main" }, async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
-  await page.locator('input[name="address"]').fill("1 Nowhere Ave");
-  await page.locator('input[name="city"]').fill("Manhattan");
+  await page.locator('input[name="address"]').fill("1 Nowhere Ave, Manhattan");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Offline demo" })).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("[data-fixture-miss]")).toContainText("Try 74 E 7th St, Manhattan.");
