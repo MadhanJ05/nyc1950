@@ -202,7 +202,7 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
   - [x] 4.3 Implement the Tile_Recorder with a dry mode
     - `app/scripts/record-tiles.ts`: computes the set of Req 11.4 from `camera.ts` (Home_Camera; East Village around 74 E 7th St and 331 E 6th St; San Juan Hill Frame_Box; 200 W 63rd St) for `1951`/`today`, plus `1924` landing tiles; `--dry` writes the plan to `tests/results/tmp/tile-plan.json` with no network; real mode reads `NYC_API_KEY` from the environment only and writes raw JPEGs, `manifest.json` (addresses, sizes, SHA-256, sorted, no timestamp) and the CC BY 4.0 `README.md`; exits 1 and writes nothing above 900 tiles or 12 MB; never writes the key
     - _Requirements: 11.4, 11.5, 11.6_
-  - [ ] 4.4 COORDINATOR STEP (approved): record the Fixture_Tile_Set
+  - [x] 4.4 COORDINATOR STEP (approved): record the Fixture_Tile_Set
     - Approved, and run by the coordinator, not by the executing session, so that `NYC_API_KEY` never enters an agent session: a free download from the NYC GeoServer (`npx tsx app/scripts/record-tiles.ts`). The executing session stops here, after task 4.3's `--dry` plan, and reports the plan (tile count, estimated size). Once the coordinator has run it and committed the tiles, the next session checks the dry plan matches `app/tests/fixtures/map-tiles/manifest.json`. No test runs this script
     - _Requirements: 11.4, 11.5, 11.6, 36.4_
   - [ ] 4.5 Write the Fixture_Tile_Set hygiene test
