@@ -21,3 +21,14 @@
 .map { max-width: 40rem; }
 .mapReserve { min-height: 240px; }
 .eds { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+
+/* A Line_Crop with its caption, "Line 11 · not read" (nyc-map Req 18.12), in the Data_Font at label size. */
+.cropFigure {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.cropCaption {
+  color: var(--surface-fg, currentColor);
+}

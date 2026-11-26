@@ -235,7 +235,8 @@ test("Strip_Image and Name_Side_Thumbnail widths stay within the Name_Side_Limit
   // Lazy images start only near the viewport; on Map_Home the record scrolls inside the Panel, so each is scrolled to.
   await page.evaluate(async () => {
     for (const i of [...document.images]) {
-      if (i.complete) continue;
+      // Rows behind the Person_Disclosure (nyc-map Req 18.5) are hidden: their lazy images never load.
+      if (i.complete || !i.checkVisibility()) continue;
       i.scrollIntoView({ block: "center" });
       await i.decode().catch(() => 0);
     }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { CallbackNote } from "@/components/CallbackNote/CallbackNote";
 import { FactsList } from "@/components/FactsList/FactsList";
 import { HeaderBlock, type HeaderPage } from "@/components/HeaderBlock/HeaderBlock";
@@ -42,6 +43,14 @@ export function panelEyebrow(segments: readonly { ed: string; header: { sheet_nu
  * Then_And_Now_Map: the map shows the district (Req 18.11). Every content rule of the Record_Page holds (Req 18.8):
  * nothing but Person_Record fields, no race as text, no person without Evidence.
  */
+/** nyc-map Req 18.5: the rows shown before the Person_Disclosure. */
+export const DISCLOSURE_AFTER = 4;
+
+/** "Show the other 6 on this sheet", or "…on these sheets" when the hidden rows span more than one page (Req 18.5). */
+export function disclosureText(hidden: number, files: number): string {
+  return `Show the other ${hidden} on ${files > 1 ? "these sheets" : "this sheet"}`;
+}
+
 export function RecordPanel({
   address,
   city,
@@ -68,6 +77,19 @@ export function RecordPanel({
 }) {
   const recordPath = recordPathOf(city, address);
   const viewer = usePageViewer(versions);
+  const [expanded, setExpanded] = useState(false);
+  const panelRef = useRef<HTMLElement | null>(null);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!expanded || !opened.current) return;
+    opened.current = false;
+    // Req 18.5: focus moves to the first row the disclosure showed.
+    const row = panelRef.current?.querySelectorAll<HTMLElement>("[data-person]")[DISCLOSURE_AFTER];
+    if (row) {
+      row.tabIndex = -1;
+      row.focus();
+    }
+  }, [expanded]);
   const matches = hasRecord(result) ? shownMatches(result) : [];
   const segments = matches.flatMap((m) => m.segments);
   const personCount = segments.reduce((n, s) => n + s.persons.length, 0);
@@ -81,9 +103,26 @@ export function RecordPanel({
   const house = String(matches[0]?.house_number ?? splitLotAddress(address)?.house ?? "");
   const post = postNotice(lotYear, { kind: "record", count: personCount, house });
 
+  const collapsible = personCount > DISCLOSURE_AFTER;
+  const hiddenFiles = new Set(segments.flatMap((s) => s.persons.map(() => s.file)).slice(DISCLOSURE_AFTER)).size;
+  // Req 18.5: the button comes right after the fourth Person_Row, in the match that holds it.
+  const disclosure = collapsible ? (
+    <button
+      type="button"
+      className={styles.disclosure}
+      aria-expanded={expanded}
+      onClick={() => {
+        opened.current = !expanded;
+        setExpanded(!expanded);
+      }}
+      data-person-disclosure=""
+    >
+      {disclosureText(personCount - DISCLOSURE_AFTER, hiddenFiles)}
+    </button>
+  ) : null;
   let index = 0;
   return (
-    <article className={styles.panel} data-record-panel="" data-record="" data-rendering={rendering} aria-labelledby="record-heading">
+    <article ref={panelRef} className={styles.panel} data-record-panel="" data-record="" data-rendering={rendering} aria-labelledby="record-heading">
       <p className={`label ${styles.eyebrow}`}>{segments.length > 0 ? panelEyebrow(segments) : "APRIL 1950"}</p>
       <h1 id="record-heading" className={styles.heading} data-post-notice={post ? "" : undefined}>
         {post
@@ -116,10 +155,13 @@ export function RecordPanel({
               recordPath={recordPath}
               onOpen={viewer.onOpen}
               onPreload={viewer.onPreload}
+              collapseFrom={collapsible && !expanded ? DISCLOSURE_AFTER : Infinity}
+              afterPeople={start < DISCLOSURE_AFTER && index >= DISCLOSURE_AFTER ? disclosure : null}
             />
           );
         })}
       </div>
+
       {matches.length > 0 ? (
         <footer className={styles.foot}>
           <FactsList rows={factRows(city, matches, lotYear)} />

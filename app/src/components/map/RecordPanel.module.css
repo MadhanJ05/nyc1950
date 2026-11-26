@@ -42,6 +42,19 @@
   line-height: 1.45;
 }
 
+/* The Person_Disclosure (Req 18.5): a quiet outlined button under the first four rows. */
+.disclosure {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid color-mix(in srgb, var(--paper) 24%, transparent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  cursor: pointer;
+}
+
 .status:empty {
   display: none;
 }

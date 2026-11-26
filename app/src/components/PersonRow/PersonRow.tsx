@@ -29,6 +29,8 @@ export function PersonRow({
   recordPath,
   onOpen,
   onPreload,
+  hidden = false,
+  firstHidden = false,
 }: {
   person: PersonOut;
   segment: Pick<SegmentOut, "header" | "suppressed_lines" | "geometry_source">;
@@ -41,6 +43,10 @@ export function PersonRow({
   onOpen?: (req: ViewerOpen) => void;
   /** Hover or focus of an opener: preloads the viewer. */
   onPreload?: (evidence: Evidence | null) => void;
+  /** nyc-map Req 18.5, 18.6: a row behind the Person_Disclosure, in the markup but hidden until it is opened. */
+  hidden?: boolean;
+  /** The first such row, which takes focus when the disclosure opens. */
+  firstHidden?: boolean;
 }) {
   if (!validPerson(person)) return null;
   const { person: p, evidence } = person;
@@ -64,6 +70,9 @@ export function PersonRow({
       aria-labelledby={labelId}
       data-person=""
       data-line={evidence.line}
+      hidden={hidden || undefined}
+      tabIndex={firstHidden ? -1 : undefined}
+      data-disclosed-first={firstHidden ? "" : undefined}
       style={{ "--i": Math.min(index, STAGGER_ROWS) } as CSSProperties}
     >
       <p id={labelId} className="visually-hidden">

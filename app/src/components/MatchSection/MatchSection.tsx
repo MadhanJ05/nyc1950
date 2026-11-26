@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { HouseholdGroup } from "@/components/HouseholdGroup/HouseholdGroup";
 import { SheetThumbnail } from "@/components/SheetThumbnail/SheetThumbnail";
 import { PersonRow } from "@/components/PersonRow/PersonRow";
@@ -18,8 +19,28 @@ import {
 } from "@/lib/ui/messages";
 import styles from "./MatchSection.module.css";
 
-/** The Line_Crops of lines without a Person_Row, each beside the statement that accounts for it (nyc-map Req 1.2). */
-function LineCrops({ segment, lines, alt, versions }: { segment: SegmentOut; lines: number[]; alt: (n: number) => string; versions: AssetVersions }) {
+/** The Line_Accounting category a crop's caption names (nyc-map Req 18.12). */
+export type CropCategory = "not read" | "no person recorded";
+/** "Line 11 · not read", "Line 13 · no person recorded" (nyc-map Req 18.12). */
+export const cropCategoryCaption = (n: number, c: CropCategory): string => `Line ${n} \u00b7 ${c}`;
+
+/**
+ * The Line_Crops of lines without a Person_Row, each beside the statement that accounts for it (nyc-map Req 1.2), and
+ * captioned with its line and category (Req 18.12), so a crop without a Person_Row always says what it is.
+ */
+function LineCrops({
+  segment,
+  lines,
+  alt,
+  versions,
+  category,
+}: {
+  segment: SegmentOut;
+  lines: number[];
+  alt: (n: number) => string;
+  versions: AssetVersions;
+  category: CropCategory;
+}) {
   const sheet = sheetLabel(segment.header?.sheet_number, segment.image_index);
   return (
     <ul className={styles.crops}>
@@ -37,7 +58,12 @@ function LineCrops({ segment, lines, alt, versions }: { segment: SegmentOut; lin
               decoding="async"
             />
             <figcaption className={`ref ${styles.cap}`}>
-              {detectedCaption(sheet, n)} &middot; DISTRICT {segment.ed}
+              <span className={styles.capLine}>
+                {detectedCaption(sheet, n)} &middot; DISTRICT {segment.ed}
+              </span>
+              <span className={`label ${styles.capLine}`} data-crop-category={category}>
+                {cropCategoryCaption(n, category)}
+              </span>
             </figcaption>
           </figure>
         </li>
@@ -60,6 +86,8 @@ export function MatchSection({
   recordPath,
   onOpen,
   onPreload,
+  collapseFrom = Infinity,
+  afterPeople,
 }: {
   match: Omit<MatchOut, "segments"> & { segments: (SegmentOut & { unshown_lines?: (number | null)[] })[] };
   /** Accessible heading of the region, for example "Households at 74 E 7th St, district 31-533". */
@@ -72,6 +100,10 @@ export function MatchSection({
   onOpen?: (req: ViewerOpen) => void;
   /** Hover or focus of an opener: preloads the viewer. */
   onPreload?: (evidence: Evidence | null) => void;
+  /** nyc-map Req 18.5: rows from this record-wide index on are behind the Person_Disclosure (hidden, still rendered). */
+  collapseFrom?: number;
+  /** Shown right after the households, before the Line_Accounting statements: the Person_Disclosure (Req 18.5). */
+  afterPeople?: ReactNode;
 }) {
   const groups = groupHouseholds(match.segments);
   const segmentOf = new Map<PersonOut, SegmentOut>();
@@ -121,25 +153,41 @@ export function MatchSection({
         </div>
       )}
 
-      {groups.map((g, gi) => (
-        <HouseholdGroup key={`${gi}:${g.label ?? ""}`} label={g.label}>
-          {g.persons.map((p) => {
-            const seg = segmentOf.get(p)!;
-            return (
-              <PersonRow
-                key={`${p.evidence.file}:${p.evidence.line}:${p.person.surname}:${p.person.given_name}`}
-                person={p}
-                segment={seg}
-                versions={versions}
-                index={index++}
-                recordPath={recordPath}
-                onOpen={onOpen}
-                onPreload={onPreload}
-              />
-            );
-          })}
-        </HouseholdGroup>
-      ))}
+      {groups.map((g, gi) => {
+        const first = index;
+        // A Household_Group whose every row is behind the Person_Disclosure is hidden with them (Req 18.5).
+        const allHidden = first >= collapseFrom;
+        const group = (
+          <HouseholdGroup key={`${gi}:${g.label ?? ""}`} label={g.label}>
+            {g.persons.map((p) => {
+              const seg = segmentOf.get(p)!;
+              const i = index++;
+              return (
+                <PersonRow
+                  key={`${p.evidence.file}:${p.evidence.line}:${p.person.surname}:${p.person.given_name}`}
+                  person={p}
+                  segment={seg}
+                  versions={versions}
+                  index={i}
+                  recordPath={recordPath}
+                  onOpen={onOpen}
+                  onPreload={onPreload}
+                  hidden={i >= collapseFrom}
+                  firstHidden={i === collapseFrom}
+                />
+              );
+            })}
+          </HouseholdGroup>
+        );
+        return collapseFrom === Infinity ? (
+          group
+        ) : (
+          <div key={`${gi}:${g.label ?? ""}`} hidden={allHidden || undefined} style={allHidden ? undefined : { display: "contents" }}>
+            {group}
+          </div>
+        );
+      })}
+      {afterPeople}
 
       {match.segments.map((s) => {
         // Line_Accounting (nyc-map Req 1.1, 1.4): every line of the segment is a Person_Row above, or one statement here.
@@ -150,7 +198,7 @@ export function MatchSection({
             {unread.lines.length > 0 && (
               <div className={styles.empty} data-unread-lines="">
                 <p className={styles.line}>{unreadLinesText(unread.lines)}</p>
-                {unread.crops && <LineCrops segment={s} lines={unread.lines} alt={unreadAlt} versions={versions} />}
+                {unread.crops && <LineCrops segment={s} lines={unread.lines} alt={unreadAlt} versions={versions} category="not read" />}
               </div>
             )}
             {withheld.lines.length > 0 && (
@@ -161,7 +209,7 @@ export function MatchSection({
             {empty.lines.length > 0 && (
               <div className={styles.empty} data-no-person-lines="">
                 <p className={styles.line}>{noPersonLinesText(empty.lines)}</p>
-                {empty.crops && <LineCrops segment={s} lines={empty.lines} alt={noPersonAlt} versions={versions} />}
+                {empty.crops && <LineCrops segment={s} lines={empty.lines} alt={noPersonAlt} versions={versions} category="no person recorded" />}
               </div>
             )}
             {unshown.lines.length > 0 && (

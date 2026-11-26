@@ -248,11 +248,13 @@ async function waitForImagesAndFades(page: Page): Promise<void> {
   });
   // Every image has finished, loaded or not. A failed one is swapped for a text box by the app (after a HEAD check),
   // so look again once the swap has had time to happen, and report what is still broken.
-  const allDone = () => Array.from(document.images).every((im) => im.complete);
+  // Only rendered images count: rows behind the Person_Disclosure (nyc-map Req 18.5) are in the markup but hidden, so
+  // their lazy images rightly never load.
+  const allDone = () => Array.from(document.images).every((im) => im.complete || !im.checkVisibility());
   await page.waitForFunction(allDone, undefined, { timeout: ACTION_TIMEOUT_MS });
   await page.waitForTimeout(600);
   await page.waitForFunction(allDone, undefined, { timeout: ACTION_TIMEOUT_MS });
-  const broken = await page.evaluate(() => Array.from(document.images).filter((im) => im.naturalWidth === 0).length);
+  const broken = await page.evaluate(() => Array.from(document.images).filter((im) => im.checkVisibility() && im.naturalWidth === 0).length);
   if (broken > 0) console.warn(`  ${broken} image(s) did not load on ${page.url()}`);
   await page.evaluate(() => {
     window.scrollTo(0, 0);

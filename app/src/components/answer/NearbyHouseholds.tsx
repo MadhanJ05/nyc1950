@@ -15,28 +15,35 @@ function LineEvidence({
   crops,
   alt,
   versions,
+  category,
 }: {
   n: NearbyHousehold;
   lines: number[];
   crops: boolean;
   alt: (line: number) => string;
   versions: AssetVersions;
+  /** nyc-map Req 18.12: the caption under each crop names its line and its Line_Accounting category. */
+  category: "not read" | "no person recorded";
 }) {
   const byLine = new Map<number, Evidence>(n.line_evidence.map((ev) => [ev.line, ev]));
   return lines.map((line) => {
     const ev = byLine.get(line);
     if (ev === undefined) return null;
     return crops && ev.geometry_source === "detected" ? (
-      // eslint-disable-next-line @next/next/no-img-element -- the route answers the final JPEG
-      <img
-        key={line}
-        className={styles.crop}
-        src={cropSrcOf(ev.ed, ev.file, ev.line, versions)}
-        alt={alt(line)}
-        width={LINE_CROP_SIZE.width}
-        height={LINE_CROP_SIZE.height}
-        loading="lazy"
-      />
+      <figure key={line} className={styles.cropFigure}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- the route answers the final JPEG */}
+        <img
+          className={styles.crop}
+          src={cropSrcOf(ev.ed, ev.file, ev.line, versions)}
+          alt={alt(line)}
+          width={LINE_CROP_SIZE.width}
+          height={LINE_CROP_SIZE.height}
+          loading="lazy"
+        />
+        <figcaption className={`label ${styles.cropCaption}`} data-crop-category={category}>
+          Line {line} &middot; {category}
+        </figcaption>
+      </figure>
     ) : (
       <p key={line} className={`ref ${styles.note}`}>
         {evidenceReference(ev.ed, sheetLabel(n.header?.sheet_number, ev.image_index), ev.line)}
@@ -99,13 +106,13 @@ export function NearbyHouseholds({
               {acc.unread.lines.length > 0 && (
                 <div className={styles.cropBox} data-unread-lines="">
                   <p className={styles.note}>{unreadLinesText(acc.unread.lines)}</p>
-                  <LineEvidence n={n} lines={acc.unread.lines} crops={acc.unread.crops} alt={unreadAlt} versions={versions} />
+                  <LineEvidence n={n} lines={acc.unread.lines} crops={acc.unread.crops} alt={unreadAlt} versions={versions} category="not read" />
                 </div>
               )}
               {acc.no_person.lines.length > 0 && (
                 <div className={styles.cropBox} data-no-person-lines="">
                   <p className={styles.note}>{noPersonLinesText(acc.no_person.lines)}</p>
-                  <LineEvidence n={n} lines={acc.no_person.lines} crops={acc.no_person.crops} alt={noPersonAlt} versions={versions} />
+                  <LineEvidence n={n} lines={acc.no_person.lines} crops={acc.no_person.crops} alt={noPersonAlt} versions={versions} category="no person recorded" />
                 </div>
               )}
               {acc.withheld.lines.length > 0 && (

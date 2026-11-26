@@ -96,3 +96,8 @@
 .cap {
   color: var(--surface-fg);
 }
+
+/* The evidence reference, then the line's category (nyc-map Req 18.12), one per line. */
+.capLine {
+  display: block;
+}

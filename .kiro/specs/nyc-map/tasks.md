@@ -575,13 +575,14 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - `found_unconfirmed`: the experience Req 8.13 statement directly under the Summary_Heading and the Household_Groups directly under it, with no reserved slot; name the cause of the empty block the old Record_Page showed
     - The map stays explorable beside the record: a tap opens a Place_Card without changing the record (the record-to-card history entry is task 11.2)
     - Mount the Share button of task 9.15 in the Record_Panel's action row (Req 52.9, 52.10)
-    - As built 26 Nov 2026 (Claude Code): `RecordPanel.tsx` with `lib/ui/summary.ts`; the record's wide grids are folded into the Panel's one column; still to do: the Person_Disclosure after four rows (18.5, 18.6), the line captions (18.12), the Share button (task 9.15) and the Landmarks_In_View foot (group 7)
+    - As built 26 Nov 2026 (Claude Code): `RecordPanel.tsx` with `lib/ui/summary.ts`; the record's wide grids are folded into the Panel's one column; then the Person_Disclosure (`DISCLOSURE_AFTER` 4: later rows and wholly hidden Household_Groups carry `hidden` in the server markup; the button "Show the other N on this sheet"/"these sheets" sets `aria-expanded` and focuses the fifth row), the crop captions "Line {n} · not read" / "Line {n} · no person recorded" in MatchSection and NearbyHouseholds (18.12) and the Share button in the footer; still to do: the Landmarks_In_View foot (group 7)
     - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8, 18.10, 18.11, 18.12, 18.13, 18.14, 30.1, 30.4, 30.7, 52.9, 55.4_
   - [x]* 10.2 Write property test for the Summary_Heading and Address_Phrase
     - **Property 15: The Summary_Heading and Address_Phrase follow their rules**
     - **Validates: Requirements 18.2**
-  - [ ] 10.3 Write Record_Panel example tests
+  - [x] 10.3 Write Record_Panel example tests
     - Summary_Heading ("Ten people lived at 74 East 7th Street.", "One person…", 21 as digits, `found_unconfirmed` text), Address_Phrase leaves unlisted tokens unchanged, Person_Disclosure (`aria-expanded`, focus move, all rows in SSR markup), eyebrow plural and `IMAGE` forms, the captions for lines 11, 13 and 14 of the `found` fixture with the category its coverage supports
+    - As built (26 Nov): `tests/ui/summary.test.ts` (headings, Address_Phrase) and `tests/map/recordPanel.test.tsx` (the disclosure in SSR markup and on activation, the caption text); and the Panel_Eyebrow forms (sheet or sheets, district or districts, IMAGE)
     - _Requirements: 18.2, 18.3, 18.5, 18.6, 18.12, 34.3_
   - [ ] 10.4 Add the record and tap-to-household flows and screenshots
     - `flows.spec.ts` at both Viewports: the search of task 8.10 ends on the Record_Panel "Ten people lived at 74 East 7th Street."; the tap of task 9.17 → Place_Card → "See who lived here in April 1950" → the same Record_Panel; the `found_unconfirmed` gap between the statement and the first Household_Group is at most the Panel paragraph spacing. `screens.json`: `map-record-found`, `map-record-disclosed`, `map-place-to-record`
