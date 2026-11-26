@@ -18,6 +18,8 @@ const CREDITS: { name: string; url: string; text: string }[] = [
   { name: "U.S. Census Geocoder", url: "https://geocoding.geo.census.gov/geocoder/", text: "address to point." },
   { name: "Census TIGER/Line 2024", url: "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html", text: "streets, railroads and water, used to rebuild the 1950 district outlines." },
   { name: "Anthropic Claude", url: "https://www.anthropic.com/claude", text: "finds the right sheets and reads the handwritten households." },
+  { name: "IBM Plex Mono", url: "https://github.com/IBM/plex", text: "the typeface of the district, sheet and line references and of the street and district names on the Manhattan map, used under the SIL Open Font License." },
+  { name: "Inter Tight", url: "https://github.com/rsms/inter-tight", text: "the typeface of the text and of the neighbourhood and landmark names on the Manhattan map, used under the SIL Open Font License." },
 ];
 
 export function HowItWorksView({ figures }: { figures: readonly BaselineFigure[] }) {

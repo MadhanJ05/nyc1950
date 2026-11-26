@@ -90,6 +90,7 @@ Terms of the existing specs keep their meaning, in particular (experience) Web_A
 - **Proxied_Zoom_Range**: The zoom levels the Tile_Proxy serves: 11 to 18 inclusive. The Map_Engine upscales the zoom-18 tiles above zoom 18.
 - **Manhattan_Tile_Bounds**: The longitude and latitude box made from the bounding box of every Manhattan ED outline in the committed `manhattan.geojson`, grown by 1,000 m on each side. It is committed as four constants, and a Component_Test recomputes it from the outlines.
 - **Tone_Map**: The fixed per-pixel colour mapping the Tile_Proxy applies. For a Historic_Layer it is the Duotone: grayscale, then fixed levels per layer, then a map from `#2E241B` (shadows) to `#F3EDE1` (highlights) with the contrast kept slightly soft. For `today` it is the Muted_Tone: saturation reduced to at most half and a warm shift toward the Duotone, so that the today side sits in the palette.
+- **No_Data**: The blank near-white areas of a Historic_Layer tile that the survey never photographed (chiefly New Jersey and the outer harbour). The Tone_Map finds them from the tile's own pixels only (near-white local mean, low chroma, a flat neighbourhood, connected to and thick at the tile edge), never by place or coordinates, and draws them as `--ink` with grain.
 - **Tone_Version**: An 8-hex-digit hash of the Tone_Map constants and the Upstream_Layer names. Tile URLs carry it as the query parameter `v`.
 - **Fallback_Tile**: A fully transparent 256 × 256 PNG that the Tile_Proxy returns in place of an aerial tile it cannot produce, with the response header `X-Tile-Fallback: 1`.
 - **Tile_Log_Code**: One of the fixed log codes of the Tile_Proxy: `tile_upstream_error`, `tile_upstream_rate_limited`, `tile_upstream_timeout`, `tile_upstream_no_imagery`, `tile_decode_failed`, `tiles_unconfigured`, `tile_fixture_missing` and `fixture_refused`.
@@ -325,14 +326,14 @@ Terms added by the amendment of 25 Nov 2026:
 
 1. WHEN the upstream tile of a Historic_Layer is received and decoded, THE Tile_Proxy SHALL apply the Duotone with `sharp` and return a 256 × 256 `image/jpeg` of at most 45 KB.
 2. WHEN the upstream tile of the `today` layer is received and decoded, THE Tile_Proxy SHALL apply the Muted_Tone and return a 256 × 256 `image/jpeg` of at most 45 KB.
-3. FOR ALL tiles of one Aerial_Layer, THE Tone_Map SHALL map each source pixel to its output colour by the same fixed function, using no statistic of the tile, so that two equal source pixels give equal output pixels in any two tiles and adjacent tiles show no seam (pure per-pixel property).
-4. FOR ALL Duotone output pixels, THE colour SHALL lie on the line from `#2E241B` to `#F3EDE1` within a tolerance of 3 per channel before JPEG encoding.
+3. FOR ALL tiles of one Aerial_Layer, THE Tone_Map SHALL map each source pixel outside the No_Data area to its output colour by the same fixed function, using no statistic of the tile, so that two equal source pixels give equal output pixels in any two tiles and adjacent tiles show no seam (pure per-pixel property).
+4. FOR ALL Duotone output pixels outside the No_Data area, THE colour SHALL lie on the line from `#2E241B` to `#F3EDE1` within a tolerance of 3 per channel before JPEG encoding.
 5. FOR ALL Muted_Tone output pixels, THE HSL saturation SHALL be at most half the saturation of the source pixel.
 6. WHEN the request's `v` equals the current Tone_Version, THE Tile_Proxy SHALL return the toned tile with `Cache-Control: public, max-age=31536000, s-maxage=31536000, immutable`, `CDN-Cache-Control: public, max-age=31536000, immutable` and `X-Content-Type-Options: nosniff`, so that the Vercel CDN caches it (Vercel caches a function response at the CDN only when `s-maxage` or `CDN-Cache-Control` is present; `max-age` alone reaches only the browser).
 7. WHEN the request's `v` is missing or differs from the current Tone_Version, THE Tile_Proxy SHALL return the toned tile with `Cache-Control: public, max-age=300, s-maxage=300` and `CDN-Cache-Control: public, max-age=300`.
 8. THE Map_App SHALL request every tile with the current Tone_Version as `v`.
 9. THE Tile_Proxy SHALL copy no header of the upstream response into its own response, and SHALL write no metadata of the upstream image into the toned tile.
-10. THE Tile_Proxy SHALL bake no grain, vignette or Lamp_Glow into any tile.
+10. THE Tile_Proxy SHALL bake no grain, vignette or Lamp_Glow into any tile, except that it SHALL draw the No_Data area of a Historic_Layer tile as `--ink` with a fixed grain seeded only by the pixel position, so that the same source tile gives byte-identical output on every run (change approved by the coordinator, 26 Nov 2026).
 
 ### Requirement 10: Tile proxy failures and the key
 

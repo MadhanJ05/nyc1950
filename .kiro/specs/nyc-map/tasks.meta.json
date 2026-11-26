@@ -34,19 +34,19 @@
     },
     "3.6 Write property test for per-pixel toning": {
       "status": "passed",
-      "lastRunTimestamp": 1795648976337
+      "lastRunTimestamp": 1795707277933
     },
     "3.7 Write property test for the Duotone line": {
       "status": "passed",
-      "lastRunTimestamp": 1795649189424
+      "lastRunTimestamp": 1795707278907
     },
     "3.8 Write property test for the Muted_Tone": {
       "status": "passed",
-      "lastRunTimestamp": 1795649206252
+      "lastRunTimestamp": 1795707279923
     },
     "3.9 Write property test for the toned tile size": {
       "status": "passed",
-      "lastRunTimestamp": 1795649259104
+      "lastRunTimestamp": 1795707280918
     },
     "3.3 Write property test for tile validation": {
       "status": "passed",
@@ -417,6 +417,16 @@
         "executionId": "b82514b2-5f0d-446d-b0fd-8b900569c5cf",
         "chatSessionId": "sess_fde13500-981e-424d-8b64-4c2db714e160",
         "timestamp": 1795648874578
+      },
+      {
+        "executionId": "694f3a3d-b151-47df-bd84-f33876112d8c",
+        "chatSessionId": "sess_7fbf8ba6-2f12-4243-a515-117cd2823862",
+        "timestamp": 1795706040498
+      },
+      {
+        "executionId": "694f3a3d-b151-47df-bd84-f33876112d8c",
+        "chatSessionId": "sess_7fbf8ba6-2f12-4243-a515-117cd2823862",
+        "timestamp": 1795707554348
       }
     ],
     "2.13 Write property test for the Reverse_Grid": [
@@ -925,6 +935,16 @@
         "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
         "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
         "timestamp": 1795675560531
+      },
+      {
+        "executionId": "694f3a3d-b151-47df-bd84-f33876112d8c",
+        "chatSessionId": "sess_7fbf8ba6-2f12-4243-a515-117cd2823862",
+        "timestamp": 1795707554360
+      },
+      {
+        "executionId": "694f3a3d-b151-47df-bd84-f33876112d8c",
+        "chatSessionId": "sess_7fbf8ba6-2f12-4243-a515-117cd2823862",
+        "timestamp": 1795709321692
       }
     ],
     "5. Map island and search overlays": [
@@ -932,6 +952,73 @@
         "executionId": "50b5df05-2148-478d-a7ff-327010a27bc7",
         "chatSessionId": "sess_6d2667f0-62c8-4cf0-a133-b16278a02abb",
         "timestamp": 1795675560536
+      }
+    ],
+    "6.1 Add the shared Map_Data writer": [
+      {
+        "executionId": "694f3a3d-b151-47df-bd84-f33876112d8c",
+        "chatSessionId": "sess_7fbf8ba6-2f12-4243-a515-117cd2823862",
+        "timestamp": 1795709321708
+      },
+      {
+        "executionId": "694f3a3d-b151-47df-bd84-f33876112d8c",
+        "chatSessionId": "sess_7fbf8ba6-2f12-4243-a515-117cd2823862",
+        "timestamp": 1795709529229
+      }
+    ],
+    "6.2 Write the Map_Data hash test": [
+      {
+        "executionId": "694f3a3d-b151-47df-bd84-f33876112d8c",
+        "chatSessionId": "sess_7fbf8ba6-2f12-4243-a515-117cd2823862",
+        "timestamp": 1795709529601
+      },
+      {
+        "executionId": "694f3a3d-b151-47df-bd84-f33876112d8c",
+        "chatSessionId": "sess_7fbf8ba6-2f12-4243-a515-117cd2823862",
+        "timestamp": 1795709634017
+      }
+    ],
+    "6.3 Implement the Glyph_Builder": [
+      {
+        "executionId": "694f3a3d-b151-47df-bd84-f33876112d8c",
+        "chatSessionId": "sess_7fbf8ba6-2f12-4243-a515-117cd2823862",
+        "timestamp": 1795709634628
+      },
+      {
+        "executionId": "694f3a3d-b151-47df-bd84-f33876112d8c",
+        "chatSessionId": "sess_7fbf8ba6-2f12-4243-a515-117cd2823862",
+        "timestamp": 1795710325422
+      }
+    ],
+    "6.4 Write the glyph and font file tests": [
+      {
+        "executionId": "694f3a3d-b151-47df-bd84-f33876112d8c",
+        "chatSessionId": "sess_7fbf8ba6-2f12-4243-a515-117cd2823862",
+        "timestamp": 1795710326055
+      },
+      {
+        "executionId": "694f3a3d-b151-47df-bd84-f33876112d8c",
+        "chatSessionId": "sess_7fbf8ba6-2f12-4243-a515-117cd2823862",
+        "timestamp": 1795710457761
+      }
+    ],
+    "6.5 Implement the Street_Name_Table loader and checks": [
+      {
+        "executionId": "694f3a3d-b151-47df-bd84-f33876112d8c",
+        "chatSessionId": "sess_7fbf8ba6-2f12-4243-a515-117cd2823862",
+        "timestamp": 1795710458250
+      },
+      {
+        "executionId": "694f3a3d-b151-47df-bd84-f33876112d8c",
+        "chatSessionId": "sess_7fbf8ba6-2f12-4243-a515-117cd2823862",
+        "timestamp": 1795710753785
+      }
+    ],
+    "6.6 Implement the Street_Label_Builder": [
+      {
+        "executionId": "694f3a3d-b151-47df-bd84-f33876112d8c",
+        "chatSessionId": "sess_7fbf8ba6-2f12-4243-a515-117cd2823862",
+        "timestamp": 1795710754324
       }
     ]
   }

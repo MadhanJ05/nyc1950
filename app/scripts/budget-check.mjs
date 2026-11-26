@@ -14,6 +14,7 @@
 // route not yet in the group prints "not present"); no route's first-load JS may hold MapLibre code (MAPLIBRE_MARKERS)
 // or a Map_Chunk file; the Map_Chunk (the dynamic-import entry of react-loadable-manifest.json whose JS holds
 // MAP_ISLAND_MARKER) at 300 KB JS and 12 KB CSS. With a (map) page built, a Map_Chunk that cannot be found fails.
+// The Map_Engine worker in public/map-engine has its own limit, MAP_WORKER_LIMIT_KB (160 KB gzip, nyc-map task 5.9).
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -363,13 +364,37 @@ function mapChecks(buildDir, root, gzipBytes) {
   }
 
   // The Map_Engine worker is a static copy in public/, fetched by the worker thread only once the map starts; it is
-  // no part of the Map_Chunk or of any first-load JS, so it is printed for information and has no limit here.
+  // no part of the Map_Chunk or of any first-load JS, so it has its own limit (nyc-map task 5.9).
   const engineDir = path.join(root, "public/map-engine");
-  for (const name of existsSync(engineDir) ? readdirSync(engineDir).filter((f) => f.endsWith(".js")).sort() : []) {
-    const bytes = gzipSync(readFileSync(path.join(engineDir, name)), { level: 9 }).length;
-    console.log(`info Map_Engine worker /map-engine/${name} ${kb(bytes)} gzip (separate file, loaded by the map's worker; not in the Map_Chunk sum)`);
-  }
+  const workers = (existsSync(engineDir) ? readdirSync(engineDir).filter((f) => f.endsWith(".js")).sort() : []).map((name) => ({
+    name,
+    bytes: gzipSync(readFileSync(path.join(engineDir, name)), { level: 9 }).length,
+  }));
+  const worker = mapWorkerCheck(workers);
+  for (const line of worker.lines) console.log(line);
+  failed ||= worker.failed;
   return failed;
+}
+
+/** The Map_Engine worker limit (gzip, KB = 1000 B): a separate budget outside the 300 KB Map_Chunk (nyc-map task 5.9). */
+export const MAP_WORKER_LIMIT_KB = 160;
+
+/**
+ * The Map_Engine worker rule: each worker file in public/map-engine at most MAP_WORKER_LIMIT_KB gzip, printed with its
+ * limit. No worker file prints an info line and does not fail (scripts/copy-data.mjs writes it before a build).
+ */
+export function mapWorkerCheck(workers) {
+  if (workers.length === 0) {
+    return { failed: false, lines: ["info no Map_Engine worker in public/map-engine (scripts/copy-data.mjs copies it)"] };
+  }
+  const lines = [];
+  let failed = false;
+  for (const w of workers) {
+    const over = overBudget(w.bytes, MAP_WORKER_LIMIT_KB);
+    failed ||= over;
+    lines.push(`${over ? "FAIL" : "ok  "} Map_Engine worker ${kb(w.bytes)} gzip, limit ${MAP_WORKER_LIMIT_KB} KB (/map-engine/${w.name}; separate file, not in the Map_Chunk sum)`);
+  }
+  return { failed, lines };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

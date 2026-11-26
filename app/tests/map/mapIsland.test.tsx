@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MapNotice } from "@/components/map/MapNotice";
 import { ZoomButtons } from "@/components/map/ZoomButtons";
-import { HOME_CAMERA, homePadding, project, VIEWPORTS, type Viewport } from "@/lib/map/camera";
+import { centrePx, fromWorld, HOME_CAMERA, homePadding, mapPadding, project, toWorld, VIEWPORTS, type Viewport } from "@/lib/map/camera";
 import { HERO_IMAGES, heroAlignedCamera, heroCentreFraction, heroScale } from "@/lib/map/hero";
 import {
   clampCentre,
@@ -30,9 +30,11 @@ import { mapWorkerFileName } from "../../scripts/copy-data.mjs";
 const SRC = join(__dirname, "..", "..", "src");
 const read = (...p: string[]) => readFileSync(join(SRC, ...p), "utf8");
 const TV = "0123abcd";
+/** Our own origin: the committed manifest names glyph stacks (task 6.3), so a style needs one; this file runs in node. */
+const ORIGIN = "http://localhost:3000";
 
 describe("then map options (Req 7.5, 7.6, 7.8, 37.1)", () => {
-  const style = buildStyle({ instance: "then", toneVersion: TV });
+  const style = buildStyle({ instance: "then", toneVersion: TV, origin: ORIGIN });
   const o = thenMapOptions({ container: {} as HTMLElement, style, camera: HOME_CAMERA.desktop });
 
   it("is north-up with no rotation or pitch, no world copies, no MapLibre attribution and no label fade", () => {
@@ -66,7 +68,50 @@ describe("then map options (Req 7.5, 7.6, 7.8, 37.1)", () => {
     expect(clampCentre(-73, 40, 2)).toEqual({ lon: e, lat: s, zoom: MAP_ZOOM.min });
     expect(clampCentre(-73.98, 40.75, 14)).toEqual({ lon: -73.98, lat: 40.75, zoom: 14 });
   });
+
+  it("at 900 px and wider keeps the centre of the map area right of the 424 px Panel inside the bounds (task 5.9)", () => {
+    // MapLibre 6.18.0 draws the transform centre, which `transformConstrain` receives, at the centre of the padded
+    // area (`getCenterPoint` = `edgeInsets.getCenter`), and the island sets `mapPadding()` (the Panel) right after
+    // construction and on every resize. camera.ts `centrePx`/`project` use the same placement.
+    const v = VIEWPORTS.desktop;
+    const p = mapPadding(v);
+    expect(p.left).toBe(424);
+    const [vx, vy] = centrePx(v, p);
+    expect([vx, vy]).toEqual([424 + (1440 - 424) / 2, 450]);
+    expect(vx - v.width / 2).toBe(212);
+    const [w, s, e, n] = MANHATTAN_TILE_BOUNDS;
+    const inside = ([lon, lat]: readonly [number, number]) => lon >= w - 1e-9 && lon <= e + 1e-9 && lat >= s - 1e-9 && lat <= n + 1e-9;
+    let fullViewportCentreOutside = 0;
+    for (const zoom of [11, 12.06, 14, 17, 19.5]) {
+      for (const lon of [-75, w, -73.98, e, -73]) {
+        for (const lat of [40, s, 40.75, n, 41.5]) {
+          const cam = clampCentre(lon, lat, zoom);
+          // The ground point under the visible-area centre, read back from the screen placement.
+          const [px, py] = project(cam, v, p, [cam.lon, cam.lat]);
+          expect([px, py]).toEqual([vx, vy]);
+          const under = unprojectPx(cam, v, p, vx, vy);
+          expect(inside(under), `visible centre at ${JSON.stringify(cam)}`).toBe(true);
+          // Control: the whole viewport's centre (720 px) is 212 px west of it, outside the bounds at the west edge.
+          const full = unprojectPx(cam, v, p, v.width / 2, v.height / 2);
+          if (!inside(full)) fullViewportCentreOutside++;
+        }
+      }
+    }
+    expect(fullViewportCentreOutside).toBeGreaterThan(0);
+    // The island wires it: the constraint is clampCentre and the Panel padding is set at start and on resize.
+    const island = read("components", "map", "MapIsland.tsx");
+    expect(island).toMatch(/transformConstrain: \(lngLat, zoom\) => \{\s*const c = clampCentre\(lngLat\.lng, lngLat\.lat, zoom\)/);
+    expect(island.match(/map\.setPadding\(mapPadding\(/g)?.length).toBeGreaterThanOrEqual(2);
+  });
 });
+
+/** The ground point drawn at screen (x, y) for a camera placed with padding `p` (inverse of camera.ts `project`). */
+function unprojectPx(cam: { lon: number; lat: number; zoom: number }, v: Viewport, p: ReturnType<typeof mapPadding>, x: number, y: number): [number, number] {
+  const [cx, cy] = centrePx(v, p);
+  const [ox, oy] = toWorld([cam.lon, cam.lat]);
+  const s = 512 * 2 ** cam.zoom;
+  return fromWorld([ox + (x - cx) / s, oy + (y - cy) / s]);
+}
 
 describe("first camera and motion (Req 14.2, 14.3, 29.4)", () => {
   it("is the Home_Camera itself at both reference Viewports", () => {
@@ -107,7 +152,7 @@ describe("first camera and motion (Req 14.2, 14.3, 29.4)", () => {
     expect(developMs("home", false)).toBe(DEVELOP_MS);
     expect(developMs("home", true)).toBe(0);
     expect(developMs("exhibition", false)).toBe(0);
-    const raster = buildStyle({ instance: "then", toneVersion: TV, rasterFadeMs: 0 }).layers.find((l) => l.id === RASTER_LAYER_ID);
+    const raster = buildStyle({ instance: "then", toneVersion: TV, origin: ORIGIN, rasterFadeMs: 0 }).layers.find((l) => l.id === RASTER_LAYER_ID);
     expect(raster).toMatchObject({ paint: { "raster-fade-duration": 0 } });
   });
 

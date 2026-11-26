@@ -256,22 +256,22 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
 
 - [ ] 6. Map data: glyphs, 1950 street names, vanished streets and the district layer
   - Depends on one coordinator deliverable, `data/ref/street_names_1950.json` (task 6.5); the label fonts come from pinned `@fontsource` devDependencies added in task 6.3. What proceeds without the table is stated in each task and in the Overview
-  - [ ] 6.1 Add the shared Map_Data writer
+  - [x] 6.1 Add the shared Map_Data writer
     - `pipeline/map_data.py`: compact JSON with sorted keys and no timestamp, `sha8` of the bytes, removal of the previous hashed file of the same set, Douglas-Peucker on the ground (local equirectangular metres), 5-decimal rounding, and a sorted merge into `app/src/lib/map/dataManifest.json` (`districts`, `avenues`, `streets`, `vanished`, `landmarks`, `landmarks_fixture`, `glyphs`); exit codes as `build_map_tiles.py` (0 ok, 2 missing input, 1 failed check or limit with nothing written)
     - `next.config.ts`: `Cache-Control: public, max-age=31536000, immutable` for `/map-data/:file([a-z_-]+\.[0-9a-f]{8}\.json)` and `/map-glyphs/:stack([a-z0-9-]+\.[0-9a-f]{8})/:range(0-255\.pbf)`
     - _Requirements: 39.5, 39.6, 54.4, 54.5_
-  - [ ] 6.2 Write the Map_Data hash test
+  - [x] 6.2 Write the Map_Data hash test
     - `app/tests/map/dataManifest.test.ts`: every file named in `dataManifest.json` exists under `app/public/map-data/` or `app/public/map-glyphs/`, and each file name's hash matches its content; no Map_Data or glyph file is imported by any `app/src` module
     - _Requirements: 54.4, 54.5_
-  - [ ] 6.3 Implement the Glyph_Builder
+  - [x] 6.3 Implement the Glyph_Builder
     - Fonts (design N2, decided): add `@fontsource/ibm-plex-mono` and `@fontsource/inter-tight` (OFL-licensed) to `app/package.json` `devDependencies` pinned exact (newest release at least two weeks old); no TTF is committed. The builder reads their latin-subset WOFF files at weight 500 (`ibm-plex-mono-latin-500-normal.woff`) and 600 (`inter-tight-latin-600-normal.woff`) from `node_modules` with `opentype.js`, which reads WOFF; check the file names against the installed packages
     - `app/scripts/build-glyphs.ts` (`npm run glyphs:build`, offline, deterministic): `opentype.js` and `pbf` as `devDependencies` pinned exact (newest release at least two weeks old); for every mapped code point in U+0020–U+00FF, a 24 px em coverage raster with 4 × 4 supersampling in integer arithmetic, a signed distance field (buffer 3, radius 8, cutoff 0.25) by the Felzenszwalb transform ported from `@mapbox/tiny-sdf` (ISC, credited), encoded in MapLibre's `glyphs.proto` layout in code-point order; writes `app/public/map-glyphs/<stack>.<sha8>/0-255.pbf` for `plex-mono-500` and `inter-tight-600` and their names into `dataManifest.json`; exits non-zero and writes nothing when a file is over 120 KB or there are more than four stacks, or when a committed Map_Data label holds a character its font does not map. No test runs it; its output is committed (design N3: a maintained pinned generator may be used instead, with the reason reported)
     - How_It_Works_Page: credit IBM Plex Mono and Inter Tight by name and the SIL Open Font License under which both are used
     - _Requirements: 7.3, 31.7, 42.1, 42.2, 42.3, 42.6_
-  - [ ] 6.4 Write the glyph and font file tests
+  - [x] 6.4 Write the glyph and font file tests
     - `app/tests/map/glyphs.test.ts`: both `@fontsource` packages are pinned to exact versions in `app/package.json` `devDependencies` and each package's licence file names the SIL Open Font License; the How_It_Works_Page names both fonts and the SIL Open Font License; at most four stacks; each `.pbf` ≤ 120 KB uncompressed; every label text of the committed Avenue_Label_Set, Street_Label_Set, Vanished_Street_Set and Landmark_Set uses only U+0020–U+00FF
     - _Requirements: 31.7, 42.3, 42.4_
-  - [ ] 6.5 Implement the Street_Name_Table loader and checks
+  - [x] 6.5 Implement the Street_Name_Table loader and checks
     - `pipeline/street_name_table.py`: load `data/ref/street_names_1950.json` in the form of Req 38.1 and fail, naming each entry, when a `renames.name_1950` matches no Manhattan Side under the outline builder's Side matcher and no Alias_Table name, when a `today`, `tiger`, `from` or `to` is not a TIGER 2024 Manhattan edge name, when a `today_label` is not null or a non-empty string different from `today` or holds a character outside U+0020–U+00FF, when an entry has no `https://` source, or when two entries cover the same TIGER name and stretch. Coordinator deliverable: until the file is committed, return an empty table and report `street_name_table_missing`
     - Example tests in `tests/test_street_name_table.py` on small hand-made tables: each failure is named; a valid table passes; the missing-file case
     - _Requirements: 38.1, 38.2, 38.11, 34.8_

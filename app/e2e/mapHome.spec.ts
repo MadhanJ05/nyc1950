@@ -128,3 +128,110 @@ for (const vp of [
     expect(cls, `layout shift across the intent and the first live frame: ${JSON.stringify(shifts)}`).toBe(0);
   });
 }
+
+// Pan and zoom on the live Map_Home (nyc-map task 5.9; Req 7.6, 7.8, 12.6, 37.1, 37.6), 15 checks per Viewport:
+// wheel, mouse drag, the zoom buttons and the keyboard each move the camera (seen as a change of the pixels in the
+// middle of the visible map area); the zoom stops at 11; the camera stops at each bounds edge (no change under further
+// drags in the same direction); no tile request lies outside the Manhattan_Tile_Bounds and no request leaves the local
+// server. The view at each bounds edge is saved to tests/results/tmp/e2e/ for the checkpoint review.
+const BOUNDS_LON = { west: -74.028207, east: -73.895365 }; // Manhattan_Tile_Bounds, lib/tiles/bounds.ts
+
+for (const vp of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(`Map_Home at ${vp.width} px pans and zooms by every input and stops at the bounds and at zoom 11`, { tag: "@world-main" }, async ({ page, context }) => {
+    test.setTimeout(150_000);
+    await page.setViewportSize(vp);
+    const tiles: { z: number; x: number; y: number }[] = [];
+    const urls: string[] = [];
+    context.on("request", (r) => {
+      urls.push(r.url());
+      const m = /^\/api\/tiles\/\w+\/(\d+)\/(\d+)\/(\d+)/.exec(new URL(r.url()).pathname);
+      if (m) tiles.push({ z: +m[1], x: +m[2], y: +m[3] });
+    });
+
+    await page.goto("/", { waitUntil: "load" });
+    await expect(page.locator("[data-hero-image] img")).toBeVisible();
+    await page.keyboard.press("Shift"); // the first Map_Intent
+    await expect(page.locator('[data-map-island-mount][data-first-frame="true"]')).toBeAttached({ timeout: 20_000 });
+    await page.waitForTimeout(1200);
+
+    // The visible map area: right of the 424 px Panel from 900 px; between the 72 px search band and the 132 px sheet below.
+    const desktop = vp.width >= 900;
+    const cx = desktop ? 424 + (vp.width - 424) / 2 : vp.width / 2;
+    const cy = desktop ? vp.height / 2 : 72 + (vp.height - 72 - 132) / 2;
+    const clip = desktop ? { x: 440, y: 100, width: 900, height: 740 } : { x: 0, y: 160, width: 320, height: 480 };
+    const shot = () => page.screenshot({ clip });
+    const settle = () => page.waitForTimeout(1600);
+    const moved = async (name: string, act: () => Promise<void>) => {
+      const a = await shot();
+      const n = tiles.length;
+      await act();
+      await settle();
+      expect.soft(a.equals(await shot()), `${name} (new tile requests: ${tiles.length - n})`).toBe(false);
+    };
+    const drag = async (dx: number, dy: number) => {
+      await page.mouse.move(cx, cy);
+      await page.mouse.down();
+      await page.mouse.move(cx + dx, cy + dy, { steps: 10 });
+      await page.mouse.up();
+      await page.waitForTimeout(120);
+    };
+    const deepest = () => Math.max(...tiles.map((t) => t.z));
+
+    const z0 = deepest();
+    await moved("wheel zooms in", async () => {
+      await page.mouse.move(cx, cy);
+      for (let i = 0; i < 2; i++) {
+        await page.mouse.wheel(0, -200);
+        await page.waitForTimeout(150);
+      }
+    });
+    expect.soft(deepest(), `wheel zoom requests deeper tiles than level ${z0}`).toBeGreaterThan(z0);
+    await moved("mouse drag pans", () => drag(-160, -100));
+    await moved('"Zoom in" button zooms', () => page.getByRole("button", { name: "Zoom in" }).click());
+    await moved('"Zoom out" button zooms', () => page.getByRole("button", { name: "Zoom out" }).click());
+    await page.locator("[data-map-island] canvas").first().focus();
+    await moved("keyboard arrows pan", async () => {
+      for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
+    });
+    await moved("keyboard + zooms", () => page.keyboard.press("Equal"));
+    await moved("keyboard - zooms", () => page.keyboard.press("Minus"));
+
+    // Down to the minimum zoom (11): one more zoom-out click changes nothing.
+    for (let i = 0; i < 10; i++) await page.getByRole("button", { name: "Zoom out" }).click();
+    await settle();
+    const atMin = await shot();
+    await page.getByRole("button", { name: "Zoom out" }).click();
+    await settle();
+    expect.soft(atMin.equals(await shot()), "zoom stops at the minimum zoom").toBe(true);
+
+    // Bounds: throw the map hard in each direction, then twice more; the second pair must change nothing.
+    await mkdir(OUT_DIR, { recursive: true });
+    for (const [dx, dy, dir] of [
+      [600, 0, "west"],
+      [-600, 0, "east"],
+      [0, 600, "north"],
+      [0, -600, "south"],
+    ] as const) {
+      for (let i = 0; i < 8; i++) await drag(dx, dy);
+      await settle();
+      const a = await shot();
+      await drag(dx, dy);
+      await drag(dx, dy);
+      await settle();
+      const b = await shot();
+      await page.screenshot({ path: path.join(OUT_DIR, `map-home-bounds-${dir}-${vp.width}.png`) });
+      expect.soft(a.equals(b), `camera stops at the ${dir} bounds edge`).toBe(true);
+    }
+
+    const outside = tiles.filter((t) => {
+      const k = 2 ** t.z;
+      return ((t.x + 1) / k) * 360 - 180 <= BOUNDS_LON.west || (t.x / k) * 360 - 180 >= BOUNDS_LON.east;
+    });
+    expect.soft(outside, `tile requests outside the Manhattan_Tile_Bounds (longitude), of ${tiles.length}`).toEqual([]);
+    const offServer = urls.filter((u) => !isLocalUrl(u) && !u.startsWith("data:") && !u.startsWith("blob:"));
+    expect.soft(offServer, "requests that left the local server").toEqual([]);
+  });
+}

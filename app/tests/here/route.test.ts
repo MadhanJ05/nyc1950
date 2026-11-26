@@ -273,31 +273,42 @@ describe("Here_Route timing on the committed Lot_Index (Req 43.7)", () => {
     const p = built.byBbl.get(BBL_74_E_7TH)!;
     const query = { kind: "point" as const, lat: Number(p.lat.toFixed(5)), lon: Number(p.lon.toFixed(5)) };
     for (let i = 0; i < 200; i++) answerHere(built, query); // warm-up
-    const q0 = performance.now();
+    // The 20 ms query limit is asserted on the median of QUERY_RUNS runs in CPU time (`process.cpuUsage`), for the same
+    // reason as the build: one wall-time sample under the parallel run measures waits for a core and GC pauses of
+    // other work, not the query.
+    const QUERY_RUNS = 7;
+    const cpuMedianMs = (fn: () => unknown): number => {
+      const runs: number[] = [];
+      for (let r = 0; r < QUERY_RUNS; r++) {
+        const c = process.cpuUsage();
+        fn();
+        const cpu = process.cpuUsage(c);
+        runs.push((cpu.user + cpu.system) / 1000);
+      }
+      runs.sort((a, b) => a - b);
+      return runs[QUERY_RUNS >> 1];
+    };
     const answer = answerHere(built, query);
-    const queryMs = performance.now() - q0;
     expect(answer?.lot?.bbl).toBe(BBL_74_E_7TH);
+    const queryMs = cpuMedianMs(() => answerHere(built, query));
 
-    // Worst of a spread of positions over the Manhattan lots (nearest lookup only, and the full answer).
+    // Worst of a spread of positions over the Manhattan lots (nearest lookup only, and the full answer), each position
+    // the median of its runs.
     let worstNearest = 0;
     let worstAnswer = 0;
     for (let i = 0; i < first.points.length; i += 400) {
       const lp = first.points[i];
       const lat = lp.lat + 0.0002;
       const lon = lp.lon - 0.0002;
-      let s = performance.now();
-      nearestLot(warm.grid, lat, lon);
-      worstNearest = Math.max(worstNearest, performance.now() - s);
-      s = performance.now();
-      answerHere(built, { kind: "point", lat, lon });
-      worstAnswer = Math.max(worstAnswer, performance.now() - s);
+      worstNearest = Math.max(worstNearest, cpuMedianMs(() => nearestLot(warm.grid, lat, lon)));
+      worstAnswer = Math.max(worstAnswer, cpuMedianMs(() => answerHere(built, { kind: "point", lat, lon })));
     }
 
     console.info(
       `Here_Route timing: parse ${parseMs.toFixed(1)} ms; Lot_Points + grid first ${first.ms.toFixed(1)} ms CPU (${first.wallMs.toFixed(1)} ms wall), ` +
         `warm ${warm.ms.toFixed(1)} ms CPU (${warm.wallMs.toFixed(1)} ms wall) ` +
-        `(${first.points.length} points); one query ${queryMs.toFixed(3)} ms; worst nearestLot ${worstNearest.toFixed(3)} ms, ` +
-        `worst answer ${worstAnswer.toFixed(3)} ms`,
+        `(${first.points.length} points); one query ${queryMs.toFixed(3)} ms CPU median of ${QUERY_RUNS}; worst nearestLot ${worstNearest.toFixed(3)} ms, ` +
+        `worst answer ${worstAnswer.toFixed(3)} ms (CPU medians)`,
     );
     expect(first.ms).toBeLessThanOrEqual(300);
     expect(warm.ms).toBeLessThanOrEqual(300);

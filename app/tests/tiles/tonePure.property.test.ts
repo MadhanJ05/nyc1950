@@ -2,7 +2,9 @@
 // Validates: Requirements 9.3
 //
 // Subjects: `tonePixel`, `toneRaw`, `grayOf` and `toneTile` (src/lib/tiles/tone.ts), for each Aerial_Layer
-// (`1951`, `1924`, `today`).
+// (`1951`, `1924`, `today`). Req 9.3 covers every photo pixel; `toneRaw` is the per-pixel Tone_Map of those pixels.
+// The No_Data pixels (blank unphotographed areas, historic layers only) that `toneTileRaw` overwrites with `--ink`
+// and position-seeded grain are tested by example in tone.test.ts; 6d covers `toneTile` with them included.
 //
 //   6a  for any generated raw RGB buffer, `toneRaw` equals `tonePixel` mapped over each pixel on its own, and the
 //       result does not depend on the order in which the reference pixels are computed (no hidden state).

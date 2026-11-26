@@ -10,6 +10,8 @@ import {
   mapIslandFiles,
   MAPLIBRE_MARKERS,
   MAPLIBRE_MIN_HITS,
+  MAP_WORKER_LIMIT_KB,
+  mapWorkerCheck,
   noModuleScripts,
   overBudget,
   readAppPathRoutes,
@@ -114,5 +116,26 @@ describe("budget-check map rules", () => {
     const leak = runCheck("map-leak");
     expect(leak.status).toBe(1);
     expect(leak.stdout).toContain("FAIL MapLibre code in the first-load JS of /: static/chunks/island.js");
+  });
+});
+
+describe("budget-check Map_Engine worker rule (nyc-map task 5.9)", () => {
+  it("passes a worker at the 160 KB limit and fails one byte over, printing each size with its limit", () => {
+    expect(MAP_WORKER_LIMIT_KB).toBe(160);
+    const at = mapWorkerCheck([{ name: "maplibre-gl-worker-6.18.0.js", bytes: 160_000 }]);
+    expect(at.failed).toBe(false);
+    expect(at.lines).toEqual([
+      "ok   Map_Engine worker 160.0 KB gzip, limit 160 KB (/map-engine/maplibre-gl-worker-6.18.0.js; separate file, not in the Map_Chunk sum)",
+    ]);
+    const over = mapWorkerCheck([
+      { name: "a.js", bytes: 1000 },
+      { name: "b.js", bytes: 160_001 },
+    ]);
+    expect(over.failed).toBe(true);
+    expect(over.lines.map((l: string) => l.slice(0, 4))).toEqual(["ok  ", "FAIL"]);
+  });
+
+  it("does not fail when no worker has been copied yet", () => {
+    expect(mapWorkerCheck([]).failed).toBe(false);
   });
 });

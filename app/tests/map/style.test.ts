@@ -49,8 +49,11 @@ describe("buildStyle", () => {
     expect(() => buildStyle({ instance: "then", toneVersion: V, glyphStacks: ["a"] })).toThrow(/origin/);
   });
 
-  it("reads glyph stacks from the manifest tolerantly; the committed manifest names none yet", () => {
-    expect(MANIFEST_GLYPH_STACKS).toEqual([]);
+  it("reads glyph stacks from the manifest tolerantly; the committed manifest names the two Glyph_Builder stacks", () => {
+    // Task 6.3: scripts/build-glyphs.ts writes `glyphs: { mono: "plex-mono-500.<sha8>", text: "inter-tight-600.<sha8>" }`.
+    expect(MANIFEST_GLYPH_STACKS).toHaveLength(2);
+    expect(MANIFEST_GLYPH_STACKS[0]).toMatch(/^inter-tight-600\.[0-9a-f]{8}$/);
+    expect(MANIFEST_GLYPH_STACKS[1]).toMatch(/^plex-mono-500\.[0-9a-f]{8}$/);
     expect(glyphStacksOf({})).toEqual([]);
     expect(glyphStacksOf(null)).toEqual([]);
     expect(glyphStacksOf({ glyphs: { text: "inter-tight-600.12345678", mono: "plex-mono-500.3fa2c1d0", x: 3 } })).toEqual([
@@ -140,9 +143,9 @@ describe("style URLs and the then/today identity (task 5.6)", () => {
     );
   });
 
-  it("follows the committed manifest by default: no glyph stacks, so glyphs on neither style", () => {
+  it("follows the committed manifest by default: it names glyph stacks (task 6.3), so glyphs on both styles", () => {
     const { then, today } = buildStyles({ toneVersion: V, origin: ORIGIN });
-    checkStyles(then, today, false);
+    checkStyles(then, today, true);
   });
 
   it("sets glyphs on both styles once the manifest names stacks (stubbed manifest)", async () => {

@@ -38,6 +38,10 @@ const nextConfig: NextConfig = {
       { source: "/map/manifest.json", headers: [{ key: "Cache-Control", value: POINTER }] },
       // The Map_Engine worker copy (scripts/copy-data.mjs): its name carries the exact maplibre-gl version.
       { source: "/map-engine/:file(maplibre-gl-worker-[0-9]+\\.[0-9]+\\.[0-9]+\\.js)", headers: [{ key: "Cache-Control", value: IMMUTABLE }] },
+      // Map_Data (<set>.<sha8>.json, pipeline/map_data.py) and Map_Glyphs (<stack>.<sha8>/0-255.pbf): content-hashed,
+      // immutable (nyc-map Req 39.5). Their names live in src/lib/map/dataManifest.json, bundled, so no pointer file.
+      { source: "/map-data/:file([a-z_-]+\\.[0-9a-f]{8}\\.json)", headers: [{ key: "Cache-Control", value: IMMUTABLE }] },
+      { source: "/map-glyphs/:stack([a-z0-9-]+\\.[0-9a-f]{8})/:range(0-255\\.pbf)", headers: [{ key: "Cache-Control", value: IMMUTABLE }] },
     ];
   },
   outputFileTracingIncludes: {

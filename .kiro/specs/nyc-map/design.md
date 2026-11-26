@@ -314,7 +314,7 @@ The existing `public/map/` Map_Tiles (3,104 files, 15 MB) stay for the Boston Th
 
 - **Raster:** one raster source each (`tiles: ["po-tile:///api/tiles/<layer>/{z}/{x}/{y}?v=<Tone_Version>"]`, where the `po-tile` protocol of section 11 fetches that path from our own origin and counts Fallback_Tiles, `tileSize: 256`, `minzoom: 11`, `maxzoom: 18`, `bounds: Manhattan_Tile_Bounds`), one raster layer, and a background of `--ink`. `maxzoom: 18` makes MapLibre overzoom z18 tiles and request nothing above the Proxied_Zoom_Range; `bounds` stops requests outside Manhattan (Req 7.6).
 - **Vector and label layers, identical in both styles:** `version: 8`, no `sprite`, and above the raster layer the same GeoJSON sources and layers of `lib/map/layers.ts` (section 5), built by one function so the two lists cannot drift. Once the glyph stacks exist (group 6), both styles set `glyphs: "<origin>/map-glyphs/{fontstack}/{range}.pbf"` (absolute, built from `location.origin`, because MapLibre's worker resolves glyph URLs outside the page); before that neither has `glyphs`. Icons are added with `map.addImage` from the inline SVGs on both maps (Req 42.5).
-- Both maps: `dragRotate: false`, touch rotation disabled (`touchZoomRotate.disableRotation()`), `pitchWithRotate: false`, `maxPitch: 0`, `renderWorldCopies: false`, `maxBounds` = Manhattan_Tile_Bounds, `minZoom: 11`, `maxZoom: 19.5`, `attributionControl: false` (the Attribution_Line is ours), `fadeDuration: 0`, so a label shows or hides at once when collisions change and no label flickers (Req 28.4). A whole label set that has just loaded appears with a 300 ms `text-opacity` transition, none under reduced motion (Req 14.8). The `today` map has `interactive: false` and `pointer-events: none`; only the `then` map takes input (Req 7.5, 7.6, 7.8).
+- Both maps: `dragRotate: false`, touch rotation disabled (`touchZoomRotate.disableRotation()`), `pitchWithRotate: false`, `maxPitch: 0`, `renderWorldCopies: false`, `maxBounds` = Manhattan_Tile_Bounds, `minZoom: 11`, `maxZoom: 19.5`, `attributionControl: false` (the Attribution_Line is ours), `fadeDuration: 0`, so a label shows or hides at once when collisions change and no label flickers (Req 28.4). **Pan limit, as built:** a `transformConstrain` callback (`clampCentre()` in `lib/map/mapOptions.ts`) replaces MapLibre's default `maxBounds` constraint: it clamps the camera centre to the Manhattan_Tile_Bounds and the zoom to 11 to 19.5, and the view itself may reach past the bounds, where the `--ink` ground with grain shows. MapLibre's default would keep the whole view inside the bounds, which zooms the desktop Home_Camera (12.06) in to about 13.4. MapLibre 6.18.0 draws the camera centre at the centre of the padded area (`getCenterPoint` = `edgeInsets.getCenter`), and the island sets `mapPadding()` right after construction and on every resize, so at 900 px and wider the clamped point is the centre of the visible map area right of the 424 px Panel (x = 932 px at 1440 × 900), not the centre of the whole viewport (720 px); below 900 px it is the centre of the area between the search band and the sheet. `tests/map/mapIsland.test.tsx` checks this, and `e2e/mapHome.spec.ts` checks that the camera stops at each bounds edge at both Viewports. A whole label set that has just loaded appears with a 300 ms `text-opacity` transition, none under reduced motion (Req 14.8). The `today` map has `interactive: false` and `pointer-events: none`; only the `then` map takes input (Req 7.5, 7.6, 7.8).
 - The Map_Chunk is `dynamic(() => import("./MapIsland"), { ssr: false })`, named `map-island` for the Budget_Check (Req 7.4, 29.6).
 - `maplibre-gl` is added to `app/package.json` `dependencies`, pinned exact at `6.18.0`, as the one runtime package this feature adds (Req 7.7). `opentype.js`, `pbf`, `@fontsource/ibm-plex-mono` and `@fontsource/inter-tight` are `devDependencies`, pinned exact (Req 42.1, 42.6).
 
@@ -335,7 +335,7 @@ Every reject is HTTP 404 `{"error":"not_found"}` with no upstream request (Req 8
 
 **Fetch.** `AbortController` with an 8 s timeout (Req 10.4); body streamed with a 1 MB cap (Req 10.1); key from `process.env.NYC_API_KEY`.
 
-**Toning (`lib/tiles/tone.ts`, sharp).** Historic layers get the Duotone: grayscale, fixed per-layer levels, then a 256-entry RGB LUT from `#2E241B` to `#F3EDE1` with slightly soft contrast, so the output pixel depends only on the input gray value (Req 9.3, 9.4). `today` gets the Muted_Tone: saturation at most halved and a warm lightness shift, also per pixel (Req 9.5). Output 256 × 256 JPEG, quality searched down from 72 until at most 45 KB (Req 9.1, 9.2). `withMetadata(false)`; no upstream header copied (Req 9.9). Grain, vignette and Lamp_Glow are drawn by the client (Req 9.10).
+**Toning (`lib/tiles/tone.ts`, sharp).** Historic layers get the Duotone: grayscale, fixed per-layer levels (set from each layer's own percentiles over the Fixture_Tile_Set, then frozen) and a midtone gamma, then a 256-entry RGB LUT from `#2E241B` to `#F3EDE1` with slightly soft contrast, so the output pixel depends only on the input gray value (Req 9.3, 9.4). `today` gets the Muted_Tone: the HSL chroma vector scaled to 0.45 and mostly re-pointed at the warm hue, so output hues stay within about 30° of it (no violet or green shadows), and levelled lightness, also per pixel (Req 9.5). On the historic layers the No_Data area (blank unphotographed paper, found from the tile's own pixels with a 7 × 7 neighbourhood test and edge connectivity, never by place) is drawn as `--ink` with grain seeded by pixel position (Req 9.10 as amended). Output 256 × 256 JPEG, quality searched down from 72 until at most 45 KB (Req 9.1, 9.2). `withMetadata(false)`; no upstream header copied (Req 9.9). Apart from the No_Data grain, grain, vignette and Lamp_Glow are drawn by the client (Req 9.10).
 
 **Tone_Version and caching.** `toneVersion()` is an 8-hex hash of the Tone_Map constants and the Upstream_Layer names (Req 9.8). Current `v` gets `Cache-Control: public, max-age=31536000, s-maxage=31536000, immutable`, `CDN-Cache-Control: public, max-age=31536000, immutable` and `X-Content-Type-Options: nosniff` (Req 9.6). A missing or stale `v` gets `max-age=300` in both headers (Req 9.7).
 
@@ -364,6 +364,13 @@ Every validated request gets an image (Req 10.6).
 
 **Explore additions (Req 11.9).** The explore screenshots and flows reuse these cameras: `map-explore-z13` is the Home_Camera; `map-explore-z16`, the Place_Card flows and `map-layers-*` use the East Village Landing_Camera; `map-shared-link-restored` uses `at=` values chosen inside that camera's tile extent. The only new camera is the Compare_Action camera of the one Landmark the E2E_Suite uses, and only its tiles not already in the set are added. The dry plan prints them in a separate `landmark_fixture` list with their count and bytes. Until the Landmark_Fixture exists (Q33) that list is empty.
 
+**Home_Camera, as built (`homeCamera()` in `lib/map/camera.ts`).** The Home_Camera of each Viewport class is the result of one pure rule, committed as the constants `HOME_CAMERA` (`mobile` −73.97665, 40.74906, zoom 11.39; `desktop` −73.964135, 40.75422, zoom 12.06), so the Hero_Image, the live map and the Fixture_Tile_Set plan agree (Req 29.4, 11.4). `tests/map/camera.test.ts` recomputes `homeCamera()` and compares it with the constants; a change to either needs every planned tile in the Fixture_Tile_Set and a `hero:build`.
+
+1. `HOME_FRAME` is Manhattan south of 110th Street, `[-74.0163, 40.7024, -73.937, 40.806]`, and must hold both Demo_Areas (`DEMO_AREAS`).
+2. `fitCamera(HOME_FRAME)` in the visible area of `homePadding()` (the 424 px Panel at 900 px and wider; the 72 px search band and the 132 px `peek` sheet below), less `FRAME_MARGIN_PX` (32 px) on each side; below 900 px the bottom inset also clears the Attribution_Line chip (`ATTRIBUTION_CLEAR_PX`, 52 px), so the chip never covers the Battery. Zoom rounded down to 2 decimals. The camera is then expressed for `homePadding()` (`repadCamera`), the padding both the live map and the Hero_Image place it with.
+3. At 900 px and wider the camera is moved east by whole px until the west edge of the served tiles (`servedEdgesPx()` at level round(zoom + 1)) lies under the Panel, so no `--ink` column shows between the Panel and the aerial, as far as `HOME_FRAME` stays inside the visible area less the margin and no `--ink` column opens at the right edge. Below 900 px the served tiles already reach past both edges, so the move is 0.
+4. The centre is rounded to 6 decimals.
+
 **Tile_Recorder (`scripts/record-tiles.ts`).** Coordinator-run, the only networked map code. Reads `NYC_API_KEY` from the environment only, writes raw JPEGs plus `manifest.json` (sorted keys, no timestamp) and a CC BY 4.0 `README.md`, exits non-zero and writes nothing when a limit would be exceeded (Req 11.5, 11.6). The executing session stops after the `--dry` plan.
 
 **Hero_Builder (`scripts/build-hero.ts`).** Stitches the `1951` Home_Camera tiles, tones them with the Tile_Proxy's Tone_Map, writes desktop (1600 × 1000) and mobile (780 × 1688) AVIF (at most 70 / 45 KB) and WebP (at most 110 / 70 KB), byte-identical across runs (Req 29.1, 29.2). The Hero_Image shows no labels: the live map's labels arrive after the first live frame (Req 29.14).
@@ -391,11 +398,12 @@ MapLibre places symbols of higher layers first, so a higher symbol layer wins a 
 |---|---|---|---|---|---|
 | 1 | `districts-explore` | line | District_Set | 14+ | 1 px `--lamp`, 35% opacity, no fill (Req 13.14) |
 | 2 | `search-district-fill` | fill | search overlay | 16+ | `--lamp-soft` (Req 13.3) |
-| 3 | `search-district-line` | line | search overlay | 11+ | below 14: solid 1 px, 70%; 14 and up: 1.5 px dashed `[6, 4]` (Req 13.1 to 13.3) |
+| 3 | `search-district-line` | line | search overlay | 11 to below 14 (`maxzoom: 14`) | solid 1 px `--lamp`, 70% (Req 13.1) |
+| 3b | `search-district-dash` | line | search overlay | 14+ (`minzoom: 14`) | 1.5 px `--lamp` dashed `[6, 4]` px, as `line-dasharray` in line widths `[4, 2.67]` (Req 13.2, 13.3). As built, the District_Overlay line is two layers split at zoom 14: `line-dasharray` is a cross-faded property in maplibre-gl 6.18.0 (zoom expressions are evaluated at integer zooms and blended between them), so one stepped layer would show a half-dashed line between 13 and 14 |
 | 4 | `vanished-casing`, `vanished-line` | line | Vanished_Street_Set | 14+ | dashed `--oxblood` on a 1 px `--paper` casing (Req 41.5) |
 | 4b | `search-vanished-casing`, `search-vanished-line` | line | the record's Vanished_Segment (search overlay) | all | same style (Req 13.9); part of the answer, so never switched by the Layers_Control |
 | 5 | `landmark-line-casing`, `landmark-line` | line | Landmark_Set lines | 12+ | `el`: 3 px `--sepia`, 1 px `--paper` casing, cross ticks drawn by a second, 7 px wide `--sepia` line with `line-dasharray: [0.15, 2]` (short wide dashes read as ticks, with no line pattern image); `highway`: two 1.5 px `--sepia` lines offset ±2 px on a `--paper` casing (Req 49.4) |
-| 6 | `pin-halo`, `pin`, `place-pin` | circle | pin source | all | Pin: 12 px `--paper`, 2 px `--lamp` ring, 28 px `--lamp-soft` halo; Estimated_Pin and no-lot Place_Pin: 14 px hollow ring dashed by a 12-segment icon (Req 13.5, 43.9) |
+| 6 | `pin-halo`, `pin`, `pin-estimated`, `place-pin` | circle (`pin-halo`, `pin`), symbol icon (`pin-estimated`) | pin source | all | Pin: 12 px `--paper`, 2 px `--lamp` ring, 28 px `--lamp-soft` halo, both filtered to `estimated == false`; Estimated_Pin and no-lot Place_Pin: 14 px hollow ring dashed by a 12-segment icon (Req 13.5, 43.9). As built, `pin-estimated` is a symbol layer filtered to `estimated == true` that draws only the icon `po-estimated-ring` (`icon-allow-overlap` and `icon-ignore-placement` true, no text, so it needs no glyphs and comes before group 6); the island registers the icon on `styleimagemissing` with `estimatedRingImage(2)` (`lib/map/overlay.ts`: 16 px box, ring radius 6 px, 2 px wide, 12 `--lamp` dashes, anti-aliased straight-alpha RGBA, deterministic so both maps draw the same ring). The Estimated_Pin has no halo and no dot |
 | 7 | `districts-explore-label` | symbol, point | District_Set label points | 16+ | Data_Font capitals, `--lamp` on `--ink` halo |
 | 8 | `streets` | symbol, line | Street_Label_Set | 15+ | see 5.2 |
 | 9 | `avenues` | symbol, line | Avenue_Label_Set | 13 to below 15 | see 5.2 |
@@ -827,6 +835,7 @@ A change calls `setLayoutProperty(id, "visibility", …)` at once (Req 53.3). Th
 | First-load JS of Map_Home, Map_Record, Map_Exhibition | 170 KB gzip each, no Map_Engine code (Req 29.6) | unchanged from today, the map is lazy | `next/dynamic` island; Budget_Check reads the `(map)` route keys of the build manifest |
 | Map_Chunk JS | 300 KB gzip (Req 29.7) | MapLibre about 210 to 250 KB plus our map code and icons about 25 to 35 KB | No other runtime package; icons as inline SVG paths of at most 1.5 KB; if over, trim our code first, then fall back to `5.24.1` and report (Req 7.1) |
 | Map_Chunk CSS | 12 KB gzip | about 4 KB (MapLibre's CSS) | Only `maplibre-gl.css` and our module CSS |
+| Map_Engine worker | 160 KB gzip, separate from the Map_Chunk (task 5.9) | 147.1 KB measured (`maplibre-gl-worker.mjs` of 6.18.0, task 5.9) | A static copy in `public/map-engine/maplibre-gl-worker-<version>.js`, fetched by the map's worker thread only after the Map_Chunk starts the map, so it is in neither the Map_Chunk sum nor any first-load JS. The Budget_Check prints it with its limit (`MAP_WORKER_LIMIT_KB`) and fails above it; no worker file copied yet prints an info line |
 | District_Set | 60 KB gzip | 49 KB measured | 2 m simplification, ids only |
 | Avenue_Label_Set | 40 KB gzip | about 20 to 30 KB | 8 m simplification, merged runs |
 | Street_Label_Set | 200 KB gzip | below the 174 KB measured raw | 2 m simplification, merged runs; builder fails above the limit |
@@ -873,7 +882,7 @@ export const tmsY = (z: number, y: number): number => 2 ** z - 1 - y;
 export function upstreamUrl(a: TileAddress): string;
 
 // lib/tiles/tone.ts
-export interface ToneConstants { shadow: string; highlight: string; levels: Record<AerialLayer, [number, number]>; softness: number; }
+export interface ToneConstants { shadow: string; highlight: string; levels: Record<AerialLayer, [number, number]>; gamma: Record<AerialLayer, number>; softness: number; /* gray weights, Muted_Tone and noData constants: see tone.ts */ }
 export const TONE: ToneConstants;
 export function toneVersion(): string;
 export function toneTile(bytes: Uint8Array, layer: AerialLayer): Promise<Uint8Array>;
@@ -1001,6 +1010,8 @@ type NeighbourhoodFeature = { id: string; name_1950: string; name_today: string 
 // app/src/lib/map/dataManifest.json
 type DataManifest = { districts: string; avenues: string; streets: string; vanished: string;
   landmarks: string; landmarks_fixture: string | null; glyphs: { mono: string; text: string } };
+// Committed as `{}` until group 6: the Map_Data writer (task 6.1) adds each key when its set is first built,
+// and every reader treats a missing key as "set not built" (today only `style.ts`: no `glyphs` key, no `glyphs`).
 ```
 
 **Landmark_Table (input, `data/ref/landmarks_1950.json`).** As Req 47.1 to 47.3, with `route: null | { along: string; from: string; to: string }[]`.
@@ -1047,13 +1058,13 @@ Properties 1 to 18 keep their numbers. Properties 19 to 33 are added by the amen
 
 ### Property 6: The tone map is a pure per-pixel function with no seam
 
-*For any* two equal source gray values, in the same or different tiles, the toned output pixels are equal, computed with no tile statistic.
+*For any* two equal source gray values outside the No_Data area, in the same or different tiles, the toned output pixels are equal, computed with no tile statistic.
 
 **Validates: Requirements 9.3**
 
 ### Property 7: Duotone output lies on the shadow-to-highlight line
 
-*For any* Duotone output pixel, its colour lies within 3 per channel of the line from `#2E241B` to `#F3EDE1` before JPEG encoding.
+*For any* Duotone output pixel outside the No_Data area, its colour lies within 3 per channel of the line from `#2E241B` to `#F3EDE1` before JPEG encoding.
 
 **Validates: Requirements 9.4**
 
@@ -1297,7 +1308,7 @@ Sharp-backed properties (6 to 9) and the Python builder properties stay at 20 ru
 
 **Fixture sizes.** Fixture_Tile_Set at most 900 tiles and 12 MB (about 552 planned), plus only the Landmark_Fixture camera tiles not already held. The Landmark_Fixture holds only the Demo_Area entries (expected under 10 KB). No Map_Data fixture is added: the E2E_Suite uses the committed production files, except the fixture Landmark_Set.
 
-**Tooling checks (Req 29, 54).** The Budget_Check adds the three `(map)` routes at 170 KB, the Map_Chunk at 300 KB JS and 12 KB CSS, each Map_Data file at its Req 54.1 limit, the glyph files at 120 KB uncompressed and at most four, prints each size with its limit, and fails when a first-load chunk holds Map_Engine code or a Map_Data or glyph file. The Lighthouse_Check keeps the floors of Req 29.8 to 29.10 and prints Total Blocking Time and Map_Chunk main-thread time.
+**Tooling checks (Req 29, 54).** The Budget_Check adds the three `(map)` routes at 170 KB, the Map_Chunk at 300 KB JS and 12 KB CSS, the Map_Engine worker at 160 KB, each Map_Data file at its Req 54.1 limit, the glyph files at 120 KB uncompressed and at most four, prints each size with its limit, and fails when a first-load chunk holds Map_Engine code or a Map_Data or glyph file. The Lighthouse_Check keeps the floors of Req 29.8 to 29.10 and prints Total Blocking Time and Map_Chunk main-thread time.
 
 **Checkpoints (Req 36).** Each group: `bash scripts/regression-check.sh` (at most 42 s after group 1, at most 45 s from group 2, 50 s hard cap, which a session may use without asking; every checkpoint reports the measured time); `bash scripts/e2e.sh` with the Budget_Check, Lighthouse_Check and screenshots reviewed once at both Viewports; `.venv/bin/pytest -q` and the Reader_Harness baseline when the reader changed. Groups that add builders also re-run them and check the committed outputs are byte-identical (Req 36.5): `.venv/bin/python pipeline/build_street_labels.py`, `build_vanished_streets.py`, `build_district_set.py`, `build_landmarks.py` and `npm --prefix app run glyphs:build`. Landmark checks on the committed Landmark_Table (the Landmark_Validator test, the Landmark_Builder re-run) start in the group that builds them (tasks group 7); the checkpoints of groups 2 to 4 do not run them, so a committed table that does not yet validate never blocks those groups (second coordinator round, answer 1). No checkpoint calls the Anthropic API or the Upstream_Tile_Service.
 

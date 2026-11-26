@@ -7,13 +7,13 @@
 // 1. takes the tile level MapLibre draws at the Home_Camera zoom, round(zoom + 1) (desktop 13, mobile 12), and fails
 //    when any Home_Camera tile of that level is missing from the set;
 // 2. stitches the `1951` tiles that cover the Home_Camera's first frame at the reference Viewport, each decoded and
-//    toned exactly as the Tile_Proxy does (`decodeTileRgb` + `toneRaw`, the per-pixel Tone_Map of `toneTile`); a tile
-//    wholly outside the Manhattan_Tile_Bounds (never served) is `--ink`;
+//    toned exactly as the Tile_Proxy does (`decodeTileRgb` + `toneTileRaw`, the Tone_Map of `toneTile`, No_Data
+//    included); a tile wholly outside the Manhattan_Tile_Bounds (never served) is `--ink` with the No_Data grain;
 // 3. resamples the frame to the Hero_Image size (lanczos3), so the Home_Camera centre lands at `heroCentrePx()`;
 // 4. encodes AVIF and WebP at the highest quality whose size is within the cap (binary search over the quality
 //    range), with every encoder option pinned, so the same set gives byte-identical files (Req 29.2).
-// No labels, grain or vignette are drawn: the live map's labels arrive after its first frame, and the client draws
-// the grain and vignette (Req 9.10, 29.14).
+// No labels, vignette or client grain are drawn (the only grain is the Tone_Map's own No_Data grain): the live map's
+// labels arrive after its first frame, and the client draws the film grain and vignette (Req 9.10, 29.14).
 //
 // `buildHero()` is the in-memory core (tile source in, buffers out); the CLI below only writes the four files, and
 // writes none when any cap cannot be met at the minimum quality.
@@ -26,7 +26,7 @@ import { tileLevelsFor, tilesForCamera, toWorld, homePadding, VIEWPORTS, type Vi
 import { HERO_IMAGES, heroCamera, heroCentrePx, heroFileName, heroScale, type HeroFormat } from "../src/lib/map/hero";
 import { intersectsBounds, tileExtent } from "../src/lib/tiles/bounds";
 import { readFixtureTile } from "../src/lib/tiles/fixtureTiles";
-import { decodeTileRgb, hexToRgb, TILE_SIZE, toneRaw, toneVersion } from "../src/lib/tiles/tone";
+import { decodeTileRgb, noDataPixel, TILE_SIZE, toneTileRaw, toneVersion } from "../src/lib/tiles/tone";
 import type { TileAddress } from "../src/lib/tiles/validate";
 
 const APP_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -39,10 +39,14 @@ export const INK = "#0E0D0B";
 const VIEWPORT_ORDER: ViewportClass[] = ["desktop", "mobile"];
 const FORMAT_ORDER: HeroFormat[] = ["avif", "webp"];
 
-/** Quality search range per format. Below `min` the photograph degrades visibly; the builder fails instead. */
+/**
+ * Quality search range per format. Below `min` the photograph degrades visibly; the builder fails instead. The WebP
+ * floor was 40 until Tone_Version 2 (deeper 1951 contrast): the mobile frame then needs q 36 for its 70 KB cap, and
+ * WebP q 30 to 36 was checked by eye on the 1951 mobile frame with no visible blocking.
+ */
 export const QUALITY_RANGE: Readonly<Record<HeroFormat, { min: number; max: number }>> = {
   avif: { min: 30, max: 90 },
-  webp: { min: 40, max: 95 },
+  webp: { min: 30, max: 95 },
 };
 
 /**
@@ -52,10 +56,10 @@ export const QUALITY_RANGE: Readonly<Record<HeroFormat, { min: number; max: numb
  * its cap, the one at q + 1 is over it), so after a rebuild that changes a quality, update it here.
  */
 export const COMMITTED_QUALITY: Readonly<Record<string, number>> = {
-  "hero-desktop.avif": 44,
-  "hero-desktop.webp": 56,
-  "hero-mobile.avif": 43,
-  "hero-mobile.webp": 54,
+  "hero-desktop.avif": 39,
+  "hero-desktop.webp": 41,
+  "hero-mobile.avif": 38,
+  "hero-mobile.webp": 36,
 };
 
 /** Every encoder option, pinned (Req 29.2). No metadata is written: sharp strips it unless asked to keep it. */
@@ -183,7 +187,6 @@ export async function renderHeroFrame(
   const mh = (ty1 - ty0 + 1) * TILE_SIZE;
   const mosaic = Buffer.alloc(mw * mh * 3);
   const mask = Buffer.alloc(mw * mh); // 255 where the pixel is --ink
-  const ink = hexToRgb(INK);
   let tiles = 0;
   let inkTiles = 0;
   for (let ty = ty0; ty <= ty1; ty++) {
@@ -198,12 +201,12 @@ export async function renderHeroFrame(
       const oy0 = (ty - ty0) * TILE_SIZE;
       let px: Uint8Array;
       if (bytes) {
-        const { rgb } = await decodeTileRgb(bytes);
-        px = toneRaw(rgb, LAYER);
+        const { rgb, width, height } = await decodeTileRgb(bytes);
+        px = toneTileRaw(rgb, width, height, LAYER);
         tiles++;
       } else {
         px = new Uint8Array(TILE_SIZE * TILE_SIZE * 3);
-        for (let i = 0; i < px.length; i += 3) px.set(ink, i);
+        for (let p = 0; p < TILE_SIZE * TILE_SIZE; p++) px.set(noDataPixel(p % TILE_SIZE, Math.floor(p / TILE_SIZE)), p * 3);
         inkTiles++;
       }
       for (let row = 0; row < TILE_SIZE; row++) {

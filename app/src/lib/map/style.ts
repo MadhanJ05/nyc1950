@@ -43,7 +43,7 @@ export function glyphStacksOf(m: unknown): string[] {
     .sort();
 }
 
-/** The glyph stacks the committed manifest names (none until task 6.3). */
+/** The glyph stacks the committed manifest names (written by scripts/build-glyphs.ts, task 6.3). */
 export const MANIFEST_GLYPH_STACKS: readonly string[] = Object.freeze(glyphStacksOf(manifest as unknown));
 
 const ORIGIN = /^https?:\/\/[^/?#\s]+$/;

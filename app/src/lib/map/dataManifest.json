@@ -1,1 +1,8 @@
-{}
+{
+  "avenues": "avenues.fab35323.json",
+  "glyphs": {
+    "mono": "plex-mono-500.f1147dd6",
+    "text": "inter-tight-600.d0aa2947"
+  },
+  "streets": "streets.95c1209b.json"
+}
