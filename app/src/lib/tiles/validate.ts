@@ -29,13 +29,17 @@ export type TileReject =
   | { ok: false; reason: "bad_layer" | "bad_coord" | "bad_query"; http: 404 }
   | { ok: false; reason: "out_of_bounds"; http: 404 };
 
-export type TileValidation = { ok: true; addr: TileAddress } | TileReject;
+/** The tone of a served tile: the Tone_Map, or the Original_View of a historic layer (`tone=original`, Req 57.2). */
+export type TileTone = "colour" | "original";
+export type TileValidation = { ok: true; addr: TileAddress; tone: TileTone } | TileReject;
 
 /** Canonical_Integer: digits 0-9 only, no sign, no leading zero except `0` itself, at most 6 digits. */
 export const CANONICAL_INTEGER = /^(0|[1-9][0-9]{0,5})$/;
 
-/** The only query key the Tile_Proxy accepts. */
+/** The query keys the Tile_Proxy accepts: the Tone_Version `v`, and `tone` (only `original`, historic layers only). */
 export const ALLOWED_QUERY_KEY = "v";
+export const TONE_QUERY_KEY = "tone";
+export const ORIGINAL_TONE = "original";
 
 function isAerialLayer(s: string): s is AerialLayer {
   return (AERIAL_LAYERS as readonly string[]).includes(s);
@@ -51,6 +55,8 @@ export function validateTileRequest(raw: {
   x: string;
   y: string;
   searchKeys: string[];
+  /** Every value of the `tone` query key, in order (absent: none). */
+  toneValues?: string[];
 }): TileValidation {
   const { layer } = raw;
   if (!isAerialLayer(layer)) return { ok: false, reason: "bad_layer", http: 404 };
@@ -63,9 +69,16 @@ export function validateTileRequest(raw: {
   const max = 2 ** z - 1;
   if (x > max || y > max) return { ok: false, reason: "bad_coord", http: 404 };
 
-  if (!raw.searchKeys.every((k) => k === ALLOWED_QUERY_KEY)) return { ok: false, reason: "bad_query", http: 404 };
+  if (!raw.searchKeys.every((k) => k === ALLOWED_QUERY_KEY || k === TONE_QUERY_KEY)) {
+    return { ok: false, reason: "bad_query", http: 404 };
+  }
+  const tones = raw.toneValues ?? [];
+  const toneKeys = raw.searchKeys.filter((k) => k === TONE_QUERY_KEY).length;
+  if (toneKeys > 0 && (toneKeys !== 1 || tones.length !== 1 || tones[0] !== ORIGINAL_TONE || layer === "today")) {
+    return { ok: false, reason: "bad_query", http: 404 };
+  }
 
   if (!intersectsBounds(tileExtent(z, x, y))) return { ok: false, reason: "out_of_bounds", http: 404 };
 
-  return { ok: true, addr: { layer, z, x, y } };
+  return { ok: true, addr: { layer, z, x, y }, tone: toneKeys ? "original" : "colour" };
 }

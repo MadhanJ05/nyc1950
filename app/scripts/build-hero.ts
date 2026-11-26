@@ -41,12 +41,13 @@ const FORMAT_ORDER: HeroFormat[] = ["avif", "webp"];
 
 /**
  * Quality search range per format. Below `min` the photograph degrades visibly; the builder fails instead. The WebP
- * floor was 40 until Tone_Version 2 (deeper 1951 contrast): the mobile frame then needs q 36 for its 70 KB cap, and
- * WebP q 30 to 36 was checked by eye on the 1951 mobile frame with no visible blocking.
+ * floor was 40 until Tone_Version 2 (deeper 1951 contrast) and 30 until the Colour_Tone (task 6A.9): colour adds chroma,
+ * so the mobile frame needs q 28 for its 70 KB cap. WebP is the fallback for browsers without AVIF; q 26 to 30 was
+ * checked by eye on the colour mobile frame (slight softening, no blocking that shows under the grain).
  */
 export const QUALITY_RANGE: Readonly<Record<HeroFormat, { min: number; max: number }>> = {
   avif: { min: 30, max: 90 },
-  webp: { min: 30, max: 95 },
+  webp: { min: 26, max: 95 },
 };
 
 /**
@@ -56,10 +57,10 @@ export const QUALITY_RANGE: Readonly<Record<HeroFormat, { min: number; max: numb
  * its cap, the one at q + 1 is over it), so after a rebuild that changes a quality, update it here.
  */
 export const COMMITTED_QUALITY: Readonly<Record<string, number>> = {
-  "hero-desktop.avif": 39,
-  "hero-desktop.webp": 41,
-  "hero-mobile.avif": 38,
-  "hero-mobile.webp": 36,
+  "hero-desktop.avif": 38,
+  "hero-desktop.webp": 34,
+  "hero-mobile.avif": 34,
+  "hero-mobile.webp": 28,
 };
 
 /** Every encoder option, pinned (Req 29.2). No metadata is written: sharp strips it unless asked to keep it. */
@@ -202,7 +203,7 @@ export async function renderHeroFrame(
       let px: Uint8Array;
       if (bytes) {
         const { rgb, width, height } = await decodeTileRgb(bytes);
-        px = toneTileRaw(rgb, width, height, LAYER);
+        px = toneTileRaw(rgb, width, height, LAYER, a);
         tiles++;
       } else {
         px = new Uint8Array(TILE_SIZE * TILE_SIZE * 3);

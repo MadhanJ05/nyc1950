@@ -32,13 +32,15 @@ export interface TileRef {
 }
 
 /** The tile URL template of a raster source: own-origin Tile_Proxy path behind the `po-tile` protocol, with `v` (Req 9.8). */
-export function tileTemplate(layer: AerialLayer, toneVersion: string): string {
+export function tileTemplate(layer: AerialLayer, toneVersion: string, tone: "colour" | "original" = "colour"): string {
   if (!TONE_VERSION.test(toneVersion)) throw new Error(`tileTemplate: Tone_Version must be 8 hex digits, got ${JSON.stringify(toneVersion)}`);
-  return `${PO_TILE_PROTOCOL}://${TILE_PROXY_PATH}${layer}/{z}/{x}/{y}?v=${toneVersion}`;
+  if (tone === "original" && layer === "today") throw new Error("tileTemplate: the Original_View is for a historic layer");
+  const extra = tone === "original" ? "&tone=original" : "";
+  return `${PO_TILE_PROTOCOL}://${TILE_PROXY_PATH}${layer}/{z}/{x}/{y}?v=${toneVersion}${extra}`;
 }
 
 // Same integer shape as the Tile_Proxy's Canonical_Integer (lib/tiles/validate.ts); the proxy still validates ranges.
-const PO_TILE_URL = /^po-tile:\/\/(\/api\/tiles\/(1951|1924|today)\/(0|[1-9][0-9]?)\/(0|[1-9][0-9]{0,5})\/(0|[1-9][0-9]{0,5})\?v=[0-9a-f]{8})$/;
+const PO_TILE_URL = /^po-tile:\/\/(\/api\/tiles\/(1951|1924|today)\/(0|[1-9][0-9]?)\/(0|[1-9][0-9]{0,5})\/(0|[1-9][0-9]{0,5})\?v=[0-9a-f]{8}(?:&tone=original)?)$/;
 
 /**
  * Maps a `po-tile:///api/tiles/...` URL to its own-origin path (`/api/tiles/...?v=...`) and tile, or null when the URL is

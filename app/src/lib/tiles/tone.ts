@@ -1,56 +1,56 @@
-// Tone_Map for the Tile_Proxy (nyc-map Req 9.1 to 9.5, 9.9, 9.10, 12.8; design section 2 "Toning").
+// Tone_Map for the Tile_Proxy (nyc-map Req 9, 56, 57; design section 2 "Toning" and section 23).
 //
-// Historic layers (`1951`, `1924`) get the Duotone: gray value (fixed integer weights), fixed per-layer levels
-// (set from each layer's own percentiles over the Fixture_Tile_Set, then frozen), a slightly soft contrast curve
-// and a per-layer midtone gamma, then a 256-entry LUT onto the line from TONE.shadow (`--sepia`) to
-// TONE.highlight (`--paper`). `today` gets the Muted_Tone: the HSL chroma (saturation and hue as a vector) is
-// scaled to 0.45 of the source and mostly re-pointed at the warm hue of the Duotone, so every output hue stays
-// within about 30 degrees of it (no violet or green shadows), and the lightness is levelled into the Duotone's
-// lightness range.
+// Historic layers (`1951`, `1924`) get the Colour_Tone (Req 56, owner direction 26 Nov 2026): each pixel's lightness
+// comes from its own gray value through fixed per-layer levels, a soft curve and a gamma (constants frozen from the
+// Fixture_Tile_Set, never measured per tile), and its colour from the ramp of its Map_Class in the steering's "Map
+// palettes" table. The Map_Classes come from Class_Masks rasterised from the Colour_Mask_Data in world coordinates
+// (lib/tiles/masks.ts), so two tiles agree at their edge and no seam shows. Built areas mix the stone and brick ramps by
+// the pixel's own lightness; water is calmed by compressing its lightness; streets (zoom 15+) lie at 55 % over the rest.
+// No colour is invented and none comes from a model.
 //
-// Every photo pixel's output is a fixed function of its own source pixel: no tile statistic, no blur, sharpen
-// or other spatial step, so equal source pixels give equal outputs in any tile and adjacent tiles show no seam
-// (Req 9.3). The one spatial step is a resize to 256 x 256 of an input of another size, done before toning.
+// `today` gets the Light_Grade: hue kept, saturation at 85 %, lightness through fixed levels, so today stays true colour.
+// The Original_View (`tone=original`, Req 57) is the gray value through the levels only, as a single-channel JPEG.
 //
-// No_Data (historic layers only): the blank near-white areas the 1951 and 1924 surveys never photographed
-// (New Jersey, the outer harbour) are found from the tile's own pixels, never by place or coordinates: a pixel
-// is No_Data when its local mean is near-white, it is low-chroma, its neighbourhood is flat, and it is
-// connected to a flat near-white area that reaches the tile edge (photo highlights such as gas-holder roofs are
-// enclosed by the photo and stay photo). No_Data pixels are drawn as `--ink` with a fixed, position-seeded
-// grain (`noDataPixel`), so the island reads as the subject and the seams between blank tiles of different
-// whites vanish. Apart from that grain, no grain, vignette or Lamp_Glow is baked in; the client draws those
-// (Req 9.10). The JPEG is encoded from raw pixels, so no upstream metadata (EXIF, ICC, XMP) reaches it (Req 9.9).
+// No_Data (historic layers only): the blank near-white areas the 1951 and 1924 surveys never photographed (New Jersey,
+// the outer harbour) are found from the tile's own pixels, never by place: a pixel is No_Data when its local mean is
+// near-white, it is low-chroma, its neighbourhood is flat, and it is connected to a flat near-white area that reaches
+// the tile edge. They are drawn as `--ink` with a fixed, position-seeded grain (`noDataPixel`), last, over everything.
+// Apart from that grain, no grain, vignette or Lamp_Glow is baked in (Req 9.10). The JPEG is encoded from raw pixels,
+// so no upstream metadata (EXIF, ICC, XMP) reaches it (Req 9.9).
 //
 // Server only (sharp). The pure per-pixel functions below are exported for the property tests.
 
 import sharp from "sharp";
+import { classMasks, colourMasksSha8, loadColourMasks, type TileMasks } from "./masks";
 import { UPSTREAM_LAYER } from "./tms";
 import type { AerialLayer } from "./validate";
 
 export type Rgb = [number, number, number];
+export type HistoricLayer = Exclude<AerialLayer, "today">;
+export type MapClassRamp = "stone" | "brick" | "street" | "park" | "water";
 
 export interface ToneConstants {
-  /** Duotone shadow end point, the `--sepia` Design_Token. */
-  shadow: string;
-  /** Duotone highlight end point, the `--paper` Design_Token. */
-  highlight: string;
-  /** Input black and white points (0 to 255) per layer: gray for the Duotone, HSL lightness for `today`. */
+  /** Input black and white points (0 to 255) per layer: gray for historic layers, HSL lightness for `today`. */
   levels: Record<AerialLayer, [number, number]>;
-  /** Midtone exponent per layer, applied after the soft curve: t^gamma. Above 1 deepens the midtones. */
+  /** Midtone exponent per layer, applied after the soft curve: t^gamma. */
   gamma: Record<AerialLayer, number>;
   /** 0 = linear; higher flattens midtone contrast. End points stay fixed. */
   softness: number;
   /** Integer gray weights for R, G, B (sum 1000; Rec. 601). */
   grayWeights: [number, number, number];
-  /** Muted_Tone saturation factor; at most 0.5 (Req 9.5). The output saturation is at most this times the source's. */
-  mutedSaturation: number;
-  /** Warm hue (degrees) the Muted_Tone points the chroma at. */
-  warmHueDeg: number;
-  /**
-   * Share (0.5 to 1) of the Muted_Tone chroma placed on the warm hue; the rest keeps the source hue. The output hue
-   * lies within asin((1 - share) / share) of the warm hue (about 30 degrees at 0.67).
-   */
-  warmHueShare: number;
+  /** The Colour_Tone ramps, dark to light: `.kiro/steering/design-system.md` "Map palettes", colour photo table. */
+  ramps: Record<MapClassRamp, readonly string[]>;
+  /** The Colour_Tone mixing constants (design 23.4). */
+  colour: {
+    brickWeight: number;
+    brickLo: number;
+    brickHi: number;
+    waterMid: number;
+    waterGain: number;
+    streetAlpha: number;
+  };
+  /** Light_Grade saturation factor for `today` (Req 56.10). */
+  lightGradeSaturation: number;
   /** No_Data detection and drawing (historic layers only). */
   noData: NoDataConstants;
 }
@@ -91,22 +91,26 @@ export interface NoDataConstants {
 }
 
 /** Bump when the toning algorithm changes without a constant changing. Part of the Tone_Version. */
-export const TONE_ALGORITHM_VERSION = 2;
+export const TONE_ALGORITHM_VERSION = 3;
 
 export const TONE: ToneConstants = Object.freeze({
-  shadow: "#2E241B",
-  highlight: "#F3EDE1",
   levels: Object.freeze({
     "1951": [49, 226] as [number, number],
     "1924": [36, 207] as [number, number],
-    today: [32, 240] as [number, number],
+    today: [16, 244] as [number, number],
   }),
-  gamma: Object.freeze({ "1951": 1.3, "1924": 1.3, today: 1.15 }),
+  gamma: Object.freeze({ "1951": 1.15, "1924": 1.15, today: 1.05 }),
   softness: 0.15,
   grayWeights: [299, 587, 114] as [number, number, number],
-  mutedSaturation: 0.45,
-  warmHueDeg: 34,
-  warmHueShare: 0.67,
+  ramps: Object.freeze({
+    stone: Object.freeze(["#1A1918", "#4A4540", "#8F857A", "#D4CABB", "#F5F0E7"]),
+    brick: Object.freeze(["#1B1614", "#4D3A32", "#8E6C5C", "#CFB7A5", "#F1E7DD"]),
+    street: Object.freeze(["#222325", "#5D5F60", "#9C9D9A", "#E6E6E2"]),
+    park: Object.freeze(["#141C15", "#2C3F2C", "#5A7550", "#A3B38A", "#DDE3C8"]),
+    water: Object.freeze(["#0C1F27", "#1B3C48", "#356170", "#7FA3AD"]),
+  }),
+  colour: Object.freeze({ brickWeight: 0.65, brickLo: 0.3, brickHi: 0.75, waterMid: 0.3, waterGain: 0.45, streetAlpha: 0.55 }),
+  lightGradeSaturation: 0.85,
   noData: Object.freeze({
     ink: "#0E0D0B",
     grain: 3,
@@ -137,6 +141,7 @@ export function hexToRgb(hex: string): Rgb {
 }
 
 const clamp01 = (t: number): number => (t < 0 ? 0 : t > 1 ? 1 : t);
+const clamp255 = (v: number): number => Math.min(255, Math.max(0, Math.round(v)));
 
 /** Gray value 0 to 255 of an sRGB pixel, by the fixed integer weights. */
 export function grayOf(r: number, g: number, b: number): number {
@@ -151,36 +156,89 @@ export function applyLevels(v: number, [black, white]: [number, number]): number
 
 /**
  * Soft contrast: a blend of the identity and the inverse sine S-curve. Monotonic, f(0) = 0, f(1) = 1, and the
- * midtone slope is 1 - softness * (1 - 2/pi) (about 0.91 at softness 0.25).
+ * midtone slope is 1 - softness * (1 - 2/pi).
  */
 export function softCurve(t: number, softness = TONE.softness): number {
   const x = clamp01(t);
   return (1 - softness) * x + softness * (0.5 + Math.asin(2 * x - 1) / Math.PI);
 }
 
-const lutCache = new Map<AerialLayer, readonly Rgb[]>();
-
-/** The 256-entry Duotone LUT of a layer: index = source gray value, value = output RGB on the duotone line. */
-export function duotoneLut(layer: AerialLayer): readonly Rgb[] {
-  const hit = lutCache.get(layer);
-  if (hit) return hit;
-  const sh = hexToRgb(TONE.shadow);
-  const hi = hexToRgb(TONE.highlight);
-  const levels = TONE.levels[layer];
-  const lut: Rgb[] = [];
-  for (let g = 0; g < 256; g++) {
-    const f = softCurve(applyLevels(g, levels)) ** TONE.gamma[layer];
-    lut.push([0, 1, 2].map((c) => Math.round(sh[c] + (hi[c] - sh[c]) * f)) as Rgb);
-  }
-  Object.freeze(lut);
-  lutCache.set(layer, lut);
-  return lut;
+/** The Colour_Tone lightness t in [0, 1] of a gray value on a historic layer. */
+export function lightnessOf(gray: number, layer: HistoricLayer): number {
+  return softCurve(applyLevels(gray, TONE.levels[layer])) ** TONE.gamma[layer];
 }
 
-/** Duotone of one source pixel. */
-export function duotonePixel(r: number, g: number, b: number, layer: AerialLayer): Rgb {
-  const out = duotoneLut(layer)[grayOf(r, g, b)];
-  return [out[0], out[1], out[2]];
+/** A ramp's colour at t in [0, 1]: its stops spaced evenly, linear in sRGB, unrounded. */
+export function rampAt(stops: readonly Rgb[], t: number): [number, number, number] {
+  const x = clamp01(t) * (stops.length - 1);
+  const i = Math.min(stops.length - 2, Math.floor(x));
+  const f = x - i;
+  const a = stops[i];
+  const b = stops[i + 1];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+}
+
+const smoothstep = (lo: number, hi: number, t: number): number => {
+  const x = clamp01((t - lo) / (hi - lo));
+  return x * x * (3 - 2 * x);
+};
+const mix = (a: readonly number[], b: readonly number[], w: number): [number, number, number] => [
+  a[0] + (b[0] - a[0]) * w,
+  a[1] + (b[1] - a[1]) * w,
+  a[2] + (b[2] - a[2]) * w,
+];
+
+const RAMPS: Readonly<Record<MapClassRamp, readonly Rgb[]>> = Object.freeze(
+  Object.fromEntries(Object.entries(TONE.ramps).map(([k, v]) => [k, Object.freeze(v.map(hexToRgb))])) as Record<
+    MapClassRamp,
+    readonly Rgb[]
+  >,
+);
+
+/** The four class colours of one gray value on a historic layer (unrounded), cached per layer and gray. */
+interface ClassColours {
+  built: [number, number, number];
+  park: [number, number, number];
+  street: [number, number, number];
+  water: [number, number, number];
+}
+const classLut = new Map<HistoricLayer, readonly ClassColours[]>();
+
+export function classColours(gray: number, layer: HistoricLayer): ClassColours {
+  let lut = classLut.get(layer);
+  if (!lut) {
+    const C = TONE.colour;
+    const out: ClassColours[] = [];
+    for (let g = 0; g < 256; g++) {
+      const t = lightnessOf(g, layer);
+      const wb = C.brickWeight * (1 - smoothstep(C.brickLo, C.brickHi, t));
+      const tw = clamp01(C.waterMid + C.waterGain * (t - C.waterMid));
+      out.push(
+        Object.freeze({
+          built: mix(rampAt(RAMPS.stone, t), rampAt(RAMPS.brick, t), wb),
+          park: rampAt(RAMPS.park, t),
+          street: rampAt(RAMPS.street, t),
+          water: rampAt(RAMPS.water, tw),
+        }),
+      );
+    }
+    lut = Object.freeze(out);
+    classLut.set(layer, lut);
+  }
+  return lut[gray];
+}
+
+/**
+ * The Colour_Tone of one source pixel (before No_Data), with coverages 0..1 of water, park and street (street 0 below
+ * zoom 15): built, then park over it, then water, then the street at 55 % where there is no water (design 23.4).
+ */
+export function colourPixel(r: number, g: number, b: number, layer: HistoricLayer, water = 0, park = 0, street = 0): Rgb {
+  const c = classColours(grayOf(r, g, b), layer);
+  let out = c.built;
+  if (park > 0) out = mix(out, c.park, park);
+  if (water > 0) out = mix(out, c.water, water);
+  if (street > 0) out = mix(out, c.street, TONE.colour.streetAlpha * street * (1 - water));
+  return [clamp255(out[0]), clamp255(out[1]), clamp255(out[2])];
 }
 
 /** HSL of an sRGB pixel: h in degrees [0, 360), s and l in [0, 1]. */
@@ -219,50 +277,23 @@ export function hslToRgb(h: number, s: number, l: number): [number, number, numb
   return [(rgb[0] + m) * 255, (rgb[1] + m) * 255, (rgb[2] + m) * 255];
 }
 
-const hslLightness = (rgb: Rgb): number => (Math.max(...rgb) + Math.min(...rgb)) / 2 / 255;
-
 /**
- * Muted_Tone of one source pixel. The HSL chroma, taken as a vector (radius = saturation, angle = hue), becomes
- * s * mutedSaturation * ((1 - share) * u(hue) + share * u(warmHue)): its length is at most mutedSaturation times the
- * source's, and since share > 1 - share it always points within asin((1 - share) / share) of the warm hue. The map is
- * continuous in the source hue, so a blue shadow turns brown instead of the violet or green the old partial hue
- * rotation gave (it left hue 230 at 279 and hue 200 at 150). The lightness is levelled, softened, deepened by the
- * `today` gamma and placed in the shadow..highlight lightness range. If integer rounding would lift the saturation
- * above half the source's (only possible for nearly gray sources), the pixel is output as the neutral gray of the
- * same lightness, so Req 9.5 holds exactly on the integer output.
+ * The Light_Grade of one `today` pixel (Req 56.10): hue kept, saturation times TONE.lightGradeSaturation, lightness
+ * levelled and through the `today` gamma. If integer rounding would lift the saturation above the source's (only
+ * possible for nearly gray sources), the neutral gray of the same lightness is returned, so saturation never rises.
  */
-export function mutedPixel(r: number, g: number, b: number): Rgb {
+export function lightGradePixel(r: number, g: number, b: number): Rgb {
   const [h, s, l] = rgbToHsl(r, g, b);
-  const lLo = hslLightness(hexToRgb(TONE.shadow));
-  const lHi = hslLightness(hexToRgb(TONE.highlight));
-  const l2 = lLo + (lHi - lLo) * softCurve(applyLevels(l * 255, TONE.levels.today)) ** TONE.gamma.today;
-  const share = TONE.warmHueShare;
-  const rad = Math.PI / 180;
-  const vx = (1 - share) * Math.cos(h * rad) + share * Math.cos(TONE.warmHueDeg * rad);
-  const vy = (1 - share) * Math.sin(h * rad) + share * Math.sin(TONE.warmHueDeg * rad);
-  const s2 = s * TONE.mutedSaturation * Math.hypot(vx, vy);
-  const h2 = Math.atan2(vy, vx) / rad;
-  const out = hslToRgb(h2, s2, l2).map((v) => Math.min(255, Math.max(0, Math.round(v)))) as Rgb;
-  if (rgbToHsl(out[0], out[1], out[2])[1] <= s / 2) return out;
-  const gray = Math.min(255, Math.max(0, Math.round(l2 * 255)));
+  const l2 = applyLevels(l * 255, TONE.levels.today) ** TONE.gamma.today;
+  const out = hslToRgb(h, s * TONE.lightGradeSaturation, l2).map(clamp255) as Rgb;
+  if (rgbToHsl(out[0], out[1], out[2])[1] <= s + 1e-9) return out;
+  const gray = clamp255(l2 * 255);
   return [gray, gray, gray];
 }
 
-/** The Tone_Map of one source pixel for a layer. */
-export function tonePixel(r: number, g: number, b: number, layer: AerialLayer): Rgb {
-  return layer === "today" ? mutedPixel(r, g, b) : duotonePixel(r, g, b, layer);
-}
-
-/** Tones a raw interleaved RGB buffer pixel by pixel (no spatial step). */
-export function toneRaw(rgb: Uint8Array, layer: AerialLayer): Uint8Array {
-  const out = new Uint8Array(rgb.length);
-  for (let i = 0; i < rgb.length; i += 3) {
-    const p = tonePixel(rgb[i], rgb[i + 1], rgb[i + 2], layer);
-    out[i] = p[0];
-    out[i + 1] = p[1];
-    out[i + 2] = p[2];
-  }
-  return out;
+/** The Original_View gray of one source pixel (Req 57.2): the gray value through the layer's levels only. */
+export function originalGray(r: number, g: number, b: number, layer: HistoricLayer): number {
+  return clamp255(255 * applyLevels(grayOf(r, g, b), TONE.levels[layer]));
 }
 
 // ---------------------------------------------------------------- No_Data (historic layers)
@@ -339,6 +370,22 @@ export function noDataMask(rgb: Uint8Array, width: number, height: number, layer
     }
   }
   const minGray = nd.minGray[layer];
+  // The spread (max - min) of the local mean over each pixel's window, by separable sliding passes: the minimum over a
+  // rectangle is the minimum over its rows of each row's minimum, so this equals the direct 7 x 7 scan exactly.
+  const rowLo = new Float64Array(n);
+  const rowHi = new Float64Array(n);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (let xx = Math.max(0, x - r); xx <= Math.min(width - 1, x + r); xx++) {
+        const v = mean[y * width + xx];
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+      }
+      rowLo[y * width + x] = lo;
+      rowHi[y * width + x] = hi;
+    }
   const cand = new Uint8Array(n);
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
@@ -346,12 +393,11 @@ export function noDataMask(rgb: Uint8Array, width: number, height: number, layer
       if (mean[p] < minGray || chroma[p] > nd.maxChroma) continue;
       let lo = Infinity;
       let hi = -Infinity;
-      for (let yy = Math.max(0, y - r); yy <= Math.min(height - 1, y + r); yy++)
-        for (let xx = Math.max(0, x - r); xx <= Math.min(width - 1, x + r); xx++) {
-          const v = mean[yy * width + xx];
-          if (v < lo) lo = v;
-          if (v > hi) hi = v;
-        }
+      for (let yy = Math.max(0, y - r); yy <= Math.min(height - 1, y + r); yy++) {
+        const q = yy * width + x;
+        if (rowLo[q] < lo) lo = rowLo[q];
+        if (rowHi[q] > hi) hi = rowHi[q];
+      }
       if (hi - lo <= nd.maxRange) cand[p] = 1;
     }
   // Connected areas of `inside(p)` pixels, in scan order; calls `take(area, touchesEdge)` per area.
@@ -471,11 +517,96 @@ function chessboardDistance(set: Uint8Array, width: number, height: number): Uin
 }
 
 /**
- * The full Tone_Map of a raw width x height tile: the per-pixel `tonePixel` everywhere except the No_Data pixels,
- * which get `noDataPixel`. `toneTile` and the Hero_Builder both call this.
+ * The Tone_Map of one source pixel with no Class_Mask coverage: the Light_Grade for `today`, the Colour_Tone's `built`
+ * colour for a historic layer. Property 6 (a pure per-pixel function) is stated on this.
  */
-export function toneTileRaw(rgb: Uint8Array, width: number, height: number, layer: AerialLayer): Uint8Array {
-  const out = toneRaw(rgb, layer);
+export function tonePixel(r: number, g: number, b: number, layer: AerialLayer): Rgb {
+  return layer === "today" ? lightGradePixel(r, g, b) : colourPixel(r, g, b, layer);
+}
+
+/** `tonePixel` over a raw interleaved RGB buffer (no spatial step, no masks). */
+export function toneRaw(rgb: Uint8Array, layer: AerialLayer): Uint8Array {
+  return layer === "today" ? lightGradeRaw(rgb) : colourRaw(rgb, layer, null);
+}
+
+/** A tile address for the Class_Masks: zoom and tile column and row. */
+export interface MaskAddress {
+  z: number;
+  x: number;
+  y: number;
+}
+
+/** The Class_Masks of a tile address, or null when the Colour_Mask_Data cannot be read (built colour everywhere). */
+export function masksFor(addr: MaskAddress | undefined, size: number): TileMasks | null {
+  if (!addr || size !== TILE_SIZE) return null;
+  try {
+    return classMasks(loadColourMasks(), addr.z, addr.x, addr.y);
+  } catch {
+    return null;
+  }
+}
+
+/** The Colour_Tone of a raw historic tile with its masks (null: built everywhere), before No_Data. */
+export function colourRaw(rgb: Uint8Array, layer: HistoricLayer, masks: TileMasks | null): Uint8Array {
+  // `colourPixel` inlined with no allocation per pixel (the CPU budget, Req 56.8); the same arithmetic in the same order,
+  // so the output equals `colourPixel` pixel for pixel (tests/tiles/colourTone.property.test.ts checks it).
+  const out = new Uint8Array(rgb.length);
+  classColours(0, layer);
+  const lut = classLut.get(layer)!;
+  const alpha = TONE.colour.streetAlpha;
+  const wm = masks?.water;
+  const pm = masks?.park;
+  const sm = masks?.street ?? null;
+  for (let p = 0, i = 0; i < rgb.length; p++, i += 3) {
+    const c = lut[grayOf(rgb[i], rgb[i + 1], rgb[i + 2])];
+    let r0 = c.built[0];
+    let g0 = c.built[1];
+    let b0 = c.built[2];
+    const k = pm ? pm[p] / 255 : 0;
+    if (k > 0) {
+      r0 += (c.park[0] - r0) * k;
+      g0 += (c.park[1] - g0) * k;
+      b0 += (c.park[2] - b0) * k;
+    }
+    const w = wm ? wm[p] / 255 : 0;
+    if (w > 0) {
+      r0 += (c.water[0] - r0) * w;
+      g0 += (c.water[1] - g0) * w;
+      b0 += (c.water[2] - b0) * w;
+    }
+    const st = sm ? sm[p] / 255 : 0;
+    if (st > 0) {
+      const a = alpha * st * (1 - w);
+      r0 += (c.street[0] - r0) * a;
+      g0 += (c.street[1] - g0) * a;
+      b0 += (c.street[2] - b0) * a;
+    }
+    out[i] = clamp255(r0);
+    out[i + 1] = clamp255(g0);
+    out[i + 2] = clamp255(b0);
+  }
+  return out;
+}
+
+/** The Light_Grade of a raw `today` tile. */
+export function lightGradeRaw(rgb: Uint8Array): Uint8Array {
+  const out = new Uint8Array(rgb.length);
+  for (let i = 0; i < rgb.length; i += 3) {
+    const c = lightGradePixel(rgb[i], rgb[i + 1], rgb[i + 2]);
+    out[i] = c[0];
+    out[i + 1] = c[1];
+    out[i + 2] = c[2];
+  }
+  return out;
+}
+
+/**
+ * The full Tone_Map of a raw width x height tile: the Light_Grade for `today`; for a historic layer the Colour_Tone
+ * over the Class_Masks of `addr`, then `noDataPixel` on the No_Data pixels. `toneTile` and the Hero_Builder call this.
+ */
+export function toneTileRaw(rgb: Uint8Array, width: number, height: number, layer: AerialLayer, addr?: MaskAddress): Uint8Array {
+  if (layer === "today") return lightGradeRaw(rgb);
+  const out = colourRaw(rgb, layer, masksFor(addr, width === height ? width : -1));
   const mask = noDataMask(rgb, width, height, layer);
   for (let p = 0; p < width * height; p++) {
     if (!mask[p]) continue;
@@ -499,9 +630,9 @@ function canonical(v: unknown): string {
   return JSON.stringify(v);
 }
 
-/** The string the Tone_Version hashes: algorithm version, TONE constants and Upstream_Layer names. */
-export function toneVersionInput(): string {
-  return canonical({ algorithm: TONE_ALGORITHM_VERSION, tone: TONE, upstream: UPSTREAM_LAYER });
+/** The string the Tone_Version hashes: algorithm version, TONE constants, Upstream_Layer names and the Colour_Mask_Data. */
+export function toneVersionInput(masksSha8 = colourMasksSha8()): string {
+  return canonical({ algorithm: TONE_ALGORITHM_VERSION, masks: masksSha8, tone: TONE, upstream: UPSTREAM_LAYER });
 }
 
 /** FNV-1a 32-bit over UTF-16 code units (inputs are ASCII). Pure JS, so no Node crypto is needed. */
@@ -516,7 +647,7 @@ function fnv1a32(s: string): number {
 
 let versionCache: string | undefined;
 
-/** The Tone_Version: 8 lowercase hex digits. Changes whenever a Tone_Map constant or Upstream_Layer changes. */
+/** The Tone_Version: 8 lowercase hex digits. Changes with a Tone_Map constant, the algorithm, an Upstream_Layer or the masks. */
 export function toneVersion(): string {
   versionCache ??= fnv1a32(toneVersionInput()).toString(16).padStart(8, "0");
   return versionCache;
@@ -524,21 +655,33 @@ export function toneVersion(): string {
 
 // ---------------------------------------------------------------- toneTile (sharp)
 
-/**
- * Decodes an upstream tile, tones it and returns a 256 x 256 baseline JPEG of at most 45 KB, stepping the
- * quality down from 72. Throws when the bytes cannot be decoded or no quality fits the cap; the route turns
- * that into a Fallback_Tile.
- */
-export async function toneTile(bytes: Uint8Array, layer: AerialLayer): Promise<Uint8Array> {
-  const { rgb, width, height } = await decodeTileRgb(bytes);
-  const toned = toneTileRaw(rgb, width, height, layer);
-  const raw = { raw: { width, height, channels: 3 as const } };
+/** The Tile_Proxy's tone modes: the Tone_Map, or the Original_View of a historic layer (Req 57.2). */
+export type ToneMode = "colour" | "original";
+
+async function encodeWithinCap(raw: Uint8Array, width: number, height: number, channels: 1 | 3): Promise<Uint8Array> {
   for (let q = JPEG_QUALITY_START; q >= JPEG_QUALITY_MIN; q -= JPEG_QUALITY_STEP) {
     // Encoded from raw pixels and without keepMetadata/withMetadata: the JPEG carries no EXIF, ICC or XMP.
-    const jpeg = await sharp(toned, raw).jpeg({ quality: q }).toBuffer();
+    const img = sharp(raw, { raw: { width, height, channels } });
+    const jpeg = await (channels === 1 ? img.toColourspace("b-w") : img).jpeg({ quality: q }).toBuffer();
     if (jpeg.length <= MAX_TILE_BYTES) return new Uint8Array(jpeg.buffer, jpeg.byteOffset, jpeg.length);
   }
   throw new Error(`toned tile exceeds ${MAX_TILE_BYTES} bytes at quality ${JPEG_QUALITY_MIN}`);
+}
+
+/**
+ * Decodes an upstream tile, tones it and returns a 256 x 256 baseline JPEG of at most 45 KB, stepping the quality down
+ * from 72. `addr` gives the Class_Masks of a historic tile. `mode: "original"` (historic layers only) returns the
+ * Original_View, a single-channel JPEG. Throws when the bytes cannot be decoded or no quality fits the cap; the route
+ * turns that into a Fallback_Tile.
+ */
+export async function toneTile(bytes: Uint8Array, layer: AerialLayer, addr?: MaskAddress, mode: ToneMode = "colour"): Promise<Uint8Array> {
+  const { rgb, width, height } = await decodeTileRgb(bytes);
+  if (mode === "original" && layer !== "today") {
+    const gray = new Uint8Array(width * height);
+    for (let p = 0, i = 0; p < gray.length; p++, i += 3) gray[p] = originalGray(rgb[i], rgb[i + 1], rgb[i + 2], layer);
+    return encodeWithinCap(gray, width, height, 1);
+  }
+  return encodeWithinCap(toneTileRaw(rgb, width, height, layer, addr), width, height, 3);
 }
 
 /**

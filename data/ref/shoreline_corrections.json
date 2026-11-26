@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "note": "Corrections to TIGER 2024 water for 1950 (nyc-map Req 59.2, 59.3). Each entry is a water polygon in [lon, lat]; the Colour_Mask builder and the Shoreline_Builder add it to the water after TIGER.",
+  "water": [
+    {
+      "id": "battery-park-city",
+      "ring": [
+        [
+          -74.01652,
+          40.7066
+        ],
+        [
+          -74.01597,
+          40.7077
+        ],
+        [
+          -74.01512,
+          40.7098
+        ],
+        [
+          -74.01496,
+          40.7104
+        ],
+        [
+          -74.01503,
+          40.7111
+        ],
+        [
+          -74.01475,
+          40.7125
+        ],
+        [
+          -74.01434,
+          40.7138
+        ],
+        [
+          -74.01365,
+          40.7151
+        ],
+        [
+          -74.01315,
+          40.7171
+        ],
+        [
+          -74.01271,
+          40.719
+        ],
+        [
+          -74.025,
+          40.719
+        ],
+        [
+          -74.025,
+          40.7066
+        ],
+        [
+          -74.01652,
+          40.7066
+        ]
+      ],
+      "reason": "Battery Park City is landfill of the 1970s and 1980s west of West St, from Battery Pl to Chambers St; in 1950 this was the Hudson, with piers (the piers come from Shoreline_1950). The east edge is the TIGER West St centreline moved about 35 m west.",
+      "sources": [
+        {
+          "title": "Battery Park City — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Battery_Park_City",
+          "evidence": "The land upon which Battery Park City is built was created in the 1970s by land reclamation on the Hudson River"
+        }
+      ]
+    }
+  ]
+}

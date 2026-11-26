@@ -76,6 +76,9 @@ step "Playwright (scenarios, axe, Screenshot_Set)" playwright bash -c 'cd app &&
 
 step "Budget_Check" budget bash -c 'cd app && exec node scripts/budget-check.mjs'
 
+# The Colour_Tone CPU budget (nyc-map Req 56.8), alone, so other work does not inflate the CPU time of a tile.
+step "Tone CPU budget" tone-budget bash -c 'cd app && TONE_BUDGET=1 TONE_BUDGET_FULL=1 exec node_modules/.bin/vitest run tests/tiles/toneBudget.test.ts'
+
 # Main-world server for Lighthouse, on the port Lighthouse_Check uses by default.
 lighthouse_run() {
   ( cd "$REPO/app" && READER_FIXTURES=1 READER_FIXTURE_WORLD=main VERCEL_ENV= NODE_ENV=production ANTHROPIC_API_KEY= \

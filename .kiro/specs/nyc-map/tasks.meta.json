@@ -79,6 +79,14 @@
     "6.14 Write property test for the data gate": {
       "status": "passed",
       "lastRunTimestamp": 1795717962626
+    },
+    "6A.4 Write property test for mask agreement across a tile edge": {
+      "status": "passed",
+      "lastRunTimestamp": 1795719035671
+    },
+    "6A.6 Rewrite the tone property tests for colour": {
+      "status": "passed",
+      "lastRunTimestamp": 1795719035671
     }
   },
   "executionHistory": {

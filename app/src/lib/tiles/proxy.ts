@@ -209,7 +209,7 @@ export async function handleTileRequest(
   } catch {
     return notFound();
   }
-  const v = validateTileRequest({ ...params, searchKeys: [...search.keys()] });
+  const v = validateTileRequest({ ...params, searchKeys: [...search.keys()], toneValues: search.getAll("tone") });
   if (!v.ok) return notFound();
   const addr = v.addr;
 
@@ -251,7 +251,7 @@ export async function handleTileRequest(
 
     let jpeg: Uint8Array;
     try {
-      jpeg = await toneTile(raw, addr.layer);
+      jpeg = await toneTile(raw, addr.layer, addr, v.tone);
     } catch {
       return fallback("tile_decode_failed", status);
     }

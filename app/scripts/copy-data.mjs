@@ -37,6 +37,9 @@ export const DATA_FILES = [
   // Vanished streets (nyc-map task 6.8): the server copy written by pipeline/build_vanished_streets.py, with the
   // avenue names at each line's ends, for the place card's "this street was cleared" statement (Req 44.6).
   { src: "data/ref/vanished_streets.json", required: true },
+  // Colour_Mask_Data (nyc-map task 6A.2): server-only vector data the Tile_Proxy rasterises into Class_Masks
+  // (pipeline/build_colour_masks.py). Traced for /api/tiles only (next.config.ts).
+  { src: "data/ref/colour_masks.json", required: true },
 ];
 
 /**

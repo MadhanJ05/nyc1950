@@ -22,7 +22,7 @@ function req(z: number, x: number | string, y: number | string, extra: Partial<{
 describe("validateTileRequest: accepts", () => {
   it.each(["1951", "1924", "today"])("an in-bounds tile of layer %s", (layer) => {
     const { x, y } = tileAt(16, PARK.lon, PARK.lat);
-    expect(validateTileRequest(req(16, x, y, { layer }))).toEqual({ ok: true, addr: { layer, z: 16, x, y } });
+    expect(validateTileRequest(req(16, x, y, { layer }))).toEqual({ ok: true, addr: { layer, z: 16, x, y }, tone: "colour" });
   });
 
   it.each([11, 18])("both ends of the Proxied_Zoom_Range (z %i)", (z) => {
@@ -82,5 +82,25 @@ describe("validateTileRequest: rejects with 404", () => {
     expect(validateTileRequest(req(15, far.x, far.y))).toEqual({ ok: false, reason: "out_of_bounds", http: 404 });
     expect(validateTileRequest(req(11, 0, 0))).toMatchObject({ reason: "out_of_bounds" });
     expect(validateTileRequest(req(18, 2 ** 18 - 1, 2 ** 18 - 1))).toMatchObject({ reason: "out_of_bounds" });
+  });
+});
+
+// nyc-map task 6A.7: `tone=original` (Req 57.2).
+describe("validateTileRequest: the Original_View query", () => {
+  const base = { layer: "1951", z: "16", x: "19300", y: "24630" };
+  const keys = (q: string) => [...new URLSearchParams(q).keys()];
+  const tones = (q: string) => new URLSearchParams(q).getAll("tone");
+  const check = (q: string, layer = "1951") =>
+    validateTileRequest({ ...base, layer, searchKeys: keys(q), toneValues: tones(q) });
+  it("accepts tone=original on a historic layer, with or without v", () => {
+    const ok = check("v=0a1b2c3d&tone=original");
+    expect(ok.ok && ok.tone).toBe("original");
+    expect(check("tone=original").ok).toBe(true);
+    const plain = check("v=0a1b2c3d");
+    expect(plain.ok && plain.tone).toBe("colour");
+  });
+  it("refuses any other tone value, a repeated tone, and tone on today", () => {
+    for (const q of ["tone=colour", "tone=", "tone=original&tone=original", "tone=ORIGINAL"]) expect(check(q).ok, q).toBe(false);
+    expect(check("tone=original", "today").ok).toBe(false);
   });
 });

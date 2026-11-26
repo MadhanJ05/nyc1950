@@ -1,19 +1,20 @@
-// Tone_Map example tests (nyc-map task 3.5; Req 9.1, 9.2, 9.4, 9.5, 9.9, 9.10, 12.8).
-// Properties 6 to 9 live in their own files (tasks 3.6 to 3.9). Synthetic in-memory images only.
+// Tone_Map example tests (nyc-map tasks 3.5 and 6A.5; Req 9.1, 9.9, 9.10, 56, 57.2).
+// Properties 6, 9, 35, 36 and the restated 8 live in their own files. Synthetic in-memory images only.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import {
-  duotoneLut,
-  duotonePixel,
+  colourPixel,
   grayOf,
   hexToRgb,
-  mutedPixel,
+  lightGradePixel,
+  lightnessOf,
   noDataMask,
   noDataPixel,
+  originalGray,
+  rampAt,
   rgbToHsl,
-  softCurve,
   TONE,
   toneTile,
   toneRaw,
@@ -23,7 +24,7 @@ import {
   type Rgb,
 } from "@/lib/tiles/tone";
 
-const TOKENS = path.join(import.meta.dirname, "..", "..", "src", "app", "styles", "tokens.css");
+const STEERING = path.join(import.meta.dirname, "..", "..", "..", ".kiro", "steering", "design-system.md");
 
 /** A 256 x 256 raw RGB image from a per-pixel function. */
 function rawImage(w: number, h: number, f: (x: number, y: number) => [number, number, number]): Buffer {
@@ -59,95 +60,88 @@ async function expectTiledJpeg(out: Uint8Array): Promise<void> {
   expect(meta.xmp).toBeUndefined();
 }
 
-describe("TONE constants", () => {
-  it("uses the --sepia and --paper Design_Tokens as the Duotone end points (Req 12.8)", () => {
-    const css = readFileSync(TOKENS, "utf8");
-    expect(css).toMatch(new RegExp(`--sepia:\\s*${TONE.shadow};`, "i"));
-    expect(css).toMatch(new RegExp(`--paper:\\s*${TONE.highlight};`, "i"));
-    expect(TONE.shadow).toBe("#2E241B");
-    expect(TONE.highlight).toBe("#F3EDE1");
+describe("TONE ramps (Req 56.2)", () => {
+  it("are the steering's colour photo ramps, stop for stop", () => {
+    const md = readFileSync(STEERING, "utf8");
+    const row = (label: string): string[] => {
+      const m = md.match(new RegExp(`\\| ${label} \\| ([^|]+) \\|`));
+      if (!m) throw new Error(`no ${label} row in the steering`);
+      return m[1].split("·").map((x) => x.trim().toUpperCase());
+    };
+    expect([...TONE.ramps.stone]).toEqual(row("built, stone"));
+    expect([...TONE.ramps.brick]).toEqual(row("built, brick"));
+    expect([...TONE.ramps.street]).toEqual(row("street"));
+    expect([...TONE.ramps.park]).toEqual(row("park"));
+    expect([...TONE.ramps.water]).toEqual(row("water"));
   });
 
-  it("halves saturation at most", () => {
-    expect(TONE.mutedSaturation).toBeLessThanOrEqual(0.5);
+  it("interpolate evenly between stops and keep their ends", () => {
+    const stops = TONE.ramps.water.map(hexToRgb);
+    expect(rampAt(stops, 0)).toEqual(stops[0]);
+    expect(rampAt(stops, 1)).toEqual(stops[stops.length - 1]);
+    const mid = rampAt(stops, 1 / 3);
+    stops[1].forEach((v, c) => expect(mid[c]).toBeCloseTo(v, 6));
   });
 });
 
-describe("Duotone LUT", () => {
-  it("has 256 entries from the shadow to the highlight for each historic layer", () => {
-    for (const layer of ["1951", "1924"] as const) {
-      const lut = duotoneLut(layer);
-      expect(lut).toHaveLength(256);
-      expect(lut[0]).toEqual(hexToRgb("#2E241B"));
-      expect(lut[255]).toEqual(hexToRgb("#F3EDE1"));
-      // Monotonic in every channel.
-      for (let i = 1; i < 256; i++) for (let c = 0; c < 3; c++) expect(lut[i][c]).toBeGreaterThanOrEqual(lut[i - 1][c]);
+describe("Colour_Tone (Req 56.2, 56.5)", () => {
+  it("colours by class from the pixel's own lightness: water blue, park green, built warm", () => {
+    const [r, g, b] = [128, 128, 128];
+    const water = colourPixel(r, g, b, "1951", 1, 0, 0);
+    const park = colourPixel(r, g, b, "1951", 0, 1, 0);
+    const built = colourPixel(r, g, b, "1951");
+    expect(water[2]).toBeGreaterThan(water[0]); // blue over red
+    expect(park[1]).toBeGreaterThan(park[0]); // green over red
+    expect(built[0]).toBeGreaterThanOrEqual(built[2]); // warm: red at least blue
+  });
+
+  it("is darker for a darker source pixel in every class (lightness from the photo)", () => {
+    for (const cov of [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]] as const) {
+      const dark = colourPixel(40, 40, 40, "1951", ...cov);
+      const light = colourPixel(200, 200, 200, "1951", ...cov);
+      expect(dark.reduce((a, v) => a + v, 0), JSON.stringify(cov)).toBeLessThan(light.reduce((a, v) => a + v, 0));
     }
   });
 
-  it("clips at the layer levels and keeps the soft curve's end points", () => {
-    const [black, white] = TONE.levels["1951"];
-    expect(duotoneLut("1951")[black]).toEqual(hexToRgb(TONE.shadow));
-    expect(duotoneLut("1951")[white]).toEqual(hexToRgb(TONE.highlight));
-    expect(softCurve(0)).toBe(0);
-    expect(softCurve(1)).toBe(1);
-    expect(softCurve(0.5)).toBeCloseTo(0.5, 12);
+  it("calms water: its lightness range is narrower than built's", () => {
+    const span = (cov: [number, number, number]) => {
+      const lo = colourPixel(10, 10, 10, "1951", ...cov).reduce((a, v) => a + v, 0);
+      const hi = colourPixel(245, 245, 245, "1951", ...cov).reduce((a, v) => a + v, 0);
+      return hi - lo;
+    };
+    expect(span([1, 0, 0])).toBeLessThan(span([0, 0, 0]));
   });
 
-  it("depends only on the gray value of the source pixel", () => {
-    expect(grayOf(0, 0, 0)).toBe(0);
-    expect(grayOf(255, 255, 255)).toBe(255);
-    expect(duotonePixel(200, 100, 50, "1951")).toEqual(duotoneLut("1951")[grayOf(200, 100, 50)]);
-  });
-});
-
-describe("Muted_Tone", () => {
-  it("keeps gray sources gray and at most halves a saturated source's saturation", () => {
-    const [r, g, b] = mutedPixel(128, 128, 128);
-    expect(r === g && g === b).toBe(true);
-    const src = rgbToHsl(30, 140, 220)[1];
-    const out = mutedPixel(30, 140, 220);
-    expect(rgbToHsl(...out)[1]).toBeLessThanOrEqual(src / 2);
+  it("draws a street at 55 % and never over water", () => {
+    const base = colourPixel(128, 128, 128, "1951");
+    const street = colourPixel(128, 128, 128, "1951", 0, 0, 1);
+    expect(street).not.toEqual(base);
+    expect(colourPixel(128, 128, 128, "1951", 1, 0, 1)).toEqual(colourPixel(128, 128, 128, "1951", 1, 0, 0));
   });
 
-  it("maps black and white into the shadow-to-highlight lightness range", () => {
-    const lo = rgbToHsl(...hexToRgb(TONE.shadow))[2];
-    const hi = rgbToHsl(...hexToRgb(TONE.highlight))[2];
-    expect(rgbToHsl(...mutedPixel(0, 0, 0))[2]).toBeCloseTo(lo, 2);
-    expect(rgbToHsl(...mutedPixel(255, 255, 255))[2]).toBeCloseTo(hi, 2);
+  it("depends on the gray value only, through the fixed levels", () => {
+    expect(colourPixel(200, 100, 50, "1924")).toEqual(colourPixel(grayOf(200, 100, 50), grayOf(200, 100, 50), grayOf(200, 100, 50), "1924"));
+    expect(lightnessOf(0, "1951")).toBe(0);
+    expect(lightnessOf(255, "1951")).toBe(1);
   });
 });
 
-describe("Muted_Tone hue (Tone_Version 2)", () => {
-  /** Signed shortest hue distance in degrees. */
-  const hueOff = (a: number, b: number) => ((((a - b) % 360) + 540) % 360) - 180;
-
-  it("keeps blue and cyan shadows warm: no violet or green", () => {
-    // Typical shadow colours of the 2024 aerial: deep blue, navy, teal, cyan-gray, and a saturated green.
-    for (const src of [
-      [20, 30, 70],
-      [35, 40, 90],
-      [20, 60, 70],
-      [60, 80, 90],
-      [30, 90, 40],
-      [90, 40, 120],
-    ] as Rgb[]) {
-      const out = mutedPixel(...src);
-      const [h, s] = rgbToHsl(...out);
-      if (s === 0) continue; // neutral is warm enough
-      expect(Math.abs(hueOff(h, TONE.warmHueDeg)), `${src} -> ${out} hue ${h.toFixed(1)}`).toBeLessThanOrEqual(31);
-    }
+describe("Light_Grade and Original_View (Req 56.10, 57.2)", () => {
+  it("keeps today's hue and lowers its saturation", () => {
+    const src: Rgb = [40, 90, 200];
+    const out = lightGradePixel(...src);
+    const [h0, s0] = rgbToHsl(...src);
+    const [h1, s1] = rgbToHsl(...out);
+    expect(Math.abs(h1 - h0)).toBeLessThanOrEqual(2);
+    expect(s1).toBeLessThanOrEqual(s0);
+    expect(lightGradePixel(128, 128, 128)).toEqual([...lightGradePixel(128, 128, 128)].fill(lightGradePixel(128, 128, 128)[0]));
   });
 
-  it("is continuous across the hue opposite the warm hue", () => {
-    const anti = (TONE.warmHueDeg + 180) % 360; // 214
-    // Two source pixels either side of the anti-warm hue give near-identical outputs (the old rotation split them
-    // to opposite sides of the wheel).
-    expect(rgbToHsl(40, 85, 150)[0]).toBeGreaterThan(anti); // about 215.5
-    expect(rgbToHsl(40, 88, 150)[0]).toBeLessThan(anti); // about 213.8
-    const a = mutedPixel(40, 85, 150);
-    const b = mutedPixel(40, 88, 150);
-    expect(Math.abs(hueOff(rgbToHsl(...a)[0], rgbToHsl(...b)[0]))).toBeLessThan(5);
+  it("shows the original as the gray value through the levels only", () => {
+    const [lo, hi] = TONE.levels["1951"];
+    expect(originalGray(lo, lo, lo, "1951")).toBe(0);
+    expect(originalGray(hi, hi, hi, "1951")).toBe(255);
+    expect(originalGray(200, 100, 50, "1951")).toBe(originalGray(grayOf(200, 100, 50), grayOf(200, 100, 50), grayOf(200, 100, 50), "1951"));
   });
 });
 
@@ -222,7 +216,7 @@ describe("No_Data (blank unphotographed areas, Tone_Version 2)", () => {
     expect(noDataMask(tile, 256, 256, "1951").some((m) => m === 1)).toBe(false);
   });
 
-  it("never marks the today layer (its Muted_Tone applies to every pixel)", () => {
+  it("never marks the today layer (its Light_Grade applies to every pixel)", () => {
     const blank = rawTile(() => [255, 255, 255]);
     expect(noDataMask(blank, 256, 256, "today").every((m) => m === 0)).toBe(true);
   });
@@ -240,11 +234,12 @@ describe("toneVersion", () => {
     expect(toneVersion()).toBe(v);
   });
 
-  it("hashes the algorithm version, every TONE constant and the Upstream_Layer names", () => {
+  it("hashes the algorithm version, every TONE constant, the Upstream_Layer names and the Colour_Mask_Data", () => {
     const input = toneVersionInput();
-    expect(input).toContain('"algorithm":2');
-    expect(input).toContain(TONE.shadow);
-    expect(input).toContain(TONE.highlight);
+    expect(input).toContain('"algorithm":3');
+    expect(input).toContain(TONE.ramps.water[0]);
+    expect(input).toContain('"masks":');
+    expect(toneVersionInput("aaaaaaaa")).not.toBe(toneVersionInput("bbbbbbbb"));
     expect(input).toContain('"softness":0.15');
     expect(input).toContain('"gamma":');
     expect(input).toContain('"noData":');
@@ -254,7 +249,7 @@ describe("toneVersion", () => {
 });
 
 describe("toneTile", () => {
-  it("tones a 256 x 256 gray JPEG into a Duotone JPEG within 45 KB, no metadata", async () => {
+  it("tones a 256 x 256 gray JPEG into a colour JPEG within 45 KB, no metadata", async () => {
     const src = await sharp(rawImage(256, 256, (x, y) => [(x + y) >> 1, (x + y) >> 1, (x + y) >> 1]), {
       raw: { width: 256, height: 256, channels: 3 },
     })
@@ -263,13 +258,23 @@ describe("toneTile", () => {
       .toBuffer();
     const out = await toneTile(src, "1951");
     await expectTiledJpeg(out);
-    // The toned pixels sit near the duotone line (JPEG noise aside): red above green above blue, like the ends.
+    // With no address there are no Class_Masks: built colour, warm (red at least blue), JPEG noise aside.
     const { data } = await sharp(out).raw().toBuffer({ resolveWithObject: true });
     const mid = (128 * 256 + 128) * 3;
-    expect(data[mid]).toBeGreaterThan(data[mid + 2]);
+    expect(data[mid] + 2).toBeGreaterThanOrEqual(data[mid + 2]);
   });
 
-  it("tones a colour JPEG with EXIF and ICC into a muted JPEG within 45 KB with neither", async () => {
+  it("serves the Original_View as a single-channel JPEG within 45 KB", async () => {
+    const src = await sharp(rawImage(256, 256, (x) => [x, 120, 255 - x]), { raw: { width: 256, height: 256, channels: 3 } })
+      .jpeg({ quality: 90 })
+      .toBuffer();
+    const out = await toneTile(src, "1951", undefined, "original");
+    expect(out.length).toBeLessThanOrEqual(45 * 1024);
+    const meta = await sharp(out).metadata();
+    expect([meta.format, meta.width, meta.height, meta.channels]).toEqual(["jpeg", 256, 256, 1]);
+  });
+
+  it("tones a colour JPEG with EXIF and ICC into a graded JPEG within 45 KB with neither", async () => {
     const src = await sharp(rawImage(256, 256, (x, y) => [x, y, 255 - x]), {
       raw: { width: 256, height: 256, channels: 3 },
     })

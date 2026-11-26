@@ -57,6 +57,8 @@ const nextConfig: NextConfig = {
     "/api/reader/page/*/*": READER_DATA,
     // The Lot_Route (nyc-map task 2.14): the Lot_Index and the Alias_Table for `lotMatch`.
     "/api/lot": ["./data/lot_index.json", "./data/aliases.json"],
+    // The Tile_Proxy (nyc-map task 6A.2): the Colour_Mask_Data it rasterises into Class_Masks. Server only.
+    "/api/tiles/*/*/*/*": ["./data/colour_masks.json"],
     // The Here_Route (nyc-map task 2.16): the Lot_Index for the Reverse_Grid, and both outline files, which the
     // resolver dataset loads together (only Manhattan's are queried). Task 9.3 adds the Map_Data server copies.
     "/api/here": ["./data/lot_index.json", "./data/manhattan.geojson", "./data/boston.geojson"],

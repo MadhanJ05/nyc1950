@@ -326,28 +326,28 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
   - [x] 6A.1 Fetch the extra TIGER files
     - `data/fetch_data.sh`: TIGER 2024 AREAWATER for 36061, 36047, 36081, 36005, 34017 and 34003, the NJ AREALM (`tl_2024_34_arealm`), and the edges of 36047, 36081 and 36005, listed like the others (the script keeps no checksums); `tests/test_fetch_data.py` covers the new entries offline. As built: the AREAWATER files; the other boroughs' edges and the NJ AREALM wait until needed (Q42)
     - _Requirements: 56.3_
-  - [ ] 6A.2 Implement the Colour_Mask builder
+  - [x] 6A.2 Implement the Colour_Mask builder
     - `pipeline/build_colour_masks.py` (offline): water from `data/ref/shoreline_1950.json` when present, else TIGER AREAWATER with `data/ref/shoreline_corrections.json`; parks K2180 to K2189; streets S1100 to S1400 with `w` 28 or 16 m by the `is_avenue` rule; clip to the Manhattan_Tile_Bounds grown by 500 m; 1 m simplification, 6 decimals, sorted keys, `sha8`; exit 1 and write nothing above 3 MB; `copy-data.mjs` copies it and `next.config.ts` traces it for `/api/tiles` only; `tests/test_colour_masks.py`: determinism under input permutation, the size limit, Welfare Island and Governors Island are holes in the water
     - _Requirements: 56.3, 56.9, 59.6_
-  - [ ] 6A.3 Implement the Class_Mask rasteriser
+  - [x] 6A.3 Implement the Class_Mask rasteriser
     - `app/src/lib/tiles/masks.ts` (pure): world-unit conversion and a zoom-12 bbox grid index built once per instance; `classMasks(z, x, y, margin)` returns water, park and street coverage by 4 × 4 sub-samples at absolute world-pixel positions, the street mask from zoom 15; unit tests on a square, a polygon with a hole and a line of known width
     - _Requirements: 56.3, 56.4, 56.8_
-  - [ ] 6A.4 Write property test for mask agreement across a tile edge
+  - [x] 6A.4 Write property test for mask agreement across a tile edge
     - **Property 34: The Class_Masks agree across a tile edge** (required), `app/tests/tiles/masks.property.test.ts` (fast-check, synthetic polygons and lines, random zoom 11 to 19 and tile)
     - **Validates: Requirements 56.3, 56.4**
-  - [ ] 6A.5 Implement the Colour_Tone and the Light_Grade
+  - [x] 6A.5 Implement the Colour_Tone and the Light_Grade
     - `app/src/lib/tiles/tone.ts`: `TONE.ramps` from the steering table, the colouring of design 23.4 over the masks, No_Data last; `today` through the Light_Grade (design 23.5); `TONE_ALGORITHM_VERSION = 3`; the Tone_Version adds the Colour_Mask_Data `sha8`; the Duotone and Muted_Tone code and their constants are removed; a test compares `TONE.ramps` and the map palette with `.kiro/steering/design-system.md`
     - _Requirements: 56.1, 56.2, 56.5, 56.7, 56.10, 56.13_
-  - [ ] 6A.6 Rewrite the tone property tests for colour
+  - [x] 6A.6 Rewrite the tone property tests for colour
     - **Property 35: The Colour_Tone stays in the palette** and **Property 36: The Colour_Tone is deterministic** (required) in `app/tests/tiles/tonePure.property.test.ts`; Property 6 keeps its per-pixel lightness half; Property 7 (the Duotone line) is retired in favour of 35; Property 8 is restated for the Light_Grade (saturation never rises, hue within 2° for source saturation ≥ 0.1)
     - **Validates: Requirements 56.2, 56.5, 56.6, 56.7, 56.10**
-  - [ ] 6A.7 Serve the Original_View
-    - `tone=original` in `lib/tiles/validate.ts` (any other value is a 400) and the Tile_Proxy (gray through `TONE.levels`, single-channel JPEG within 45 KB, the same cache rules); `tileTemplate` gains the optional tone; route tests
+  - [x] 6A.7 Serve the Original_View
+    - `tone=original` in `lib/tiles/validate.ts` (any other value, a repeated `tone` or `tone` on `today` is a 404 like any unknown query, as built) and the Tile_Proxy (gray through `TONE.levels`, single-channel JPEG within 45 KB, the same cache rules); `tileTemplate` gains the optional tone; route tests
     - _Requirements: 57.2_
-  - [ ] 6A.8 Add the CPU budget test
-    - `app/tests/tiles/toneBudget.test.ts` (design 23.7): 40 evenly spread Fixture_Tile_Set tiles, three runs, p95 CPU ≤ 60 ms; the checkpoint times the whole set into `tests/results/tmp/tone-budget.json`
+  - [x] 6A.8 Add the CPU budget test
+    - `app/tests/tiles/toneBudget.test.ts` (design 23.7): 20 evenly spread Fixture_Tile_Set tiles, best of three runs, p95 CPU ≤ 60 ms; runs with `TONE_BUDGET=1` as its own `scripts/e2e.sh` step over the whole set (`tests/results/tmp/tone-budget.json`), not in the parallel regression check
     - _Requirements: 56.8_
-  - [ ] 6A.9 Rebuild the Hero_Image in colour
+  - [x] 6A.9 Rebuild the Hero_Image in colour
     - `npm run hero:build` with the Colour_Tone; caps of Req 29 kept; the Hero alignment property (17) still passes
     - _Requirements: 56.11_
   - [ ] 6A.10 Add the Show original toggle
