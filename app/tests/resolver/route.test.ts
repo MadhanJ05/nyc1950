@@ -220,6 +220,8 @@ describe("route module", () => {
         // The Manhattan Map_Record (nyc-map task 11.1): the same two bindings as the Record_Page's page and Share_Card.
         path.join("app", "(map)", "record", "manhattan", "[slug]", "page.tsx"),
         path.join("app", "(map)", "record", "manhattan", "[slug]", "opengraph-image.tsx"),
+        // The Map_Exhibition (nyc-map task 15.1): the Exhibition_Page's `loadStreetIndex` binding, moved into the (map) group.
+        path.join("app", "(map)", "erased", "san-juan-hill", "page.tsx"),
       ].sort(),
     );
   });

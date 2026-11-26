@@ -93,6 +93,9 @@ export function HowItWorksView({ figures }: { figures: readonly BaselineFigure[]
         <h2 id="colour" className={styles.heading}>
           Colour and the drawn map
         </h2>
+        <p className={styles.text} data-map-coverage="">
+          The map covers Manhattan. Boston records remain at their own pages, without the map.
+        </p>
         <p className={styles.text}>
           The city&rsquo;s old aerial photographs are black and white. The colour you see is an interpretation drawn from map
           data, not from the photograph: water, parks and streets come from public map files of the city, and the light

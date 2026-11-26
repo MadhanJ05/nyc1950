@@ -71,7 +71,8 @@ const nextConfig: NextConfig = {
     // The Record_Page calls `assetVersions()` (it reads suppressions.json for the `s` version of image URLs). Home is
     // prerendered, so it needs no entry. Keys are picomatch globs: a literal `[ed]` is a character class there and never
     // matches the route `/api/.../[ed]/...`, so dynamic segments are written `*`.
-    "/record/*/*": VERSION_DATA,
+    // The Manhattan Map_Record also reads the Lot_Index and Alias_Table for its Post_1950_Notice (nyc-map Req 20.9).
+    "/record/*/*": [...VERSION_DATA, "./data/lot_index.json", "./data/aliases.json"],
     "/erased/*": EXHIBITION_DATA,
     // The Share_Card route: the resolver's data (geocode cache, outlines), the reader's data and the Display_Font.
     "/record/*/*/opengraph-image": [...RESOLVER_DATA, "./src/assets/fonts/InstrumentSerif-Regular.ttf"],

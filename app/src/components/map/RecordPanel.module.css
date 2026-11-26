@@ -33,6 +33,15 @@
   line-height: 1.5;
 }
 
+/* nyc-map Req 20.3: "In April 1950 the census found ten people at number 331:", leading into the households. */
+.follow {
+  margin: 0;
+  max-width: 34em;
+  color: var(--paper);
+  font-size: 1.15rem;
+  line-height: 1.45;
+}
+
 .status:empty {
   display: none;
 }

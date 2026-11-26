@@ -4,6 +4,7 @@
 // The fetch stub answers the four API routes with a hand-made `found` result; no network and no model call.
 //
 // Validates: Requirements 5.9, 5.10, 5.11, 8.20, 16.5.
+import { RecordSearchApp } from "@/components/SearchApp/RecordSearchApp";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -82,8 +83,10 @@ describe("SearchApp home mode", () => {
     expect(push).toHaveBeenCalledTimes(1);
     expect(push.mock.calls[0]![2]).toBe("/record/manhattan/74-E-7th-St");
     expect(setItem).not.toHaveBeenCalled();
+    // nyc-map task 12.2: after the Search, the Record_Panel asks the Lot_Route for the year built.
+    await waitFor(() => expect(fetchSpy.mock.calls.map((c) => c[0] as string).filter((u) => u.startsWith("/api"))).toHaveLength(4));
     const urls = fetchSpy.mock.calls.map((c) => c[0] as string).filter((u) => u.startsWith("/api"));
-    expect(urls).toEqual(["/api/resolve", "/api/reader/lookup", "/api/reader/scan"]);
+    expect(urls).toEqual(["/api/resolve", "/api/reader/lookup", "/api/reader/scan", "/api/lot?house=74&street=E%207th%20St"]);
   });
 
   it("shows the progress line with a cancel button while the Search runs, and keeps the form when it is cancelled", async () => {
@@ -110,7 +113,7 @@ describe("SearchApp home mode", () => {
 
 describe("SearchApp record mode", () => {
   it("renders the heading at once, then runs the Search of the URL and fills the household area", async () => {
-    render(<SearchApp mode="record" versions={VERSIONS} initial={{ city: "manhattan", address: "74 E 7th St" }} />);
+    render(<RecordSearchApp versions={VERSIONS} initial={{ city: "manhattan", address: "74 E 7th St" }} />);
     expect(screen.getByRole("heading", { level: 1, name: "74 E 7th St" })).toBeTruthy();
     await act(async () => {});
     await waitFor(() => expect(document.querySelectorAll("[data-person]")).toHaveLength(10));

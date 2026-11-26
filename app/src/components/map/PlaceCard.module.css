@@ -17,6 +17,21 @@
   gap: 12px;
 }
 
+/* The Map_Exhibition's "Back to San Juan Hill" (Req 24.9): a quiet text link above the card, 44 px tall to tap. */
+.back {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  font-size: 0.95rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .eyebrow {
   margin: 0;
   color: var(--smoke);
@@ -110,6 +125,7 @@
   color: var(--ink);
   font: inherit;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 }
 

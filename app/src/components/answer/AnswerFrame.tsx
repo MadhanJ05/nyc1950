@@ -11,6 +11,8 @@ import { districtsRead } from "@/lib/ui/answer";
 import type { AssetVersions } from "@/lib/ui/evidence";
 import { ANSWER_TEXT, RECORD_TEXT } from "@/lib/ui/messages";
 import type { ViewerOpen } from "@/lib/ui/pageViewer";
+import { postNotice, splitLotAddress, type LotYear } from "@/lib/lot/postNotice";
+import { useLotYear } from "@/components/map/useLotYear";
 import styles from "./answer.module.css";
 
 /**
@@ -31,6 +33,7 @@ export function AnswerFrame({
   recordPath,
   onRetry,
   onOpen,
+  lot,
 }: {
   kind: "not_found" | "partial";
   address: string;
@@ -41,8 +44,14 @@ export function AnswerFrame({
   recordPath: string;
   onRetry?: () => void;
   onOpen?: (req: ViewerOpen) => void;
+  /** The Lot_Match, when the server read it; left out, the answer asks the Lot_Route for a Manhattan address. */
+  lot?: LotYear | null;
 }) {
   const districts = districtsRead(started, report);
+  // nyc-map Req 20.2, 20.3: a building that went up after 1950 is the first sentence, before any household.
+  const lotYear = useLotYear(address, resolve?.city, lot);
+  const house = report.house_number || (splitLotAddress(address)?.house ?? "");
+  const post = postNotice(lotYear, kind === "not_found" ? { kind: "not_found", house, nearby: report.nearby.length > 0 } : { kind: "partial" });
   return (
     <section
       className={`wrap ${styles.answer}`}
@@ -53,6 +62,11 @@ export function AnswerFrame({
     >
       <header className="head" style={{ display: "grid", gap: 12, paddingBlock: "28px", maxWidth: "52rem" }}>
         <p className="label">{address}</p>
+        {post ? (
+          <p data-post-notice="" style={{ margin: 0, fontSize: "1.2rem", maxWidth: "46ch" }}>
+            {post.follow ? `${post.notice} ${post.follow}` : post.notice}
+          </p>
+        ) : null}
         <h1 style={{ margin: 0, fontFamily: "var(--f-display)", fontWeight: 400, fontSize: "clamp(1.8rem, 1.3rem + 2vw, 2.8rem)", lineHeight: 1.1 }}>
           {kind === "not_found" ? ANSWER_TEXT.headingNotFound : ANSWER_TEXT.headingPartial}
         </h1>

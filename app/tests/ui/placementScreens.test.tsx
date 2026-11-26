@@ -4,6 +4,7 @@
 // the reader requests. No network, no model call.
 //
 // Validates: Requirements 15.1, 15.2, 15.3, 15.4, 15.5, 15.6.
+import { RecordSearchApp } from "@/components/SearchApp/RecordSearchApp";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
@@ -187,7 +188,7 @@ describe("not_placed (Req 15.1, 15.6)", () => {
   it("shows it in record mode too", async () => {
     const s = scenario("not_placed");
     answerWith(s.resolve);
-    render(<SearchApp mode="record" versions={VERSIONS} initial={{ city: "manhattan", address: s.address }} />);
+    render(<RecordSearchApp versions={VERSIONS} initial={{ city: "manhattan", address: s.address }} />);
     await screen.findByRole("heading", { name: NOT_PLACED_TEXT.heading });
     expect(document.querySelector("[data-record]")).toBeNull();
   });

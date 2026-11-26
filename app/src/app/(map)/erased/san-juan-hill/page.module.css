@@ -1,0 +1,29 @@
+/*
+ * The Map_Exhibition's Panel (nyc-map task 15.1): the Exhibition_Page's text set in the Panel's dark column. The
+ * ExhibitionView keeps its own type; here its headings take --paper (oxblood is too dark on --ink), its page padding
+ * shrinks to the Panel's, and the Street_Index is one column, as at 390 px (Req 18.4). Tokens only; no effect.
+ */
+.exhibition {
+  padding-block: 8px 24px;
+  color: var(--paper);
+}
+
+.exhibition :global(article) {
+  max-width: none;
+  padding-block: 8px 0;
+  padding-inline: 0;
+  gap: 28px;
+}
+
+.exhibition h1,
+.exhibition h2 {
+  color: var(--paper);
+}
+
+.exhibition a {
+  color: var(--paper);
+}
+
+.exhibition [data-street-index] ul {
+  column-count: 1;
+}

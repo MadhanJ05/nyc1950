@@ -138,3 +138,43 @@ for (const vp of [
     expect(resolves.length, "one resolve, the typed Search's").toBe(1);
   });
 }
+
+// San Juan Hill as the Map_Exhibition (nyc-map tasks 15.1, 15.3, 15.6; Req 24.1 to 24.3, 24.9): the Exhibition_Text and
+// Street_Index in the Panel, the map live beside it with the Divider at 50; a tap opens a card with "Back to San Juan
+// Hill", which brings the Exhibition_Text back at the scroll position the visitor left.
+for (const vp of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(`the Map_Exhibition at ${vp.width} px: Street_Index, a tap, then Back to San Juan Hill`, { tag: "@world-main" }, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize(vp);
+    await page.goto("/erased/san-juan-hill", { waitUntil: "load" });
+    await expect(page.locator("[data-street-index]")).toBeAttached();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("San Juan Hill");
+    await expect(page.locator('[data-map-island-mount][data-first-frame="true"]')).toBeAttached({ timeout: 30_000 });
+    await expect(page.getByRole("slider", { name: "Then and now" })).toHaveAttribute("aria-valuenow", "50");
+    // Scroll the Panel content, as a reader would, then tap the map above the Panel or Bottom_Sheet.
+    const before = await page.evaluate(() => {
+      let el: Element | null = document.querySelector("[data-panel-content]")?.parentElement ?? null;
+      for (; el; el = el.parentElement) {
+        const o = getComputedStyle(el).overflowY;
+        if ((o === "auto" || o === "scroll") && el.scrollHeight > el.clientHeight) break;
+      }
+      const s = el ?? document.scrollingElement!;
+      s.scrollTo({ top: 240, behavior: "instant" });
+      (window as unknown as { __scroller: Element }).__scroller = s;
+      return s.scrollTop;
+    });
+    expect(before, "the Panel scrolled").toBeGreaterThan(0);
+    await page.mouse.click(vp.width >= 900 ? 900 : vp.width / 2, Math.round(vp.height * 0.22));
+    const card = page.locator('[data-place-card]:not([data-place-card="pending"]), [data-landmark-card]');
+    await expect(card.first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("[data-panel-content]")).toBeHidden();
+    await page.getByRole("button", { name: "Back to San Juan Hill" }).click();
+    await expect(page.locator("[data-street-index]")).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __scroller: Element }).__scroller.scrollTop), { message: "the Exhibition_Text is back where it was" })
+      .toBe(before);
+  });
+}

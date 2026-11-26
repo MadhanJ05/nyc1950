@@ -35,10 +35,51 @@ export function placeYearText(m: LotYear | null | undefined): string {
   }
 }
 
+/** Req 20.6: the value of the facts row "Building there today", or "" (only for a year from 1 to 1950 without conflict). */
+export function factsYearValue(m: LotYear | null | undefined): string {
+  const k = yearKind(m);
+  if (k === "built") return `built ${m!.year} (NYC PLUTO)`;
+  if (k === "about") return `built about ${m!.year} (NYC PLUTO)`;
+  return "";
+}
+
 /** Req 20.6: the Record_Panel facts line, or "" (only for a year from 1 to 1950 without conflict). */
 export function factsYearLine(m: LotYear | null | undefined): string {
-  const k = yearKind(m);
-  if (k === "built") return `Building there today: built ${m!.year} (NYC PLUTO)`;
-  if (k === "about") return `Building there today: built about ${m!.year} (NYC PLUTO)`;
-  return "";
+  const v = factsYearValue(m);
+  return v ? `Building there today: ${v}` : "";
+}
+
+/** "74 E 7th St" -> { house: "74", street: "E 7th St" }: the Lot_Route's two parameters, or null without a number. */
+export function splitLotAddress(address: string): { house: string; street: string } | null {
+  const m = /^\s*(\d[\w/-]*)\s+(.+?)\s*$/.exec(address.split(",")[0] ?? "");
+  return m ? { house: m[1], street: m[2] } : null;
+}
+
+const SMALL = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
+
+/** Req 20.3, after the notice on a Record_Panel: "In April 1950 the census found ten people at number 331:". */
+export function censusFoundSentence(count: number, house: string): string {
+  const n = count <= 20 ? SMALL[count] : String(count);
+  return `In April 1950 the census found ${n} ${count === 1 ? "person" : "people"} at number ${house}:`;
+}
+
+/** Req 20.3, after the notice on a Not_Found_Answer with Nearby_Households. */
+export const nearbyFollowSentence = (house: string): string =>
+  `The census pages of April 1950 don't show number ${house}; here is what they show nearby.`;
+
+export type NoticeScreen =
+  | { kind: "record"; count: number; house: string }
+  | { kind: "not_found"; house: string; nearby: boolean }
+  | { kind: "partial" };
+
+/**
+ * The Post_1950_Notice of a screen (Req 20.2 to 20.5): the notice and the sentence that follows it on that screen
+ * ("" when none does), or null when the lot has no Post_1950_Building (no Lot_Match, a conflict, or 1950 or before).
+ */
+export function postNotice(m: LotYear | null | undefined, screen: NoticeScreen): { notice: string; follow: string } | null {
+  if (!isPost1950(m)) return null;
+  const notice = postNoticeSentence(m!.year);
+  if (screen.kind === "record") return { notice, follow: censusFoundSentence(screen.count, screen.house) };
+  if (screen.kind === "not_found" && screen.nearby) return { notice, follow: nearbyFollowSentence(screen.house) };
+  return { notice, follow: "" };
 }

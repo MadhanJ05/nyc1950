@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { HOME_CAMERA, viewportClass } from "@/lib/map/camera";
 import { getMapController, type Card } from "@/lib/map/controller";
 import manifest from "@/lib/map/dataManifest.json";
+import type { MapWorld } from "@/lib/map/world";
+import { BackLink } from "./PlaceCard";
 import styles from "./PlaceCard.module.css";
 
 export interface LandmarkProps {
@@ -56,7 +58,7 @@ function landmarks(): Promise<Map<string, LandmarkProps>> {
  * The Landmark_Card (nyc-map task 7.12; Req 50): only Landmark_Set text and the fixed strings above. Close or Escape
  * shows the Panel content again.
  */
-export function LandmarkCard() {
+export function LandmarkCard({ world = "home" }: { world?: MapWorld }) {
   const controller = getMapController({ camera: HOME_CAMERA[viewportClass({ width: window.innerWidth, height: window.innerHeight })] });
   const [card, setCard] = useState<Card>(() => controller.getState().card);
   const [lm, setLm] = useState<LandmarkProps | null>(null);
@@ -92,6 +94,7 @@ export function LandmarkCard() {
   }
   return (
     <section className={styles.card} aria-labelledby="landmark-heading" data-landmark-card={id}>
+      {world === "exhibition" ? <BackLink onClick={close} /> : null}
       <div className={styles.top}>
         <p className={`label ${styles.eyebrow}`}>1950 landmark</p>
         <button type="button" className={styles.close} onClick={close} aria-label={LANDMARK_TEXT.close}>

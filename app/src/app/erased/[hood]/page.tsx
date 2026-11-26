@@ -12,8 +12,9 @@ export const dynamicParams = false;
 
 type Params = Promise<{ hood: string }>;
 
+// San Juan Hill is the Map_Exhibition in the (map) group (nyc-map task 15.1); only the Boston West End stays here.
 export function generateStaticParams() {
-  return HOODS.map((hood) => ({ hood }));
+  return HOODS.filter((hood) => hood !== "san-juan-hill").map((hood) => ({ hood }));
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {

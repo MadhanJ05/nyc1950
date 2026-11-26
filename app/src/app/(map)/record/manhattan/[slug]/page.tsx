@@ -2,8 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MapRecord } from "@/components/map/MapRecord";
 import { RecordPanel } from "@/components/map/RecordPanel";
-import { SearchApp } from "@/components/SearchApp/SearchApp";
+import { MapRecordSearch } from "@/components/map/MapRecordSearch";
 import { assetVersions } from "@/lib/content/assetVersions";
+import { loadLotIndex } from "@/lib/lot/loadLotIndex";
+import { lotMatch } from "@/lib/lot/lotIndex";
+import { splitLotAddress, type LotYear } from "@/lib/lot/postNotice";
+import { loadAliases } from "@/lib/reader/aliases";
 import { cachedRecord } from "@/lib/record/cachedRecord";
 import { bindCachedRecordDeps } from "@/lib/record/cachedRecordDeps";
 import { decodeSlug } from "@/lib/ui/recordUrl";
@@ -27,6 +31,19 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
+/** The Lot_Match of the address, read on the server (nyc-map Req 20.9), or null; a load failure is no match (Req 20.5). */
+async function serverLot(address: string): Promise<LotYear | null> {
+  const p = splitLotAddress(address);
+  if (!p) return null;
+  try {
+    const [index, aliases] = await Promise.all([loadLotIndex(), loadAliases()]);
+    const m = lotMatch(index, p.house, p.street, aliases);
+    return m ? { year: m.year, approximate: m.approximate, conflict: m.conflict } : null;
+  } catch {
+    return null;
+  }
+}
+
 export default async function MapRecordPage({ params }: { params: Params }) {
   const { slug } = await params;
   const address = decodeSlug(slug);
@@ -37,17 +54,17 @@ export default async function MapRecordPage({ params }: { params: Params }) {
   if (cached !== null) {
     return (
       <>
-        <RecordPanel rendering="server" address={address} city="manhattan" result={cached.result} resolve={cached.resolve} notices={[]} service={null} versions={versions} />
+        <RecordPanel rendering="server" address={address} city="manhattan" result={cached.result} resolve={cached.resolve} notices={[]} service={null} versions={versions} lot={await serverLot(address)} />
         <MapRecord address={address} resolve={cached.resolve} outcome={cached.result.outcome} />
       </>
     );
   }
   return (
-    <SearchApp mode="home" versions={versions} autoStart={{ address, city: "Manhattan" }}>
+    <MapRecordSearch address={address} versions={versions}>
       <section aria-labelledby="record-heading" data-map-record-pending="">
         <p className="label">APRIL 1950</p>
         <h1 id="record-heading">{addressPhrase(address)}</h1>
       </section>
-    </SearchApp>
+    </MapRecordSearch>
   );
 }

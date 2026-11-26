@@ -1467,7 +1467,7 @@
     ]
   },
   {
-    "screen": "exhibition",
+    "screen": "map-exhibition",
     "state": "san-juan-hill",
     "path": "/erased/san-juan-hill",
     "world": "main",
@@ -1478,9 +1478,19 @@
       },
       {
         "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 2600
+      },
+      {
+        "do": "wait",
         "images": true
       }
-    ]
+    ],
+    "freeze": true,
+    "note": "San Juan Hill as the Map_Exhibition (nyc-map task 15.1): the Exhibition_Text and Street_Index in the Panel; the map framed on the 20 Showcase_EDs with their outlines and the Divider at 50."
   },
   {
     "screen": "report",

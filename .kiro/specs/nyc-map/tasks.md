@@ -588,6 +588,7 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
   - [x] 11.1 Serve Manhattan Record_URLs as Map_Records
     - `app/src/app/(map)/record/manhattan/[slug]/page.tsx`: the server-rendered Record_Panel from `cachedRecord`, the initial Landing_Camera and overlay passed to the island (no Flight; overlay and Pin after the first frame), or the Camera_URL camera when the URL carries one, with the Record_Panel unchanged; the Map_Chunk loads after the Panel's LCP (`largest-contentful-paint` observer plus `requestIdleCallback`, fallback `load`+rAF); a record that cannot be server-rendered shows the heading on the server, runs the experience Req 5.10 Search in the Panel and flies on the Resolve_Response; `record/[city]/[slug]/page.tsx` keeps Boston on the Record_Surface with the Then_And_Now_Map
     - As built 26 Nov 2026 (Claude Code): `(map)/record/manhattan/[slug]` with its Share_Card; a cached record is the server-rendered Record_Panel and `MapRecord` hands its overlay and Landing_Camera to the map (a jump before the first frame, a Flight when the map is already live); an uncached one runs the Search on mount (`SearchApp autoStart`); the MapIslandLoader starts the map by itself after `load` and an idle period on a Map_Record or the Map_Exhibition. Boston keeps the Record_Page
+    - As built (26 Nov, budget fix): a Map_Record the caches cannot answer imports SearchApp after hydration (`components/map/MapRecordSearch.tsx`), and the Record_Page's record mode passes RecordView in through `components/SearchApp/RecordSearchApp.tsx`, so neither Map_Home nor the Map_Record carries the other's view in its first-load JS (Map_Home 163.8 KB, Map_Record 163.4 KB); SearchApp renders the lazy Record_Panel only once its chunk is in, so the arrival never suspends (the layout-shift check)
     - _Requirements: 23.1, 23.2, 23.3, 23.5, 23.6, 23.7, 25.2, 29.5_
   - [ ] 11.2 Open a card from a record
     - On a Map_Record, opening a Place_Card or Landmark_Card calls `router.push("/?at=…&place=…")` (or `landmark=`), the one history entry (A15); the `(map)` layout keeps the map and camera; the card shows "Back to {address}", which calls `router.back()`, as the browser's Back does, and the record returns from the App Router cache with its Record_Panel unchanged
@@ -606,11 +607,13 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - _Requirements: 36.1, 36.2, 36.4_
 
 - [ ] 12. Year built in the panel
-  - [ ] 12.1 Write Post_1950_Notice example tests
+  - [x] 12.1 Write Post_1950_Notice example tests
     - Record and not-found texts with the exact year (including a post-1950 year divisible by 5, e.g. 1965, which never reads "about" or "around"); conflict and no match give no text; facts line for 1897 and an approximate 1910
+    - As built (26 Nov): `tests/lot/postNotice.test.tsx`
     - _Requirements: 20.3, 20.5, 20.6, 34.3_
   - [ ] 12.2 Show the year built on the record and answer screens
     - The Post_1950_Notice from `postNotice()` is the first sentence of the Record_Panel, Not_Found_Answer and Partial_Answer; the server-rendered record reads `lotMatch` directly (no client request); the client asks `/api/lot` after a Search; the facts line under Req 20.6; Then_Layer stays `1951`; Pin at the lot centroid when within 150 m of `map_position` for a 1–1950 match; the Municipal Archives text link from the BBL, nothing embedded or proxied
+    - As built (26 Nov), done: `postNotice(lot, screen)` in `lib/lot/postNotice.ts`; on a Record_Panel the notice is the h1 and "In April 1950 the census found ten people at number 331:" follows the sub line; on the Not_Found_Answer and Partial_Answer it is the first sentence of the header; `lib/lot/lotClient.ts` and `components/map/useLotYear.ts` ask `/api/lot` after a Search; the Map_Record page reads `lotMatch` on the server and passes `lot`; `factRows(city, matches, lot)` adds "Building there today: built 1897 (NYC PLUTO)"; `/record/*/*` traces `lot_index.json` and `aliases.json`. Not yet: the Pin at the lot centroid (Req 20.8; the Lot_Route sends no centroid, Req 30.6, so only the server path could do it) and the Municipal Archives link (Req 31.5; its URL scheme from a BBL is not yet verified)
     - _Requirements: 18.7, 20.2, 20.7, 20.8, 20.9, 27.1, 31.5_
   - [ ] 12.3 Add the `post_1950` Fixture_Scenario
     - `app/tests/fixtures/ui/scenarios.json`: `post_1950` for 331 E 6th St, Manhattan, resolving to ED 31-533 from committed resolver data and the recording, no invented Person_Record
@@ -674,24 +677,30 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - _Requirements: 36.1, 36.2, 36.4_
 
 - [ ] 15. San Juan Hill on the map
-  - [ ] 15.1 Serve San Juan Hill as the Map_Exhibition
+  - [x] 15.1 Serve San Juan Hill as the Map_Exhibition
     - `app/src/app/(map)/erased/san-juan-hill/page.tsx` (revalidated hourly, as now): framed on the Frame_Box of the 20 Showcase_EDs (31-323 to 31-345) with their overlays, static camera, slider at 50; the Panel reuses `ExhibitionView`/`loadStreetIndex` (text, footnotes, "Further reading", Street_Index with Record_URL links to Map_Records); no Lamp_Glow, vignette, tile fade or Flight; no person on map or Panel; no model call or network; `erased/[hood]/page.tsx` keeps only `west-end`
+    - As built (26 Nov): the page passes the Showcase_ED outlines (`showcases.json` filtered by `HOOD_INFO.showcase`, geometry from `getDataset().cities.manhattan.byEd`) to the client `components/map/MapExhibition.tsx`, which sets the overlay, the Divider (50) and a jump (`reducedMotion: true`) to `fitCamera(frameBox(DEMO_AREAS.sanJuanHill))`, also when the map is already live; the Panel restyles the ExhibitionView for the dark column in `page.module.css` (--paper headings, one Street_Index column)
     - _Requirements: 24.1, 24.2, 24.3, 24.4, 24.7, 24.8_
   - [ ] 15.2 Draw Exhibition_Markers only from cached data
     - Markers for Street_Index entries with a Record_URL and a position from the Geocode_Cache or the offline Position_Estimate: house number only, links named "{house number} {street}, record", keyboard order = Street_Index order; while no cached Page_Scan exists for the Showcase_EDs, show the experience Req 18.6 statement and no marker
     - PAID STEP, NOT APPROVED (the owner decides later): markers appear only after the San Juan Hill pre-read (`app/scripts/preread-showcase.ts`, Anthropic API). The executing agent must not run it; build without markers on the current cache, and test the markers with a stubbed scan set
+    - As built (26 Nov): no cached Page_Scan exists for the Showcase_EDs, so the Panel shows the Req 18.6 statement and district rows (ExhibitionView) and the map draws no marker; the marker layer itself is left for when the pre-read is approved
     - _Requirements: 24.4, 24.5, 24.6, 27.8_
-  - [ ] 15.3 Make the Map_Exhibition explorable
+  - [x] 15.3 Make the Map_Exhibition explorable
     - Pan, zoom and tap as on Map_Home, with the Street_Labels, the Vanished_Streets of the San Juan Hill blocks, the Neighbourhood_Label "San Juan Hill" (when the Landmark_Table holds it) and the Landmark_Layer; a tap opens a Place_Card or Landmark_Card in the Panel with a "Back to San Juan Hill" link that restores the Exhibition_Text and its scroll position; every card camera move on this page is instant, and nothing animates except the visitor's own actions; the cards show only Landmark_Set text and fixed strings
+    - As built (26 Nov): the shared MapIsland already pans, zooms and taps on every Map_App page; PanelRouter passes the `world` to the cards, which show "Back to San Juan Hill" on the Map_Exhibition; PanelRouter saves the Panel's scroll position as a card opens (before the content is hidden) and restores it on close. No card moves the camera. The Place_Action off Map_Home (no search field listens there) is a client link to the Map_Record of the Search_Address (`placeActionTarget`), whose page starts the same Search
     - _Requirements: 24.9, 24.10_
-  - [ ] 15.4 Write Map_Exhibition component tests
+  - [x] 15.4 Write Map_Exhibition component tests
     - No markers and the Req 18.6 statement with no cached scans; markers in Street_Index order with a stubbed cache; no person value rendered; "Back to San Juan Hill" restores the Exhibition_Text; card camera moves are instant on this page
+    - As built (26 Nov): `tests/map/mapExhibition.test.tsx` (overlay, Divider 50 and jump; back link only on the exhibition; the off-home Place_Action; the route files; no `erased/west-end` link in the Map_App); the stubbed-marker test waits with 15.2
     - _Requirements: 24.5, 24.6, 24.7, 24.9, 24.10_
-  - [ ] 15.5 Keep Boston unfeatured
+  - [x] 15.5 Keep Boston unfeatured
     - `/erased/west-end` keeps its layout and is linked from no Map_App screen; How_It_Works states the map covers Manhattan and Boston records remain at their own pages; a test greps the Map_App components for `/erased/west-end` links
+    - As built (26 Nov): the How_It_Works sentence is in "Colour and the drawn map"; the grep test is in `mapExhibition.test.tsx`
     - _Requirements: 25.1, 25.2, 25.3_
-  - [ ] 15.6 Add the exhibition flow and screenshot
+  - [x] 15.6 Add the exhibition flow and screenshot
     - `flows.spec.ts`: the Map_Exhibition with its Street_Index at both Viewports; a tap → card → "Back to San Juan Hill"; `screens.json`: `map-exhibition-san-juan-hill`
+    - As built (26 Nov): the flow is in `explore.spec.ts` (it taps the map, which flows.spec.ts, keyboard-only, does not); the old `exhibition-san-juan-hill` screen became `map-exhibition-san-juan-hill`
     - _Requirements: 24.9, 35.1, 35.7_
   - [ ] 15.7 Checkpoint: San Juan Hill
     - Run `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh`; review `map-exhibition-san-juan-hill` and the unchanged West End page at 390 and 1440 px once, checking the plain historical framing of the text, labels and cards. Ensure all tests pass, ask the user if questions arise.

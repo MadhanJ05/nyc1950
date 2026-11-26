@@ -137,6 +137,10 @@ describe("the page text", () => {
     expect(text).toMatch(/It draws no buildings, because no record of every building of that year exists/);
   });
 
+  it("says the map covers Manhattan and Boston records remain at their own pages (nyc-map Req 25.3)", () => {
+    expect(text).toContain("The map covers Manhattan. Boston records remain at their own pages, without the map.");
+  });
+
   it("states the privacy rules and the removal scope", () => {
     expect(text).toContain("72-year rule");
     expect(text).toMatch(/Race is never read out, stored or shown as text/);

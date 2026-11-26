@@ -212,6 +212,7 @@ export const FACT_LABEL = {
   district: "District",
   sheet: "Sheet",
   date: "Enumerated",
+  built: "Building there today",
 } as const;
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;

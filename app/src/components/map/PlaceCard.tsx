@@ -1,11 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { splitSearchText } from "@/components/map/MapSearchField";
 import { HOME_CAMERA, viewportClass } from "@/lib/map/camera";
 import { getMapController, type Card, type MapController } from "@/lib/map/controller";
 import { searchFromPlace } from "@/lib/map/place";
 import { placeYearText } from "@/lib/lot/postNotice";
 import { addressPhrase } from "@/lib/ui/summary";
+import { recordUrl as recordPathOf } from "@/lib/ui/recordUrl";
+import type { MapWorld } from "@/lib/map/world";
 import type { HereResponse } from "@/lib/here/here";
 import styles from "./PlaceCard.module.css";
 
@@ -19,7 +23,19 @@ export const PLACE_TEXT = {
   error: "This spot couldn't be looked up right now.",
   action: "See who lived here in April 1950",
   close: "Close",
+  back: "Back to San Juan Hill",
 } as const;
+
+/**
+ * Where the Place_Action goes (Req 17.14): on Map_Home the typed Search runs in place (the `po:search` event); on a
+ * Map_Record or the Map_Exhibition, which have no search field, it opens the Map_Record of the same address, whose
+ * page starts the same Search.
+ */
+export function placeActionTarget(world: MapWorld, searchAddress: string): { kind: "search" } | { kind: "record"; href: string } {
+  if (world === "home") return { kind: "search" };
+  const { address } = splitSearchText(searchAddress);
+  return { kind: "record", href: recordPathOf("manhattan", address || searchAddress) };
+}
 
 /** "In 1950: district 31-533" or "In 1950: districts 31-549 and 31-551" (Req 44.2): text, no control per district. */
 export function districtsLine(eds: readonly string[]): string {
@@ -87,7 +103,7 @@ function Body({ answer, state }: { answer: HereResponse | null; state: PlaceCard
  * census page and starts no Lookup: its one request is the Here_Route's. Close or Escape shows the Panel content again
  * and removes the Place_Pin (Req 44.10). Focus moves to the heading; it returns to the map canvas on close.
  */
-export function PlaceCard() {
+export function PlaceCard({ world = "home" }: { world?: MapWorld }) {
   const controller = getMapController({ camera: HOME_CAMERA[viewportClass({ width: window.innerWidth, height: window.innerHeight })] });
   const card = useCard(controller);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
@@ -120,6 +136,7 @@ export function PlaceCard() {
             : PLACE_TEXT.error;
   return (
     <section className={styles.card} aria-labelledby="place-heading" data-place-card={state}>
+      {world === "exhibition" ? <BackLink onClick={close} /> : null}
       <div className={styles.top}>
         <p className={`label ${styles.eyebrow}`}>{state === "lot" ? "This lot today · in 1950" : "This spot"}</p>
         <button type="button" className={styles.close} onClick={close} aria-label={PLACE_TEXT.close}>
@@ -135,19 +152,47 @@ export function PlaceCard() {
       {state === "lot" && lot ? (
         <div className={styles.actions}>
           {lot.range_lowest ? <p className={styles.text}>The search reads number {lot.range_lowest}.</p> : null}
-          <button
-            type="button"
-            className={styles.primaryAction}
-            onClick={() => {
+          <PlaceAction
+            target={placeActionTarget(world, lot.search_address)}
+            onGo={() => {
               controller.closeCard();
               searchFromPlace(lot.search_address);
             }}
-          >
-            <span>{PLACE_TEXT.action}</span>
-            <span aria-hidden="true">&rarr;</span>
-          </button>
+            onLeave={() => controller.closeCard()}
+          />
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** The Place_Action: a button that runs the Search in place, or a link to the Map_Record (a client navigation). */
+function PlaceAction({ target, onGo, onLeave }: { target: ReturnType<typeof placeActionTarget>; onGo: () => void; onLeave: () => void }) {
+  const label = (
+    <>
+      <span>{PLACE_TEXT.action}</span>
+      <span aria-hidden="true">&rarr;</span>
+    </>
+  );
+  if (target.kind === "record") {
+    return (
+      <Link href={target.href} className={styles.primaryAction} onClick={onLeave}>
+        {label}
+      </Link>
+    );
+  }
+  return (
+    <button type="button" className={styles.primaryAction} onClick={onGo}>
+      {label}
+    </button>
+  );
+}
+
+/** The Map_Exhibition's way back from a card (Req 24.9): the Exhibition_Text again, where the visitor left it. */
+export function BackLink({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className={styles.back} onClick={onClick} data-card-back="">
+      <span aria-hidden="true">&larr;</span> {PLACE_TEXT.back}
+    </button>
   );
 }

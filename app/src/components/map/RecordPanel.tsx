@@ -18,6 +18,8 @@ import type { ServiceKind } from "@/lib/ui/orchestrator";
 // Aliased: the imagery scan of tests/ui/tokens.test.ts reads a call to a name ending in "Url" as a CSS url.
 import { recordUrl as recordPathOf } from "@/lib/ui/recordUrl";
 import { RECORD_SUBLINE, summaryHeading } from "@/lib/ui/summary";
+import { postNotice, splitLotAddress, type LotYear } from "@/lib/lot/postNotice";
+import { useLotYear } from "./useLotYear";
 import styles from "./RecordPanel.module.css";
 
 /** The Panel_Eyebrow (Req 18.1): "SHEET 7 · DISTRICT 31-533 · APRIL 1950", "SHEETS 7, 8 · …", or "IMAGE 12 · …". */
@@ -48,6 +50,7 @@ export function RecordPanel({
   versions,
   onRetry,
   rendering = "client",
+  lot,
 }: {
   address: string;
   city: CoveredCity;
@@ -59,6 +62,8 @@ export function RecordPanel({
   onRetry?: () => void;
   /** `"server"`: the Server_Rendered_Record of a Direct_Load (Req 23.1), as the Record_Page marks it. */
   rendering?: "client" | "server";
+  /** The Lot_Match the server read (Req 20.9); left out, the panel asks the Lot_Route for a Manhattan address. */
+  lot?: LotYear | null;
 }) {
   const recordPath = recordPathOf(city, address);
   const viewer = usePageViewer(versions);
@@ -70,17 +75,28 @@ export function RecordPanel({
   const unconfirmed = result?.outcome === "found_unconfirmed" ? matches[0]?.house_number : undefined;
   const first = segments[0];
   const reportTarget = first ? { url: recordPath, ed: first.ed, file: first.file, line: first.first_line } : { url: recordPath };
+  // nyc-map Req 20.2, 20.3: a building that went up after 1950 is said first, before any household.
+  const lotYear = useLotYear(address, city, lot);
+  const house = String(matches[0]?.house_number ?? splitLotAddress(address)?.house ?? "");
+  const post = postNotice(lotYear, { kind: "record", count: personCount, house });
 
   let index = 0;
   return (
     <article className={styles.panel} data-record-panel="" data-record="" data-rendering={rendering} aria-labelledby="record-heading">
       <p className={`label ${styles.eyebrow}`}>{segments.length > 0 ? panelEyebrow(segments) : "APRIL 1950"}</p>
-      <h1 id="record-heading" className={styles.heading}>
-        {personCount > 0
+      <h1 id="record-heading" className={styles.heading} data-post-notice={post ? "" : undefined}>
+        {post
+          ? post.notice
+          : personCount > 0
           ? summaryHeading(personCount, address, unconfirmed !== undefined ? { unconfirmed: String(unconfirmed) } : {})
           : NO_SHOWN_PERSONS}
       </h1>
       <p className={styles.sub}>{RECORD_SUBLINE}</p>
+      {post && personCount > 0 ? (
+        <p className={styles.follow} data-post-follow="">
+          {post.follow}
+        </p>
+      ) : null}
       <div className={styles.status}>
         <StatusBanner result={result} notices={notices} service={service} houseNumber={matches[0]?.house_number} onRetry={onRetry} />
       </div>
@@ -105,7 +121,7 @@ export function RecordPanel({
       </div>
       {matches.length > 0 ? (
         <footer className={styles.foot}>
-          <FactsList rows={factRows(city, matches)} />
+          <FactsList rows={factRows(city, matches, lotYear)} />
           <HeaderBlock pages={[...pages.values()]} />
           <p className={styles.report}>
             <ReportLink target={reportTarget}>{RECORD_TEXT.reportLink}</ReportLink>

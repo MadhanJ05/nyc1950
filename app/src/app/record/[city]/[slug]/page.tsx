@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { RecordView } from "@/components/RecordView/RecordView";
-import { SearchApp } from "@/components/SearchApp/SearchApp";
+import { RecordSearchApp } from "@/components/SearchApp/RecordSearchApp";
 import { Shell } from "@/components/Shell/Shell";
 import { assetVersions } from "@/lib/content/assetVersions";
 import type { CoveredCity } from "@/lib/reader/types";
@@ -54,7 +54,7 @@ export default async function RecordPage({ params }: { params: Params }) {
           versions={versions}
         />
       ) : (
-        <SearchApp mode="record" versions={versions} initial={{ city, address }} />
+        <RecordSearchApp versions={versions} initial={{ city, address }} />
       )}
     </Shell>
   );

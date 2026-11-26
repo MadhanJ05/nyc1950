@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useSearchOnMap } from "@/components/map/useSearchOnMap";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ProgressLine } from "@/components/ProgressLine/ProgressLine";
@@ -9,7 +8,7 @@ import type { StandIn } from "@/lib/ui/reel";
 import { useFoundMoment } from "@/lib/ui/useReading";
 // The end screens are loaded only when reached (nyc-map Req 5.1); see lazyScreens.tsx.
 import { AnswerFrame, FixtureMiss, NotCovered, NotPlaced, warmEndScreens } from "./lazyScreens";
-import { hasRecord, RecordView } from "@/components/RecordView/RecordView";
+import type { RecordView as RecordViewComponent } from "@/components/RecordView/RecordView";
 import type { CoveredCity } from "@/lib/reader/types";
 import { browserDeps } from "@/lib/ui/browser";
 import type { AssetVersions } from "@/lib/ui/evidence";
@@ -67,8 +66,12 @@ export function useSearch(): SearchApi {
  */
 // The Record_Panel (nyc-map task 10.1) is only shown on Map_Home after a Search: its own chunk, warmed with the end
 // screens, so neither Map_Home's first load nor the Record_Page carries it.
+const hasRecord = (result: SearchState["result"] | null | undefined): boolean => (result?.matches.length ?? 0) > 0;
+
+// It is rendered only once its chunk is in (state, not next/dynamic), so the arrival never suspends: a suspended
+// arrival would hide the Panel for a frame, a layout shift (measurements.spec.ts).
+type RecordPanelComponent = typeof import("@/components/map/RecordPanel").RecordPanel;
 const loadRecordPanel = () => import("@/components/map/RecordPanel").then((m) => m.RecordPanel);
-const RecordPanel = dynamic(loadRecordPanel, { ssr: false });
 
 export function SearchApp({
   mode,
@@ -77,6 +80,7 @@ export function SearchApp({
   children,
   standIns = null,
   autoStart,
+  recordView: RecordView,
 }: {
   mode: "home" | "record";
   versions: AssetVersions;
@@ -88,8 +92,14 @@ export function SearchApp({
   standIns?: readonly StandIn[] | null;
   /** Home mode on a Map_Record that the caches cannot answer (nyc-map task 11.1): the Search to start on mount. */
   autoStart?: { address: string; city: string };
+  /**
+   * Record mode: the RecordView, passed in by RecordSearchApp, so that Map_Home (home mode) does not carry the
+   * Record_Page's view in its first-load JS (nyc-map Req 29.6).
+   */
+  recordView?: typeof RecordViewComponent;
 }) {
   const [state, setState] = useState<SearchState | null>(null);
+  const [RecordPanel, setRecordPanel] = useState<RecordPanelComponent | null>(null);
   // Set when the visitor goes back to a page that is not a record: the hero shows again.
   const [backHome, setBackHome] = useState(false);
   const stopRef = useRef<(() => void) | null>(null);
@@ -102,7 +112,7 @@ export function SearchApp({
     setBackHome(false);
     warmEndScreens(); // the screen the Search ends on is fetched while it runs
     window.dispatchEvent(new Event("po:search-start")); // the Bottom_Sheet goes to half (nyc-map Req 26.6)
-    void loadRecordPanel();
+    void loadRecordPanel().then((P) => setRecordPanel(() => P));
     inputRef.current = input;
     let live = true;
     const handle = createSearch(input, browserDeps(), (s) => {
@@ -206,7 +216,7 @@ export function SearchApp({
     return <SearchContext.Provider value={api}>{placementView(screen, initial!.address)}</SearchContext.Provider>;
   }
 
-  if (mode === "record") {
+  if (mode === "record" && RecordView !== undefined) {
     const city = initial!.city;
     return (
       <SearchContext.Provider value={api}>
@@ -226,7 +236,7 @@ export function SearchApp({
     );
   }
 
-  if (state !== null && showRecord && !backHome && state.resolve?.city) {
+  if (state !== null && showRecord && !backHome && state.resolve?.city && RecordPanel !== null) {
     // Map_Home (nyc-map task 10.1): the Record_Panel on the Panel's dark ground, beside the map that shows the district.
     return (
       <SearchContext.Provider value={api}>
