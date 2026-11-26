@@ -63,7 +63,9 @@ export const SEARCH_BAND_PX = 72;
 export const FRAME_MARGIN_PX = 32;
 
 /** The Landing_Camera zoom clamp (Req 17.6 glossary), and the lowest zoom for several districts (Req 13.16). */
-export const LANDING_ZOOM = { min: 16, max: 18, severalMin: 14 } as const;
+// max 17 (as built 26 Nov 2026): the aerial is served to zoom 18, which MapLibre draws 1:1 at camera zoom 17; above it
+// the photograph is upscaled and soft, so the Flight ends where the 1951 roofs are sharp.
+export const LANDING_ZOOM = { min: 16, max: 17, severalMin: 14 } as const;
 
 const WORLD_TILE = 512;
 const RAD = Math.PI / 180;

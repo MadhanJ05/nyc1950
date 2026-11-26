@@ -100,11 +100,11 @@ describe("landingCamera (Req 17.6)", () => {
     }
   });
 
-  it("clamps the zoom to 16..18", () => {
+  it("clamps the zoom to 16..17 (the aerial is sharp to camera zoom 17)", () => {
     for (const c of CLASSES) {
       const v = VIEWPORTS[c];
       expect(landingCamera(HOME_FRAME, PIN, v).zoom).toBe(16);
-      expect(landingCamera([PIN[0], PIN[1], PIN[0], PIN[1]], PIN, v).zoom).toBe(18);
+      expect(landingCamera([PIN[0], PIN[1], PIN[0], PIN[1]], PIN, v).zoom).toBe(17);
       expect(landingCamera(HOME_FRAME, PIN, v, undefined, { minZoom: 14 }).zoom).toBe(14);
     }
   });

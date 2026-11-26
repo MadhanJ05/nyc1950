@@ -1,0 +1,78 @@
+/*
+ * The Record_Panel (nyc-map Req 18): the record on the Panel's dark ground. --paper primary text, --smoke secondary
+ * (Req 18.10); the Line_Crops keep their page colours. Display_Font heading, Data_Font eyebrow. Tokens only.
+ */
+.panel {
+  display: grid;
+  gap: 18px;
+  padding-block: 12px 28px;
+  color: var(--paper);
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--smoke);
+  letter-spacing: 0.14em;
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: 2.25rem;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  max-width: 14ch;
+}
+
+.sub {
+  margin: 0;
+  max-width: 34em;
+  color: var(--smoke);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.status:empty {
+  display: none;
+}
+
+.matches {
+  display: grid;
+  gap: 28px;
+  margin-top: 6px;
+}
+
+.foot {
+  display: grid;
+  gap: 18px;
+  margin-top: 10px;
+  padding-top: 18px;
+  border-top: 1px solid color-mix(in srgb, var(--paper) 16%, transparent);
+}
+
+.report {
+  margin: 0;
+}
+
+/*
+ * The Panel is one 360 px column at every viewport, so the Record_Page's wide-screen grids (a unit column beside the
+ * people, the ink beside each name, from 860 px of viewport) are folded back into one column here. Higher specificity
+ * than the components' own rules; the Boston Record_Page is untouched.
+ */
+.panel [data-household] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding-block: 20px;
+  border-bottom-color: color-mix(in srgb, var(--paper) 14%, transparent);
+}
+
+.panel [data-person] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.panel [data-person] h3 {
+  font-size: 1.75rem;
+  overflow-wrap: normal;
+}

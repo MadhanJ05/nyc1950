@@ -1,5 +1,6 @@
 "use client";
 
+import { RecordPanel } from "@/components/map/RecordPanel";
 import { useSearchOnMap } from "@/components/map/useSearchOnMap";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ProgressLine } from "@/components/ProgressLine/ProgressLine";
@@ -207,10 +208,11 @@ export function SearchApp({
   }
 
   if (state !== null && showRecord && !backHome && state.resolve?.city) {
+    // Map_Home (nyc-map task 10.1): the Record_Panel on the Panel's dark ground, beside the map that shows the district.
     return (
       <SearchContext.Provider value={api}>
-        <div className={styles.paper} data-surface="paper" data-arrival="">
-          <RecordView
+        <div data-arrival="">
+          <RecordPanel
             address={state.input.address}
             city={state.resolve.city}
             result={state.result}

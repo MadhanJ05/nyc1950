@@ -54,11 +54,11 @@ describe("searchOverlay", () => {
 });
 
 describe("searchCamera", () => {
-  it("lands on the Pin at zoom 16 to 18 with the district in view, at both Viewports", () => {
+  it("lands on the Pin at zoom 16 to 17 with the district in view, at both Viewports", () => {
     for (const v of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
       const c = searchCamera(response(), v)!;
       expect(c.zoom).toBeGreaterThanOrEqual(16);
-      expect(c.zoom).toBeLessThanOrEqual(18);
+      expect(c.zoom).toBeLessThanOrEqual(17);
       expect(c.lon).toBeCloseTo(-73.986638, 5);
     }
     expect(ringBox(RING)).toEqual([-73.9875, 40.7254, -73.9842, 40.7278]);

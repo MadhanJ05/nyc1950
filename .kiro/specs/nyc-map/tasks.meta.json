@@ -87,6 +87,10 @@
     "6A.6 Rewrite the tone property tests for colour": {
       "status": "passed",
       "lastRunTimestamp": 1795719035671
+    },
+    "10.2 Write property test for the Summary_Heading and Address_Phrase": {
+      "status": "passed",
+      "lastRunTimestamp": 1795723555060
     }
   },
   "executionHistory": {

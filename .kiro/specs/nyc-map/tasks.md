@@ -560,14 +560,15 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - _Requirements: 36.1, 36.2, 36.4_
 
 - [ ] 10. The Record_Panel
-  - [ ] 10.1 Build the Record_Panel
+  - [x] 10.1 Build the Record_Panel
     - `components/map/RecordPanel.tsx`: Panel_Eyebrow (`SHEET`/`SHEETS`/`IMAGE`), Summary_Heading and `addressPhrase()` in `lib/ui/summary.ts`, the fixed sub line, a slot for the Post_1950_Notice, Household_Groups reusing `HouseholdGroup`/`PersonRow`/`EvidenceFigure` (`L{n}`, `Surname, Given`, meta line), Line_Accounting statements, Callback_Note, facts list (ED, Sides, sheet and line ranges, `date_started`, year-built slot), Enumerator_Foot with Header_Crop, Report_Link, then the Landmarks_In_View at the foot (Q40); `PersonDisclosure.tsx` after four rows, all rows in server markup, focus to the first revealed row; `--paper`/`--smoke` text; no Then_And_Now_Map; every experience Req 8, 10, 11 content rule kept
     - Captions (coordinator answer 5): under each Line_Crop of an Unread_Line or a No_Person_Line, "Line {n} · not read" or "Line {n} · no person recorded" in the Data_Font at label size, from the `lineAccounting()` category, in the Record_Panel and the Not_Found_Answer
     - `found_unconfirmed`: the experience Req 8.13 statement directly under the Summary_Heading and the Household_Groups directly under it, with no reserved slot; name the cause of the empty block the old Record_Page showed
     - The map stays explorable beside the record: a tap opens a Place_Card without changing the record (the record-to-card history entry is task 11.2)
     - Mount the Share button of task 9.15 in the Record_Panel's action row (Req 52.9, 52.10)
+    - As built 26 Nov 2026 (Claude Code): `RecordPanel.tsx` with `lib/ui/summary.ts`; the record's wide grids are folded into the Panel's one column; still to do: the Person_Disclosure after four rows (18.5, 18.6), the line captions (18.12), the Share button (task 9.15) and the Landmarks_In_View foot (group 7)
     - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8, 18.10, 18.11, 18.12, 18.13, 18.14, 30.1, 30.4, 30.7, 52.9, 55.4_
-  - [ ]* 10.2 Write property test for the Summary_Heading and Address_Phrase
+  - [x]* 10.2 Write property test for the Summary_Heading and Address_Phrase
     - **Property 15: The Summary_Heading and Address_Phrase follow their rules**
     - **Validates: Requirements 18.2**
   - [ ] 10.3 Write Record_Panel example tests

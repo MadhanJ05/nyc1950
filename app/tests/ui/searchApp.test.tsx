@@ -73,9 +73,10 @@ describe("SearchApp home mode", () => {
     await user.type(screen.getByLabelText("City or neighborhood"), "Manhattan");
     await user.click(screen.getByRole("button", { name: "Read 1950" }));
 
-    await waitFor(() => expect(document.querySelector("[data-record]")).not.toBeNull());
+    // Map_Home (nyc-map task 10.1): the Record_Panel on the Panel's dark ground.
+    await waitFor(() => expect(document.querySelector("[data-record-panel]")).not.toBeNull());
     expect(screen.queryByText("Hero")).toBeNull();
-    expect(screen.getByRole("heading", { level: 1, name: "74 E 7th St" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Ten people lived at 74 East 7th Street." })).toBeTruthy();
     expect(document.querySelectorAll("[data-person]")).toHaveLength(10);
     expect(document.body.textContent).not.toContain("resting");
     expect(push).toHaveBeenCalledTimes(1);
