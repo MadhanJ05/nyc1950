@@ -17,7 +17,10 @@ export function AttributionLine({ years = "1951" }: { years?: string }) {
   return (
     <aside className={styles.line} aria-label="Map credits" data-attribution-line="">
       <p className={`${styles.chip} ${styles.photo}`}>
-        Aerial survey {years} · © City of New York,{" "}
+        {/* Then and now (task 13.3) shows two surveys; the island sets data-year on the shell for the Year_Switch. */}
+        <span className={styles.y1951}>Aerial surveys {years} and 2024</span>
+        <span className={styles.y1924}>Aerial surveys 1924 and 2024</span>
+        <span className={styles.yToday}>Aerial survey 2024</span> · © City of New York,{" "}
         <a href={CC_BY_URL} aria-label="CC BY 4.0 licence text" rel="license noopener noreferrer">
           CC BY 4.0
         </a>{" "}

@@ -9,7 +9,150 @@
   right: max(12px, env(safe-area-inset-right, 0px));
   z-index: 2;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
+  max-width: 320px;
+}
+
+/* The Year_Switch (Req 22): three native radios as one segmented row, under the Base buttons. */
+.years {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  flex-basis: 100%;
+  justify-content: flex-end;
+}
+
+.year {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 56px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--paper) 24%, transparent);
+  background: color-mix(in srgb, var(--ink) 88%, transparent);
+  color: var(--paper);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.year + .year {
+  border-left: 0;
+}
+
+.year:first-of-type {
+  border-radius: 8px 0 0 8px;
+}
+
+.year:last-of-type {
+  border-radius: 0 8px 8px 0;
+}
+
+.radio {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.current[data-checked="true"] {
+  box-shadow: inset 0 -2px 0 var(--lamp);
+}
+
+.year:has(.radio:focus-visible) {
+  outline: 2px solid var(--lamp);
+  outline-offset: 2px;
+}
+
+/* The Compare_Slider (Req 21): a 1 px --paper line through the visible map area with a 44 px handle. */
+.divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 0;
+  pointer-events: none;
+}
+
+.line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -1px;
+  width: 2px;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 40%, transparent);
+}
+
+.handle {
+  position: absolute;
+  top: 50%;
+  left: -22px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  pointer-events: auto;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.handle:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 3px;
+}
+
+.handle svg {
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tag {
+  position: absolute;
+  bottom: 64px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ink) 80%, transparent);
+  color: var(--paper);
+  font-family: var(--f-data);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  pointer-events: auto;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tagLeft {
+  right: 10px;
+}
+
+.tagRight {
+  left: 10px;
+}
+
+@media (min-width: 900px) {
+  .group {
+    top: 16px;
+    right: 16px;
+  }
+
+  .tag {
+    bottom: 72px;
+  }
 }
 
 .segment {
@@ -56,6 +199,63 @@
 @media (min-width: 900px) {
   .group {
     top: 16px;
+    right: 16px;
+  }
+}
+
+/* The Layers_Control (Req 53): under the Base_Switch at the right, a 240 px panel of four checkboxes. */
+.layers {
+  position: absolute;
+  top: calc(72px + 12px + 104px);
+  right: max(12px, env(safe-area-inset-right, 0px));
+  z-index: 2;
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+
+.layersPanel {
+  display: grid;
+  gap: 4px;
+  width: 240px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--paper) 24%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 92%, transparent);
+  color: var(--paper);
+}
+
+.layersLegend {
+  padding: 0;
+  margin-bottom: 4px;
+  color: var(--smoke);
+}
+
+.layerRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.layerRow input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--paper);
+}
+
+.layerNote {
+  margin-left: auto;
+  color: var(--smoke);
+  font-size: 12px;
+}
+
+@media (min-width: 900px) {
+  .layers {
+    top: calc(16px + 104px);
     right: 16px;
   }
 }

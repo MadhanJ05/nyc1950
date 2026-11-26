@@ -88,8 +88,8 @@ export const LABEL_FIELDS: Record<string, { role: GlyphRole; fields: string[] }>
   streets: { role: "mono", fields: ["n", "t"] },
   vanished: { role: "mono", fields: ["n"] },
   districts: { role: "mono", fields: ["ed"] },
-  landmarks: { role: "text", fields: ["name", "name_1950", "name_today"] },
-  landmarks_fixture: { role: "text", fields: ["name", "name_1950", "name_today"] },
+  landmarks: { role: "text", fields: ["title", "name_1950", "name_today"] },
+  landmarks_fixture: { role: "text", fields: ["title", "name_1950", "name_today"] },
 };
 /** The fixed text the label layers add around the data (design 5.1): "  · today …", "DISTRICT … · 1950", "today: …". */
 export const STYLE_TEXT: Record<GlyphRole, string[]> = {

@@ -40,6 +40,7 @@ const SOURCE_SET = new Map<string, MapDataSet>(MAP_DATA_SETS.map((s) => [MAP_DAT
 const FADE_BY_SET: Partial<Record<MapDataSet, LayerId[]>> = {
   // The Drawn_Map's own layers fade with the Base switch (lib/map/base.ts), not here.
   districts: ["districts-explore-label"],
+  landmarks: ["landmarks", "neighbourhoods"],
   avenues: ["avenues"],
   streets: ["streets", "streets-sides"],
   vanished: ["vanished-label"],

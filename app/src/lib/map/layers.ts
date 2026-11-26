@@ -40,6 +40,7 @@ export const OVERLAY_SOURCES = [SEARCH_DISTRICTS_SOURCE, SEARCH_VANISHED_SOURCE,
 /** The Map_Data sources (task 6.13): empty until the data gate sets each to its committed file's URL. */
 export const MAP_DATA_SOURCES = [
   MAP_DATA_SOURCE.basemap,
+  MAP_DATA_SOURCE.landmarks,
   MAP_DATA_SOURCE.districts,
   MAP_DATA_SOURCE.avenues,
   MAP_DATA_SOURCE.streets,
@@ -100,6 +101,7 @@ export const LAYER_ORDER = Object.freeze([
   "streets-sides",
   "vanished-label",
   "neighbourhoods",
+  "landmark-dots",
   "landmarks",
   "search-district-label",
   "search-district-label-edge",
@@ -149,12 +151,14 @@ const widthExpr = (stops: readonly number[], add = 0) =>
 export const TOGGLE_LAYERS = Object.freeze({
   districts: ["districts-explore", "districts-explore-label"],
   streets: ["avenues", "streets", "streets-sides", "vanished-casing", "vanished-line", "vanished-label"],
-  landmarks: [],
-  neighbourhoods: [],
+  landmarks: ["landmark-line-casing", "landmark-line", "landmark-dots", "landmarks"],
+  neighbourhoods: ["neighbourhoods"],
 } as const satisfies Record<string, readonly LayerId[]>);
 
 /** The symbol layers that fade in when their data first arrives. */
 export const FADE_IN_LAYERS: readonly LayerId[] = Object.freeze([
+  "neighbourhoods",
+  "landmarks",
   "districts-explore-label",
   "streets",
   "avenues",
@@ -382,9 +386,101 @@ function layerSpecs(stacks: GlyphStacks): Partial<Record<LayerId, LayerSpecifica
       paint: { "line-color": M.rail, "line-width": DRAWN_WIDTH.railPx },
     },
   };
+  const L = MAP_DATA_SOURCE.landmarks;
+  const lineOnly: Filter = ["==", ["geometry-type"], "MultiLineString"];
+  const pointOnly: Filter = ["all", ["==", ["geometry-type"], "Point"], ["!", ["has", "nb"]]];
+  // Demolished, closed or moved in --oxblood; standing or renamed in --sepia (design 5.4, Req 49.2).
+  const fateColour = ["match", ["get", "fate_kind"], ["demolished", "closed", "moved"], T.oxblood, T.sepia] as never;
+  const places: Partial<Record<LayerId, LayerSpecification>> = {
+    // The Third Avenue El and the West Side Elevated Highway (Req 49.4): a --sepia line on a --paper casing.
+    "landmark-line-casing": {
+      id: "landmark-line-casing",
+      type: "line",
+      source: L,
+      minzoom: 12,
+      filter: lineOnly,
+      layout: { ...ROUND },
+      paint: { "line-color": T.paper, "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3, 16, 7] as never, "line-opacity": 0.85 },
+    },
+    "landmark-line": {
+      id: "landmark-line",
+      type: "line",
+      source: L,
+      minzoom: 12,
+      filter: lineOnly,
+      layout: { ...ROUND },
+      paint: { "line-color": T.sepia, "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.5, 16, 4] as never },
+    },
+    "landmark-dots": {
+      id: "landmark-dots",
+      type: "circle",
+      source: L,
+      minzoom: 12,
+      filter: pointOnly,
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 4, 16, 7] as never,
+        "circle-color": fateColour,
+        "circle-stroke-width": 1.5,
+        "circle-stroke-color": T.paper,
+      },
+    },
+  };
+  if (stacks.text) {
+    places.landmarks = {
+      id: "landmarks",
+      type: "symbol",
+      source: L,
+      minzoom: 13,
+      filter: pointOnly,
+      layout: {
+        "text-field": ["get", "title"],
+        "text-font": [stacks.text],
+        "text-size": 11,
+        "text-anchor": "top",
+        "text-offset": [0, 0.9],
+        "text-max-width": 9,
+        "text-optional": true,
+        "symbol-sort-key": ["+", ["*", ["get", "min_zoom"], 1000], ["get", "rank"]] as never,
+      },
+      paint: { "text-color": T.paper, "text-halo-color": T.ink, "text-halo-width": 1.5, "text-opacity": 0 },
+    };
+    places.neighbourhoods = {
+      id: "neighbourhoods",
+      type: "symbol",
+      source: L,
+      minzoom: 11,
+      maxzoom: 15,
+      filter: ["has", "nb"],
+      layout: {
+        "text-field": [
+          "format",
+          ["get", "name_1950"],
+          {},
+          ["case", ["all", ["has", "name_today"], ["!=", ["get", "name_today"], ["get", "name_1950"]]], ["concat", "\ntoday: ", ["get", "name_today"]], ""],
+          { "font-scale": 0.7 },
+        ] as never,
+        "text-font": [stacks.text],
+        "text-transform": "uppercase",
+        "text-letter-spacing": 0.3,
+        "text-size": 12,
+        "text-max-width": 12,
+        "text-padding": 8,
+      },
+      paint: { "text-color": T.paper, "text-halo-color": T.ink, "text-halo-width": 1.5, "text-opacity": 0 },
+    };
+  }
+  drawn["map-el"] = {
+    id: "map-el",
+    type: "line",
+    source: L,
+    filter: lineOnly,
+    layout: { visibility: "none", ...ROUND },
+    paint: { "line-color": MAP_VIEW_PALETTE.el, "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.5, 16, 3.5] as never },
+  };
   return {
     ...text,
     ...drawn,
+    ...places,
     "districts-explore": {
       id: "districts-explore",
       type: "line",

@@ -1,6 +1,6 @@
 "use client";
 
-import { RecordPanel } from "@/components/map/RecordPanel";
+import dynamic from "next/dynamic";
 import { useSearchOnMap } from "@/components/map/useSearchOnMap";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ProgressLine } from "@/components/ProgressLine/ProgressLine";
@@ -65,6 +65,11 @@ export function useSearch(): SearchApi {
  * All state lives in this component: nothing is stored (Req 5.11). Home's Reading_Screen is shown by HomeSearch; the
  * Record waits for the found moment (Req 6.6).
  */
+// The Record_Panel (nyc-map task 10.1) is only shown on Map_Home after a Search: its own chunk, warmed with the end
+// screens, so neither Map_Home's first load nor the Record_Page carries it.
+const loadRecordPanel = () => import("@/components/map/RecordPanel").then((m) => m.RecordPanel);
+const RecordPanel = dynamic(loadRecordPanel, { ssr: false });
+
 export function SearchApp({
   mode,
   versions,
@@ -93,6 +98,7 @@ export function SearchApp({
     stopRef.current?.(); // a new Search replaces the old one: its late states are dropped
     setBackHome(false);
     warmEndScreens(); // the screen the Search ends on is fetched while it runs
+    void loadRecordPanel();
     inputRef.current = input;
     let live = true;
     const handle = createSearch(input, browserDeps(), (s) => {

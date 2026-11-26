@@ -19,6 +19,25 @@
   opacity: 1;
 }
 
+/* The today map (task 13.3): over the then map, clipped right of the Divider by lib/map/today.ts; no input. */
+.today {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-1) var(--ease);
+}
+
+.today[data-live="true"] {
+  opacity: 1;
+}
+
+.today :global(.maplibregl-canvas) {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
 .live:global(.maplibregl-map) {
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;

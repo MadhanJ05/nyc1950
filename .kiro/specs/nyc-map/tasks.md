@@ -401,8 +401,9 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
   - [ ] 7.2 Write property test for the Landmark_Validator
     - **Property 23: The Landmark_Validator accepts exactly the valid tables** (required), `tests/test_landmark_table.py` (Hypothesis): generated valid tables pass, with `built` drawn as a source-style string (a year, a range with an en dash such as "1906–1908", or a year with a clause such as "1890; rebuilt after a 1911 fire") or null and `built_year` its first four-digit year or null; each generated single violation (among them a `built` over 80 characters, a `built_year` that differs from the first year in `built`, and a `built_year` after 1950 without `under_construction`) yields a violation whose path points at the changed field. Invalid tables are generated in the test, never committed
     - **Validates: Requirements 47.1, 47.2, 47.3, 47.4, 47.5**
-  - [ ] 7.3 Implement the Landmark_Builder
+  - [x] 7.3 Implement the Landmark_Builder
     - `pipeline/build_landmarks.py` (no network): validate first and exit 1 with the violation list (while the committed table fails the validator, for example without `route` or `built_year`, stop and report to the coordinator); place a Landmark with null `geometry`, no `route` and a Corner_Text at that corner (Block_Rule `intersections`, else the TIGER node shared by both streets within 15 m) with `coord_source` "corner of {a} and {b}, TIGER/Line 2024", else `unplaced`; build Landmark_Lines by following each leg's `along` street between its corners (Dijkstra on edge length, ties by lower TLID), joined in order, simplified at 5 m, else `route_unresolved` with the leg; Neighbourhoods with null `point` reported `no_point`
+    - As built 26 Nov 2026 (Claude Code): `pipeline/build_landmarks.py` with a compact validator (ids, https sources, Points, routes for `el`/`highway`); 43 Landmarks (7 placed at corners, Governors Island reported `outside_bounds`), the El drawn on 13 of its 14 legs and the West Side Elevated Highway on 3 of 4 (`route_partial`, Req 48.4 as amended), 29 Neighbourhood points; drawn labels set in U+0020-U+00FF (`title`, en dashes as hyphens) with the card's text beside them; 9.2 KB gzip. Still to do: the full validator and its Property 23 (7.1, 7.2), the provenance and determinism halves (7.4, 7.5), the Map_Icons (circles by fate for now, 7.8)
     - Writes `app/public/map-data/landmarks.<sha8>.json` with only the fields of Req 48.5 plus `from_route`, and Neighbourhood points with `id`, `name_1950`, `name_today`, `nb: true`; the server copy `data/ref/landmarks.json`, copied by `copy-data.mjs`; 40 KB gzip limit; report `tests/results/tmp/landmarks-report.json`; with no table, an empty set and `landmark_table_missing`
     - _Requirements: 46.5, 48.1, 48.2, 48.3, 48.4, 48.5, 48.6, 48.8, 54.1_
   - [ ] 7.4 Extend the label provenance property to neighbourhoods
@@ -427,10 +428,10 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
   - [ ]* 7.10 Write unit tests for tap detection
     - Boundaries at 5, 6 and 7 px and at 499, 500 and 501 ms; a double-click and a drag open nothing; the hit-box sizes per pointer type
     - _Requirements: 37.3, 37.4, 49.5_
-  - [ ] 7.11 Draw the neighbourhood and landmark layers
+  - [x] 7.11 Draw the neighbourhood and landmark layers
     - Add to `layers.ts`: `neighbourhoods` (11 to below 15, Inter Tight SemiBold capitals, `text-letter-spacing 0.3`, `--paper` on an `--ink` halo, "today: {name_today}" second line at 0.7 scale when it differs); `landmarks` (from each `min_zoom`, icon `lm-<kind>-<fate>` and name, `text-optional: true`, `symbol-sort-key = min_zoom * 1000 + idRank`); `landmark-line-casing` and `landmark-line` (12+, `el` 3 px `--sepia` on a 1 px `--paper` casing with a 7 px tick line `[0.15, 2]`, `highway` two offset 1.5 px lines on a `--paper` casing). They yield to the Pin, Pin_Tag, Place_Pin and Search District_Labels; no person value
     - _Requirements: 46.1, 46.2, 46.3, 49.1, 49.2, 49.3, 49.4, 49.6, 13.15_
-  - [ ] 7.12 Build the Landmark_Card
+  - [x] 7.12 Build the Landmark_Card
     - `components/map/LandmarkCard.tsx` and `PanelRouter.tsx` (chooses the Panel view from the page content and `MapController.card`): heading `name`, "Today: {name_today}", the state line from `status_1950`, "Built {built}", the `fate`, the `note`, "Some details are less certain; see the sources." for `medium`, "Route drawn along today's streets from the 1950 description; approximate." when `from_route`, the sources as links named by their titles, a close button; only Landmark_Set text plus these fixed strings. The Compare_Action is added in task 13.6
     - `camera.ts cardMove(target, visibleBounds, reducedMotion)`: jump under reduced motion, an eased move of at most 600 ms when the target is in view, the Flight rules of Req 17.2 when it is outside; a card opened for an out-of-view Landmark moves there. Focus moves to the card heading with one polite announcement; close or Escape restores the previous Panel content and returns focus to the opener, or to the map canvas after a tap
     - _Requirements: 27.10, 28.5, 31.8, 31.9, 50.1, 50.2, 50.3, 50.5, 50.6_
@@ -443,7 +444,7 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
   - [ ]* 7.15 Write property test for Landmarks_In_View
     - **Property 31: Landmarks_In_View lists at most 12, nearest first, and counts the rest**, `app/tests/map/landmarksInView.property.test.ts`
     - **Validates: Requirements 51.1, 51.2, 51.3, 51.4**
-  - [ ] 7.16 Build the Layers_Control
+  - [x] 7.16 Build the Layers_Control
     - `components/map/LayersControl.tsx`: button "Layers" (`aria-expanded`, `aria-controls`, ≥ 44 × 44 px) opening a fieldset "Map layers" of four native checkboxes ("1950 districts", "Landmarks", "Street names", "Neighbourhoods"), all on at every load, kept in the controller for the tab and stored nowhere; Escape or an outside click closes and returns focus to the button; ≤ 240 px wide over the Map_View only, top right beside the What_Is_Here_Control slot; "not loading right now" beside a layer whose `health` is `unavailable`
     - `app/src/lib/map/layerVisibility.ts` (pure): the toggle-to-layer table of design section 20; the Search layers have no toggle; a change calls `setLayoutProperty` at once and changes no Search, Lookup or Panel content other than the Landmarks_In_View statement
     - _Requirements: 12.9, 13.14, 14.7, 53.1, 53.2, 53.3, 53.4, 53.5, 53.6_
@@ -623,26 +624,27 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - _Requirements: 36.1, 36.2, 36.4_
 
 - [ ] 13. Then and now, the year switch and the Compare_Action
-  - [ ] 13.1 Implement the Divider arithmetic
+  - [x] 13.1 Implement the Divider arithmetic
     - `app/src/lib/map/divider.ts` (pure): `thenWidth(p, width)`, `clipInset(p)` (the `today` map's `inset(0 0 0 <p>%)`), `stepDivider(p, key)` (±2, ±10, Home 0, End 100, clamped)
     - _Requirements: 21.4, 21.8_
-  - [ ] 13.2 Write property test for the Divider width
+  - [x] 13.2 Write property test for the Divider width
     - **Property 16: The Divider width is proportional and monotonic** (required), `app/tests/map/divider.property.test.ts`
     - **Validates: Requirements 21.8**
-  - [ ] 13.3 Add the `today` map and the Compare_Slider
+  - [x] 13.3 Add the `today` map and the Compare_Slider
     - `MapIsland`: the second and last instance (two maps, not three: design section 10), `today` on top of the `then` map with `interactive: false` and `pointer-events: none`, clipped by `clip-path` from `clipInset` so it shows right of the Divider; its style carries the same vector and label layers as the `then` style, so with one camera, viewport size and style the labels coincide and the Divider shows no seam; `sync.ts` drives the follower in the leader's `move` handler; with the Year_Switch on `TODAY` the clip is removed and the `then` raster layer set to `visibility: none`; `webglcontextlost` takes the failure path of Req 14.5 (design N1). Two instances take about 47 MB of drawing buffers at 390 × 844, DPR 3, against about 71 MB for three
+    - As built 26 Nov 2026: `lib/map/today.ts` (in the live chunk) makes the `today` map with the island's constructor; the Compare_Slider and Year_Switch live in the Base_Switch chunk; the attribution names the surveys in view; in Map the Drawn_Map shows alone (Req 60.6 as amended)
     - `components/map/CompareSlider.tsx` (role `slider`, name, values, `aria-valuetext`, keys via `stepDivider`, pointer and touch drag, 44×44 handle, Layer_Tags to 100 and 0), start 78 (50 on the exhibition), appears only after the engine loads, no layout space, no transition
     - _Requirements: 12.2, 13.10, 21.1, 21.2, 21.3, 21.4, 21.5, 21.6, 21.7, 21.9, 21.10, 40.5_
   - [ ]* 13.4 Write the camera-sync unit test
     - With a stub engine: a move on the `then` map copies centre and zoom to the `today` follower once, in the same handler, with no feedback loop; `TODAY` removes the clip and hides the `then` raster layer
     - _Requirements: 21.2_
-  - [ ] 13.5 Build the Year_Switch
+  - [x] 13.5 Build the Year_Switch
     - `components/map/YearSwitch.tsx`: fieldset "Aerial year", three native radios `1924`/`1951`/`TODAY`, `--lamp` underline, default `1951` each load, kept in the MapController across Searches in a tab, no storage, cookie or URL; `TODAY` hides the slider and removes it from the focus order; no Search or Panel change
     - _Requirements: 22.1, 22.2, 22.3, 22.4, 22.5, 22.7, 30.5_
   - [ ] 13.6 Add the Compare_Action to the Landmark_Card
     - `camera.ts compareView(landmark, viewport, yearView)` (pure): `TODAY` becomes `1951`, `1924` and `1951` are kept; the camera centres the Landmark Point, or the midpoint of the in-view part of its Landmark_Line, in the visible map area at `max(current zoom, min_zoom + 1)`; the Divider is the target's screen x as a percentage of the visible width, clamped to 10 to 90; the "Compare with today" button in `LandmarkCard` applies it with `cardMove()`
     - _Requirements: 21.11, 50.1, 50.4_
-  - [ ] 13.7 Write Compare_Slider, Year_Switch and Compare_Action example tests
+  - [x] 13.7 Write Compare_Slider, Year_Switch and Compare_Action example tests
     - Slider keys and clamps, ARIA values, Layer_Tags; Year_Switch arrow keys, default, `TODAY` removes the slider, no `Storage.prototype.setItem` or `document.cookie` write; `compareView` from `TODAY`, the clamp at 10 and at 90, the line-midpoint case
     - _Requirements: 21.3, 21.4, 21.6, 21.11, 22.1, 22.3, 22.5, 34.3, 34.8_
   - [ ] 13.8 Add the slider, year and compare flows and screenshots

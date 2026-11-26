@@ -104,6 +104,8 @@ describe("search layers (Req 13.1, 13.5, 13.11, 13.12)", () => {
       "vanished-label",
       "search-district-label",
       "search-district-label-edge",
+      "landmarks",
+      "neighbourhoods",
     ]);
     for (const [id, l] of Object.entries(byId)) {
       if (TEXT_LAYERS.has(id)) expect(l.layout, id).toHaveProperty("text-field");
@@ -124,7 +126,10 @@ describe("search layers (Req 13.1, 13.5, 13.11, 13.12)", () => {
     // "DISTRICT <ed> · 1950" text of a Search District_Label.
     // `k` is a Basemap_Set kind and `c` a street class (Drawn_Map, Req 58.2).
     // `lot`: whether the Place_Pin stands on a Lot_Point (task 9.5).
-    expect(new Set(gets)).toEqual(new Set(["estimated", "ed", "n", "t", "label", "k", "c", "lot"]));
+    // The Landmark_Set (group 7): `title`, `fate_kind`, `min_zoom`, `rank`, and the Neighbourhood names.
+    expect(new Set(gets)).toEqual(
+      new Set(["estimated", "ed", "n", "t", "label", "k", "c", "lot", "title", "fate_kind", "min_zoom", "rank", "name_1950", "name_today"]),
+    );
     expect(text).not.toMatch(/"(name|given|surname|age|occupation|race|relationship|sex|person\w*)"/i);
   });
 
@@ -167,6 +172,7 @@ describe("search layers (Req 13.1, 13.5, 13.11, 13.12)", () => {
       "streets-sides",
       "vanished-label",
       "neighbourhoods",
+      "landmark-dots",
       "landmarks",
       "search-district-label",
       "search-district-label-edge",

@@ -66,3 +66,19 @@
 :global([data-base="map"]) .photo {
   display: none;
 }
+
+/* The surveys in view (task 13.3): 1951 and 2024 by default, 1924 and 2024, or 2024 alone. */
+.y1924,
+.yToday {
+  display: none;
+}
+
+:global([data-year="1924"]) .y1924,
+:global([data-year="today"]) .yToday {
+  display: inline;
+}
+
+:global([data-year="1924"]) .y1951,
+:global([data-year="today"]) .y1951 {
+  display: none;
+}

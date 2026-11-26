@@ -213,7 +213,9 @@ describe("Map_Home in the (map) group (task 5.8)", () => {
     const at = html.indexOf("data-attribution-line");
     expect(at).toBeGreaterThan(html.indexOf("</main>"));
     const text = html.slice(at).replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
-    expect(text).toContain("Aerial survey 1951 · © City of New York, CC BY 4.0 · Census: National Archives");
+    // Then and now (task 13.3): the default line names both surveys in view; CSS shows the one for the Year_Switch.
+    expect(text).toContain("Aerial surveys 1951 and 2024");
+    expect(text).toContain("Aerial survey 2024 · © City of New York, CC BY 4.0 · Census: National Archives");
     expect(html).toMatch(/<aside[^>]*aria-label="Map credits"[^>]*data-attribution-line=""/);
     expect(html).toMatch(/<a href="https:\/\/creativecommons\.org\/licenses\/by\/4\.0\/" aria-label="CC BY 4\.0 licence text"[^>]*>CC BY 4\.0<\/a>/);
   });

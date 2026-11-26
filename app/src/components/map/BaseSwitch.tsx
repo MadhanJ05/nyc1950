@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { MapController } from "@/lib/map/controller";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import type { Map as MapLibreMap } from "maplibre-gl";
+import type { MapController, MapState } from "@/lib/map/controller";
+import { dividerX, pctAt, stepDivider } from "@/lib/map/divider";
 import { pressAndHold } from "@/lib/map/press";
 import styles from "./BaseSwitch.module.css";
 
@@ -14,14 +16,9 @@ import styles from "./BaseSwitch.module.css";
  * held and restores the previous state on release (Req 57.3).
  */
 export function BaseSwitch({ controller }: { controller: MapController }) {
-  const [base, setBase] = useState(() => controller.getState().base);
-  const [original, setOriginal] = useState(() => controller.getState().original);
-  useEffect(() => {
-    const offs = [controller.subscribeTo((s) => s.base, setBase), controller.subscribeTo((s) => s.original, setOriginal)];
-    setBase(controller.getState().base);
-    setOriginal(controller.getState().original);
-    return () => offs.forEach((off) => off());
-  }, [controller]);
+  const base = useSlice(controller, (s) => s.base);
+  const original = useSlice(controller, (s) => s.original);
+  const yearView = useSlice(controller, (s) => s.yearView);
   const before = useRef(false);
   const suppressClick = useRef(false);
   const press = useMemo(
@@ -77,6 +74,156 @@ export function BaseSwitch({ controller }: { controller: MapController }) {
         >
           Show original
         </button>
+      ) : null}
+      {base === "photo" ? (
+        <fieldset className={styles.years} data-year-switch="">
+          <legend className="visually-hidden">Aerial year</legend>
+          {(["1924", "1951", "today"] as const).map((y) => (
+            <label key={y} className={`${styles.year} ${styles.current}`} data-checked={yearView === y ? "true" : undefined}>
+              <input
+                type="radio"
+                name="aerial-year"
+                value={y}
+                checked={yearView === y}
+                onChange={() => controller.setYearView(y)}
+                className={styles.radio}
+              />
+              <span>{y === "today" ? "Today" : y}</span>
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
+    </div>
+  );
+}
+
+/** One slice of the MapController's state, re-rendered only when it changes. */
+function useSlice<T>(controller: MapController, select: (s: MapState) => T): T {
+  const [v, setV] = useState(() => select(controller.getState()));
+  useEffect(() => {
+    setV(select(controller.getState()));
+    return controller.subscribeTo(select, setV);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `select` is a stable inline accessor
+  }, [controller]);
+  return v;
+}
+
+/** The visible map area of a map: left edge and width in px (right of the Panel from 900 px). */
+function visibleArea(map: Pick<MapLibreMap, "getPadding" | "getContainer">): { left: number; width: number } {
+  const p = map.getPadding();
+  const w = map.getContainer().clientWidth || window.innerWidth;
+  const left = p.left ?? 0;
+  return { left, width: Math.max(0, w - left - (p.right ?? 0)) };
+}
+
+/**
+ * The Compare_Slider (nyc-map task 13.3; Req 21): the Divider between the then aerial (left) and today's (right). A
+ * `slider` named "Then and now" with its value as a percentage, moved by pointer or touch drag on its 44 px handle and by
+ * the keys of Req 21.4; the Layer_Tags put it at 100 (all then) or 0 (all today). Hidden, and out of the focus order,
+ * while the Year_Switch is on `TODAY`. Takes no layout space and has no transition.
+ */
+export function CompareSlider({ controller, map }: { controller: MapController; map: MapLibreMap }) {
+  const p = useSlice(controller, (s) => s.divider);
+  const yearView = useSlice(controller, (s) => s.yearView);
+  const base = useSlice(controller, (s) => s.base);
+  const then = useSlice(controller, (s) => s.then);
+  const [area, setArea] = useState(() => visibleArea(map));
+  useEffect(() => {
+    const on = (): void => setArea(visibleArea(map));
+    map.on("resize", on);
+    map.on("moveend", on);
+    return () => {
+      map.off("resize", on);
+      map.off("moveend", on);
+    };
+  }, [map]);
+  const dragging = useRef(false);
+  if (yearView === "today" || base === "map") return null;
+  const x = dividerX(p, area.left, area.width);
+  const left = yearView === "1924" ? "1924" : then;
+  const onKey = (e: KeyboardEvent<HTMLDivElement>): void => {
+    const next = stepDivider(p, e.key);
+    if (next === null) return;
+    e.preventDefault();
+    controller.setDivider(next);
+  };
+  const onMove = (e: PointerEvent<HTMLDivElement>): void => {
+    if (dragging.current) controller.setDivider(pctAt(e.clientX, area.left, area.width));
+  };
+  return (
+    <div className={styles.divider} style={{ left: `${x}px` }} data-compare-slider="" data-map-control="compare">
+      <span className={styles.line} aria-hidden="true" />
+      <button type="button" className={`${styles.tag} ${styles.tagLeft}`} onClick={() => controller.setDivider(100)}>
+        {left}
+      </button>
+      <button type="button" className={`${styles.tag} ${styles.tagRight}`} onClick={() => controller.setDivider(0)}>
+        Today
+      </button>
+      <div
+        className={styles.handle}
+        role="slider"
+        tabIndex={0}
+        aria-label="Then and now"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(p)}
+        aria-valuetext={`${Math.round(p)}% ${left}, the rest today`}
+        onKeyDown={onKey}
+        onPointerDown={(e) => {
+          dragging.current = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={onMove}
+        onPointerUp={(e) => {
+          dragging.current = false;
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }}
+        onPointerCancel={() => {
+          dragging.current = false;
+        }}
+      >
+        <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 18 18">
+          <path d="M6 4L2 9l4 5M12 4l4 5-4 5" />
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+const LAYER_NAMES = { districts: "1950 districts", landmarks: "Landmarks", streets: "Street names", neighbourhoods: "Neighbourhoods" } as const;
+
+/**
+ * The Layers_Control (nyc-map task 7.16; Req 53): a "Layers" button opening four native checkboxes, all on at every
+ * load, kept in the MapController for the tab and stored nowhere; "not loading right now" beside a layer whose data
+ * failed. Escape closes it and returns focus to the button. The search overlays have no toggle.
+ */
+export function LayersControl({ controller }: { controller: MapController }) {
+  const toggles = useSlice(controller, (s) => s.toggles);
+  const health = useSlice(controller, (s) => s.health);
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement | null>(null);
+  const panelId = "map-layers-panel";
+  return (
+    <div className={styles.layers} data-map-control="layers" onKeyDown={(e) => {
+      if (e.key === "Escape" && open) {
+        setOpen(false);
+        button.current?.focus();
+      }
+    }}>
+      <button ref={button} type="button" className={`${styles.chip} ${styles.current}`} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}>
+        Layers
+      </button>
+      {open ? (
+        <fieldset id={panelId} className={styles.layersPanel}>
+          <legend className={`label ${styles.layersLegend}`}>Map layers</legend>
+          {(Object.keys(LAYER_NAMES) as (keyof typeof LAYER_NAMES)[]).map((k) => (
+            <label key={k} className={styles.layerRow}>
+              <input type="checkbox" checked={toggles[k]} onChange={(e) => controller.setToggle(k, e.target.checked)} />
+              <span>{LAYER_NAMES[k]}</span>
+              {health[k] === "unavailable" ? <span className={styles.layerNote}>not loading right now</span> : null}
+            </label>
+          ))}
+        </fieldset>
       ) : null}
     </div>
   );

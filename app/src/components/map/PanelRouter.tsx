@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 const CARD_EVENT = "po:card";
 
 const PlaceCard = dynamic(() => import("./PlaceCard").then((m) => m.PlaceCard), { ssr: false });
+const LandmarkCard = dynamic(() => import("./LandmarkCard").then((m) => m.LandmarkCard), { ssr: false });
 
 /**
  * The Panel's router (nyc-map task 9.5; design 17): the page content (Home_Card, Search, Record_Panel), or the open
@@ -21,10 +22,11 @@ export function PanelRouter({ children }: { children: ReactNode }) {
     window.addEventListener(CARD_EVENT, on);
     return () => window.removeEventListener(CARD_EVENT, on);
   }, []);
-  const open = card?.kind === "place";
+  const open = card?.kind === "place" || card?.kind === "landmark";
   return (
     <>
-      {open ? <PlaceCard /> : null}
+      {card?.kind === "place" ? <PlaceCard /> : null}
+      {card?.kind === "landmark" ? <LandmarkCard /> : null}
       <div hidden={open} style={open ? undefined : { display: "contents" }} data-panel-content="">
         {children}
       </div>

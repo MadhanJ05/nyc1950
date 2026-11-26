@@ -435,6 +435,197 @@
     "note": "Tap anything (nyc-map task 9.17): the lot of 74 E 7th St, its year built from NYC PLUTO, its 1950 district, and the one Place_Action."
   },
   {
+    "screen": "map-compare",
+    "state": "san-juan-hill",
+    "path": "/",
+    "world": "main",
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.9875,
+        "lat": 40.7715,
+        "zoom": 16
+      },
+      {
+        "do": "focus",
+        "selector": "[data-compare-slider] [role=\"slider\"]"
+      },
+      {
+        "do": "press",
+        "key": "PageDown"
+      },
+      {
+        "do": "press",
+        "key": "PageDown"
+      },
+      {
+        "do": "press",
+        "key": "PageDown"
+      },
+      {
+        "do": "press",
+        "key": "ArrowRight"
+      },
+      {
+        "do": "wait",
+        "ms": 1500
+      }
+    ],
+    "note": "Then and now (nyc-map task 13.8): San Juan Hill in 1951 left of the Divider, Lincoln Center today right of it, labels coinciding across it."
+  },
+  {
+    "screen": "map-year",
+    "state": "today",
+    "path": "/",
+    "world": "main",
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.9875,
+        "lat": 40.7715,
+        "zoom": 16
+      },
+      {
+        "do": "click",
+        "selector": "[data-year-switch] input[value=\"today\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 1500
+      }
+    ],
+    "note": "The Year_Switch on Today (Req 22): today's aerial over the whole view, the Compare_Slider hidden, the 1950 street names still drawn."
+  },
+  {
+    "screen": "map-landmarks",
+    "state": "midtown",
+    "path": "/",
+    "world": "main",
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.986,
+        "lat": 40.752,
+        "zoom": 14.5
+      },
+      {
+        "do": "wait",
+        "ms": 800
+      }
+    ],
+    "note": "Landmarks and neighbourhoods of 1950 (nyc-map task 7.19): Penn Station and the old Madison Square Garden in --oxblood (gone), standing ones in --sepia, the Third Avenue El line, neighbourhood names."
+  },
+  {
+    "screen": "map-landmark-card",
+    "state": "penn-station",
+    "path": "/",
+    "world": "main",
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.9931,
+        "lat": 40.7503,
+        "zoom": 15
+      },
+      {
+        "do": "clickMap",
+        "lon": -73.9931,
+        "lat": 40.7503
+      },
+      {
+        "do": "wait",
+        "selector": "[data-landmark-card] h2"
+      },
+      {
+        "do": "wait",
+        "ms": 800
+      }
+    ],
+    "note": "A tap on Pennsylvania Station opens its Landmark_Card: today, its state in 1950, built, its fate, the note and the sources."
+  },
+  {
+    "screen": "map-layers",
+    "state": "open",
+    "path": "/",
+    "world": "main",
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "click",
+        "selector": "[data-map-control=\"layers\"] > button"
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "The Layers_Control open: four checkboxes, all on."
+  },
+  {
     "screen": "howitworks",
     "state": "page",
     "path": "/how-it-works",

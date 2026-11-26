@@ -238,7 +238,7 @@ describe("label characters", () => {
       "streets.00000000.json": { type: "FeatureCollection", features: [{ properties: { n: "W 61st St", c: "street" } }] },
       "vanished.00000000.json": { type: "FeatureCollection", features: [{ properties: { n: "W 62nd St", e: ["31-330"] } }] },
       "landmarks.00000000.json": { type: "FeatureCollection", features: [
-        { properties: { name: "Café Ñandú", name_today: "Façade Hall" } },
+        { properties: { title: "Café Ñandú", name_today: "Façade Hall" } },
         { properties: { name_1950: "San Juan Hill", name_today: "Lincoln Square" } },
       ] },
     };
@@ -259,7 +259,7 @@ describe("label characters", () => {
         "mono avenues feature 1 n Avenue of the Americas",
         "mono streets feature 0 n W 61st St",
         "mono vanished feature 0 n W 62nd St",
-        "text landmarks feature 0 name Café Ñandú",
+        "text landmarks feature 0 title Café Ñandú",
         "text landmarks feature 0 name_today Façade Hall",
         "text landmarks feature 1 name_1950 San Juan Hill",
         "text landmarks feature 1 name_today Lincoln Square",
@@ -271,13 +271,13 @@ describe("label characters", () => {
       const bad = structuredClone(sets) as Record<string, { features: { properties: Record<string, unknown> }[] }>;
       bad["streets.00000000.json"].features[0].properties.n = "W 61st St\u2019s"; // right single quote U+2019
       bad["vanished.00000000.json"].features[0].properties.n = "Rue Ÿ"; // U+0178
-      bad["landmarks.00000000.json"].features[0].properties.name = "Le Café ÿ"; // ÿ is U+00FF, its capital U+0178
+      bad["landmarks.00000000.json"].features[0].properties.title = "Le Café ÿ"; // ÿ is U+00FF, its capital U+0178
       bad["avenues.00000000.json"].features[1].properties.n = "Tab\there"; // U+0009, below the range
       expect(rangeProblems(labelTexts(m, read(bad)))).toEqual([
         'avenues feature 1 n: "Tab\\there" holds U+0009',
         `streets feature 0 n: "W 61st St\u2019s" holds U+2019`,
         'vanished feature 0 n: "Rue Ÿ" holds U+0178',
-        'landmarks feature 0 name: "Le Café ÿ" holds U+0178',
+        'landmarks feature 0 title: "Le Café ÿ" holds U+0178',
       ]);
     });
 

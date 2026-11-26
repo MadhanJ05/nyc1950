@@ -15,7 +15,7 @@ import { MAP_TOKENS, MAP_VIEW_PALETTE } from "./tokens";
 
 export const BASE_FADE_MS = 300;
 const RASTER_LAYERS = [RASTER_LAYER_ID, ORIGINAL_LAYER_ID];
-const LABELS = ["streets", "avenues", "streets-sides", "districts-explore-label"];
+const LABELS = ["streets", "avenues", "streets-sides", "districts-explore-label", "landmarks", "neighbourhoods"];
 
 /** The label paint of a Base (Req 58.3). */
 export function labelPaint(base: MapBase): { text: string; halo: string } {

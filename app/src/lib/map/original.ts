@@ -32,7 +32,7 @@ export function attachOriginal(
     const [w, s, e, n] = MANHATTAN_TILE_BOUNDS;
     map.addSource(ORIGINAL_SOURCE_ID, {
       type: "raster",
-      tiles: [tileTemplate(opts.year, opts.toneVersion, "original")],
+      tiles: [tileTemplate(controller.getState().then, opts.toneVersion, "original")],
       tileSize: TILE_SIZE_PX,
       minzoom: PROXIED_ZOOM.min,
       maxzoom: PROXIED_ZOOM.max,
@@ -47,6 +47,11 @@ export function attachOriginal(
     if (map.getLayer(ORIGINAL_LAYER_ID)) map.setLayoutProperty(ORIGINAL_LAYER_ID, "visibility", show ? "visible" : "none");
   };
   const off = controller.subscribeTo((s) => s.original, (on) => apply(on));
+  // The Year_Switch changes the Then_Layer: the Original_View follows it.
+  const offYear = controller.subscribeTo((s) => s.then, (y) => {
+    const src = map.getSource(ORIGINAL_SOURCE_ID) as { setTiles?: (t: string[]) => unknown } | undefined;
+    src?.setTiles?.([tileTemplate(y, opts.toneVersion, "original")]);
+  });
   const onStyleLoad = (): void => {
     if (added || controller.getState().original) apply(controller.getState().original);
   };
@@ -54,6 +59,7 @@ export function attachOriginal(
   if (controller.getState().original && map.isStyleLoaded()) apply(true);
   return () => {
     off();
+    offYear();
     map.off("style.load", onStyleLoad);
   };
 }

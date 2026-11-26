@@ -8,7 +8,13 @@ import type { Map as MapLibreMap, MapMouseEvent } from "maplibre-gl";
 
 export const TAP_DELAY_MS = 300;
 
-export function attachTap(map: MapLibreMap, onTap: (at: { lat: number; lon: number }) => void): () => void {
+export interface Tap {
+  at: { lat: number; lon: number };
+  point: { x: number; y: number };
+  touch: boolean;
+}
+
+export function attachTap(map: MapLibreMap, onTap: (tap: Tap) => void): () => void {
   let timer: ReturnType<typeof setTimeout> | null = null;
   const cancel = (): void => {
     if (timer) clearTimeout(timer);
@@ -16,10 +22,14 @@ export function attachTap(map: MapLibreMap, onTap: (at: { lat: number; lon: numb
   };
   const onClick = (e: MapMouseEvent): void => {
     cancel();
-    const at = { lat: e.lngLat.lat, lon: e.lngLat.lng };
+    const tap: Tap = {
+      at: { lat: e.lngLat.lat, lon: e.lngLat.lng },
+      point: { x: e.point.x, y: e.point.y },
+      touch: (e.originalEvent as PointerEvent | undefined)?.pointerType === "touch" || "TouchEvent" in window && e.originalEvent instanceof TouchEvent,
+    };
     timer = setTimeout(() => {
       timer = null;
-      onTap(at);
+      onTap(tap);
     }, TAP_DELAY_MS);
   };
   map.on("click", onClick);

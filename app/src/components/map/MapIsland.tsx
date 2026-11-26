@@ -51,6 +51,8 @@ export interface MapIslandProps {
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 /** The Base_Switch is its own chunk, loaded once the map is live, so the Map_Chunk stays within its 300 KB (Req 29.7). */
 const BaseSwitch = dynamic(() => import("./BaseSwitch").then((m) => m.BaseSwitch), { ssr: false });
+const CompareSlider = dynamic(() => import("./BaseSwitch").then((m) => m.CompareSlider), { ssr: false });
+const LayersControl = dynamic(() => import("./BaseSwitch").then((m) => m.LayersControl), { ssr: false });
 /** The Flight (Req 17.2): 1.6 s on the `--ease` curve, cubic-bezier(.2, .7, .1, 1). */
 const FLIGHT_MS = 1600;
 function easeBezier(t: number): number {
@@ -84,6 +86,7 @@ function markFirstFrame(): void {
 
 export default function MapIsland({ toneVersion, world, onFailure, onFallbackNotice }: MapIslandProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const todayRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const [live, setLive] = useState(false);
   const [ready, setReady] = useState<{ map: MapLibreMap; controller: MapController } | null>(null);
@@ -224,6 +227,7 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
         tagRoot: mount ?? container.parentElement,
         toneVersion,
         year: thenYear,
+        today: todayRef.current ? { container: todayRef.current, createMap: (opts) => new MapLibreMap(opts) } : undefined,
       });
     });
     // The Base on the backdrop (no vignette over the paper map) and in the URL: replaceState, no history entry (Req
@@ -275,9 +279,13 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
         data-map-island="po-map-island"
         data-live={live ? "true" : "false"}
       />
+      {/* The today map of then and now (task 13.3), clipped right of the Divider; no input of its own. */}
+      <div ref={todayRef} className={styles.today} data-map-today="" data-live={live ? "true" : "false"} aria-hidden="true" />
       {live && ready ? <PinTag map={ready.map} controller={ready.controller} /> : null}
       {live ? <ZoomButtons onZoomIn={() => zoomBy(1)} onZoomOut={() => zoomBy(-1)} /> : null}
       {live && ready ? <BaseSwitch controller={ready.controller} /> : null}
+      {live && ready ? <CompareSlider controller={ready.controller} map={ready.map} /> : null}
+      {live && ready ? <LayersControl controller={ready.controller} /> : null}
     </>
   );
 }
