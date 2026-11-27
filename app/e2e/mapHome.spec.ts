@@ -12,7 +12,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
-import { isLocalUrl } from "../scripts/screens";
+import { isLocalUrl, jumpAndIdle } from "../scripts/screens";
 import { HERO_REFERENCE_POINTS } from "../src/lib/map/camera";
 import { heroScreenPx } from "../src/lib/map/heroAlign";
 import { test, expect } from "./fixtures";
@@ -263,3 +263,27 @@ for (const vp of [
     expect.soft(offServer, "requests that left the local server").toEqual([]);
   });
 }
+
+// Req 29.15 (task 17.3): no long task over 100 ms on the main thread during a scripted two-second pan at zoom 15.
+test("no long task over 100 ms during a two-second pan at zoom 15", { tag: "@world-main" }, async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/", { waitUntil: "load" });
+  await expect(page.locator("[data-hero-image] img")).toBeVisible();
+  await page.keyboard.press("Shift");
+  await expect(page.locator('[data-map-island-mount][data-first-frame="true"]')).toBeAttached({ timeout: 20_000 });
+  await jumpAndIdle(page, -73.9857, 40.7484, 15);
+  const tasks = await page.evaluate(
+    () =>
+      new Promise<number[]>((resolve) => {
+        const long: number[] = [];
+        const obs = new PerformanceObserver((list) => list.getEntries().forEach((e) => long.push(e.duration)));
+        obs.observe({ type: "longtask", buffered: false });
+        const map = (window as unknown as { __poMaps: { then: { panBy(o: [number, number], x: object): void; once(e: string, f: () => void): void } } }).__poMaps.then;
+        map.once("moveend", () => setTimeout(() => (obs.disconnect(), resolve(long)), 200));
+        map.panBy([700, 300], { duration: 2000, easing: (t: number) => t });
+      }),
+  );
+  await record("map_pan_long_tasks", { count: tasks.length, max_ms: Math.round(Math.max(0, ...tasks)) });
+  expect(Math.max(0, ...tasks), `long tasks during the pan: ${JSON.stringify(tasks.map(Math.round))}`).toBeLessThanOrEqual(100);
+});
