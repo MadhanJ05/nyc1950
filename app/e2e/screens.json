@@ -2522,11 +2522,19 @@
         "key": "PageUp"
       },
       {
+        "do": "press",
+        "key": "PageUp"
+      },
+      {
+        "do": "press",
+        "key": "ArrowRight"
+      },
+      {
         "do": "wait",
         "ms": 800
       }
     ],
     "freeze": true,
-    "note": "The seam check (nyc-map task 13.8): the Divider at 50 across the East 6th and 7th Street labels at zoom 17, so each label is drawn half on the 1951 map and half on today's; they must meet with no visible seam."
+    "note": "The seam check (nyc-map task 13.8): at zoom 17 the Divider at 62 runs through the East 7th Street label at 1440 px, so the label is drawn half on the 1951 map and half on today's; its halves must meet with no visible seam."
   }
 ]

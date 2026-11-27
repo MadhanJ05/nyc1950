@@ -299,6 +299,8 @@ function layerSpecs(stacks: GlyphStacks): Partial<Record<LayerId, LayerSpecifica
             "text-letter-spacing": 0.12,
             "text-size": 11,
             "text-allow-overlap": true,
+            // One line: the default 10 em width broke "DISTRICT 31-323 · 1950" after "31-", splitting the ED.
+            "text-max-width": 40,
             "text-variable-anchor": ["top", "bottom", "left", "right"],
             "text-radial-offset": 0.8,
           },

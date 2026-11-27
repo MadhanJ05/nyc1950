@@ -90,7 +90,7 @@
 
 .handle {
   position: absolute;
-  top: 50%;
+  top: var(--handle-y, 50%);
   left: -22px;
   display: grid;
   place-items: center;
@@ -118,11 +118,12 @@
   stroke-linejoin: round;
 }
 
-/* Below 900 px the map's bottom is under the Attribution_Line and the Bottom_Sheet, so the Layer_Tags sit just above
-   the slider handle (its 44 px box is centred at 50%), where they stay in view at peek and at half. */
+/* Below 900 px the map's bottom is under the Attribution_Line and the Bottom_Sheet, so the Layer_Tags hang under the
+   slider handle (its 44 px box is centred on --handle-y, the middle of the visible map). 56 px down clears the zoom
+   buttons, whose lower button ends 50 px under that middle on Map_Home, and the controls at the top right. */
 .tag {
   position: absolute;
-  top: calc(50% - 22px - 8px - 32px);
+  top: calc(var(--handle-y, 50%) + 56px);
   min-height: 32px;
   padding: 0 10px;
   border: 0;

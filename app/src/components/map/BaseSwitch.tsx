@@ -111,12 +111,16 @@ function useSlice<T>(controller: MapController, select: (s: MapState) => T): T {
   return v;
 }
 
-/** The visible map area of a map: left edge and width in px (right of the Panel from 900 px). */
-function visibleArea(map: Pick<MapLibreMap, "getPadding" | "getContainer">): { left: number; width: number } {
+/** The visible map area of a map in px: left edge and width (right of the Panel from 900 px), and its middle height
+ * (above the Bottom_Sheet below 900 px). */
+function visibleArea(map: Pick<MapLibreMap, "getPadding" | "getContainer">): { left: number; width: number; middle: number } {
   const p = map.getPadding();
-  const w = map.getContainer().clientWidth || window.innerWidth;
+  const el = map.getContainer();
+  const w = el.clientWidth || window.innerWidth;
+  const h = el.clientHeight || window.innerHeight;
   const left = p.left ?? 0;
-  return { left, width: Math.max(0, w - left - (p.right ?? 0)) };
+  const top = p.top ?? 0;
+  return { left, width: Math.max(0, w - left - (p.right ?? 0)), middle: top + Math.max(0, h - top - (p.bottom ?? 0)) / 2 };
 }
 
 /**
@@ -154,7 +158,8 @@ export function CompareSlider({ controller, map }: { controller: MapController; 
     if (dragging.current) controller.setDivider(pctAt(e.clientX, area.left, area.width));
   };
   return (
-    <div className={styles.divider} style={{ left: `${x}px` }} data-compare-slider="" data-map-control="compare">
+    // The handle at the middle of the visible map area, so a phone's Bottom_Sheet never covers it (`--handle-y`).
+    <div className={styles.divider} style={{ left: `${x}px`, ["--handle-y" as string]: `${area.middle}px` }} data-compare-slider="" data-map-control="compare">
       <span className={styles.line} aria-hidden="true" />
       <div
         className={styles.handle}
