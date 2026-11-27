@@ -48,12 +48,11 @@ export const LANDMARK_TEXT = {
   compare: "Compare with today",
 } as const;
 
-const STATUS: Readonly<Record<string, string>> = Object.freeze({
-  operating: "In use in 1950",
-  standing: "Standing in 1950",
-  under_construction: "Under construction in 1950",
-  closed: "Closed by 1950",
-  demolished: "Gone by 1950",
+/** The 1950 status line of each `status_1950` (a fixed string, Req 50.2). */
+export const LANDMARK_STATUS: Readonly<Record<string, string>> = Object.freeze({
+  standing: "Standing in April 1950",
+  operating: "Operating in April 1950",
+  under_construction: "Under construction in April 1950",
 });
 
 let cache: Promise<Map<string, LandmarkProps>> | null = null;
@@ -127,7 +126,7 @@ export function LandmarkCard({ world = "home", segments = null }: { world?: MapW
       {lm ? (
         <>
           {lm.today ? <p className={styles.text}>Today: {lm.today}</p> : null}
-          {lm.status_1950 && STATUS[lm.status_1950] ? <p className={styles.year}>{STATUS[lm.status_1950]}</p> : null}
+          {lm.status_1950 && LANDMARK_STATUS[lm.status_1950] ? <p className={styles.year}>{LANDMARK_STATUS[lm.status_1950]}</p> : null}
           {lm.built ? <p className={styles.text}>Built {lm.built}</p> : null}
           {lm.fate ? <p className={styles.text}>{lm.fate}</p> : null}
           {lm.note ? <p className={styles.text}>{lm.note}</p> : null}

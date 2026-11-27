@@ -83,3 +83,35 @@ def test_a_label_character_outside_latin_1_fails():
     outlines = [S.rect_outline("31-1", 60, 0, ["Wŵst End Ave"])]
     with pytest.raises(CheckFailed, match="U\\+0020"):
         L.build(edges, {}, outlines, [], table)
+
+
+# ---------- Neighbourhood_Label half (nyc-map task 7.4; Requirement 46.4) ----------
+# Every Neighbourhood_Label the Landmark_Builder writes shows the `name_1950` and `name_today` of a table Neighbourhood
+# with the same id, as drawn (an en or em dash set as a hyphen, Req 42.4), and nothing else; a Neighbourhood without a
+# point draws no label.
+import build_landmarks as BL  # noqa: E402
+from test_landmark_table import table as landmark_tables  # noqa: E402
+
+
+@settings(max_examples=100, deadline=None)
+@given(landmark_tables())
+def test_property_25_neighbourhood_labels_show_only_table_names(t):
+    fc, _server, report = BL.build(t, [], {}, {})
+    by_id = {n["id"]: n for n in t["neighborhoods"]}
+    shown = [f["properties"] for f in fc["features"] if f["properties"].get("nb")]
+    for p in shown:
+        n = by_id[p["id"]]
+        assert set(p) == {"id", "name_1950", "name_today", "nb"}
+        assert p["name_1950"] == BL._latin(n["name_1950"])
+        assert p["name_today"] == BL._latin(n.get("name_today"))
+    assert sorted(p["id"] for p in shown) == sorted(n["id"] for n in t["neighborhoods"] if n.get("point"))
+    assert sorted(report["no_point"]) == sorted(n["id"] for n in t["neighborhoods"] if not n.get("point"))
+
+
+def test_property_25_a_dash_in_a_neighbourhood_name_is_drawn_as_a_hyphen():
+    t = {"version": 1, "compiled": "2026-11-26", "landmarks": [], "neighborhoods": [
+        {"id": "nb", "name_1950": "Hell’s Kitchen – West", "name_today": "Clinton — West", "point": [-73.99, 40.76],
+         "point_source": "s", "note": None, "sources": SRC, "confidence": "high"}]}
+    fc, _s, _r = BL.build(t, [], {}, {})
+    (p,) = [f["properties"] for f in fc["features"]]
+    assert (p["name_1950"], p["name_today"]) == ("Hell’s Kitchen - West", "Clinton - West")

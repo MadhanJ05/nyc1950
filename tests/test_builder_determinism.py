@@ -64,3 +64,21 @@ def test_property_26_vanished_street_builder_is_order_free(present, outlines, rn
         b = V.build(doc, edges, {}, outs, [])
         return map_data.data_bytes(b.public), _bytes(b.server), _bytes(b.report)
     assert run(False) == run(True)
+
+
+# ---------- Landmark_Builder half (nyc-map task 7.5; Requirement 48.6) ----------
+import build_landmarks as BL  # noqa: E402
+from test_landmark_table import table as landmark_tables  # noqa: E402
+
+
+@settings(max_examples=100, deadline=None)
+@given(landmark_tables(), st.randoms(use_true_random=False))
+def test_property_26_landmark_builder_is_order_free(t, rnd):
+    def run(shuffle):
+        tt = json.loads(json.dumps(t))
+        if shuffle:
+            rnd.shuffle(tt["landmarks"])
+            rnd.shuffle(tt["neighborhoods"])
+        fc, server, report = BL.build(tt, [], {}, {})
+        return map_data.data_bytes(fc), _bytes(server), _bytes(report)
+    assert run(False) == run(True)

@@ -309,9 +309,24 @@ export function LayersControl({ controller, map }: { controller: MapController; 
   const health = useSlice(controller, (s) => s.health);
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement | null>(null);
+  const root = useRef<HTMLDivElement | null>(null);
   const panelId = "map-layers-panel";
+  // Req 53.4: activating anything outside the open control closes it and returns focus to its button.
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: Event): void => {
+      if (root.current && e.target instanceof Node && !root.current.contains(e.target)) {
+        setOpen(false);
+        button.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", outside, true);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+    };
+  }, [open]);
   return (
-    <div className={styles.layers} data-map-control="layers" onKeyDown={(e) => {
+    <div ref={root} className={styles.layers} data-map-control="layers" onKeyDown={(e) => {
       if (e.key === "Escape" && open) {
         setOpen(false);
         button.current?.focus();
