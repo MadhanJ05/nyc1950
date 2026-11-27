@@ -9,7 +9,7 @@ import type { LookupOutcome } from "../reader/types";
 import type { ResolveResponse } from "../resolver/types";
 import { districtLabelWidth, labelPoint, landingCamera, mapPadding, type Camera, type LonLat, type LonLatBox, type Viewport } from "./camera";
 import type { SearchOverlay } from "./controller";
-import { pinTagText, searchDistrictLabel } from "./overlay";
+import { districtLabelText, pinTagText } from "./overlay";
 export { mapMovedText } from "./overlay";
 
 /** The bounding box of a candidate's outer ring, or null without a geometry. */
@@ -61,7 +61,7 @@ export function searchCamera(r: ResolveResponse, v: Viewport): Camera | null {
     // Several districts: 14 to 16, the largest zoom at which their District_Labels fit apart (design section 5.1).
     const labels = r.candidates.flatMap((c) => {
       const ring = c.geometry?.type === "Polygon" ? (c.geometry.coordinates?.[0] as LonLat[] | undefined) : undefined;
-      return ring && ring.length >= 4 ? [{ at: labelPoint(ring), width: districtLabelWidth(searchDistrictLabel(c.ed)) }] : [];
+      return ring && ring.length >= 4 ? [{ at: labelPoint(ring), width: districtLabelWidth(districtLabelText(c.ed, true, v.width)) }] : [];
     });
     return landingCamera(boxes, pin, v, mapPadding(v, "half"), boxes.length > 1 ? { minZoom: 14, labels } : {});
   } catch {

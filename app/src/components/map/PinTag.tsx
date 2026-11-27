@@ -54,8 +54,10 @@ export function PinTag({ map, controller }: { map: MapLibreMap; controller: MapC
   return (
     <>
       {pin && pin.tag ? (
-        <span ref={tagRef} className={styles.anchor} aria-hidden="true" data-pin-tag="">
-          <span className={styles.tag}>{pin.tag}</span>
+        // Keyed by the Pin, so a new Search's tag makes its entrance (task 8.3), only on a map already live: a direct
+        // load shows it at once.
+        <span key={`${pin.lon},${pin.lat}`} ref={tagRef} className={styles.anchor} aria-hidden="true" data-pin-tag="">
+          <span className={`${styles.tag} ${controller.getState().firstFrame ? styles.enter : ""}`}>{pin.tag}</span>
         </span>
       ) : null}
       {mid && overlay.vanished?.label ? (

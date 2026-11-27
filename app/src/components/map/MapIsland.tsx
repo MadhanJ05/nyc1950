@@ -24,13 +24,13 @@ import { getVersion, getWorkerUrl as workerSource, LngLat, Map as MapLibreMap, s
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { HOME_CAMERA, mapPadding, tileLevelsFor, tilesForCamera, viewportClass, type Viewport } from "@/lib/map/camera";
-import { getMapController, type FlyRequest, type MapController } from "@/lib/map/controller";
+import { getMapController, type FlyRequest, type MapController, type SearchOverlay } from "@/lib/map/controller";
 import { ESTIMATED_RING_ICON } from "@/lib/map/layers";
 import { clampCentre, developMs, initialThenCamera, mapWorkerPath, thenMapOptions } from "@/lib/map/mapOptions";
 import { viewFallbackNoticeShown, type MapFailure } from "@/lib/map/notice";
 import { parseCameraQuery } from "@/lib/map/cameraUrl";
 import { MAP_DATA_SOURCE } from "@/lib/map/dataGate";
-import { drawOverlay, estimatedRingImage, overlayData } from "@/lib/map/overlay";
+import { drawOverlay, estimatedRingImage, fadeInOverlay, overlayData } from "@/lib/map/overlay";
 import { MARK_FIRST_FRAME, MARK_INTENT, MEASURE_FIRST_FRAME } from "@/lib/map/marks";
 import { registerTileProtocol } from "@/lib/map/protocol";
 import { buildStyle, RASTER_LAYER_ID } from "@/lib/map/style";
@@ -233,7 +233,17 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
     const paintOverlay = (): void => drawOverlay(map, overlayData(controller.getState().overlay));
     // Before the style has loaded there is no source, so `drawOverlay` does nothing and `style.load` paints it.
     map.on("style.load", paintOverlay);
-    const offOverlay = controller.subscribeTo((s) => s.overlay, paintOverlay);
+    // A new Search's overlay on a live map makes its entrance (task 8.3); a direct load, drawn before the first frame,
+    // and a Pin_Tag text change (the same districts and Pin) show at once.
+    const overlayKey = (o: SearchOverlay): string => `${o.districts.map((d) => d.ed).join(",")}|${o.pin ? `${o.pin.lon},${o.pin.lat}` : ""}`;
+    let shownKey = overlayKey(controller.getState().overlay);
+    const offOverlay = controller.subscribeTo((s) => s.overlay, (o) => {
+      paintOverlay();
+      const key = overlayKey(o);
+      const fresh = key !== shownKey && key !== "|";
+      shownKey = key;
+      if (fresh && controller.getState().firstFrame) fadeInOverlay(map, reduced);
+    });
     paintOverlay();
     // The explore layers and Map_Data gate, "Show original" and the Base (tasks 6.13, 6.15, 6A.10, 6B.5): one chunk of
     // their own, attached as soon as it arrives.

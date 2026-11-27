@@ -48,7 +48,7 @@ const FADE_BY_SET: Partial<Record<MapDataSet, LayerId[]>> = {
 };
 
 export { searchDistrictLabel } from "./overlay";
-import { searchDistrictLabel } from "./overlay";
+import { districtLabelText } from "./overlay";
 
 type Feature = { type: "Feature"; properties: Record<string, string>; geometry: object };
 
@@ -57,13 +57,15 @@ export function searchLabelFeatures(
   districts: MapState["overlay"]["districts"],
   zoom: number,
   view: [number, number, number, number],
+  /** The map's width in px: below 900 px several districts are labelled by their ED alone (`districtLabelText`). */
+  width = 1440,
 ): { type: "FeatureCollection"; features: Feature[] } {
   const features: Feature[] = [];
   const several = districts.length > 1;
   for (const d of districts) {
     const ring = d.geometry?.type === "Polygon" ? (d.geometry.coordinates?.[0] as LonLat[] | undefined) : undefined;
     if (!ring || ring.length < 4) continue;
-    const label = searchDistrictLabel(d.ed);
+    const label = districtLabelText(d.ed, several, width);
     const edge = !several && zoom >= LABEL_ZOOM.searchLabelEdge ? longestEdgeInView(ring, view) : null;
     features.push(
       edge
@@ -132,12 +134,8 @@ export function attachExplore(map: MapLibreMap, controller: MapController, opts:
     const src = map.getSource(SEARCH_LABELS_SOURCE) as GeoJSONSource | undefined;
     if (!src) return;
     const b = map.getBounds();
-    const data = searchLabelFeatures(controller.getState().overlay.districts, map.getZoom(), [
-      b.getWest(),
-      b.getSouth(),
-      b.getEast(),
-      b.getNorth(),
-    ]);
+    const width = map.getContainer?.()?.clientWidth || (typeof window === "undefined" ? 1440 : window.innerWidth);
+    const data = searchLabelFeatures(controller.getState().overlay.districts, map.getZoom(), [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], width);
     void src.setData(data as Parameters<GeoJSONSource["setData"]>[0]);
   };
 

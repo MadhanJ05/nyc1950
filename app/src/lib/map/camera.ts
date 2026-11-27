@@ -212,11 +212,13 @@ const MONO_ADVANCE_EM = 0.6;
 export const districtLabelWidth = (text: string): number =>
   [...text].length * DISTRICT_LABEL_BOX.size * (MONO_ADVANCE_EM + DISTRICT_LABEL_BOX.tracking);
 
-/** The largest quarter-step zoom from `from` down to 14 at which the label boxes fit with no overlap, or null. */
+/** The largest zoom, `from` itself or a quarter step below it down to 14, at which the label boxes fit apart, or null. */
 export function labelFitZoom(camera: Camera, labels: readonly { at: LonLat; width: number }[], v: Viewport, p: Padding, from: number): number | null {
   const L = DISTRICT_LABEL_BOX;
   const h = L.size * L.lineHeight;
-  for (let z = Math.floor(from * 4) / 4; z >= LANDING_ZOOM.severalMin - 1e-9; z -= 0.25) {
+  const zooms = [from];
+  for (let z = Math.ceil(from * 4) / 4 - 0.25; z >= LANDING_ZOOM.severalMin - 1e-9; z -= 0.25) if (z < from - 1e-9) zooms.push(z);
+  for (const z of zooms) {
     const c = { ...camera, zoom: z };
     const boxes = labels.map(({ at, width }) => {
       const [x, y] = project(c, v, p, at);

@@ -140,6 +140,14 @@ export function estimatedRingImage(pixelRatio = 2): { width: number; height: num
 export const searchDistrictLabel = (ed: string): string => `DISTRICT ${ed} · 1950`;
 
 /**
+ * The District_Label of one of several searched districts (owner decision, 27 Nov 2026): below 900 px only the ED,
+ * "31-321", the style of the explore District_Labels, so that several fit apart on a phone; the Panel names them in
+ * full. One district, or 900 px and wider, keeps "DISTRICT 31-321 · 1950".
+ */
+export const districtLabelText = (ed: string, several: boolean, width: number): string =>
+  several && width < 900 ? ed : searchDistrictLabel(ed);
+
+/**
  * The polite announcement of a Search's arrival (Req 17.13): "Map moved to 74 E 7th St, district 31-533", the EDs
  * joined by "and" for several ("districts 31-321, 31-337 and 31-338"), and only the address when no district is known.
  */
@@ -148,4 +156,50 @@ export function mapMovedText(address: string, eds: readonly string[]): string {
   if (eds.length === 0) return `Map moved to ${a}`;
   if (eds.length === 1) return `Map moved to ${a}, district ${eds[0]}`;
   return `Map moved to ${a}, districts ${eds.slice(0, -1).join(", ")} and ${eds[eds.length - 1]}`;
+}
+
+/**
+ * The entrance of a Search's overlay (nyc-map Req 17.5, task 8.3; owner decision 27 Nov 2026): the District_Overlays,
+ * Vanished_Segment and District_Labels fade in over 500 ms, then the Pin fades from 0.6 to full over 300 ms (the
+ * Pin_Tag does the same in CSS, PinTag.module.css). Each layer goes back to its own style opacity. Nothing runs under
+ * reduced motion; the caller runs it only for a Search on a live map, never on a direct load.
+ */
+export const OVERLAY_ENTRANCE = {
+  layers: ["search-district-fill", "search-district-line", "search-district-dash", "search-vanished-casing", "search-vanished-line", "search-district-label", "search-district-label-edge"],
+  pins: ["pin-halo", "pin", "pin-estimated"],
+  ms: 500,
+  pinMs: 300,
+  pinFrom: 0.6,
+} as const;
+
+type FadeMap = Pick<MapLibreMap, "getLayer" | "getPaintProperty" | "setPaintProperty">;
+const OPACITY: Readonly<Record<string, string[]>> = { fill: ["fill-opacity"], line: ["line-opacity"], circle: ["circle-opacity", "circle-stroke-opacity"], symbol: ["text-opacity", "icon-opacity"] };
+const styleOpacity = new Map<string, unknown>();
+
+export function fadeInOverlay(map: FadeMap, reducedMotion: boolean, nextFrame: (f: () => void) => void = (f) => void requestAnimationFrame(f)): void {
+  if (reducedMotion) return;
+  const steps: { id: string; prop: string; target: unknown; from: number; ms: number; delay: number }[] = [];
+  const E = OVERLAY_ENTRANCE;
+  for (const [ids, from, ms, delay] of [[E.layers, 0, E.ms, 0], [E.pins, E.pinFrom, E.pinMs, E.ms]] as const) {
+    for (const id of ids) {
+      const layer = map.getLayer(id) as { type?: string } | undefined;
+      for (const prop of OPACITY[layer?.type ?? ""] ?? []) {
+        const key = `${id}|${prop}`;
+        if (!styleOpacity.has(key)) styleOpacity.set(key, map.getPaintProperty(id, prop as never) ?? 1);
+        steps.push({ id, prop, target: styleOpacity.get(key), from, ms, delay });
+      }
+    }
+  }
+  for (const s of steps) {
+    map.setPaintProperty(s.id, `${s.prop}-transition` as never, { duration: 0, delay: 0 } as never);
+    // A number fades from `from` times itself; a style expression (none today) is simply set back below.
+    const start = s.from === 0 ? 0 : typeof s.target === "number" ? s.from * s.target : s.target;
+    map.setPaintProperty(s.id, s.prop as never, start as never);
+  }
+  nextFrame(() => {
+    for (const s of steps) {
+      map.setPaintProperty(s.id, `${s.prop}-transition` as never, { duration: s.ms, delay: s.delay } as never);
+      map.setPaintProperty(s.id, s.prop as never, s.target as never);
+    }
+  });
 }

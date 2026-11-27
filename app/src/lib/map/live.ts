@@ -12,6 +12,7 @@ import { PLACE_SOURCE } from "./layers";
 import { attachOriginal } from "./original";
 import { regionDescription, regionName } from "./region";
 import type { CameraUrlState } from "./cameraUrl";
+import { attachRecordHistory } from "./recordHistory";
 import { attachUrlSync } from "./urlSync";
 import { IN_VIEW_EVENT, landmarksInView, nearestScreenPoint, OPEN_LANDMARK_EVENT, type InViewFeature } from "./landmarksInView";
 import { visibleCentre } from "./visible";
@@ -204,6 +205,7 @@ export function attachLive(map: MapLibreMap, controller: MapController, o: LiveO
     attachRegion(map, controller),
     attachInView(map, controller),
     attachUrlSync(map, controller, o.url ?? { camera: null, base: controller.getState().base, card: null }),
+    attachRecordHistory(controller),
     o.today
       ? attachToday(map, controller, { ...o.today, toneVersion: o.toneVersion, reducedMotion: o.reducedMotion, origin: o.origin })
       : () => {},

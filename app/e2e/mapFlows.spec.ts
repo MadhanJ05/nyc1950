@@ -162,6 +162,15 @@ for (const vp of VIEWPORTS) {
       await expect(heading).toBeVisible();
       expect(await page.locator("[data-person]").count()).toBe(rows);
 
+      // 11.2 (owner decision 27 Nov): a card opened on a record is one history entry; the browser's Back closes it.
+      await clickMapAt(page, LOT_74.lon, LOT_74.lat);
+      await expect(card).toBeVisible({ timeout: 15_000 });
+      await page.goBack();
+      await expect(card).toHaveCount(0);
+      await expect(heading).toBeVisible();
+      expect(new URL(page.url()).pathname).toBe("/record/manhattan/74-E-7th-St");
+      expect(await page.locator("[data-person]").count()).toBe(rows);
+
       await live(page, "/record/manhattan/74-E-7th-St?at=40.72728,-73.98664,15z");
       expect(await onMap(page, (m) => m.then.getZoom()), "the Camera_URL camera wins").toBeCloseTo(15, 1);
       expect(reads).toEqual([]);

@@ -45,3 +45,24 @@
   color: var(--oxblood);
   transform: translate(-50%, calc(-100% - 5px));
 }
+
+/* The Pin_Tag's entrance with a new Search (task 8.3): from 0.6 to full over 300 ms, after the overlay's 500 ms fade
+   (lib/map/overlay.ts OVERLAY_ENTRANCE). None under reduced motion. */
+.enter {
+  animation: pin-tag-enter 300ms var(--ease) 500ms both;
+}
+
+@keyframes pin-tag-enter {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter {
+    animation: none;
+  }
+}
