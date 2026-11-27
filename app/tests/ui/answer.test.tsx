@@ -254,7 +254,27 @@ describe("the Partial_Answer says each number once", () => {
     expect(count(text, report.total_pages)).toBe(1);
     // Req 3.2: the Pages_Read_List per ED, the budget statement and the Partial_Retry stay.
     for (const d of report.districts) expect(list.textContent).toContain(`District ${d.ed}`);
-    expect(container.textContent).toContain("Today's reading limit was reached");
+    // nyc-map task 8.6 (Req 55.1): the reading limit is stated once, by the lead or by the budget statement.
+    expect(container.textContent!.match(/reading limit was reached/gi)).toHaveLength(1);
     expect(container.querySelectorAll("[data-partial-retry]").length).toBe(1);
+  });
+});
+
+describe("nyc-map task 8.7: the partial answer's budget sentence, and the miss screen's fonts", () => {
+  it("states the reading limit once", async () => {
+    const { partialStatements } = await import("../../src/lib/ui/answer");
+    expect(partialStatements({ stop: "daily_budget", message: "We read 12 of 30 pages. Today's reading limit was reached." }).budget).toBe(false);
+    expect(partialStatements({ stop: "daily_budget", message: "We read 12 of 30 pages." }).budget).toBe(true);
+    expect(partialStatements({ stop: "cap_pages", message: "We read 12 of 30 pages." }).budget).toBe(false);
+  });
+
+  it("sets the Offline demo body in the Text_Font and only the heading in the Display_Font", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const css = readFileSync(join(__dirname, "..", "..", "src", "components", "PlacementScreen", "PlacementScreen.module.css"), "utf8");
+    const tsx = readFileSync(join(__dirname, "..", "..", "src", "components", "FixtureMiss", "FixtureMiss.tsx"), "utf8");
+    expect(css).toMatch(/\.leadText \{[^}]*font-family: var\(--f-text\)/);
+    expect(css).toMatch(/\.heading \{[^}]*font-family: var\(--f-display\)/);
+    expect(tsx).toContain("styles.leadText");
   });
 });

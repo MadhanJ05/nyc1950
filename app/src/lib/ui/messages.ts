@@ -356,7 +356,10 @@ export const PROGRESS_TEXT = {
   /** The found line shown for a moment in the lamp frame. */
   foundAlt: "The matching line, as written on the 1950 census page",
   /** The primary ledger line of a one-ED Lookup (nyc-map Req 4.1): `District 31-533 \u00b7 sheet 3 of 27`. */
-  scanning: (ed: string, scanned: number, total: number): string => `District ${ed} \u00b7 sheet ${scanned} of ${total}`,
+  // nyc-map task 8.4 (Req 4.4): before the first sheet is finished the line counts the sheets, so it never reads
+  // "sheet 0 of n".
+  scanning: (ed: string, scanned: number, total: number): string =>
+    scanned < 1 ? `District ${ed} \u00b7 ${total} ${total === 1 ? "sheet" : "sheets"}` : `District ${ed} \u00b7 sheet ${scanned} of ${total}`,
 } as const;
 
 /**

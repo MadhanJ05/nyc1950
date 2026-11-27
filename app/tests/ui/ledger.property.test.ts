@@ -2,7 +2,8 @@
 // Validates: Requirements 4.1, 4.2, 4.4
 //
 // Subject: `ledgerLines` of app/src/lib/ui/ledger.ts. For any Ledger state in the ranges below, the primary line is
-// at most LEDGER_PRIMARY_MAX (40) characters and has the "District {ED} · sheet {k} of {n}" form for one ED or the
+// at most LEDGER_PRIMARY_MAX (40) characters and has the "District {ED} · sheet {k} of {n}" form for one ED ("District
+// {ED} · {n} sheets" before the first sheet is finished, nyc-map task 8.4) or the
 // "District {ED} · {i} of {m} districts" form for several; the detail line is null or at most LEDGER_DETAIL_MAX (48)
 // characters, and neither line holds a Boundary_Text Side or the Place_Label.
 //
@@ -90,7 +91,10 @@ describe("Property 3: The calm ledger fits its length caps", () => {
         const form =
           l.edCount > 1
             ? new RegExp(`^District ${escape(l.ed)} \u00b7 ${l.edIndex} of ${l.edCount} districts$`)
-            : new RegExp(`^District ${escape(l.ed)} \u00b7 sheet ${l.scanned} of ${l.total}$`);
+            : l.scanned < 1
+              ? // nyc-map task 8.4: before the first sheet is finished, the sheets are counted.
+                new RegExp(`^District ${escape(l.ed)} \u00b7 ${l.total} ${l.total === 1 ? "sheet" : "sheets"}$`)
+              : new RegExp(`^District ${escape(l.ed)} \u00b7 sheet ${l.scanned} of ${l.total}$`);
         expect(primary).toMatch(form);
         expect(detail).not.toBe("");
         if (detail !== null) expect(detail.length).toBeLessThanOrEqual(LEDGER_DETAIL_MAX);

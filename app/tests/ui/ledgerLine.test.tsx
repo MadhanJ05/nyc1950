@@ -20,7 +20,8 @@ const several = (over: Partial<Ledger>): Ledger =>
 
 describe("ledgerLines", () => {
   it("one ED: the sheet counter, then the estimate and the failed pages on the detail line", () => {
-    expect(ledgerLines(base)).toEqual({ primary: "District 31-533 \u00b7 sheet 0 of 35", detail: null });
+    // nyc-map task 8.5: no "sheet 0"; the sheets are counted until the first one is finished.
+    expect(ledgerLines(base)).toEqual({ primary: "District 31-533 \u00b7 35 sheets", detail: null });
     expect(ledgerLines({ ...base, scanned: 18, read: 18, etaSeconds: 140 })).toEqual({
       primary: "District 31-533 \u00b7 sheet 18 of 35",
       detail: "About 3 minutes left",

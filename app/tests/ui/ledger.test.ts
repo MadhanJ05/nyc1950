@@ -138,3 +138,13 @@ describe("the ledger length caps over every Fixture_Scenario (Req 4.4)", () => {
     expect(all.some((c) => c.detail?.includes("couldn't be read") === true)).toBe(true);
   });
 });
+
+describe("the first sheet (nyc-map tasks 8.4, 8.5; Req 4.4, 4.6)", () => {
+  it("counts the sheets until one is finished, then reads sheet k of n, and never sheet 0", async () => {
+    const { PROGRESS_TEXT } = await import("@/lib/ui/messages");
+    expect(PROGRESS_TEXT.scanning("31-533", 0, 34)).toBe("District 31-533 · 34 sheets");
+    expect(PROGRESS_TEXT.scanning("31-533", 1, 34)).toBe("District 31-533 · sheet 1 of 34");
+    expect(PROGRESS_TEXT.scanning("31-533", 0, 1)).toBe("District 31-533 · 1 sheet");
+    for (let k = 0; k <= 40; k++) expect(PROGRESS_TEXT.scanning("31-533", k, 40)).not.toContain("sheet 0");
+  });
+});

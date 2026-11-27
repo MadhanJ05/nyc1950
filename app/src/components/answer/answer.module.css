@@ -4,7 +4,8 @@
 .counts { margin: 0; display: grid; gap: 4px; color: var(--surface-fg); }
 .count { margin: 0; }
 .budget { margin: 0; color: var(--surface-fg-strong); max-width: 52ch; }
-.retry { justify-self: start; padding: 10px 18px; font: inherit; cursor: pointer; border: 1px solid var(--surface-rule); background: transparent; color: var(--surface-fg-strong); }
+/* "Search again" (nyc-map task 8.6, Req 55.3): its own block of space above it, at least 44 x 44 px, touching nothing. */
+.retry { justify-self: start; margin-block-start: var(--space-block, 16px); min-height: 44px; min-inline-size: 44px; padding: 10px 18px; font: inherit; cursor: pointer; border: 1px solid var(--surface-rule); background: transparent; color: var(--surface-fg-strong); }
 .hint { margin: 0; color: var(--surface-fg); }
 .section { display: grid; gap: 12px; }
 .sectionHeading { margin: 0; }

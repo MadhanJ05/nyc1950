@@ -24,7 +24,7 @@ export function FixtureMiss({
       address={address}
       heading={FIXTURE_MISS_TEXT.heading}
       lead={
-        <p className={styles.lead} data-fixture-miss="">
+        <p className={styles.leadText} data-fixture-miss="">
           {FIXTURE_MISS_TEXT.body}
         </p>
       }

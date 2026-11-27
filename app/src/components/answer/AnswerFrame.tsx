@@ -7,7 +7,7 @@ import { SearchedDistrictsMap } from "./SearchedDistrictsMap";
 import { ReportLink } from "@/components/ReportLink/ReportLink";
 import type { LookupStarted, SearchReport } from "@/lib/reader/types";
 import type { ResolveResponse } from "@/lib/resolver/types";
-import { districtsRead } from "@/lib/ui/answer";
+import { districtsRead, partialStatements } from "@/lib/ui/answer";
 import type { AssetVersions } from "@/lib/ui/evidence";
 import { ANSWER_TEXT, RECORD_TEXT } from "@/lib/ui/messages";
 import type { ViewerOpen } from "@/lib/ui/pageViewer";
@@ -79,7 +79,7 @@ export function AnswerFrame({
           <div className={styles.counts} data-partial-counts="">
             {/* The lead (`report.message`) already states pages_read, total_pages and every per-cause count (nyc-map
                 Req 3.1), so this block repeats none of them: only the budget statement and the Partial_Retry. */}
-            {report.stop === "daily_budget" && <p className={styles.budget}>{ANSWER_TEXT.budgetStop}</p>}
+            {partialStatements(report).budget && <p className={styles.budget}>{ANSWER_TEXT.budgetStop}</p>}
             {onRetry !== undefined && report.retry === "same_search" && (
               <>
                 <button type="button" className={styles.retry} onClick={onRetry} data-partial-retry="">

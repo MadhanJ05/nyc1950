@@ -45,3 +45,12 @@ export function districtsRead(started: Pick<LookupStarted, "eds"> | null, report
     return { ed: d.ed, placeId: d.place_id, read: d.pages_read, total: d.total_pages, ranges: pages.length > 0 ? compressRanges(nums) : "" };
   });
 }
+
+/**
+ * The statements of a Partial_Answer beyond its lead (nyc-map task 8.6; Req 55.1): the budget sentence only when the
+ * stop was the daily budget and the Search_Report `message` (the lead, shown verbatim) does not already say the
+ * reading limit was reached, so it is said once.
+ */
+export function partialStatements(report: Pick<SearchReport, "stop" | "message">): { budget: boolean } {
+  return { budget: report.stop === "daily_budget" && !/reading limit was reached/i.test(report.message) };
+}
