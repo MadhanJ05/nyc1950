@@ -2763,6 +2763,18 @@
         "message": "This address no longer exists. The 1950 district is inferred from its block position. We couldn't place this address exactly. We'll check the census pages of the districts where this street runs."
       },
       "expect": "Resolve status street_position: the real resolver over the committed outlines with no geocoder match; the street names more than 4 districts, so the 4 ranked by house-number range come first (no range data for this street, so ascending ED). Scanned with no choice; ends not_found."
+    },
+    {
+      "id": "post_1950",
+      "world": "main",
+      "address": "331 E 6th St",
+      "city": "New York, NY",
+      "house_number": "331",
+      "street": "E 6th St",
+      "eds": [
+        "31-533"
+      ],
+      "expect": "The real resolver places it in ED 31-533 from the committed geocode cache (one Census lookup, 26 Nov 2026); no recorded page holds house 331, so the Lookup ends not found, and the lot index says the building there went up in 2012: the Post_1950_Notice is the first sentence (nyc-map Req 20.2, 35.8). No Person_Record is written for it."
     }
   ]
 }

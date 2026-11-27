@@ -952,6 +952,32 @@
     }
    ]
   },
+  "331 E 6TH ST|NEW YORK|NY|": {
+   "kind": "geographies",
+   "v": 1,
+   "request": {
+    "street": "331 E 6th St",
+    "city": "New York",
+    "state": "NY",
+    "zip": null
+   },
+   "matches": [
+    {
+     "matched": "331 E 6TH ST, NEW YORK, NY, 10003",
+     "zip": "10003",
+     "pre": "e",
+     "lat": 40.727137338893,
+     "lon": -73.98775331483,
+     "side_point": {
+      "lat": 40.7271968,
+      "lon": -73.9871476
+     },
+     "tiger_side": "L",
+     "tiger_line_id": "59654042",
+     "block_geoid": "360610038006000"
+    }
+   ]
+  },
   "3657 N JANSSEN AVE|CHICAGO|IL|": {
    "kind": "geographies",
    "v": 1,

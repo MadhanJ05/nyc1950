@@ -3,6 +3,11 @@
 // NETWORK. THE USER RUNS THIS EXPLICITLY, never an agent, hook or test:
 //
 //     npm --prefix app run geocode:refresh
+//     npm --prefix app run geocode:refresh -- --address "331 E 6th St, New York, NY"
+//
+// With `--address "<street>, <City>, <ST>"` it sends one request, for that address only, and adds or
+// replaces its entry; the Fixture_Set lists are not read. That is for a Fixture_Scenario address outside
+// the eval lists (nyc-map task 12.3: 331 E 6th St, looked up once with the owner's approval, 26 Nov 2026).
 //
 // It sends one free US Census Geocoder `geographies/onelineaddress` request for each of the 64
 // Fixture_Set addresses (29 in resolver_addresses_round1.json, 35 in resolver_addresses_nyc_boston.json),
@@ -195,16 +200,30 @@ function describeOld(old: OldEntry): string {
   return "no previous entry";
 }
 
-export async function main(): Promise<number> {
+/**
+ * The one address of `--address "<street>, <City>, <ST>"`, as a Fixture with the id `address`; `null` when the flag is
+ * absent. Throws on a flag with no value or a value that is not "street, City, ST".
+ */
+export function addressArg(argv: readonly string[]): Fixture | null {
+  const i = argv.indexOf("--address");
+  if (i < 0) return null;
+  const v = argv[i + 1]?.trim() ?? "";
+  const m = /^(.+?),\s*([^,]+,\s*[A-Za-z]{2})$/.exec(v);
+  if (!m) throw new Error('--address needs "<street>, <City>, <ST>"');
+  return { id: "address", state: "", city: "", truthEd: "", address: m[1].trim(), cityState: m[2].trim() };
+}
+
+export async function main(argv: readonly string[] = process.argv.slice(2)): Promise<number> {
   let fixtures: Fixture[];
   try {
-    fixtures = await loadFixtures();
+    const one = addressArg(argv);
+    fixtures = one ? [one] : await loadFixtures();
+    if (!one && fixtures.length !== EXPECTED_FIXTURE_COUNT) {
+      console.error(`expected ${EXPECTED_FIXTURE_COUNT} fixture addresses, found ${fixtures.length}; no request sent`);
+      return 2;
+    }
   } catch (e) {
     console.error(e instanceof Error ? e.message : "cannot load fixtures");
-    return 2;
-  }
-  if (fixtures.length !== EXPECTED_FIXTURE_COUNT) {
-    console.error(`expected ${EXPECTED_FIXTURE_COUNT} fixture addresses, found ${fixtures.length}; no request sent`);
     return 2;
   }
   const cache = new FileGeocodeCache({ path: GEOCODE_CACHE_PATH, readOnly: false });

@@ -1807,6 +1807,28 @@
   },
   {
     "screen": "map-record",
+    "state": "post1950",
+    "path": "/record/manhattan/331-E-6th-St",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-post-notice]"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 2600
+      }
+    ],
+    "freeze": true,
+    "note": "The post_1950 scenario: the not-found answer opens with \"This building went up in 2012, after the census.\" (nyc-map task 12.4)"
+  },
+  {
+    "screen": "map-record",
     "state": "disclosed",
     "path": "/record/manhattan/74-E-7th-St",
     "world": "main",

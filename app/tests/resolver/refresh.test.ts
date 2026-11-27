@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  addressArg,
   EXPECTED_FIXTURE_COUNT,
   loadFixtures,
   refreshGeocodeCache,
@@ -69,6 +70,19 @@ describe("requestFor", () => {
     });
     const url = buildGeocodeUrl(requestFor(fx("bos00", "9 Green St", "Boston, MA")));
     expect(new URL(url).searchParams.get("address")).toBe("9 Green St, Boston, MA");
+  });
+});
+
+describe("addressArg (--address, one lookup)", () => {
+  it("is null without the flag, and one Fixture for \"street, City, ST\"", () => {
+    expect(addressArg([])).toBeNull();
+    const f = addressArg(["--address", "331 E 6th St, New York, NY"])!;
+    expect(requestFor(f)).toEqual({ street: "331 E 6th St", city: "New York", state: "NY", zip: null });
+  });
+
+  it("refuses a flag with no value or without a City, ST", () => {
+    expect(() => addressArg(["--address"])).toThrow(/--address/);
+    expect(() => addressArg(["--address", "331 E 6th St"])).toThrow(/--address/);
   });
 });
 

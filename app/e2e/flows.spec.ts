@@ -113,3 +113,29 @@ test("the route guard fails a test that requests a non-local URL, and nothing le
   // The real guard would turn `blocked` into a failing expectation; this is the same assertion, negated.
   expect(() => expect(blocked, "requests that left the local server").toEqual([])).toThrow();
 });
+
+// nyc-map task 12.4 (Req 20.2, 35.1, 35.7): the `post_1950` Fixture_Scenario. 331 E 6th St resolves to ED 31-533 from the
+// committed geocode cache, no recorded page holds house 331, and the lot index says the building went up in 2012, so the
+// answer's first sentence is the Post_1950_Notice, before the heading, at both Viewports.
+for (const vp of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(`at ${vp.width} px a building that went up after 1950 is said first (post_1950)`, { tag: "@world-main" }, async ({ page }) => {
+    await page.setViewportSize(vp);
+    await page.goto("/record/manhattan/331-E-6th-St", { waitUntil: "load" });
+    const notice = page.locator("[data-post-notice]");
+    await expect(notice).toBeVisible({ timeout: 60_000 });
+    await expect(notice).toHaveText(/^This building went up in 2012, after the census\./);
+    const answer = page.locator('[data-answer="not_found"]');
+    await expect(answer).toBeVisible();
+    // First in the answer: the notice comes before the heading and the lead message.
+    const order = await answer.evaluate((root) => {
+      const n = root.querySelector("[data-post-notice]")!;
+      const h = root.querySelector("h1")!;
+      return n.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING;
+    });
+    expect(order).toBeTruthy();
+    await expect(page.locator("[data-person]")).toHaveCount(0);
+  });
+}
