@@ -7,6 +7,7 @@ import { dividerX, pctAt, stepDivider } from "@/lib/map/divider";
 import { pressAndHold } from "@/lib/map/press";
 import { openPlaceAt } from "@/lib/map/place";
 import { visibleCentre } from "@/lib/map/visible";
+import { markerName } from "@/lib/map/exhibitionMarkers";
 import styles from "./BaseSwitch.module.css";
 
 /**
@@ -255,6 +256,51 @@ export function WhatsHere({ controller, map }: { controller: MapController; map:
       </button>
       {focus && centre ? <span className={styles.focusCrosshair} style={{ left: centre.x, top: centre.y }} aria-hidden="true" data-crosshair="" /> : null}
     </>
+  );
+}
+
+/**
+ * The Exhibition_Markers (nyc-map task 15.2; Req 24.5, 27.6, 27.8): one link per marker, its house number only, named
+ * "{house number} {street}, record", opening the Record_URL, in Street_Index order (the DOM order is the keyboard
+ * order). Placed over the map with `map.project` on every render, as the Pin_Tag is. None while the overlay has none.
+ */
+export function ExhibitionMarkers({ controller, map }: { controller: MapController; map: MapLibreMap }) {
+  const markers = useSlice(controller, (s) => s.overlay.markers ?? null);
+  const refs = useRef<(HTMLAnchorElement | null)[]>([]);
+  useEffect(() => {
+    if (!markers || markers.length === 0) return;
+    const write = (): void => {
+      markers.forEach((m, i) => {
+        const a = refs.current[i];
+        if (!a) return;
+        const p = map.project([m.lon, m.lat]);
+        a.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) translate(-50%, -50%)`;
+      });
+    };
+    write();
+    map.on("render", write);
+    return () => {
+      map.off("render", write);
+    };
+  }, [map, markers]);
+  if (!markers || markers.length === 0) return null;
+  return (
+    <div className={styles.markers} data-exhibition-markers="">
+      {markers.map((m, i) => (
+        <a
+          key={`${m.house} ${m.street}`}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
+          href={m.href}
+          className={styles.marker}
+          aria-label={markerName(m)}
+          data-exhibition-marker=""
+        >
+          {m.house}
+        </a>
+      ))}
+    </div>
   );
 }
 

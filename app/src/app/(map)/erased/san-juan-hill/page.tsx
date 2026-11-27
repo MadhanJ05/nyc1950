@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { ExhibitionView } from "@/components/Exhibition/Exhibition";
 import { MapExhibition } from "@/components/map/MapExhibition";
 import { HOOD_INFO, loadExhibition } from "@/lib/content/exhibition";
+import { exhibitionMarkersFor } from "@/lib/content/exhibitionPositions";
 import { loadStreetIndex } from "@/lib/content/streetIndex";
+import { fixtureGeocodeCache } from "@/lib/fixtures/resolve";
+import { createBlockRuleLoader } from "@/lib/resolver/blockRule";
+import { loadCoverageTable } from "@/lib/resolver/coverage";
 import path from "node:path";
 import { getDataset } from "@/lib/resolver/dataset";
 import styles from "./page.module.css";
@@ -26,10 +30,19 @@ export default async function SanJuanHillMap() {
     const o = dataset.cities.manhattan.byEd.get(ed);
     return o ? [{ ed, sides: [...o.sides], geometry: o.geometry }] : [];
   });
+  // Req 24.5, 24.6 (task 15.2): a marker for each Street_Index house with a position from the committed Geocode_Cache
+  // or the offline Position_Estimate. With no cached Page_Scan there is no house, so no marker and no resolver call.
+  const dataRoot = path.join(process.cwd(), "data");
+  const markers = await exhibitionMarkersFor(index, {
+    dataset: () => Promise.resolve(dataset),
+    coverage: () => loadCoverageTable(),
+    blockRule: createBlockRuleLoader({ dataRoot }),
+    cache: fixtureGeocodeCache(),
+  });
   return (
     <div className={styles.exhibition} data-map-exhibition="">
       <ExhibitionView exhibition={exhibition} index={index} />
-      <MapExhibition districts={districts} />
+      <MapExhibition districts={districts} markers={markers} />
     </div>
   );
 }

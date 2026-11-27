@@ -278,3 +278,37 @@
     right: 16px;
   }
 }
+
+/* The Exhibition_Markers (task 15.2): house-number links over the map, placed by transform; no layout space. */
+.markers {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 85%, transparent);
+  color: var(--paper);
+  font-family: var(--f-data);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  pointer-events: auto;
+  white-space: nowrap;
+}
+
+.marker:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 2px;
+}

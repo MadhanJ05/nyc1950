@@ -16,6 +16,7 @@
 // here selects, ranks or offers a district (Req 17.12).
 
 import type { HereResponse } from "../here/here";
+import type { ExhibitionMarker } from "./exhibitionMarkers";
 import type { Candidate } from "../resolver/types";
 import type { Camera, SheetState } from "./camera";
 
@@ -33,6 +34,8 @@ export interface SearchOverlay {
   districts: { ed: string; sides: string[]; geometry: Candidate["geometry"] }[];
   pin: { lon: number; lat: number; estimated: boolean; tag: string } | null;
   vanished: { geometry: unknown; label: string } | null;
+  /** The Exhibition_Markers of the Map_Exhibition (task 15.2), in Street_Index order; absent elsewhere. */
+  markers?: ExhibitionMarker[];
 }
 
 export type Card =

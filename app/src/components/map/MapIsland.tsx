@@ -53,6 +53,7 @@ const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 const BaseSwitch = dynamic(() => import("./BaseSwitch").then((m) => m.BaseSwitch), { ssr: false });
 const CompareSlider = dynamic(() => import("./BaseSwitch").then((m) => m.CompareSlider), { ssr: false });
 const LayersControl = dynamic(() => import("./BaseSwitch").then((m) => m.LayersControl), { ssr: false });
+const ExhibitionMarkers = dynamic(() => import("./BaseSwitch").then((m) => m.ExhibitionMarkers), { ssr: false });
 /** The Flight (Req 17.2): 1.6 s on the `--ease` curve, cubic-bezier(.2, .7, .1, 1). */
 const FLIGHT_MS = 1600;
 function easeBezier(t: number): number {
@@ -300,6 +301,7 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
       {live && ready ? <BaseSwitch controller={ready.controller} /> : null}
       {live && ready ? <CompareSlider controller={ready.controller} map={ready.map} /> : null}
       {live && ready ? <LayersControl controller={ready.controller} map={ready.map} /> : null}
+      {live && ready && world === "exhibition" ? <ExhibitionMarkers controller={ready.controller} map={ready.map} /> : null}
     </>
   );
 }
