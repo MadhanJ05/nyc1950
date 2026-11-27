@@ -13,6 +13,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { isLocalUrl } from "../scripts/screens";
+import { HERO_REFERENCE_POINTS } from "../src/lib/map/camera";
+import { heroScreenPx } from "../src/lib/map/heroAlign";
 import { test, expect } from "./fixtures";
 // @ts-expect-error plain .mjs script without type declarations
 import { loadableEntries, mapIslandFiles, readLoadableManifests } from "../scripts/budget-check.mjs";
@@ -133,6 +135,23 @@ for (const vp of [
     expect(transferBytes, "Map_Data and Map_Glyphs bytes at the Home_Camera").toBeLessThanOrEqual(250_000);
     await record(`map_home_layout_shift_${vp.width}`, { shift: cls, entries: shifts.length, sources: shifts.map((s) => s.src) });
     expect(cls, `layout shift across the intent and the first live frame: ${JSON.stringify(shifts)}`).toBe(0);
+    // Req 29.4 (task 17.3, Property 17 in the browser): the two reference points are drawn by the live map within 2 px
+    // of where the Hero_Image showed them.
+    const live = await page.evaluate((pts) => {
+      const map = (window as unknown as { __poMaps?: { then: { project(p: [number, number]): { x: number; y: number }; getCanvas(): HTMLCanvasElement } } }).__poMaps?.then;
+      if (!map) return null;
+      const r = map.getCanvas().getBoundingClientRect();
+      return pts.map((p) => {
+        const q = map.project(p as [number, number]);
+        return [r.left + q.x, r.top + q.y];
+      });
+    }, HERO_REFERENCE_POINTS as unknown as [number, number][]);
+    expect(live, "the live map (Fixture_Mode exposes it)").not.toBeNull();
+    HERO_REFERENCE_POINTS.forEach((p, i) => {
+      const [hx, hy] = heroScreenPx(vp, p);
+      const [lx, ly] = live![i];
+      expect(Math.max(Math.abs(hx - lx), Math.abs(hy - ly)), `reference point ${i} at ${vp.width} px`).toBeLessThanOrEqual(2);
+    });
     // Req 29.13 (task 17.3): the first Map_Intent to the first live frame within 1.5 s at 1440 x 900.
     if (vp.width === 1440) expect(timing!.ms, "first Map_Intent to first live frame").toBeLessThanOrEqual(1500);
   });
