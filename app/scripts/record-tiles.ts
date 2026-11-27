@@ -11,6 +11,9 @@
 // - `sanJuanHill`: the Map_Exhibition camera on the San Juan Hill Frame_Box (`DEMO_AREAS.sanJuanHill`), and the
 //   Landing_Camera of 200 W 63rd St (erased_w63: no position, the candidate outlines of the committed Fixture_Scenario,
 //   several districts, so zoom 14 to 16 per design section 5.1); for `1924`, `1951` and `today`.
+// - `landmarkFixture` (nyc-map task 7.6, Req 11.9): the Compare_Action camera of the Landmark_Fixture's Stuyvesant Town
+//   (`COMPARE_LANDMARK`) at zoom 16, centred on its Point with the `half` padding, for `1951` and `today`. Its tiles that
+//   no other camera needs are listed separately in the plan's `landmark_fixture` (count and bytes).
 // Each camera contributes the XYZ levels on either side of its fractional zoom (`tileLevelsFor`).
 //
 // Real mode reads NYC_API_KEY from the environment only and sends it only in the `Ocp-Apim-Subscription-Key` header.
@@ -71,7 +74,7 @@ export const ESTIMATE = {
 
 // ---------- Inputs ----------
 
-export type AreaId = "home" | "eastVillage" | "sanJuanHill";
+export type AreaId = "home" | "eastVillage" | "sanJuanHill" | "landmarkFixture";
 
 /** The committed positions the plan is computed from (no geocoder call). */
 export interface PlanInputs {
@@ -83,7 +86,12 @@ export interface PlanInputs {
   ed31533: LonLatBox;
   /** The bboxes of the erased_w63 candidates that have a geometry, from the committed Fixture_Scenario. */
   w63Candidates: LonLatBox[];
+  /** The Point of `COMPARE_LANDMARK` in the committed Landmark_Fixture. */
+  compareLandmark: LonLat;
 }
+
+/** The Landmark of the Landmark_Fixture whose Compare_Action camera the E2E_Suite uses, and that camera's zoom. */
+export const COMPARE_LANDMARK = { id: "stuyvesant-town", zoom: 16 } as const;
 
 const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -92,6 +100,7 @@ export interface InputPaths {
   lotIndex: string;
   outlines: string;
   scenarios: string;
+  landmarkFixture: string;
 }
 
 export const DEFAULT_INPUT_PATHS: InputPaths = {
@@ -99,6 +108,7 @@ export const DEFAULT_INPUT_PATHS: InputPaths = {
   lotIndex: path.join(REPO_ROOT, "data", "ref", "lot_index.json"),
   outlines: path.join(REPO_ROOT, "data", "outlines", "manhattan.geojson"),
   scenarios: path.join(REPO_ROOT, "app", "tests", "fixtures", "ui", "scenarios.json"),
+  landmarkFixture: path.join(REPO_ROOT, "app", "tests", "fixtures", "map", "landmarks_fixture.json"),
 };
 
 export const DEFAULT_PLAN_PATH = path.join(REPO_ROOT, "tests", "results", "tmp", "tile-plan.json");
@@ -148,7 +158,16 @@ export function loadPlanInputs(paths: InputPaths = DEFAULT_INPUT_PATHS): PlanInp
   const boxes = (w63?.resolve?.candidates ?? []).flatMap((c) => (c.geometry ? [geometryBox(c.geometry)] : []));
   if (boxes.length === 0) throw new Error("record-tiles: the erased_w63 scenario has no candidate geometry");
 
-  return { pin74E7: [g.lon, g.lat], pin331E6: [lot.lon, lot.lat], ed31533: geometryBox(ed.geometry), w63Candidates: boxes };
+  const fixture = readJson(paths.landmarkFixture) as { landmarks: { id: string; geometry: { coordinates: number[] } | null }[] };
+  const lm = fixture.landmarks.find((e) => e.id === COMPARE_LANDMARK.id)?.geometry?.coordinates;
+  if (!lm) throw new Error(`record-tiles: ${COMPARE_LANDMARK.id} has no Point in the committed Landmark_Fixture`);
+  return {
+    pin74E7: [g.lon, g.lat],
+    pin331E6: [lot.lon, lot.lat],
+    ed31533: geometryBox(ed.geometry),
+    w63Candidates: boxes,
+    compareLandmark: [lm[0], lm[1]],
+  };
 }
 
 // ---------- Plan ----------
@@ -185,6 +204,8 @@ export interface TilePlan {
   within_limits: { tiles: boolean; typical_bytes: boolean; high_bytes: boolean };
   /** Every Tile_Address of the plan, as `<layer>/<z>/<x>/<y>`, sorted. */
   tiles: string[];
+  /** The Landmark_Fixture camera tiles that no other camera of the plan needs (Req 11.9), sorted, with their estimate. */
+  landmark_fixture: { tiles: string[]; count: number; typical_bytes: number; high_bytes: number };
   notes: string[];
 }
 
@@ -245,6 +266,14 @@ export function planCameras(inputs: PlanInputs): Omit<PlannedCamera, "levels" | 
       camera: { ...w63, zoom: Math.min(w63.zoom, SEVERAL_MAX_ZOOM) },
       padding: half,
     });
+    out.push({
+      id: `${COMPARE_LANDMARK.id}-compare-${vc}`,
+      area: "landmarkFixture",
+      viewport: vc,
+      layers: HOME_LAYERS,
+      camera: { lon: inputs.compareLandmark[0], lat: inputs.compareLandmark[1], zoom: COMPARE_LANDMARK.zoom },
+      padding: half,
+    });
   }
   return out;
 }
@@ -278,6 +307,9 @@ export function buildPlan(inputs: PlanInputs): TilePlan {
   }
   const by_area: Record<string, number> = {};
   for (const [a, s] of perArea) by_area[a] = s.size;
+  const others = new Set<string>();
+  for (const [a, set] of perArea) if (a !== "landmarkFixture") for (const k of set) others.add(k);
+  const lf = [...(perArea.get("landmarkFixture") ?? [])].filter((k) => !others.has(k)).sort(byCodeUnit);
   const typical = tiles.length * ESTIMATE.typical_bytes_per_tile;
   const high = tiles.length * ESTIMATE.high_bytes_per_tile;
   return {
@@ -293,6 +325,12 @@ export function buildPlan(inputs: PlanInputs): TilePlan {
     limits: { max_tiles: MAX_TILES, max_bytes: MAX_BYTES },
     within_limits: { tiles: tiles.length <= MAX_TILES, typical_bytes: typical <= MAX_BYTES, high_bytes: high <= MAX_BYTES },
     tiles,
+    landmark_fixture: {
+      tiles: lf,
+      count: lf.length,
+      typical_bytes: lf.length * ESTIMATE.typical_bytes_per_tile,
+      high_bytes: lf.length * ESTIMATE.high_bytes_per_tile,
+    },
     notes: [
       "74 E 7th St: pin from the committed Census geocode cache (tests/fixtures/geocode_cache.json).",
       "331 E 6th St: pin from the committed Lot_Index centroid (BBL 1004480040); the post_1950 scenario's geocode is task 12.3.",
@@ -516,6 +554,10 @@ export function summarize(plan: TilePlan): string[] {
   for (const c of plan.cameras) {
     lines.push(`  ${c.id}: zoom ${c.camera.zoom}, levels ${c.levels.join("/")}, ${c.tile_count} tiles x ${c.layers.join(",")}`);
   }
+  lines.push(
+    `  landmark_fixture: ${plan.landmark_fixture.count} tiles no other camera needs, ` +
+      `${kb(plan.landmark_fixture.typical_bytes)} typical, ${kb(plan.landmark_fixture.high_bytes)} high`,
+  );
   lines.push(
     `  estimate: ${kb(plan.estimate.typical_total_bytes)} typical, ${kb(plan.estimate.high_total_bytes)} high ` +
       `(limit ${kb(plan.limits.max_bytes)})`,

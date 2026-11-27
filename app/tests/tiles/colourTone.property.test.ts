@@ -153,7 +153,10 @@ describe("Property 8: the Light_Grade never raises saturation and keeps the hue"
         expect(s1).toBeLessThanOrEqual(s0 + 1e-9);
         if (s0 >= 0.1 && l1 > 0.12 && l1 < 0.88 && s1 > 0.05) {
           const d = Math.abs(((h1 - h0 + 540) % 360) - 180);
-          expect(d, `${[r, g, b]} -> ${out}`).toBeLessThanOrEqual(2);
+          // The grade keeps the hue within 2 degrees; rounding the output to 8 bits moves a channel by up to half a unit,
+          // which turns the hue by up to 60 / C degrees for an output chroma of C units (42,26,68 -> 29,19,43 has C = 24).
+          const c = Math.max(...out) - Math.min(...out);
+          expect(d, `${[r, g, b]} -> ${out}`).toBeLessThanOrEqual(2 + 60 / c);
         }
       }),
       opts(QUICK ? 400 : 2000),

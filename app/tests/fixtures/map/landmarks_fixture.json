@@ -1,0 +1,450 @@
+{
+  "version": 1,
+  "compiled": "2026-11-25",
+  "landmarks": [
+    {
+      "id": "third-avenue-el",
+      "name": "Third Avenue El (IRT Third Avenue Line)",
+      "name_today": "Removed in Manhattan",
+      "kind": "el",
+      "status_1950": "operating",
+      "fate": "Manhattan service ended May 12, 1955 (Bronx part to 1973)",
+      "fate_kind": "closed",
+      "built": "1878",
+      "built_year": 1878,
+      "geometry": null,
+      "coord_source": "Line feature: no point coordinates",
+      "location_text": "Above Pearl Street, the Bowery and Third Avenue",
+      "route_text": "April 1950: from the South Ferry terminal at Whitehall and South Streets north above Water Street to Coenties Slip, then Pearl Street (stations Hanover Square, Fulton Street, Franklin Square) and the New Bowery (now St. James Place) to Chatham Square, with a spur along Park Row to City Hall; then north above the Bowery and Third Avenue to 129th Street and across the Harlem River into the Bronx. Later in 1950: 129th St station closed July 1; South Ferry–Chatham Square closed Dec 22. City Hall spur closed Dec 31, 1953.",
+      "route": [
+        {
+          "along": "Whitehall St",
+          "from": "South St",
+          "to": "New York Plz"
+        },
+        {
+          "along": "New York Plz",
+          "from": "Whitehall St",
+          "to": "Water St"
+        },
+        {
+          "along": "Water St",
+          "from": "New York Plz",
+          "to": "Coenties Slip"
+        },
+        {
+          "along": "Coenties Slip",
+          "from": "Water St",
+          "to": "Pearl St"
+        },
+        {
+          "along": "Pearl St",
+          "from": "Coenties Slip",
+          "to": "Saint James Pl"
+        },
+        {
+          "along": "Saint James Pl",
+          "from": "Pearl St",
+          "to": "Oliver St"
+        },
+        {
+          "along": "St James Pl",
+          "from": "E Broadway",
+          "to": "Chatham Sq"
+        },
+        {
+          "along": "Chatham Sq",
+          "from": "St James Pl",
+          "to": "Park Row"
+        },
+        {
+          "along": "Park Row",
+          "from": "Chatham Sq",
+          "to": "Centre St"
+        },
+        {
+          "along": "Park Row",
+          "from": "Centre St",
+          "to": "Chatham Sq"
+        },
+        {
+          "along": "Chatham Sq",
+          "from": "Park Row",
+          "to": "Bowery"
+        },
+        {
+          "along": "Bowery",
+          "from": "Chatham Sq",
+          "to": "Cooper Sq"
+        },
+        {
+          "along": "Cooper Sq",
+          "from": "Bowery",
+          "to": "3rd Ave"
+        },
+        {
+          "along": "3rd Ave",
+          "from": "Cooper Sq",
+          "to": "E 128th St"
+        }
+      ],
+      "note": "In 1950 the last full elevated line in Manhattan, running over Pearl Street, the Bowery and Third Avenue into the Bronx.",
+      "sources": [
+        {
+          "title": "IRT Third Avenue Line — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/IRT_Third_Avenue_Line",
+          "evidence": "The first segment of the line, with service at most stations, opened from South Ferry to Grand Central Depot on August 26, 1878."
+        },
+        {
+          "title": "IRT Third Avenue Line — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/IRT_Third_Avenue_Line",
+          "evidence": "Service in Manhattan was phased out in the early 1950s and closed completely on May 12, 1955."
+        },
+        {
+          "title": "IRT Third Avenue Line — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/IRT_Third_Avenue_Line",
+          "evidence": "the right to construct the railway from Battery Park to the Harlem River along the Bowery and Third Avenue"
+        },
+        {
+          "title": "IRT Third Avenue Line — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/IRT_Third_Avenue_Line",
+          "evidence": "On December 31, 1953, the Chatham Square to City Hall portion of the line was closed."
+        },
+        {
+          "title": "IRT Third Avenue Line — Wikipedia (station table)",
+          "url": "https://en.wikipedia.org/wiki/IRT_Third_Avenue_Line",
+          "evidence": "129th Street | Local | December 30, 1878 | July 1, 1950"
+        },
+        {
+          "title": "Pearl Street (Manhattan) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Pearl_Street_(Manhattan)",
+          "evidence": "The IRT Third Avenue elevated railway ran above Pearl Street from August 26, 1878, until December 22, 1950."
+        },
+        {
+          "title": "Forgotten New York — Manhattan's lost 'El' streets",
+          "url": "https://forgotten-ny.com/2022/11/manhattans-lost-el-streets/",
+          "evidence": "all of Manhattan’s elevated trains once converged in a large terminal on Whitehall and South Streets adjacent to Battery Park"
+        },
+        {
+          "title": "Forgotten New York — Manhattan's lost 'El' streets",
+          "url": "https://forgotten-ny.com/2022/11/manhattans-lost-el-streets/",
+          "evidence": "This stretch of Water Street was once covered by elevated tracks from Whitehall Street to Coenties Slip."
+        },
+        {
+          "title": "Forgotten New York — Manhattan's lost 'El' streets",
+          "url": "https://forgotten-ny.com/2022/11/manhattans-lost-el-streets/",
+          "evidence": "A tight turn from Water via Coenties Slip onto Pearl Street necessitated this S-curve."
+        },
+        {
+          "title": "Forgotten New York — Manhattan's lost 'El' streets",
+          "url": "https://forgotten-ny.com/2022/11/manhattans-lost-el-streets/",
+          "evidence": "traveled north on Pearl Street and north of that, New Bowery (now called St. James Place) to Chatham Square"
+        },
+        {
+          "title": "IRT Third Avenue Line — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/IRT_Third_Avenue_Line",
+          "evidence": "the City Hall spur in 1953, which started at Park Row in Manhattan and then connected with the South Ferry spur at Chatham Square"
+        },
+        {
+          "title": "City Hall station (IRT Second Avenue Line) — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/City_Hall_station_(IRT_Second_Avenue_Line)",
+          "evidence": "It lay along Park Row, south of the Manhattan Municipal Building, across the street from the BRT's Park Row Terminal."
+        },
+        {
+          "title": "129th Street station — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/129th_Street_station",
+          "evidence": "The station was located between Second and Third Avenues, oriented west-to-east above and on the south side of 129th Street."
+        }
+      ],
+      "confidence": "high",
+      "min_zoom": 12
+    },
+    {
+      "id": "west-side-elevated-highway",
+      "name": "West Side Elevated Highway (Miller Highway)",
+      "name_today": "Removed except 59th–72nd St; surface West Side Highway (NY 9A) today",
+      "kind": "highway",
+      "status_1950": "operating",
+      "fate": "Closed after a 1973 collapse; razed by 1989 but 59th–72nd St",
+      "fate_kind": "demolished",
+      "built": "1929–1951",
+      "built_year": 1929,
+      "geometry": null,
+      "coord_source": "Line feature: no point coordinates",
+      "location_text": "Along the Hudson River waterfront, West Side of Manhattan",
+      "route_text": "April 1950: open from 72nd Street south along the Hudson waterfront past Canal Street (ramps at 57th, 42nd, 34th, 23rd, 14th, Christopher and Canal Streets) to the downtown section opened Nov 29, 1948 (described as Barclay–Duane St; the source is unclear whether it ran to Carlisle St). The link to the Brooklyn–Battery Tunnel opened May 25, 1950; the Battery Park Underpass opened April 10, 1951.",
+      "route": [
+        {
+          "along": "West St",
+          "from": "Barclay St",
+          "to": "Spring St"
+        },
+        {
+          "along": "Lincoln Hwy",
+          "from": "Spring St",
+          "to": "W 54th St"
+        },
+        {
+          "along": "12th Ave",
+          "from": "W 54th St",
+          "to": "W 57th St"
+        },
+        {
+          "along": "Joe Dimaggio Hwy",
+          "from": "W 57th St",
+          "to": "State Rte 9a"
+        }
+      ],
+      "note": "Elevated highway along the Hudson piers, too narrow for trucks; in spring 1950 its downtown link to the new tunnel was not yet open.",
+      "sources": [
+        {
+          "title": "West Side Elevated Highway — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/West_Side_Elevated_Highway",
+          "evidence": "Built between 1929 and 1951, the highway had narrow confines—which could not accommodate trucks"
+        },
+        {
+          "title": "West Side Elevated Highway — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/West_Side_Elevated_Highway",
+          "evidence": "This section was expanded to reach Duane Street in the north, and was opened on November 29, 1948."
+        },
+        {
+          "title": "West Side Elevated Highway — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/West_Side_Elevated_Highway",
+          "evidence": "The southern end was connected to the Brooklyn–Battery Tunnel on May 25, 1950."
+        },
+        {
+          "title": "West Side Elevated Highway — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/West_Side_Elevated_Highway",
+          "evidence": "Ramps would be provided at Canal Street, Christopher Street, 14th Street, 23rd Street, 34th Street, 42nd Street, and 57th Street."
+        },
+        {
+          "title": "West Side Elevated Highway — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/West_Side_Elevated_Highway",
+          "evidence": "By 1989, the old elevated highway structure was totally dismantled except for a small portion from 59th Street to 72nd Street"
+        },
+        {
+          "title": "West Side Elevated Highway — Wikipedia (section heading)",
+          "url": "https://en.wikipedia.org/wiki/West_Side_Elevated_Highway",
+          "evidence": "Barclay to Duane Streets (1947–1948)"
+        },
+        {
+          "title": "West Side Elevated Highway — Wikipedia (section heading)",
+          "url": "https://en.wikipedia.org/wiki/West_Side_Elevated_Highway",
+          "evidence": "Battery Underpass to Barclay Street (1950–1951)"
+        },
+        {
+          "title": "West Side Elevated Highway — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/West_Side_Elevated_Highway",
+          "evidence": "It was opened to traffic on February 9, 1937, thus completing the elevated highway from Canal Street to 72nd Street."
+        },
+        {
+          "title": "West Side Highway — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/West_Side_Highway",
+          "evidence": "It uses the surface streets that existed before the elevated highway was built: West Street, Eleventh Avenue and Twelfth Avenue."
+        },
+        {
+          "title": "West Side Highway — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/West_Side_Highway",
+          "evidence": "West Street from the Battery Park Underpass north to Tenth Avenue, then Eleventh Avenue to 22nd Street, and finally Twelfth Avenue to 72nd Street"
+        }
+      ],
+      "confidence": "medium",
+      "min_zoom": 12
+    },
+    {
+      "id": "hudson-liner-piers",
+      "name": "Hudson River liner piers (Piers 84–92)",
+      "name_today": "Manhattan Cruise Terminal",
+      "kind": "pier",
+      "status_1950": "operating",
+      "fate": "Still a passenger ship terminal; Pier 86 holds the Intrepid",
+      "fate_kind": "renamed",
+      "built": "1930s (Piers 88–92 built 1935–1937)",
+      "built_year": 1935,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.998628,
+          40.767769
+        ]
+      },
+      "coord_source": "Placed by the coordinator on a pier shed of the 1951 aerial (NYC, photo:1951), 25 Nov 2026; the Manhattan Cruise Terminal coordinate [-73.996568, 40.767964] from Wikipedia fell in the slip between piers. https://en.wikipedia.org/wiki/Manhattan_Cruise_Terminal — article coordinates of the present terminal, on the same piers",
+      "location_text": "Hudson River piers between W 44th and W 54th Streets",
+      "route_text": null,
+      "route": null,
+      "note": "Built in the 1930s with 1,100-foot piers so the largest transatlantic liners, such as the Queen Mary, could berth in Midtown.",
+      "sources": [
+        {
+          "title": "Manhattan Cruise Terminal — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Manhattan_Cruise_Terminal",
+          "evidence": "originally consisted of Piers 84, 86, 88, 90, 92 and 94, located on the Hudson River between West 44th and 54th streets"
+        },
+        {
+          "title": "Manhattan Cruise Terminal — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Manhattan_Cruise_Terminal",
+          "evidence": "leading to the construction between 1935 and 1937 of Piers 88–92, each 1,100 feet (340 m) long"
+        },
+        {
+          "title": "Chelsea Piers — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Chelsea_Piers",
+          "evidence": "to accommodate bigger ships such as the RMS Queen Mary and the SS Normandie, the Chelsea piers became a cargo terminal"
+        },
+        {
+          "title": "Manhattan Cruise Terminal — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Manhattan_Cruise_Terminal",
+          "evidence": "Pier 86, once used by United States Lines, is now home to the USS Intrepid"
+        }
+      ],
+      "confidence": "medium",
+      "min_zoom": 13
+    },
+    {
+      "id": "stuyvesant-town",
+      "name": "Stuyvesant Town and Peter Cooper Village",
+      "name_today": "Stuyvesant Town–Peter Cooper Village",
+      "kind": "housing",
+      "status_1950": "standing",
+      "fate": "Standing",
+      "fate_kind": "standing",
+      "built": "1945–1947 (first tenants August 1947); full completion date not confirmed",
+      "built_year": 1945,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.978,
+          40.732
+        ]
+      },
+      "coord_source": "https://en.wikipedia.org/wiki/Stuyvesant_Town%E2%80%93Peter_Cooper_Village — article coordinates (Wikipedia API)",
+      "location_text": "First Avenue to Avenue C, E 14th to E 23rd Streets",
+      "route_text": null,
+      "route": null,
+      "note": "MetLife's new towers-in-the-park, built on the cleared Gas House District, named for its Consolidated Gas storage tanks.",
+      "sources": [
+        {
+          "title": "Stuyvesant Town–Peter Cooper Village — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Stuyvesant_Town%E2%80%93Peter_Cooper_Village",
+          "evidence": "moved into the first completed building on August 1, 1947"
+        },
+        {
+          "title": "Stuyvesant Town–Peter Cooper Village — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Stuyvesant_Town%E2%80%93Peter_Cooper_Village",
+          "evidence": "The last residents of the Gas House district, the Delman family, moved out in May 1946"
+        },
+        {
+          "title": "Stuyvesant Town–Peter Cooper Village — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Stuyvesant_Town%E2%80%93Peter_Cooper_Village",
+          "evidence": "bounded by First Avenue on the west, 23rd Street on the north, Avenue C on the east, and 14th Street on the south"
+        },
+        {
+          "title": "Stuyvesant Town–Peter Cooper Village Tenants Association — History",
+          "url": "https://www.stpcvta.org/history",
+          "evidence": "Construction of ST-PCV took place 1945–1947."
+        }
+      ],
+      "confidence": "medium",
+      "min_zoom": 13
+    },
+    {
+      "id": "hotel-brevoort",
+      "name": "Hotel Brevoort",
+      "name_today": "The Brevoort apartment building (1955) on the site",
+      "kind": "hotel",
+      "status_1950": "standing",
+      "fate": "Demolished after 1952; replacement completed 1955",
+      "fate_kind": "demolished",
+      "built": "1845 (one source); another says 1854",
+      "built_year": 1845,
+      "geometry": null,
+      "coord_source": "No coordinates used: placed at the street corner the sources name",
+      "location_text": "5th Ave & E 8th St",
+      "route_text": null,
+      "route": null,
+      "note": "An old Village hotel; it stopped taking residents in 1948, but its restaurant, ballroom and sidewalk café stayed open.",
+      "sources": [
+        {
+          "title": "Daytonian in Manhattan — The Lost Brevoort House, 15 Fifth Avenue",
+          "url": "https://daytoninmanhattan.blogspot.com/2020/12/the-lost-brevoort-house-15-fifth-avenue.html",
+          "evidence": "the Brevoort House hotel at the northeast corner of Fifth Avenue and 8th Street"
+        },
+        {
+          "title": "Daytonian in Manhattan — The Lost Brevoort House, 15 Fifth Avenue",
+          "url": "https://daytoninmanhattan.blogspot.com/2020/12/the-lost-brevoort-house-15-fifth-avenue.html",
+          "evidence": "in 1845 the Brevoort family erected the Brevoort House hotel"
+        },
+        {
+          "title": "Daytonian in Manhattan — The Lost Brevoort House, 15 Fifth Avenue",
+          "url": "https://daytoninmanhattan.blogspot.com/2020/12/the-lost-brevoort-house-15-fifth-avenue.html",
+          "evidence": "its ground floor restaurant, the ballroom, and the sidewalk café were allowed to continue"
+        },
+        {
+          "title": "Daytonian in Manhattan — The Lost Brevoort House, 15 Fifth Avenue (quoting a January 11, 1952 report)",
+          "url": "https://daytoninmanhattan.blogspot.com/2020/12/the-lost-brevoort-house-15-fifth-avenue.html",
+          "evidence": "The internationally famous Brevoort Hotel and the historic Mark Twain House, in lower Fifth Avenue, are to be torn down"
+        },
+        {
+          "title": "Daytonian in Manhattan — The Lost Brevoort House, 15 Fifth Avenue",
+          "url": "https://daytoninmanhattan.blogspot.com/2020/12/the-lost-brevoort-house-15-fifth-avenue.html",
+          "evidence": "The 20-story replacement building, designed by the architectural firm of Boak & Raad, was completed in 1955"
+        }
+      ],
+      "confidence": "medium",
+      "min_zoom": 15
+    }
+  ],
+  "neighborhoods": [
+    {
+      "id": "hells-kitchen",
+      "name_1950": "Hell's Kitchen",
+      "name_today": "Hell's Kitchen (officially Clinton)",
+      "point": [
+        -73.99222222,
+        40.76416667
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/Hell%27s_Kitchen,_Manhattan — article coordinates (Wikipedia API)",
+      "note": "West Side tenement and waterfront district between about 34th and 59th Streets; the city's 'Clinton' name dates from 1959.",
+      "sources": [
+        {
+          "title": "Hell's Kitchen, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hell%27s_Kitchen,_Manhattan",
+          "evidence": "The name \"Hell's Kitchen\" generally refers to the area between 34th to the south and 59th Street to the north."
+        },
+        {
+          "title": "Hell's Kitchen, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hell%27s_Kitchen,_Manhattan",
+          "evidence": "The \"Clinton name\", used by the municipality of New York City, originated in 1959"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "lower-east-side-north",
+      "name_1950": "Lower East Side",
+      "name_today": "East Village (incl. Alphabet City)",
+      "point": [
+        -73.986,
+        40.728
+      ],
+      "point_source": "https://en.wikipedia.org/wiki/East_Village,_Manhattan — article coordinates (Wikipedia API) for the modern name of the same blocks",
+      "note": "North of Houston Street was still just the Lower East Side; 'East Village' took hold in the 1960s and 'Alphabet City' later.",
+      "sources": [
+        {
+          "title": "East Village, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/East_Village,_Manhattan",
+          "evidence": "and was considered part of the nearby Lower East Side"
+        },
+        {
+          "title": "East Village, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/East_Village,_Manhattan",
+          "evidence": "By the late 1960s, many artists, musicians, students and hippies began to move into the area, and the East Village gained its own identity."
+        },
+        {
+          "title": "Alphabet City, Manhattan — Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Alphabet_City,_Manhattan",
+          "evidence": "are moving downtown to an area variously referred to as Alphabetland, Alphabetville, or Alphabet City"
+        }
+      ],
+      "confidence": "high"
+    }
+  ]
+}

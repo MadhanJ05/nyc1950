@@ -9,6 +9,7 @@ import {
   buildPlan,
   type FetchLike,
   loadPlanInputs,
+  COMPARE_LANDMARK,
   main,
   MAX_TILES,
   parseTileKey,
@@ -71,14 +72,35 @@ describe("Tile_Recorder plan (Req 11.4, 11.5)", () => {
       const xyz = tilesForCamera(c.camera, VIEWPORTS[c.viewport], c.levels, c.padding);
       expect(xyz.length).toBe(c.tile_count);
       for (const layer of c.layers) for (const t of xyz) expect(set.has(tileKey({ layer, ...t }))).toBe(true);
-      expect(c.layers.includes("1924")).toBe(c.area !== "home");
+      expect(c.layers.includes("1924")).toBe(c.area !== "home" && c.area !== "landmarkFixture");
     }
     const landing1924 = new Set(
       plan.cameras
-        .filter((c) => c.area !== "home")
+        .filter((c) => c.area !== "home" && c.area !== "landmarkFixture")
         .flatMap((c) => tilesForCamera(c.camera, VIEWPORTS[c.viewport], c.levels, c.padding).map((t) => tileKey({ layer: "1924", ...t }))),
     );
     for (const k of plan.tiles.filter((k) => k.startsWith("1924/"))) expect(landing1924.has(k)).toBe(true);
+  });
+
+  it("lists the Landmark_Fixture compare camera's own tiles separately (nyc-map task 7.6, Req 11.9)", () => {
+    const lfCams = plan.cameras.filter((c) => c.area === "landmarkFixture");
+    expect(lfCams.map((c) => c.id)).toEqual([`${COMPARE_LANDMARK.id}-compare-mobile`, `${COMPARE_LANDMARK.id}-compare-desktop`]);
+    for (const c of lfCams) {
+      expect([c.camera.lon, c.camera.lat, c.camera.zoom]).toEqual([...inputs.compareLandmark, COMPARE_LANDMARK.zoom]);
+      expect(c.layers).toEqual(["1951", "today"]);
+    }
+    const others = new Set(
+      plan.cameras
+        .filter((c) => c.area !== "landmarkFixture")
+        .flatMap((c) => tilesForCamera(c.camera, VIEWPORTS[c.viewport], c.levels, c.padding).flatMap((t) => c.layers.map((layer) => tileKey({ layer, ...t })))),
+    );
+    const own = new Set(
+      lfCams.flatMap((c) => tilesForCamera(c.camera, VIEWPORTS[c.viewport], c.levels, c.padding).flatMap((t) => c.layers.map((layer) => tileKey({ layer, ...t })))),
+    );
+    expect(plan.landmark_fixture.tiles).toEqual([...own].filter((k) => !others.has(k)).sort());
+    expect(plan.landmark_fixture.count).toBe(plan.landmark_fixture.tiles.length);
+    expect(plan.landmark_fixture.count).toBeGreaterThan(0);
+    expect(plan.counts.total).toBeLessThanOrEqual(plan.limits.max_tiles);
   });
 
   it("covers the Home_Camera, both Demo_Areas and 200 W 63rd St at both Viewports", () => {
