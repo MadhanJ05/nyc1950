@@ -6,7 +6,7 @@
 //   - The layout-shift sum from navigation start to after the first live frame (the Hero_Image swapped for the live map)
 //     is exactly 0; the shifting elements are reported when it is not.
 //   - The time from the intent to the first live frame (`po-map-intent-to-first-frame`) is recorded in
-//     tests/results/tmp/e2e/measurements.json for the checkpoint (its 1.5 s floor, Req 29.13, comes with task 17.x).
+//     tests/results/tmp/e2e/measurements.json, and at 1440 px must be at most 1.5 s (Req 29.13, task 17.3).
 import { readFileSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -71,12 +71,16 @@ for (const vp of [
     const chunk = mapChunkPaths();
     const requests: { url: string; t: number }[] = [];
     const tileStatus: { path: string; status: number }[] = [];
+    // Req 54.3 (task 17.3): the Map_Data and Map_Glyphs bytes on the wire at the Home_Camera, before any move.
+    const transfers: Promise<number>[] = [];
     const t0 = Date.now();
     // Context-level, so the Map_Engine worker's own requests are seen as well as the page's.
     context.on("request", (r) => requests.push({ url: r.url(), t: Date.now() - t0 }));
     context.on("response", (r) => {
       const u = new URL(r.url());
       if (u.pathname.startsWith("/api/tiles/")) tileStatus.push({ path: u.pathname, status: r.status() });
+      if (u.pathname.startsWith("/map-data/") || u.pathname.startsWith("/map-glyphs/"))
+        transfers.push(r.request().sizes().then((z) => z.responseBodySize + z.responseHeadersSize).catch(() => 0));
     });
 
     await page.goto("/", { waitUntil: "load" });
@@ -124,8 +128,13 @@ for (const vp of [
       tiles: tiles.length,
       requests_before_intent: nBefore,
     });
+    const transferBytes = (await Promise.all(transfers)).reduce((n, b) => n + b, 0);
+    await record(`map_home_camera_transfer_${vp.width}`, { bytes: transferBytes, files: transfers.length, budget: 250_000 });
+    expect(transferBytes, "Map_Data and Map_Glyphs bytes at the Home_Camera").toBeLessThanOrEqual(250_000);
     await record(`map_home_layout_shift_${vp.width}`, { shift: cls, entries: shifts.length, sources: shifts.map((s) => s.src) });
     expect(cls, `layout shift across the intent and the first live frame: ${JSON.stringify(shifts)}`).toBe(0);
+    // Req 29.13 (task 17.3): the first Map_Intent to the first live frame within 1.5 s at 1440 x 900.
+    if (vp.width === 1440) expect(timing!.ms, "first Map_Intent to first live frame").toBeLessThanOrEqual(1500);
   });
 }
 

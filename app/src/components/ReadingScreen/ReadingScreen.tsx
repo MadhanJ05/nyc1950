@@ -45,7 +45,7 @@ export function ReadingScreen({
   return (
     // data-screen: the stable code marker of the Reading_Screen (nyc-map Req 5.2, Budget_Check).
     <section className={styles.screen} data-reading="" data-screen="reading-screen" aria-labelledby="reading-title">
-      {/* The Home heading is collapsed and inert while a Search runs (HeroIntro), so this screen carries the page's h1. */}
+      {/* While a Search runs this screen carries the page's h1. */}
       <h1 id="reading-title" className="visually-hidden">
         Reading the district
       </h1>
