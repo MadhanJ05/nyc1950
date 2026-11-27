@@ -169,6 +169,14 @@ export function attachLive(map: MapLibreMap, controller: MapController, o: LiveO
   };
   map.on("style.load", paintPlace);
   paintPlace();
+  // Keep a point above the half Bottom_Sheet on a phone; instant under reduced motion and on the Map_Exhibition.
+  const keepAboveSheet = (point: { x: number; y: number }): void => {
+    const c = map.getContainer();
+    const dy = aboveSheetPanPx(point, { width: c.clientWidth || window.innerWidth, height: c.clientHeight || window.innerHeight });
+    if (dy === 0) return;
+    const still = o.reducedMotion || c.closest<HTMLElement>("[data-map-backdrop]")?.dataset.mapBackdrop === "exhibition";
+    map.panBy([0, dy], { duration: still ? 0 : 300 });
+  };
   const offs = [
     // Tap anything (tasks 7.9, 9.5): a tap opens the Place_Card for that spot.
     attachTap(map, (tap) => {
@@ -177,15 +185,16 @@ export function attachLive(map: MapLibreMap, controller: MapController, o: LiveO
       const id = landmarkAt(map, tap.point, tap.touch);
       if (id) controller.openCard({ kind: "landmark", id, openedBy: "tap" });
       else void openPlaceAt(controller, tap.at, { openedBy: "tap" });
-      // Keep the Place_Pin or the Landmark above the sheet; instant under reduced motion and on the Map_Exhibition.
-      const c = map.getContainer();
-      const dy = aboveSheetPanPx(tap.point, { width: c.clientWidth || window.innerWidth, height: c.clientHeight || window.innerHeight });
-      if (dy !== 0) {
-        const still = o.reducedMotion || c.closest<HTMLElement>("[data-map-backdrop]")?.dataset.mapBackdrop === "exhibition";
-        map.panBy([0, dy], { duration: still ? 0 : 300 });
-      }
+      // Keep the tapped spot (the Landmark, or the Place_Pin until its lot is known) above the sheet.
+      keepAboveSheet(tap.point);
     }),
     controller.subscribeTo((s) => s.card, paintPlace),
+    // The Place_Pin of a tapped lot sits at the lot's centroid, up to 50 m from the tap: once the answer has come, keep
+    // that point above the sheet too (a tap 30 px clear of the sheet can put the centroid on its edge).
+    controller.subscribeTo((s) => s.card, (card) => {
+      if (card.kind !== "place" || card.state !== "lot" || !card.answer?.lot || card.openedBy === "url") return;
+      keepAboveSheet(map.project([card.answer.lot.lon, card.answer.lot.lat]));
+    }),
     // The Panel learns of cards by an event, so its router needs no controller code in the first-load JS (task 9.5).
     controller.subscribeTo((s) => s.card, (card) => window.dispatchEvent(new CustomEvent(CARD_EVENT, { detail: card }))),
     () => map.off("style.load", paintPlace),

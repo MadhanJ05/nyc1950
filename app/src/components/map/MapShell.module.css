@@ -42,7 +42,9 @@
   z-index: 2;
   display: flex;
   flex-direction: column;
-  min-height: 132px;
+  /* At least the small viewport under the 72 px search band, whatever it holds, so the Bottom_Sheet can always reach
+     half and full: a short card ("Looking up…") would otherwise leave too little page to scroll and hold it at peek. */
+  min-height: calc(100svh - 72px);
   margin-top: calc(100svh - 132px);
   padding: 0 max(20px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px))
     max(20px, env(safe-area-inset-left, 0px));

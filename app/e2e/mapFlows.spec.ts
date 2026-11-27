@@ -102,6 +102,10 @@ for (const vp of VIEWPORTS) {
       const lot = page.locator('[data-place-card="lot"]');
       await expect(lot.getByRole("heading", { level: 2 })).toHaveText("74 East 7th Street", { timeout: 15_000 });
       await lot.getByRole("button", { name: "Close" }).click();
+      // On a phone the card put the sheet at half and panned the lot's pin above it: back at peek, centred on the lot.
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      await jumpAndIdle(page, LOT_74.lon, LOT_74.lat, 17);
       await page.locator("[data-map-island] canvas").first().focus();
       await page.keyboard.press("Enter");
       await expect(lot.getByRole("heading", { level: 2 })).toHaveText("74 East 7th Street", { timeout: 15_000 });
@@ -136,6 +140,11 @@ for (const vp of VIEWPORTS) {
       await expect(heading).toBeVisible({ timeout: 30_000 });
       // Req 17.13: said once, politely, when the map reached the Landing_Camera.
       await expect(page.locator('[data-map-moved][aria-live="polite"]')).toHaveText("Map moved to 74 E 7th St, district 31-533");
+      // 8.10: the Landing_Camera shows district 31-533's overlay and the Pin.
+      // (The outline is "search-district-line" below zoom 14 and "search-district-dash" from 14; the fill under both.)
+      const count = (layers: string[]) => onMap(page, (m, ids: string[]) => m.then.queryRenderedFeatures({ layers: ids.filter((i) => m.then.getLayer(i)) }).length, layers);
+      await expect.poll(() => count(["search-district-fill", "search-district-line", "search-district-dash"]), { message: "the 31-533 District_Overlay is drawn" }).toBeGreaterThan(0);
+      await expect.poll(() => count(["pin", "pin-halo"]), { message: "the Pin is drawn" }).toBeGreaterThan(0);
 
       const reads = readerRequests(page);
       await live(page, "/record/manhattan/74-E-7th-St");
@@ -233,13 +242,14 @@ test("at 390 px the Bottom_Sheet moves by keyboard and a tap goes from the Place
   await clickMapAt(page, LOT_74.lon, LOT_74.lat);
   const card = page.locator('[data-place-card="lot"]');
   await expect(card).toBeVisible({ timeout: 15_000 });
-  // The Place_Pin sits above the sheet's top edge.
-  const sheetTop = await page.locator("[data-panel-slot]").evaluate((el) => el.getBoundingClientRect().top);
-  const pinY = await onMap(page, (m, at: [number, number]) => {
-    const p = m.then.project(at);
-    return m.then.getCanvas().getBoundingClientRect().top + p.y;
-  }, [LOT_74.lon, LOT_74.lat]);
-  expect(pinY).toBeLessThan(sheetTop);
+  // The sheet goes to half (its top at the middle of the 844 px viewport) and the Place_Pin sits above its top edge.
+  const sheetTopNow = () => page.locator("[data-panel-slot]").evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  await expect.poll(sheetTopNow, { message: "the Bottom_Sheet at half" }).toBe(422);
+  const sheetTop = await sheetTopNow();
+  // The Place_Pin (drawn at the lot's centroid) is rendered whole between the search band and the sheet's top edge.
+  await expect
+    .poll(() => onMap(page, (m, top: number) => m.then.queryRenderedFeatures([[0, 80], [390, top - 12]] as never).filter((f) => (f as unknown as { layer: { id: string } }).layer.id === "place-pin").length, sheetTop), { message: "the Place_Pin above the sheet" })
+    .toBeGreaterThan(0);
   await card.getByRole("button", { name: /See who lived here in April 1950/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Ten people lived at 74 East 7th Street." })).toBeVisible({ timeout: 30_000 });
 });
@@ -296,4 +306,28 @@ for (const vp of VIEWPORTS) {
       expect(list.reduce((a, s) => a + s.value, 0), JSON.stringify(list)).toBe(0);
     });
   }
+}
+
+// 8.10 (Req 55.3): "Search again" has its own space: its box overlaps no other element of the Partial_Answer.
+for (const vp of VIEWPORTS) {
+  test(`at ${vp.width} px "Search again" touches no other element`, { tag: "@world-main" }, async ({ page }) => {
+    await page.setViewportSize(vp);
+    await page.goto("/record/boston/17-Kenwood-St", { waitUntil: "load" });
+    const retry = page.locator("[data-partial-retry]");
+    await expect(retry).toBeVisible({ timeout: 30_000 });
+    const hits = await retry.evaluate((btn) => {
+      const a = btn.getBoundingClientRect();
+      const out: string[] = [];
+      for (const el of btn.closest("[data-answer]")!.querySelectorAll("*")) {
+        if (el === btn || el.contains(btn) || btn.contains(el) || !(el as HTMLElement).checkVisibility?.()) continue;
+        const b = el.getBoundingClientRect();
+        const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (w > 0 && h > 0) out.push(`${el.tagName.toLowerCase()}.${(el as HTMLElement).className}`);
+      }
+      return { hits: out, w: a.width, h: a.height };
+    });
+    expect(hits.hits).toEqual([]);
+    expect(Math.min(hits.w, hits.h)).toBeGreaterThanOrEqual(44);
+  });
 }
