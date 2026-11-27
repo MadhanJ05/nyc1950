@@ -68,3 +68,21 @@ export function searchCamera(r: ResolveResponse, v: Viewport): Camera | null {
     return null;
   }
 }
+
+/** Metres between two points (equirectangular; ample for 150 m). */
+function metres(a: { lon: number; lat: number }, b: { lon: number; lat: number }): number {
+  const k = Math.cos(((a.lat + b.lat) / 2) * (Math.PI / 180));
+  return Math.hypot((b.lon - a.lon) * k, b.lat - a.lat) * 111_320;
+}
+
+/**
+ * Req 20.8: the Pin at the Lot_Match centroid when the lot's building stood in 1950 (`year` 1 to 1950) and its centroid
+ * lies within 150 m of the resolver's position point; otherwise the overlay unchanged. Only a point position moves: an
+ * estimated Pin (a vanished block) keeps its place. Used on the server-rendered Map_Record, which reads the Lot_Index;
+ * the Lot_Route a client Search asks answers the year only, with no centroid.
+ */
+export function pinAtLotCentroid(o: SearchOverlay, lot: { year: number; lat: number; lon: number } | null | undefined): SearchOverlay {
+  if (!o.pin || o.pin.estimated || !lot || !(lot.year >= 1 && lot.year <= 1950)) return o;
+  if (!Number.isFinite(lot.lat) || !Number.isFinite(lot.lon) || metres(o.pin, lot) > 150) return o;
+  return { ...o, pin: { ...o.pin, lon: lot.lon, lat: lot.lat } };
+}

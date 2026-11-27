@@ -514,14 +514,14 @@
         "do": "camera",
         "lon": -73.986,
         "lat": 40.752,
-        "zoom": 14.5
+        "zoom": 13
       },
       {
         "do": "wait",
         "ms": 800
       }
     ],
-    "note": "Landmarks and neighbourhoods of 1950 (nyc-map task 7.19): Penn Station and the old Madison Square Garden in --oxblood (gone), standing ones in --sepia, the Third Avenue El line, neighbourhood names."
+    "note": "Landmarks and neighbourhoods of 1950 over Midtown at zoom 13, inside the Home_Camera tiles of the Fixture_Tile_Set: Penn Station and the old Madison Square Garden in --oxblood (gone), standing ones in --sepia, the Third Avenue El line, neighbourhood names."
   },
   {
     "screen": "map-landmark-card",
@@ -1859,8 +1859,7 @@
         "ms": 600
       }
     ],
-    "target": "[data-record-panel]",
-    "note": "The Record_Panel after the Person_Disclosure (Req 18.5). (nyc-map task 19.2)"
+    "note": "The Record_Panel after the Person_Disclosure (Req 18.5): the viewport once focus has moved to the fifth person. (An element shot of the Panel is blank above its scroll position at 1440 px, where the Panel scrolls inside.) (nyc-map task 19.2)"
   },
   {
     "screen": "map-year",
@@ -2408,7 +2407,7 @@
         "do": "camera",
         "lon": -73.98664,
         "lat": 40.72728,
-        "zoom": 16
+        "zoom": 17
       },
       {
         "do": "focus",
@@ -2436,7 +2435,7 @@
       }
     ],
     "freeze": true,
-    "note": "The Divider at 30 by keyboard (Home, then PageUp three times) over the East Village (nyc-map task 19.2)"
+    "note": "The Divider at 30 by keyboard (Home, then PageUp three times) over the East Village (nyc-map task 19.2) Zoom 17, inside the Fixture_Tile_Set (the 74 E 7th St Landing_Camera tiles)."
   },
   {
     "screen": "map-label",

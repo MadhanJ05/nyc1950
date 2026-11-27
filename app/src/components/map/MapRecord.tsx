@@ -10,7 +10,18 @@ import type { ResolveResponse } from "@/lib/resolver/types";
  * another Map_App page (the map already live), the map flies there instead. It renders nothing. The map code is
  * imported here only on the client, after hydration, so none of it is in the record page's first-load JS.
  */
-export function MapRecord({ address, resolve, outcome }: { address: string; resolve: ResolveResponse; outcome: LookupOutcome }) {
+export function MapRecord({
+  address,
+  resolve,
+  outcome,
+  lot = null,
+}: {
+  address: string;
+  resolve: ResolveResponse;
+  outcome: LookupOutcome;
+  /** The Lot_Match read on the server, for the Pin at its centroid (Req 20.8). */
+  lot?: { year: number; lat: number; lon: number } | null;
+}) {
   useEffect(() => {
     let stale = false;
     void Promise.all([import("@/lib/map/searchOnMap"), import("@/lib/map/camera"), import("@/lib/map/controller"), import("@/lib/map/cameraUrl")]).then(
@@ -20,7 +31,7 @@ export function MapRecord({ address, resolve, outcome }: { address: string; reso
         // Req 23.7: a Camera_URL on the Record_URL is where the map starts, in place of the Landing_Camera.
         const landing = u.parseCameraQuery(window.location.search).camera ?? m.searchCamera(resolve, v);
         const controller = ctl.getMapController({ camera: landing ?? cam.HOME_CAMERA[cam.viewportClass(v)] });
-        controller.setOverlay(m.searchOverlay(resolve, address, outcome));
+        controller.setOverlay(m.pinAtLotCentroid(m.searchOverlay(resolve, address, outcome), lot));
         if (!landing) return;
         // Before the first live frame the island jumps (a request it hears, or the last one it catches up with when it
         // mounts later); once the map is live, coming from another Map_App page, it flies.
@@ -32,6 +43,6 @@ export function MapRecord({ address, resolve, outcome }: { address: string; reso
     return () => {
       stale = true;
     };
-  }, [address, resolve, outcome]);
+  }, [address, resolve, outcome, lot]);
   return null;
 }
