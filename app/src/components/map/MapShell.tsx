@@ -26,7 +26,7 @@ export function MapShell({ children, island, fixtures = false }: { children: Rea
   return (
     <div className={styles.shell} data-map-shell="" data-fixtures={fixtures ? "on" : undefined}>
       <SkipLink className={styles.skip} />
-      <MapBackdropRoute hero={heroPicture()}>{island}</MapBackdropRoute>
+      {/* The Panel comes before the map in the DOM, for the focus order of Req 27.3; the map is fixed behind it. */}
       <div className={styles.panel} data-panel-slot="">
         <SheetHandle />
         {fixtures ? (
@@ -41,10 +41,12 @@ export function MapShell({ children, island, fixtures = false }: { children: Rea
           <span className={styles.place}>New York · 1950</span>
         </header>
         <main id="main" tabIndex={-1} className={styles.main}>
-          <PanelRouter>{children}</PanelRouter>
-          <LandmarksInView />
+          <PanelRouter foot={<LandmarksInView />}>{children}</PanelRouter>
         </main>
       </div>
+      <MapBackdropRoute hero={heroPicture()}>{island}</MapBackdropRoute>
+      {/* The polite region of the map's own announcements (Req 17.13), written by the MapIsland. */}
+      <p className="visually-hidden" role="status" aria-live="polite" data-map-moved="" />
       <AttributionLine />
     </div>
   );

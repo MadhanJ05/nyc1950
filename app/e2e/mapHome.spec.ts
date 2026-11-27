@@ -312,3 +312,52 @@ test("the avenue and neighbourhood labels are drawn within 1 s of the first live
   await record("map_labels_after_first_frame", { ms: Math.round(ms) });
   expect(ms, "first live frame to Avenue_Labels and Neighbourhood_Labels").toBeLessThanOrEqual(1000);
 });
+
+// nyc-map task 16.4 (Req 27.3): the focus order of the Map_App. Tab from the top of Map_Home, once the map is live,
+// meets the skip link, the brand link, the Map_Search_Field and its button, the Panel content, the Base_Switch and
+// Year_Switch, the Layers_Control, What's here?, the Compare_Slider, its Layer_Tags, the map canvas, the zoom buttons
+// and the Attribution_Line links, in that order.
+for (const vp of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(`at ${vp.width} px the Map_App keeps the focus order of Req 27.3`, { tag: "@world-main" }, async ({ page }) => {
+    await page.setViewportSize(vp);
+    await page.goto("/?at=40.72728,-73.98664,16z", { waitUntil: "load" });
+    await expect(page.locator('[data-map-island-mount][data-first-frame="true"]')).toBeAttached({ timeout: 30_000 });
+    await expect(page.getByRole("button", { name: "Layers" })).toBeVisible();
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    const seq: string[] = [];
+    for (let i = 0; i < 45; i++) {
+      await page.keyboard.press("Tab");
+      seq.push(
+        await page.evaluate(() => {
+          const el = document.activeElement as HTMLElement | null;
+          if (!el || el === document.body) return "body";
+          if (el.tagName === "CANVAS") return "canvas";
+          return (el.getAttribute("aria-label") || el.closest("label")?.textContent || el.textContent || "").replace(/\s+/g, " ").trim();
+        }),
+      );
+    }
+    const first = seq.indexOf("body") > 0 ? seq.slice(0, seq.indexOf("body")) : seq;
+    const at = (re: RegExp): number => first.findIndex((s) => re.test(s));
+    const order = [
+      /^Skip to the (panel|record)$/,
+      /^The Previous Occupants$/,
+      /^Search 1950/,
+      /^How it works$/,
+      /^Base map: Photo$/,
+      /^1951$/,
+      /^Layers$/,
+      /^What’s here\?$/,
+      /^Then and now$/,
+      /^Today$/,
+      /^canvas$/,
+      /^Zoom in$/,
+      /^Zoom out$/,
+      /^CC BY 4\.0 licence text$/,
+    ].map(at);
+    expect(order.every((i) => i >= 0), first.join(" | ")).toBe(true);
+    expect([...order].sort((a, b) => a - b), first.join(" | ")).toEqual(order);
+  });
+}

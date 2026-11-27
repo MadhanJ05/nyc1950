@@ -90,7 +90,8 @@ export function LandmarkCard({ world = "home", segments = null }: { world?: MapW
       live = false;
     };
   }, [id]);
-  useEffect(() => headingRef.current?.focus(), [id, lm]);
+  // No scroll: the Bottom_Sheet's position is the SheetHandle's (it goes to half as a card opens), not the focus's.
+  useEffect(() => headingRef.current?.focus({ preventScroll: true }), [id, lm]);
   const close = (): void => {
     controller.closeCard();
     document.querySelector<HTMLElement>("[data-map-island] canvas")?.focus();

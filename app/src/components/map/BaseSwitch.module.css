@@ -118,9 +118,11 @@
   stroke-linejoin: round;
 }
 
+/* Below 900 px the map's bottom is under the Attribution_Line and the Bottom_Sheet, so the Layer_Tags sit just above
+   the slider handle (its 44 px box is centred at 50%), where they stay in view at peek and at half. */
 .tag {
   position: absolute;
-  bottom: 64px;
+  top: calc(50% - 22px - 8px - 32px);
   min-height: 32px;
   padding: 0 10px;
   border: 0;
@@ -151,6 +153,7 @@
   }
 
   .tag {
+    top: auto;
     bottom: 72px;
   }
 }
@@ -208,10 +211,25 @@
   position: absolute;
   top: calc(72px + 12px + 104px);
   right: max(12px, env(safe-area-inset-right, 0px));
-  z-index: 2;
+  /* Above the zoom buttons (z 2), which now come later in the DOM: the open panel covers them, as before. */
+  z-index: 3;
   display: grid;
+  /* DOM order Layers, its panel, What's here (the focus order of Req 27.3); shown as What's here beside Layers, the
+     panel under both. The first column takes any extra width, so the two buttons stay 6 px apart. */
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "whats layers"
+    "panel panel";
   justify-items: end;
   gap: 6px;
+}
+
+.layersButton {
+  grid-area: layers;
+}
+
+.whatsHere {
+  grid-area: whats;
 }
 
 /* The What_Is_Here_Control's focus crosshair (Req 45.3), shown only while it or the canvas has focus: at the visible map centre, fixed, taking no pointer events. */
@@ -227,13 +245,8 @@
     linear-gradient(var(--lamp), var(--lamp)) center / 100% 2px no-repeat;
 }
 
-/* "What's here?" beside "Layers" (Req 45.1), so the open layers panel never pushes it onto the zoom buttons. */
-.layersRow {
-  display: flex;
-  gap: 6px;
-}
-
 .layersPanel {
+  grid-area: panel;
   display: grid;
   gap: 4px;
   width: 240px;

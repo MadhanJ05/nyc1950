@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useSelectedLayoutSegments } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { mapWorld } from "@/lib/map/world";
 
 /** Same value as lib/map/place.ts CARD_EVENT; written out so this first-load file imports no map code. */
@@ -17,7 +17,7 @@ const LandmarkCard = dynamic(() => import("./LandmarkCard").then((m) => m.Landma
  * (Req 44.10). It learns of cards from the `po:card` event the live map sends, so no MapController or MapLibre code is
  * in the first-load JS; the card itself is its own chunk, loaded on the first tap.
  */
-export function PanelRouter({ children }: { children: ReactNode }) {
+export function PanelRouter({ children, foot = null }: { children: ReactNode; foot?: ReactNode }) {
   const segments = useSelectedLayoutSegments();
   const world = mapWorld(segments);
   const [card, setCard] = useState<{ kind: string } | null>(null);
@@ -58,6 +58,10 @@ export function PanelRouter({ children }: { children: ReactNode }) {
       <div ref={content} hidden={open} style={open ? undefined : { display: "contents" }} data-panel-content="">
         {children}
       </div>
+      {/* The Panel foot (the Landmarks_In_View) shows under the page content only: under a card it would slide up from
+          under a long page as the card opens and down again as the card's text arrives (Req 29.12, task 17.3). It is
+          remounted on close with the last list the map sent. */}
+      {open ? null : foot}
     </>
   );
 }

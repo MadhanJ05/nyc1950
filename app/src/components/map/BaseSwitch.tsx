@@ -156,12 +156,6 @@ export function CompareSlider({ controller, map }: { controller: MapController; 
   return (
     <div className={styles.divider} style={{ left: `${x}px` }} data-compare-slider="" data-map-control="compare">
       <span className={styles.line} aria-hidden="true" />
-      <button type="button" className={`${styles.tag} ${styles.tagLeft}`} onClick={() => controller.setDivider(100)}>
-        {left}
-      </button>
-      <button type="button" className={`${styles.tag} ${styles.tagRight}`} onClick={() => controller.setDivider(0)}>
-        Today
-      </button>
       <div
         className={styles.handle}
         role="slider"
@@ -189,6 +183,13 @@ export function CompareSlider({ controller, map }: { controller: MapController; 
           <path d="M6 4L2 9l4 5M12 4l4 5-4 5" />
         </svg>
       </div>
+      {/* The Layer_Tags after the handle (Req 27.3: Compare_Slider, then the Layer_Tags). */}
+      <button type="button" className={`${styles.tag} ${styles.tagLeft}`} onClick={() => controller.setDivider(100)}>
+        {left}
+      </button>
+      <button type="button" className={`${styles.tag} ${styles.tagRight}`} onClick={() => controller.setDivider(0)}>
+        Today
+      </button>
     </div>
   );
 }
@@ -243,7 +244,7 @@ export function WhatsHere({ controller, map }: { controller: MapController; map:
     <>
       <button
         type="button"
-        className={styles.chip}
+        className={`${styles.chip} ${styles.whatsHere}`}
         onClick={run}
         onFocus={() => {
           setCentre(here());
@@ -332,12 +333,9 @@ export function LayersControl({ controller, map }: { controller: MapController; 
         button.current?.focus();
       }
     }}>
-      <div className={styles.layersRow}>
-        {map ? <WhatsHere controller={controller} map={map} /> : null}
-        <button ref={button} type="button" className={`${styles.chip} ${styles.current}`} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}>
-          Layers
-        </button>
-      </div>
+      <button ref={button} type="button" className={`${styles.chip} ${styles.current} ${styles.layersButton}`} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}>
+        Layers
+      </button>
       {open ? (
         <fieldset id={panelId} className={styles.layersPanel}>
           <legend className={`label ${styles.layersLegend}`}>Map layers</legend>
@@ -350,6 +348,8 @@ export function LayersControl({ controller, map }: { controller: MapController; 
           ))}
         </fieldset>
       ) : null}
+      {/* What's here? after the Layers_Control (Req 27.3), shown beside its button by the grid areas. */}
+      {map ? <WhatsHere controller={controller} map={map} /> : null}
     </div>
   );
 }

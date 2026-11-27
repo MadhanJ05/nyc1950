@@ -126,7 +126,8 @@ export function PlaceCard({ world = "home", segments = null }: { world?: MapWorl
     document.querySelector<HTMLElement>("[data-map-island] canvas")?.focus();
   };
   useEffect(() => {
-    headingRef.current?.focus();
+    // No scroll: the Bottom_Sheet's position is the SheetHandle's (it goes to half as a card opens), not the focus's.
+    headingRef.current?.focus({ preventScroll: true });
   }, [card?.at.lat, card?.at.lon]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {

@@ -39,7 +39,10 @@ export function useSearchOnMap(state: SearchState | null, cleared: boolean): voi
         const camera = m.searchCamera(r, v);
         if (!camera) return;
         flewFor.current = state.searchId;
-        controller.flyTo(camera, { reducedMotion: window.matchMedia?.(REDUCED).matches ?? false });
+        controller.flyTo(camera, {
+          reducedMotion: window.matchMedia?.(REDUCED).matches ?? false,
+          announce: m.mapMovedText(state.input.address, r.candidates.map((c) => c.ed)),
+        });
       },
     );
     return () => {

@@ -73,6 +73,8 @@ export interface MapState {
 
 export interface FlyOptions {
   reducedMotion: boolean;
+  /** Said once in the polite map live region when the camera arrives (Req 17.13): a Search's "Map moved to …". */
+  announce?: string;
 }
 
 /** A Panel request to move the camera, read by the island. `seq` grows by one per request. */
@@ -216,7 +218,8 @@ export function createMapController(init: InitialMapState): MapController {
     flyTo(c, o) {
       if (!validCamera(c)) return;
       set({ flying: true });
-      const r: FlyRequest = { camera: { ...c }, options: { reducedMotion: o.reducedMotion }, seq: ++seq };
+      const options: FlyOptions = o.announce ? { reducedMotion: o.reducedMotion, announce: o.announce } : { reducedMotion: o.reducedMotion };
+      const r: FlyRequest = { camera: { ...c }, options, seq: ++seq };
       last = r;
       for (const l of [...flyListeners]) l(r);
     },

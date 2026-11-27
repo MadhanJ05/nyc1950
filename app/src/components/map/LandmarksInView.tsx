@@ -21,10 +21,16 @@ export const IN_VIEW_TEXT = {
  * changes; no live region. The live map sends the list (lib/map/live.ts) at most once per 300 ms after the camera stops;
  * nothing shows before the map is live. A link opens that Landmark_Card (its href is the Camera_URL of that card).
  */
+/** The last list the live map sent, so a remounted list (PanelRouter's `foot`, task 17.3) shows it at once. */
+let lastView: InView | null = null;
+
 export function LandmarksInView() {
-  const [view, setView] = useState<InView | null>(null);
+  const [view, setView] = useState<InView | null>(() => lastView);
   useEffect(() => {
-    const on = (e: Event): void => setView((e as CustomEvent<InView>).detail ?? null);
+    const on = (e: Event): void => {
+      lastView = (e as CustomEvent<InView>).detail ?? null;
+      setView(lastView);
+    };
     window.addEventListener(IN_VIEW_EVENT, on);
     return () => window.removeEventListener(IN_VIEW_EVENT, on);
   }, []);

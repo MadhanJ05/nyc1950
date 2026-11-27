@@ -200,14 +200,30 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
     // Flights (task 8.3, Req 17.2): the Panel asks, the island flies. 1.6 s on the --ease bezier, `essential` so the
     // visitor sees the answer; an instant jump under reduced motion. A Flight requested before this map existed (the
     // first Map_Intent is the search field's focus) is caught up with a jump once the style has loaded.
+    // Req 17.13: a Search's "Map moved to …" is said once, in the Panel's polite region, when the camera arrives.
+    const said = container.closest("[data-map-shell]")?.querySelector<HTMLElement>("[data-map-moved]") ?? null;
+    const sayOnArrival = (text: string | undefined): void => {
+      if (!text || !said) return;
+      map.once("moveend", () => {
+        said.textContent = "";
+        requestAnimationFrame(() => {
+          said.textContent = text;
+        });
+      });
+    };
     const fly = (r: FlyRequest): void => {
       const target = { center: new LngLat(r.camera.lon, r.camera.lat), zoom: r.camera.zoom };
+      sayOnArrival(r.options.announce);
       if (r.options.reducedMotion || reduced) map.jumpTo(target);
       else map.flyTo({ ...target, duration: FLIGHT_MS, easing: easeBezier, essential: true });
     };
     const offFly = controller.onFlyRequest(fly);
     const pending = controller.lastFly();
-    if (pending) map.once("style.load", () => map.jumpTo({ center: new LngLat(pending.camera.lon, pending.camera.lat), zoom: pending.camera.zoom }));
+    if (pending)
+      map.once("style.load", () => {
+        sayOnArrival(pending.options.announce);
+        map.jumpTo({ center: new LngLat(pending.camera.lon, pending.camera.lat), zoom: pending.camera.zoom });
+      });
 
     // The search overlay (Req 13.4, 13.5, 13.9, 13.13): the controller's overlay goes to the GeoJSON sources by
     // setData, on every style load and every overlay change. No click or hover handler on these layers: nothing selects.
@@ -230,7 +246,18 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
         tagRoot: mount ?? container.parentElement,
         toneVersion,
         year: thenYear,
-        today: todayRef.current ? { container: todayRef.current, createMap: (opts) => new MapLibreMap(opts) } : undefined,
+        today: todayRef.current
+          ? {
+              container: todayRef.current,
+              createMap: (opts) => {
+                const today = new MapLibreMap(opts);
+                // Fixture_Mode builds only: the E2E_Suite's camera-sync check reads the follower too (task 13.8).
+                const handles = fixtures ? (window as unknown as { __poMaps?: Record<string, MapLibreMap> }).__poMaps : undefined;
+                if (handles) handles.today = today;
+                return today;
+              },
+            }
+          : undefined,
         url,
       });
     });
@@ -286,8 +313,14 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
     else map.zoomOut(o);
   };
 
+  // Req 27.3 focus order: Base_Switch and Year_Switch, Layers_Control, What_Is_Here_Control, Compare_Slider and its
+  // Layer_Tags, then the map canvas, then the zoom buttons. Every control is absolutely placed, so this order is the
+  // Tab order only, not the layout.
   return (
     <>
+      {live && ready ? <BaseSwitch controller={ready.controller} /> : null}
+      {live && ready ? <LayersControl controller={ready.controller} map={ready.map} /> : null}
+      {live && ready ? <CompareSlider controller={ready.controller} map={ready.map} /> : null}
       <div
         ref={containerRef}
         className={styles.live}
@@ -298,9 +331,6 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
       <div ref={todayRef} className={styles.today} data-map-today="" data-live={live ? "true" : "false"} aria-hidden="true" />
       {live && ready ? <PinTag map={ready.map} controller={ready.controller} /> : null}
       {live ? <ZoomButtons onZoomIn={() => zoomBy(1)} onZoomOut={() => zoomBy(-1)} /> : null}
-      {live && ready ? <BaseSwitch controller={ready.controller} /> : null}
-      {live && ready ? <CompareSlider controller={ready.controller} map={ready.map} /> : null}
-      {live && ready ? <LayersControl controller={ready.controller} map={ready.map} /> : null}
       {live && ready && world === "exhibition" ? <ExhibitionMarkers controller={ready.controller} map={ready.map} /> : null}
     </>
   );
