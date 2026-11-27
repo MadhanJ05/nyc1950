@@ -47,8 +47,8 @@ const FADE_BY_SET: Partial<Record<MapDataSet, LayerId[]>> = {
   vanished: ["vanished-label"],
 };
 
-/** "DISTRICT 31-533 · 1950" (Req 13.2). */
-export const searchDistrictLabel = (ed: string): string => `DISTRICT ${ed} · 1950`;
+export { searchDistrictLabel } from "./overlay";
+import { searchDistrictLabel } from "./overlay";
 
 type Feature = { type: "Feature"; properties: Record<string, string>; geometry: object };
 

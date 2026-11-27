@@ -30,9 +30,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   DEMO_AREAS,
+  districtLabelWidth,
   fitCamera,
   HOME_CAMERA,
   homePadding,
+  labelPoint,
   landingCamera,
   LANDING_ZOOM,
   mapPadding,
@@ -46,6 +48,7 @@ import {
   type ViewportClass,
 } from "../src/lib/map/camera";
 import { lotEntryFromTuple, lotKey, type LotEntry } from "../src/lib/lot/lotIndex";
+import { searchDistrictLabel } from "../src/lib/map/overlay";
 import { upstreamUrl } from "../src/lib/tiles/tms";
 import type { AerialLayer, TileAddress } from "../src/lib/tiles/validate";
 
@@ -88,6 +91,8 @@ export interface PlanInputs {
   w63Candidates: LonLatBox[];
   /** The Point of `COMPARE_LANDMARK` in the committed Landmark_Fixture. */
   compareLandmark: LonLat;
+  /** The erased_w63 District_Labels as the app places them (interior point and width), for the label fit. */
+  w63Labels: { at: LonLat; width: number }[];
 }
 
 /** The Landmark of the Landmark_Fixture whose Compare_Action camera the E2E_Suite uses, and that camera's zoom. */
@@ -152,7 +157,7 @@ export function loadPlanInputs(paths: InputPaths = DEFAULT_INPUT_PATHS): PlanInp
   if (!ed?.geometry) throw new Error("record-tiles: ED 31-533 has no committed outline");
 
   const scenarios = readJson(paths.scenarios) as {
-    scenarios: { id: string; resolve?: { candidates?: { geometry: { type: string; coordinates: unknown } | null }[] } }[];
+    scenarios: { id: string; resolve?: { candidates?: { ed: string; geometry: { type: string; coordinates: unknown } | null }[] } }[];
   };
   const w63 = scenarios.scenarios.find((s) => s.id === "erased_w63");
   const boxes = (w63?.resolve?.candidates ?? []).flatMap((c) => (c.geometry ? [geometryBox(c.geometry)] : []));
@@ -167,6 +172,10 @@ export function loadPlanInputs(paths: InputPaths = DEFAULT_INPUT_PATHS): PlanInp
     ed31533: geometryBox(ed.geometry),
     w63Candidates: boxes,
     compareLandmark: [lm[0], lm[1]],
+    w63Labels: (w63?.resolve?.candidates ?? []).flatMap((c) => {
+      const ring = c.geometry?.type === "Polygon" ? (c.geometry.coordinates as LonLat[][])[0] : undefined;
+      return ring && ring.length >= 4 ? [{ at: labelPoint(ring), width: districtLabelWidth(searchDistrictLabel(c.ed)) }] : [];
+    }),
   };
 }
 
@@ -257,7 +266,7 @@ export function planCameras(inputs: PlanInputs): Omit<PlannedCamera, "levels" | 
       camera: fitCamera(DEMO_AREAS.sanJuanHill, v, half),
       padding: half,
     });
-    const w63 = landingCamera(inputs.w63Candidates, null, v, half, { minZoom: LANDING_ZOOM.severalMin });
+    const w63 = landingCamera(inputs.w63Candidates, null, v, half, { minZoom: LANDING_ZOOM.severalMin, labels: inputs.w63Labels });
     out.push({
       id: `200-w-63rd-st-${vc}`,
       area: "sanJuanHill",

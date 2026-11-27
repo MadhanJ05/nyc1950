@@ -135,3 +135,17 @@ export function estimatedRingImage(pixelRatio = 2): { width: number; height: num
   }
   return { width: size, height: size, data };
 }
+
+/** "DISTRICT 31-533 · 1950" (Req 13.2): the text of a search District_Label. */
+export const searchDistrictLabel = (ed: string): string => `DISTRICT ${ed} · 1950`;
+
+/**
+ * The polite announcement of a Search's arrival (Req 17.13): "Map moved to 74 E 7th St, district 31-533", the EDs
+ * joined by "and" for several ("districts 31-321, 31-337 and 31-338"), and only the address when no district is known.
+ */
+export function mapMovedText(address: string, eds: readonly string[]): string {
+  const a = address.trim();
+  if (eds.length === 0) return `Map moved to ${a}`;
+  if (eds.length === 1) return `Map moved to ${a}, district ${eds[0]}`;
+  return `Map moved to ${a}, districts ${eds.slice(0, -1).join(", ")} and ${eds[eds.length - 1]}`;
+}

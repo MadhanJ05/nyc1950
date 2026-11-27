@@ -65,7 +65,7 @@ export const FRAME_MARGIN_PX = 32;
 /** The Landing_Camera zoom clamp (Req 17.6 glossary), and the lowest zoom for several districts (Req 13.16). */
 // max 17 (as built 26 Nov 2026): the aerial is served to zoom 18, which MapLibre draws 1:1 at camera zoom 17; above it
 // the photograph is upscaled and soft, so the Flight ends where the 1951 roofs are sharp.
-export const LANDING_ZOOM = { min: 16, max: 17, severalMin: 14 } as const;
+export const LANDING_ZOOM = { min: 16, max: 17, severalMin: 14, severalMax: 16 } as const;
 
 const WORLD_TILE = 512;
 const RAD = Math.PI / 180;
@@ -195,6 +195,39 @@ export interface LandingOptions {
   pinTag?: TagBox;
   /** The lowest zoom: 16, or down to 14 when several districts are shown (Req 13.16, design section 5.1). */
   minZoom?: number;
+  /**
+   * Several districts (design section 5.1, Req 55.3): their District_Labels, each at its interior point with its width
+   * in px. The camera then takes the largest zoom from 16 down to 14, in quarter steps, at which every label box (the
+   * `top` anchor of the label layer) lies inside the visible area and no two overlap; when none does, the outline fit.
+   */
+  labels?: readonly { at: LonLat; width: number }[];
+}
+
+/** The District_Label of the search overlay: 11 px Plex Mono, 0.12 em tracking, `top` anchor 0.8 em below its point. */
+export const DISTRICT_LABEL_BOX = { size: 11, tracking: 0.12, offsetEm: 0.8, lineHeight: 1.2 } as const;
+/** Plex Mono is monospaced: every glyph advances 600 of 1000 units, so a label's width is its length times one advance. */
+const MONO_ADVANCE_EM = 0.6;
+
+/** The width in px of a District_Label's text (uppercase, as drawn). */
+export const districtLabelWidth = (text: string): number =>
+  [...text].length * DISTRICT_LABEL_BOX.size * (MONO_ADVANCE_EM + DISTRICT_LABEL_BOX.tracking);
+
+/** The largest quarter-step zoom from `from` down to 14 at which the label boxes fit with no overlap, or null. */
+export function labelFitZoom(camera: Camera, labels: readonly { at: LonLat; width: number }[], v: Viewport, p: Padding, from: number): number | null {
+  const L = DISTRICT_LABEL_BOX;
+  const h = L.size * L.lineHeight;
+  for (let z = Math.floor(from * 4) / 4; z >= LANDING_ZOOM.severalMin - 1e-9; z -= 0.25) {
+    const c = { ...camera, zoom: z };
+    const boxes = labels.map(({ at, width }) => {
+      const [x, y] = project(c, v, p, at);
+      const top = y + L.offsetEm * L.size;
+      return [x - width / 2, top, x + width / 2, top + h] as const;
+    });
+    const inside = boxes.every(([x0, y0, x1, y1]) => x0 >= p.left && x1 <= v.width - p.right && y0 >= p.top && y1 <= v.height - p.bottom);
+    const apart = boxes.every((a, i) => boxes.every((b, j) => j <= i || a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1]));
+    if (inside && apart) return z;
+  }
+  return null;
 }
 
 /**
@@ -223,7 +256,15 @@ export function landingCamera(
   const pts = list.flatMap(corners);
   if (pin) pts.push(pin);
   const z = fitZoom(centre, pts, v, padding, opts.pinTag);
-  return { lon: centre[0], lat: centre[1], zoom: Math.max(minZoom, Math.min(LANDING_ZOOM.max, floor2(z))) };
+  const several = list.length > 1;
+  const max = several ? LANDING_ZOOM.severalMax : LANDING_ZOOM.max;
+  const fit = Math.max(minZoom, Math.min(max, floor2(z)));
+  if (several && opts.labels && opts.labels.length > 1) {
+    const camera = { lon: centre[0], lat: centre[1], zoom: fit };
+    const labelled = labelFitZoom(camera, opts.labels, v, padding, Math.min(max, floor2(z)));
+    if (labelled !== null) return { ...camera, zoom: Math.max(minZoom, labelled) };
+  }
+  return { lon: centre[0], lat: centre[1], zoom: fit };
 }
 
 function isBox(b: LonLatBox | readonly LonLatBox[]): b is LonLatBox {
