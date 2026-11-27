@@ -4,14 +4,14 @@
       "command": "npm",
       "args": ["--prefix", "app", "run", "mcp"],
       "disabled": false,
-      "autoApprove": ["resolve_address", "list_district_pages", "read_page_region", "get_cached_reading"]
+      "autoApprove": ["resolve_address", "list_district_pages", "read_page_region", "get_cached_reading", "get_year_built"]
     },
     "census-mcp-fixtures": {
       "command": "npm",
       "args": ["--prefix", "app", "run", "mcp"],
       "env": { "READER_FIXTURES": "1" },
       "disabled": false,
-      "autoApprove": ["resolve_address", "list_district_pages", "read_page_region", "get_cached_reading"]
+      "autoApprove": ["resolve_address", "list_district_pages", "read_page_region", "get_cached_reading", "get_year_built"]
     }
   }
 }

@@ -414,6 +414,7 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - **Property 26: The map data builders are deterministic** (required), Landmark_Builder half in `tests/test_builder_determinism.py`: any entry order gives a byte-identical Landmark_Set and report
     - **Validates: Requirements 48.6**
   - [ ] 7.6 Build the Landmark_Fixture and its tile plan
+    - Table fixed (26 Nov, owner approved the text): the seven `fate` strings over 60 characters were shortened with the same facts, and Governors Island (south of the Manhattan_Tile_Bounds) keeps its card with `geometry` and `coord_source` null; the committed table now passes the validator and `tests/test_landmark_table.py` asserts no violation
     - Once the committed table passes the validator: `app/tests/fixtures/map/landmarks_fixture.json`, entries copied unchanged from it for the two Demo_Areas, including one Landmark whose Compare_Action camera the E2E_Suite uses; its built `landmarks_fixture.<sha8>.json` named in `dataManifest.json`; a Fixture_Mode build (decided at build time) reads it in the client and its server copy in the Here_Route. The executing session copies entries and writes nothing of its own into them (Req 47.7)
     - `app/scripts/record-tiles.ts --dry`: list the Compare_Action camera tiles not already in the Fixture_Tile_Set in a separate `landmark_fixture` list with count and bytes; the limits of 900 tiles and 12 MB stay
     - _Requirements: 11.9, 34.8, 47.6, 47.7, 48.8_
@@ -780,8 +781,9 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - `app/tests/mcp/getYearBuilt.test.ts`: 74 E 7th St → 1897, 92 E 7th St → 2009, 331 E 6th St → 2012, a no-lot address, field errors; `protocol.test.ts` and `registration.test.ts` list five Tools
     - As built (26 Nov): `registration.test.ts` keeps the four auto-approved tools until the coordinator's edit of task 18.3
     - _Requirements: 32.4_
-  - [ ] 18.3 Add `get_year_built` to the MCP auto-approve lists (coordinator)
+  - [x] 18.3 Add `get_year_built` to the MCP auto-approve lists (coordinator)
     - `.kiro/settings/mcp.json`: add `get_year_built` to each registration's `autoApprove`; leave the Evidence_Auditor agent's four tools unchanged. The coordinator makes this edit; the executing session does not touch `.kiro/settings`
+    - As built (26 Nov, owner approved): both registrations auto-approve `get_year_built`; `tests/mcp/registration.test.ts` lists it with the four read-only tools
     - _Requirements: 32.3_
   - [x] 18.4 Write the amendment notes in the other specs
     - `.kiro/specs/experience/requirements.md`: "Amended by nyc-map" notes at every point of Req 33.1, including the Choice_Control definition and Property 16 in `experience/design.md`, and at the Street_Label and Vanished_Street glossary entries naming the Map_App meanings; `.kiro/specs/census-mcp/requirements.md` Req 1.3 and 9.2 (fifth tool); `.kiro/specs/page-reader/requirements.md` Req 25 (`also_on`); run `validate_spec_format` on each edited file. The `design-system.md` Maps bullet of Req 33.6 is the coordinator's edit; the executing session does not touch `.kiro/steering`

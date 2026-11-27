@@ -202,20 +202,7 @@ def test_first_year_reads_years_not_decades():
     assert lt.first_year(None) is None
 
 
-# Req 47.6: the validator on the committed table. Its open violations are table content, which only the coordinator
-# writes (Req 47.7); they are listed here so that any new one fails this test.
-KNOWN_TABLE_VIOLATIONS = [
-    ("$.landmarks[11].fate", "at most 60 characters"),
-    ("$.landmarks[12].fate", "at most 60 characters"),
-    ("$.landmarks[15].fate", "at most 60 characters"),
-    ("$.landmarks[41].fate", "at most 60 characters"),
-    ("$.landmarks[41].geometry", "inside the Manhattan_Tile_Bounds"),
-    ("$.landmarks[42].fate", "at most 60 characters"),
-    ("$.landmarks[43].fate", "at most 60 characters"),
-    ("$.landmarks[7].fate", "at most 60 characters"),
-]
-
-
-def test_the_committed_table_has_only_the_known_open_violations():
+# Req 47.6: the committed table passes the validator.
+def test_the_committed_table_passes():
     with open(lt.TABLE, encoding="utf-8") as f:
-        assert lt.validate(json.load(f)) == KNOWN_TABLE_VIOLATIONS
+        assert lt.validate(json.load(f)) == []

@@ -8,7 +8,7 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const mcpJson = JSON.parse(readFileSync(resolve(repoRoot, ".kiro/settings/mcp.json"), "utf8"));
 const pkg = JSON.parse(readFileSync(resolve(repoRoot, "app/package.json"), "utf8"));
 const servers = mcpJson.mcpServers as Record<string, { command: string; args: string[]; env?: Record<string, string>; disabled?: boolean; autoApprove?: string[] }>;
-const READ_ONLY_TOOLS = ["resolve_address", "list_district_pages", "read_page_region", "get_cached_reading"];
+const READ_ONLY_TOOLS = ["resolve_address", "list_district_pages", "read_page_region", "get_cached_reading", "get_year_built"];
 
 describe("Kiro MCP registration", () => {
   for (const name of ["census-mcp", "census-mcp-fixtures"]) {
