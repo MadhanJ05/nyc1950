@@ -2354,5 +2354,57 @@
       390
     ],
     "note": "A Place_Card in the half Bottom_Sheet at 390 px. (nyc-map task 19.2)"
+  },
+  {
+    "screen": "map-slider",
+    "state": "30",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.98664,
+        "lat": 40.72728,
+        "zoom": 16
+      },
+      {
+        "do": "focus",
+        "selector": "[role=\"slider\"][aria-label=\"Then and now\"]"
+      },
+      {
+        "do": "press",
+        "key": "Home"
+      },
+      {
+        "do": "press",
+        "key": "PageUp"
+      },
+      {
+        "do": "press",
+        "key": "PageUp"
+      },
+      {
+        "do": "press",
+        "key": "PageUp"
+      },
+      {
+        "do": "wait",
+        "ms": 800
+      }
+    ],
+    "freeze": true,
+    "note": "The Divider at 30 by keyboard (Home, then PageUp three times) over the East Village (nyc-map task 19.2)"
   }
 ]
