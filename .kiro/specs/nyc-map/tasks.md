@@ -794,6 +794,7 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
 - [ ] 19. Final E2E and screenshot pass
   - [ ] 19.1 Complete the state and outage flows
     - `app/e2e/scenarios.spec.ts` on Map_Home at both Viewports: `not_found_nearby`, `partial`, `erased_w63`, `not_placed`, `not_covered`, each Service_State and the Offline demo, each with `assertNoChoiceControl`; one flow replaces Tile_Proxy responses with Fallback_Tiles by `page.route` and asserts the Map_Notice and an unchanged Record_Panel; one flow fails a Map_Data file by `page.route` and asserts "not loading right now" with the rest of the map working; every flow fails on a request off the local server
+    - As built (26 Nov), in part: the outage flows are in `explore.spec.ts` (every tile failing on a Map_Record: the Map_Notice shows and the Record_Panel is unchanged; the landmarks Map_Data file failing: "not loading right now" beside Landmarks while the street labels draw), and `map-tiles-down` is a screen; the scenario screens on Map_Home already run `absent` choice checks. Not yet: the Fallback_Tile variant of the tile flow
     - _Requirements: 14.4, 14.7, 35.2, 35.3, 35.6_
   - [ ] 19.2 Complete the Screenshot_Set
     - `screens.json` holds every name of Req 35.7 and 35.12 at 390 and 1440 px (`map-not-found-nearby` and `map-tiles-down` added here), the sheet states and `map-sheet-place-card` at 390 only; every camera inside the Fixture_Tile_Set coverage or the Landmark_Fixture camera

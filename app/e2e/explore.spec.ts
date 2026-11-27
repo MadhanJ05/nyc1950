@@ -236,3 +236,32 @@ test("a Camera_URL with place= opens the map at its camera with that Place_Card,
   expect(await page.evaluate(() => window.location.search)).toMatch(/^\?at=40\.\d{5},-73\.\d{5},17z&place=1004480021$/);
   expect(await page.evaluate(() => window.history.length), "no history entry").toBe(before);
 });
+
+// Outages (nyc-map task 19.1; Req 14.4, 14.7, 35.3): the aerial fails and the record is unchanged; a Map_Data file
+// fails and only its layer says so, the rest of the map working.
+test("with every tile failing, a Map_Record shows the Map_Notice and its Record_Panel unchanged", { tag: "@world-main" }, async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route("**/api/tiles/**", (r) => r.fulfill({ status: 503, body: "" }));
+  await page.goto("/record/manhattan/74-E-7th-St", { waitUntil: "load" });
+  await expect(page.getByRole("heading", { level: 1, name: "Ten people lived at 74 East 7th Street." })).toBeVisible();
+  await expect(page.locator('[data-map-notice="shown"]')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("[data-person]")).toHaveCount(10);
+  await expect(page.getByRole("heading", { level: 1, name: "Ten people lived at 74 East 7th Street." })).toBeVisible();
+});
+
+test("a failed Map_Data file is said in the Layers_Control while the other layers draw", { tag: "@world-main" }, async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route(/\/map-data\/landmarks\.[0-9a-f]{8}\.json/, (r) => r.fulfill({ status: 503, body: "" }));
+  await page.goto("/?at=40.72716,-73.98672,16z", { waitUntil: "load" });
+  await expect(page.locator('[data-map-island-mount][data-first-frame="true"]')).toBeAttached({ timeout: 30_000 });
+  await page.locator('[data-map-control="layers"] button[aria-controls]').click();
+  await expect(page.locator('[data-map-control="layers"] label', { hasText: "Landmarks" })).toContainText("not loading right now", { timeout: 15_000 });
+  const streets = await page.evaluate(() => {
+    const map = (window as unknown as { __poMaps: { then: { getLayer(id: string): unknown; queryRenderedFeatures(o: object): unknown[] } } }).__poMaps.then;
+    const ids = ["streets", "street-labels"].filter((id) => Boolean(map.getLayer(id)));
+    return ids.length ? map.queryRenderedFeatures({ layers: ids }).length : -1;
+  });
+  expect(streets, "street labels still drawn").toBeGreaterThan(0);
+});
