@@ -18,6 +18,7 @@ import { parseSearchReport } from "../../src/lib/reader/searchReport";
 import { ledgerLines, ledgerOf } from "../../src/lib/ui/ledger";
 import { answerOf, compressRanges } from "../../src/lib/ui/answer";
 import { VERSIONS } from "./recordFixture";
+import { choiceControls, roleOf } from "../map/choiceControls";
 
 afterEach(() => cleanup());
 const RUNS = process.env.PROPERTY_QUICK === "1" ? { seed: 20261125, numRuns: 20 } : { numRuns: 60 };
@@ -147,13 +148,13 @@ describe("Property 18: every displayed person carries ED, page and line", () => 
 });
 
 describe("Property 16: no search-flow state renders a choice control", () => {
+  // Amended by nyc-map (Req 33.4, 33.5, 33.7): the Map_Controls, Card_Actions, Layers_Control checkboxes,
+  // Landmarks_In_View links and Share are excluded by role and accessible name (tests/map/choiceControls.ts); besides
+  // them only the Partial_Retry, the Page_Viewer openers of evidence figures and links to other pages are allowed.
   const noChoice = (root: HTMLElement): void => {
     expect(root.querySelector("[data-choice], [aria-pressed], select, [role=radio], [role=listbox], [role=option]")).toBeNull();
-    expect(root.textContent).not.toMatch(/\b(pick|choose|select one)\b/i);
-    for (const b of root.querySelectorAll("button")) {
-      // Allowed: the Partial_Retry and the Page_Viewer openers of evidence figures.
-      expect(b.hasAttribute("data-partial-retry") || b.closest("figure") !== null, b.textContent ?? "").toBe(true);
-    }
+    const allowed = (el: Element): boolean => el.hasAttribute("data-partial-retry") || el.closest("figure") !== null || roleOf(el) === "link";
+    expect(choiceControls(root, allowed)).toEqual([]);
   };
   it("the answers", () => {
     fc.assert(
