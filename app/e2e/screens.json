@@ -1720,5 +1720,639 @@
       "select",
       "[role=\"radio\"]"
     ]
+  },
+  {
+    "screen": "map-home",
+    "state": "suggestions",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "74 e 7"
+      },
+      {
+        "do": "wait",
+        "selector": "[role=\"listbox\"] [role=\"option\"]:first-child"
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "The Map_Search_Field's Manhattan Suggestions (nyc-map task 19.2). (nyc-map task 19.2)"
+  },
+  {
+    "screen": "map-reading",
+    "state": "scanning",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "hold",
+        "url": "**/api/reader/scan",
+        "ms": 15000
+      },
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "74 E 7th St, Manhattan"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-reel] [data-lit] >> nth=0"
+      },
+      {
+        "do": "wait",
+        "ms": 1200
+      }
+    ],
+    "reelInViewport": true,
+    "note": "A Search mid-scan in the Panel (scan responses held 15 s). (nyc-map task 19.2)"
+  },
+  {
+    "screen": "map-record",
+    "state": "found-direct",
+    "path": "/record/manhattan/74-E-7th-St",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-person][data-line=\"1\"]"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 2600
+      }
+    ],
+    "freeze": true,
+    "note": "A direct load of the found Map_Record: the server-rendered Record_Panel and the map on its Landing_Camera. (nyc-map task 19.2)"
+  },
+  {
+    "screen": "map-record",
+    "state": "disclosed",
+    "path": "/record/manhattan/74-E-7th-St",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-person][data-line=\"1\"]"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "click",
+        "selector": "[data-person-disclosure]"
+      },
+      {
+        "do": "wait",
+        "ms": 600
+      }
+    ],
+    "target": "[data-record-panel]",
+    "note": "The Record_Panel after the Person_Disclosure (Req 18.5). (nyc-map task 19.2)"
+  },
+  {
+    "screen": "map-year",
+    "state": "1924",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.9875,
+        "lat": 40.7715,
+        "zoom": 16
+      },
+      {
+        "do": "click",
+        "selector": "[data-year-switch] input[value=\"1924\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 1500
+      }
+    ],
+    "freeze": true,
+    "note": "The Year_Switch on 1924 beside today. (nyc-map task 19.2)"
+  },
+  {
+    "screen": "map-not-found",
+    "state": "nearby",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "75 E 7th St, Manhattan"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 2600
+      }
+    ],
+    "freeze": true,
+    "absent": [
+      "[data-choice]",
+      "[data-panel-slot] [aria-pressed]",
+      "select",
+      "[role=\"radio\"]"
+    ],
+    "note": "The not_found_nearby Fixture_Scenario on the map: the Not_Found_Answer in the Panel, the district on the map. (nyc-map task 19.2)"
+  },
+  {
+    "screen": "map-erased",
+    "state": "w63",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "200 W 63rd St, Manhattan"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 2600
+      }
+    ],
+    "freeze": true,
+    "absent": [
+      "[data-choice]",
+      "[data-panel-slot] [aria-pressed]",
+      "select",
+      "[role=\"radio\"]"
+    ],
+    "note": "The erased_w63 Fixture_Scenario on the map: four districts drawn, no choice. (nyc-map task 19.2)"
+  },
+  {
+    "screen": "map-tiles",
+    "state": "down",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "respond",
+        "url": "**/api/tiles/**",
+        "status": 503
+      },
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-notice=\"shown\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 600
+      }
+    ],
+    "freeze": true,
+    "note": "Every Tile_Proxy response fails: the Map_Notice shows and the map stays usable (Req 14.4). (nyc-map task 19.2)"
+  },
+  {
+    "screen": "map-sheet",
+    "state": "peek",
+    "path": "/record/manhattan/74-E-7th-St",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-person][data-line=\"1\"]"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 800
+      }
+    ],
+    "freeze": true,
+    "viewports": [
+      390
+    ],
+    "note": "The Bottom_Sheet at peek. (nyc-map task 19.2)"
+  },
+  {
+    "screen": "map-sheet",
+    "state": "half",
+    "path": "/record/manhattan/74-E-7th-St",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-person][data-line=\"1\"]"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "click",
+        "selector": "button[data-sheet]"
+      },
+      {
+        "do": "wait",
+        "ms": 900
+      }
+    ],
+    "freeze": true,
+    "viewports": [
+      390
+    ],
+    "note": "The Bottom_Sheet at half. (nyc-map task 19.2)"
+  },
+  {
+    "screen": "map-sheet",
+    "state": "full",
+    "path": "/record/manhattan/74-E-7th-St",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-person][data-line=\"1\"]"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "click",
+        "selector": "button[data-sheet]"
+      },
+      {
+        "do": "wait",
+        "ms": 900
+      },
+      {
+        "do": "click",
+        "selector": "button[data-sheet]"
+      },
+      {
+        "do": "wait",
+        "ms": 900
+      }
+    ],
+    "freeze": true,
+    "viewports": [
+      390
+    ],
+    "note": "The Bottom_Sheet at full. (nyc-map task 19.2)"
+  },
+  {
+    "screen": "map-place-card",
+    "state": "post1950",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.9869574,
+        "lat": 40.7269656,
+        "zoom": 17
+      },
+      {
+        "do": "clickMap",
+        "lon": -73.9869574,
+        "lat": 40.7269656
+      },
+      {
+        "do": "wait",
+        "selector": "[data-place-card=\"lot\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 500
+      }
+    ],
+    "freeze": true,
+    "note": "A tap on 331 E 6th St: the Place_Card says the building went up in 2012, after the census (Req 20.10). (nyc-map task 19.2)"
+  },
+  {
+    "screen": "map-place",
+    "state": "no-lot",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.9846,
+        "lat": 40.7728,
+        "zoom": 15
+      },
+      {
+        "do": "clickMap",
+        "lon": -73.9846,
+        "lat": 40.7728
+      },
+      {
+        "do": "wait",
+        "selector": "[data-place-card=\"no_lot\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 500
+      }
+    ],
+    "freeze": true,
+    "note": "A tap on the Lincoln Center superblock (district 31-337, San Juan Hill coverage), more than 50 m from any lot centre: \"No building lot here\" (Req 44.5) (nyc-map task 19.2)"
+  },
+  {
+    "screen": "map-place",
+    "state": "to-record",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.98664,
+        "lat": 40.72728,
+        "zoom": 17
+      },
+      {
+        "do": "clickMap",
+        "lon": -73.98664,
+        "lat": 40.72728
+      },
+      {
+        "do": "wait",
+        "selector": "[data-place-card=\"lot\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 500
+      },
+      {
+        "do": "click",
+        "selector": "[data-place-card=\"lot\"] button:has-text(\"See who lived here\")"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-person][data-line=\"1\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 2600
+      }
+    ],
+    "freeze": true,
+    "note": "The Place_Action from the Place_Card ends on the Record_Panel. (nyc-map task 19.2)"
+  },
+  {
+    "screen": "map-landmark",
+    "state": "compare",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.9931,
+        "lat": 40.7503,
+        "zoom": 15
+      },
+      {
+        "do": "clickMap",
+        "lon": -73.9931,
+        "lat": 40.7503
+      },
+      {
+        "do": "wait",
+        "selector": "[data-landmark-card] h2"
+      },
+      {
+        "do": "wait",
+        "ms": 800
+      },
+      {
+        "do": "click",
+        "selector": "[data-compare-action]"
+      },
+      {
+        "do": "wait",
+        "ms": 2200
+      }
+    ],
+    "freeze": true,
+    "note": "Compare with today on the Pennsylvania Station Landmark_Card. (nyc-map task 19.2)"
+  },
+  {
+    "screen": "map-shared-link",
+    "state": "restored",
+    "path": "/?at=40.72716,-73.98672,17z&place=1004480021",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-place-card=\"lot\"]"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 1200
+      }
+    ],
+    "freeze": true,
+    "note": "A shared link with at= and place= opens that Place_Card at that camera (Req 52.5). (nyc-map task 19.2)"
+  },
+  {
+    "screen": "map-layers",
+    "state": "off",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "click",
+        "selector": "[data-map-control=\"layers\"] button[aria-controls]"
+      },
+      {
+        "do": "click",
+        "selector": "[data-map-control=\"layers\"] label:has-text(\"Landmarks\") input"
+      },
+      {
+        "do": "wait",
+        "ms": 800
+      }
+    ],
+    "freeze": true,
+    "note": "The Layers_Control with Landmarks switched off. (nyc-map task 19.2)"
+  },
+  {
+    "screen": "map-sheet",
+    "state": "place-card",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.98664,
+        "lat": 40.72728,
+        "zoom": 17
+      },
+      {
+        "do": "clickMap",
+        "lon": -73.98664,
+        "lat": 40.72728
+      },
+      {
+        "do": "wait",
+        "selector": "[data-place-card=\"lot\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 500
+      }
+    ],
+    "freeze": true,
+    "viewports": [
+      390
+    ],
+    "note": "A Place_Card in the half Bottom_Sheet at 390 px. (nyc-map task 19.2)"
   }
 ]
