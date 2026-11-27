@@ -1,0 +1,299 @@
+// E2E_Suite, the explore flows of the Map_App (nyc-map tasks 7.19, 9.17, 10.4, 11.5, 13.8, 14.4, 17.3, 19.1, 19.3; Requirements 35.1,
+// 35.7, 35.9 to 35.12). Fixture_Mode at both Viewports: recorded tiles, the committed Map_Data, no network. Every camera
+// lies inside the Fixture_Tile_Set coverage (the East Village Demo_Area and the Landmark_Fixture's Stuyvesant Town).
+import type { Page } from "@playwright/test";
+import { clickMapAt, jumpAndIdle } from "../scripts/screens";
+import { FALLBACK_TILE_BASE64 } from "../src/lib/tiles/fallback";
+import { test, expect } from "./fixtures";
+
+const VIEWPORTS = [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+] as const;
+const LOT_74 = { lon: -73.98664, lat: 40.72728 };
+const LOT_331 = { lon: -73.9869574, lat: 40.7269656 };
+const STUY = { id: "stuyvesant-town", lon: -73.978, lat: 40.732 };
+// The resolver and the reader's Lookup routes; the line, strip, page and header image routes only show what is read.
+const READER = /^\/api\/(resolve|reader\/(lookup|scan|read))\b/;
+
+type Maps = { then: MapHandle; today?: MapHandle };
+type MapHandle = {
+  project(p: [number, number]): { x: number; y: number };
+  getCanvas(): HTMLCanvasElement;
+  getZoom(): number;
+  getCenter(): { lng: number; lat: number };
+  getLayoutProperty(id: string, p: string): string | undefined;
+  queryRenderedFeatures(o?: { layers: string[] }): { properties: Record<string, unknown> }[];
+  getLayer(id: string): unknown;
+};
+
+async function live(page: Page, path = "/"): Promise<void> {
+  await page.goto(path, { waitUntil: "load" });
+  if (path === "/") {
+    await expect(page.locator("[data-hero-image] img")).toBeVisible();
+    await page.keyboard.press("Shift"); // the first Map_Intent
+  }
+  await expect(page.locator('[data-map-island-mount][data-first-frame="true"]')).toBeAttached({ timeout: 30_000 });
+  await page.waitForFunction(() => Boolean((window as unknown as { __poMaps?: unknown }).__poMaps));
+}
+
+/**
+ * Runs `f` in the page with the Fixture_Mode map handles (`window.__poMaps`) and `arg`, as a string expression (a
+ * function cannot be passed to the page as an argument). `f` must be self-contained.
+ */
+function onMap<A, R>(page: Page, f: (maps: Maps, arg: A) => R, arg?: A): Promise<R> {
+  return page.evaluate(`(${f.toString()})(window.__poMaps, ${JSON.stringify(arg ?? null)})`) as Promise<R>;
+}
+
+/** The requests of a page that reach the resolver or the reader. */
+function readerRequests(page: Page): string[] {
+  const out: string[] = [];
+  page.context().on("request", (r) => {
+    const p = new URL(r.url()).pathname;
+    if (READER.test(p)) out.push(p);
+  });
+  return out;
+}
+
+for (const vp of VIEWPORTS) {
+  test.describe(`at ${vp.width} px`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize(vp);
+    });
+
+    // 7.19: Neighbourhood_Labels at zoom 13; a Landmark_Marker of the Landmark_Fixture opens its card; each layer off and on.
+    test("neighbourhood labels at zoom 13, a landmark tap, and each layer off and on with the search overlay kept", { tag: "@world-main" }, async ({ page }) => {
+      test.setTimeout(120_000);
+      await live(page);
+      await jumpAndIdle(page, -73.985, 40.727, 13);
+      const names = await onMap(page, (m) => m.then.queryRenderedFeatures({ layers: ["neighbourhoods"] }).map((f) => String(f.properties.name_1950)));
+      expect(names.length, "a Neighbourhood_Label at zoom 13").toBeGreaterThan(0);
+
+      await jumpAndIdle(page, STUY.lon, STUY.lat, 16);
+      await clickMapAt(page, STUY.lon, STUY.lat);
+      const card = page.locator(`[data-landmark-card="${STUY.id}"]`);
+      await expect(card.getByRole("heading", { level: 2 })).toHaveText(/^Stuyvesant Town/, { timeout: 15_000 });
+      await card.getByRole("button", { name: "Close" }).click();
+
+      // The search overlay of a record, then every layer switched off and on.
+      await live(page, "/record/manhattan/74-E-7th-St");
+      const searchLayers = ["search-district-line", "pin"];
+      const before = await onMap(page, (m, ids: string[]) => ids.map((id) => m.then.getLayoutProperty(id, "visibility") ?? "visible"), searchLayers);
+      await page.getByRole("button", { name: "Layers" }).click();
+      const layerOf: Record<string, string> = { "1950 districts": "districts-explore", Landmarks: "landmark-dots", "Street names": "streets", Neighbourhoods: "neighbourhoods" };
+      for (const [name, id] of Object.entries(layerOf)) {
+        const box = page.getByRole("checkbox", { name });
+        await box.uncheck();
+        await expect.poll(() => onMap(page, (m, i: string) => m.then.getLayoutProperty(i, "visibility"), id)).toBe("none");
+        expect(await onMap(page, (m, ids: string[]) => ids.map((i) => m.then.getLayoutProperty(i, "visibility") ?? "visible"), searchLayers)).toEqual(before);
+        await box.check();
+        await expect.poll(() => onMap(page, (m, i: string) => m.then.getLayoutProperty(i, "visibility"), id)).toBe("visible");
+      }
+      await expect(page.getByRole("heading", { level: 1, name: "Ten people lived at 74 East 7th Street." })).toBeVisible();
+    });
+
+    // 9.17: What's here and Enter on the canvas reach the tap's card; a tap with no lot; the post-1950 lot; landmark=.
+    test("What's here and Enter reach the same Place_Card, the no-lot and post-1950 cards, and a landmark= link", { tag: "@world-main" }, async ({ page }) => {
+      test.setTimeout(120_000);
+      const reads = readerRequests(page);
+      await live(page);
+      await jumpAndIdle(page, LOT_74.lon, LOT_74.lat, 17);
+      await page.getByRole("button", { name: "What’s here?" }).click();
+      const lot = page.locator('[data-place-card="lot"]');
+      await expect(lot.getByRole("heading", { level: 2 })).toHaveText("74 East 7th Street", { timeout: 15_000 });
+      await lot.getByRole("button", { name: "Close" }).click();
+      await page.locator("[data-map-island] canvas").first().focus();
+      await page.keyboard.press("Enter");
+      await expect(lot.getByRole("heading", { level: 2 })).toHaveText("74 East 7th Street", { timeout: 15_000 });
+      await lot.getByRole("button", { name: "Close" }).click();
+
+      await jumpAndIdle(page, LOT_331.lon, LOT_331.lat, 17);
+      await clickMapAt(page, LOT_331.lon, LOT_331.lat);
+      await expect(lot).toContainText("This building went up in 2012, after the census.", { timeout: 15_000 });
+      await lot.getByRole("button", { name: "Close" }).click();
+
+      await jumpAndIdle(page, -73.9846, 40.7728, 15);
+      await clickMapAt(page, -73.9846, 40.7728);
+      const noLot = page.locator('[data-place-card="no_lot"]');
+      await expect(noLot).toBeVisible({ timeout: 15_000 });
+      await expect(noLot.getByRole("button", { name: /See who lived here/ })).toHaveCount(0);
+      expect(reads, "no resolve, lookup, scan or read before a Place_Action").toEqual([]);
+
+      await live(page, `/?at=${STUY.lat},${STUY.lon},16z&landmark=${STUY.id}`);
+      await expect(page.locator(`[data-landmark-card="${STUY.id}"]`).getByRole("heading", { level: 2 })).toHaveText(/^Stuyvesant Town/, { timeout: 15_000 });
+      expect(await onMap(page, (m) => m.then.getZoom())).toBeCloseTo(16, 1);
+    });
+
+    // 10.4 and 11.5: the typed Search ends on the Record_Panel; a Direct_Load reads nothing and flies nowhere; a tap on
+    // the record and Back return to it unchanged.
+    test("the Search ends on the Record_Panel, and a direct load reads nothing, flies nowhere and comes back from a card", { tag: "@world-main" }, async ({ page }) => {
+      test.setTimeout(120_000);
+      await live(page);
+      const field = page.locator('input[name="address"]');
+      await field.fill("74 E 7th St, Manhattan");
+      await field.press("Enter");
+      const heading = page.getByRole("heading", { level: 1, name: "Ten people lived at 74 East 7th Street." });
+      await expect(heading).toBeVisible({ timeout: 30_000 });
+      // Req 17.13: said once, politely, when the map reached the Landing_Camera.
+      await expect(page.locator('[data-map-moved][aria-live="polite"]')).toHaveText("Map moved to 74 E 7th St, district 31-533");
+
+      const reads = readerRequests(page);
+      await live(page, "/record/manhattan/74-E-7th-St");
+      await expect(heading).toBeVisible();
+      const z0 = await onMap(page, (m) => m.then.getZoom());
+      await page.waitForTimeout(1200);
+      expect(await onMap(page, (m) => m.then.getZoom()), "no Flight after a direct load").toBeCloseTo(z0, 3);
+      expect(reads, "a direct load of a cached record sends no resolve, lookup, scan or read").toEqual([]);
+      const rows = await page.locator("[data-person]").count();
+
+      await clickMapAt(page, LOT_74.lon, LOT_74.lat);
+      const card = page.locator('[data-place-card="lot"]');
+      await expect(card).toBeVisible({ timeout: 15_000 });
+      await card.getByRole("button", { name: "Back to 74 East 7th Street" }).click();
+      await expect(heading).toBeVisible();
+      expect(await page.locator("[data-person]").count()).toBe(rows);
+
+      await live(page, "/record/manhattan/74-E-7th-St?at=40.72728,-73.98664,15z");
+      expect(await onMap(page, (m) => m.then.getZoom()), "the Camera_URL camera wins").toBeCloseTo(15, 1);
+      expect(reads).toEqual([]);
+    });
+
+    // 13.8: the Compare_Slider by keyboard, pointer and Layer_Tags; the Year_Switch; the two maps in step; Compare.
+    test("the slider by keyboard, drag and tags, the year switch, the two maps in step, and Compare with today", { tag: "@world-main" }, async ({ page }) => {
+      test.setTimeout(120_000);
+      await live(page);
+      await jumpAndIdle(page, LOT_74.lon, LOT_74.lat, 16);
+      const slider = page.getByRole("slider", { name: "Then and now" });
+      const value = async (): Promise<number> => Number(await slider.getAttribute("aria-valuenow"));
+      const start = await value();
+      await slider.focus();
+      await page.keyboard.press("ArrowLeft");
+      expect(await value()).toBeLessThan(start);
+      await page.keyboard.press("ArrowRight");
+      expect(await value()).toBe(start);
+
+      const box = (await slider.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2 - 80, box.y + box.height / 2, { steps: 5 });
+      await page.mouse.up();
+      expect(await value()).toBeLessThan(start);
+
+      await page.getByRole("button", { name: "1951", exact: true }).click();
+      expect(await value()).toBe(100);
+      await page.getByRole("button", { name: "Today", exact: true }).click();
+      expect(await value()).toBe(0);
+
+      // The today map follows the then map: a point projects to the same pixel on both, within 1 px.
+      const gap = await onMap(page, (m) => {
+        if (!m.today) return null;
+        const c = m.then.getCenter();
+        const a = m.then.project([c.lng, c.lat]);
+        const b = m.today.project([c.lng, c.lat]);
+        return Math.hypot(a.x - b.x, a.y - b.y);
+      });
+      expect(gap, "the today map is exposed in Fixture_Mode").not.toBeNull();
+      expect(gap!).toBeLessThanOrEqual(1);
+
+      const year = (y: string) => page.locator("[data-year-switch] label", { hasText: y });
+      await year("1924").click();
+      await expect(page.locator("[data-map-shell]")).toHaveAttribute("data-year", "1924");
+      await year("Today").click();
+      await expect(page.locator("[data-map-shell]")).toHaveAttribute("data-year", "today");
+      await expect(page.getByRole("slider", { name: "Then and now" })).toHaveCount(0);
+      await year("1951").click();
+
+      await live(page, `/?at=${STUY.lat},${STUY.lon},16z&landmark=${STUY.id}`);
+      const card = page.locator(`[data-landmark-card="${STUY.id}"]`);
+      await card.getByRole("button", { name: "Compare with today" }).click();
+      await page.waitForTimeout(2000);
+      const through = await onMap(page, (m, at: [number, number]) => {
+        const p = m.then.project(at);
+        const r = m.then.getCanvas().getBoundingClientRect();
+        return r.left + p.x;
+      }, [STUY.lon, STUY.lat]);
+      const handle = (await page.getByRole("slider", { name: "Then and now" }).boundingBox())!;
+      expect(Math.abs(handle.x + handle.width / 2 - through), "the Divider runs through the Landmark").toBeLessThanOrEqual(2);
+    });
+  });
+}
+
+// 14.4 at 390 px: the sheet by keyboard, a tap opening the Place_Card in the half sheet with the Place_Pin above it, and
+// the Place_Action ending on the Record_Panel in the sheet.
+test("at 390 px the Bottom_Sheet moves by keyboard and a tap goes from the Place_Card to the record in the sheet", { tag: "@world-main" }, async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await live(page);
+  const handle = page.getByRole("button", { name: /^Show (more|less)$/ });
+  await handle.focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await jumpAndIdle(page, LOT_74.lon, LOT_74.lat, 17);
+  await clickMapAt(page, LOT_74.lon, LOT_74.lat);
+  const card = page.locator('[data-place-card="lot"]');
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  // The Place_Pin sits above the sheet's top edge.
+  const sheetTop = await page.locator("[data-panel-slot]").evaluate((el) => el.getBoundingClientRect().top);
+  const pinY = await onMap(page, (m, at: [number, number]) => {
+    const p = m.then.project(at);
+    return m.then.getCanvas().getBoundingClientRect().top + p.y;
+  }, [LOT_74.lon, LOT_74.lat]);
+  expect(pinY).toBeLessThan(sheetTop);
+  await card.getByRole("button", { name: /See who lived here in April 1950/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Ten people lived at 74 East 7th Street." })).toBeVisible({ timeout: 30_000 });
+});
+
+// 19.1: the Tile_Proxy answering every tile with a Fallback_Tile (HTTP 200, `X-Tile-Fallback: 1`): the Map_Notice
+// shows and the Record_Panel is unchanged.
+test("with every tile a Fallback_Tile, a Map_Record shows the Map_Notice and its Record_Panel unchanged", { tag: "@world-main" }, async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const png = Buffer.from(FALLBACK_TILE_BASE64, "base64");
+  await page.route("**/api/tiles/**", (r) => r.fulfill({ status: 200, body: png, headers: { "content-type": "image/png", "x-tile-fallback": "1" } }));
+  await page.goto("/record/manhattan/74-E-7th-St", { waitUntil: "load" });
+  const heading = page.getByRole("heading", { level: 1, name: "Ten people lived at 74 East 7th Street." });
+  await expect(heading).toBeVisible();
+  await expect(page.locator('[data-map-notice="shown"]')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("[data-person]")).toHaveCount(10);
+  await expect(heading).toBeVisible();
+});
+
+// 17.3 (Req 29.12): no layout shift while a card opens and while the Layers_Control opens and closes, on Map_Home,
+// the Map_Record and the Map_Exhibition: the sum of `layout-shift` entries is exactly 0, the shifting nodes named if not.
+async function watchShifts(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const w = window as unknown as { __shifts: { value: number; nodes: string[] }[] };
+    w.__shifts = [];
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as unknown as { value: number; hadRecentInput: boolean; sources?: { node?: Element }[] }[]) {
+        // As CLS counts them: a shift within 500 ms of the visitor's input is not one.
+        if (!e.hadRecentInput) w.__shifts.push({ value: e.value, nodes: (e.sources ?? []).map((s) => (s.node ? `${s.node.nodeName}.${(s.node as Element).className}` : "?")) });
+      }
+    }).observe({ type: "layout-shift", buffered: false });
+  });
+}
+const shifts = (page: Page) => page.evaluate(() => (window as unknown as { __shifts: { value: number; nodes: string[] }[] }).__shifts);
+
+for (const vp of VIEWPORTS) {
+  for (const path of ["/", "/record/manhattan/74-E-7th-St", "/erased/san-juan-hill"]) {
+    test(`at ${vp.width} px on ${path} a card and the Layers_Control open with no layout shift`, { tag: "@world-main" }, async ({ page }) => {
+      test.setTimeout(90_000);
+      await page.setViewportSize(vp);
+      await live(page, path);
+      await page.waitForTimeout(800);
+      await watchShifts(page);
+      await page.getByRole("button", { name: "Layers" }).click();
+      await expect(page.getByRole("group", { name: "Map layers" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      // The lot about 100 px below the visible centre: on the Map_Exhibition the Divider starts at 50, so its handle
+      // covers the centre itself.
+      await jumpAndIdle(page, LOT_74.lon, LOT_74.lat + 0.0008, 17);
+      await clickMapAt(page, LOT_74.lon, LOT_74.lat);
+      await expect(page.locator('[data-place-card="lot"]')).toBeVisible({ timeout: 15_000 });
+      await page.waitForTimeout(500);
+      const list = await shifts(page);
+      expect(list.reduce((a, s) => a + s.value, 0), JSON.stringify(list)).toBe(0);
+    });
+  }
+}

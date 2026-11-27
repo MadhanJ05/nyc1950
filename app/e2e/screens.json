@@ -556,7 +556,7 @@
   },
   {
     "screen": "map-landmark-card",
-    "state": "penn-station",
+    "state": "stuyvesant-town",
     "path": "/",
     "world": "main",
     "freeze": true,
@@ -575,14 +575,14 @@
       },
       {
         "do": "camera",
-        "lon": -73.9931,
-        "lat": 40.7503,
-        "zoom": 15
+        "lon": -73.978,
+        "lat": 40.732,
+        "zoom": 16
       },
       {
         "do": "clickMap",
-        "lon": -73.9931,
-        "lat": 40.7503
+        "lon": -73.978,
+        "lat": 40.732
       },
       {
         "do": "wait",
@@ -593,7 +593,7 @@
         "ms": 800
       }
     ],
-    "note": "A tap on Pennsylvania Station opens its Landmark_Card: today, its state in 1950, built, its fate, the note and the sources."
+    "note": "A tap on Stuyvesant Town, the Landmark_Fixture's Landmark, opens its Landmark_Card: today, its state in April 1950, built, its fate and the sources; the camera is the recorded Landmark_Fixture camera (nyc-map tasks 7.6, 7.19)."
   },
   {
     "screen": "map-layers",
@@ -1629,6 +1629,46 @@
   },
   {
     "screen": "scenario",
+    "state": "post-1950",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "focus",
+        "selector": "input[name=\"address\"]"
+      },
+      {
+        "do": "type",
+        "selector": "input[name=\"address\"]",
+        "text": "331 E 6th St, Manhattan"
+      },
+      {
+        "do": "press",
+        "key": "Enter"
+      },
+      {
+        "do": "wait",
+        "selector": ":is([data-arrival], [data-service-state]) >> nth=0"
+      },
+      {
+        "do": "wait",
+        "images": true
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "Fixture_Scenario post_1950: 331 E 6th St is in district 31-533 but on no recorded page; the answer opens with \"This building went up in 2012, after the census.\" (nyc-map tasks 12.3, 12.4).",
+    "absent": [
+      "[data-choice]",
+      "[data-panel-slot] [aria-pressed]",
+      "select",
+      "[role=\"radio\"]"
+    ]
+  },
+  {
+    "screen": "scenario",
     "state": "partial",
     "path": "/record/boston/17-Kenwood-St",
     "world": "main",
@@ -2248,14 +2288,14 @@
       },
       {
         "do": "camera",
-        "lon": -73.9931,
-        "lat": 40.7503,
-        "zoom": 15
+        "lon": -73.978,
+        "lat": 40.732,
+        "zoom": 16
       },
       {
         "do": "clickMap",
-        "lon": -73.9931,
-        "lat": 40.7503
+        "lon": -73.978,
+        "lat": 40.732
       },
       {
         "do": "wait",
@@ -2275,7 +2315,7 @@
       }
     ],
     "freeze": true,
-    "note": "Compare with today on the Pennsylvania Station Landmark_Card. (nyc-map task 19.2)"
+    "note": "Compare with today on the Stuyvesant Town Landmark_Card, at the recorded Landmark_Fixture camera (nyc-map tasks 7.7, 13.8, 19.2)."
   },
   {
     "screen": "map-shared-link",
@@ -2428,5 +2468,65 @@
     ],
     "freeze": true,
     "note": "The Divider at 30 by keyboard (Home, then PageUp three times) over the East Village (nyc-map task 19.2)"
+  },
+  {
+    "screen": "map-label",
+    "state": "straddle",
+    "path": "/",
+    "world": "main",
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.98664,
+        "lat": 40.72728,
+        "zoom": 17
+      },
+      {
+        "do": "focus",
+        "selector": "[role=\"slider\"][aria-label=\"Then and now\"]"
+      },
+      {
+        "do": "press",
+        "key": "Home"
+      },
+      {
+        "do": "press",
+        "key": "PageUp"
+      },
+      {
+        "do": "press",
+        "key": "PageUp"
+      },
+      {
+        "do": "press",
+        "key": "PageUp"
+      },
+      {
+        "do": "press",
+        "key": "PageUp"
+      },
+      {
+        "do": "press",
+        "key": "PageUp"
+      },
+      {
+        "do": "wait",
+        "ms": 800
+      }
+    ],
+    "freeze": true,
+    "note": "The seam check (nyc-map task 13.8): the Divider at 50 across the East 6th and 7th Street labels at zoom 17, so each label is drawn half on the 1951 map and half on today's; they must meet with no visible seam."
   }
 ]
