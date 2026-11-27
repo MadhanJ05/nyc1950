@@ -287,3 +287,28 @@ test("no long task over 100 ms during a two-second pan at zoom 15", { tag: "@wor
   await record("map_pan_long_tasks", { count: tasks.length, max_ms: Math.round(Math.max(0, ...tasks)) });
   expect(Math.max(0, ...tasks), `long tasks during the pan: ${JSON.stringify(tasks.map(Math.round))}`).toBeLessThanOrEqual(100);
 });
+
+// Req 29.14 (task 17.3): from the first live frame, the Avenue_Labels and Neighbourhood_Labels are drawn within 1 s
+// (a zoom 13.5 Camera_URL in Midtown, where both layers show; `queryRenderedFeatures` on the Fixture_Mode map).
+test("the avenue and neighbourhood labels are drawn within 1 s of the first live frame", { tag: "@world-main" }, async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/?at=40.75500,-73.98500,13.5z", { waitUntil: "load" });
+  await expect(page.locator('[data-map-island-mount][data-first-frame="true"]')).toBeAttached({ timeout: 30_000 });
+  const ms = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const first = performance.getEntriesByName("po-map-first-frame")[0]?.startTime ?? performance.now();
+        const tick = (): void => {
+          const map = (window as unknown as { __poMaps?: { then: { getLayer(id: string): unknown; queryRenderedFeatures(o: object): unknown[] } } }).__poMaps?.then;
+          const has = (id: string): boolean => Boolean(map?.getLayer(id)) && (map?.queryRenderedFeatures({ layers: [id] }).length ?? 0) > 0;
+          if (map && has("avenues") && has("neighbourhoods")) resolve(performance.now() - first);
+          else if (performance.now() - first > 10_000) resolve(Infinity);
+          else requestAnimationFrame(tick);
+        };
+        tick();
+      }),
+  );
+  await record("map_labels_after_first_frame", { ms: Math.round(ms) });
+  expect(ms, "first live frame to Avenue_Labels and Neighbourhood_Labels").toBeLessThanOrEqual(1000);
+});
