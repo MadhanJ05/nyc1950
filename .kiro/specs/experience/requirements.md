@@ -229,6 +229,7 @@ Terms from the existing specs keep their meaning: ED, Covered_City, Resolve_Resp
 14. **[Added 25 Nov 2026 (zero-choice lookup)]** WHERE a Suggestion has a Place_Label, THE Suggestion_Combobox SHALL show it as `<street> · <Place_Label>` (for example `15 Washington St · Brighton`), and SHALL show one Suggestion per Place of that street, ordered by Place_Label after the ranking of criterion 5.
 15. **[Added 25 Nov 2026 (zero-choice lookup)]** WHEN the visitor changes the street-address field or the city-or-neighborhood field after a Suggestion filled them, THE Address_Form SHALL drop the kept Place_ID.
 16. **[Added 25 Nov 2026 (zero-choice lookup)]** WHEN the visitor submits the Address_Form without having picked a Suggestion, THE Address_Form SHALL submit the typed address with no Place_ID, and THE Search SHALL run to an answer exactly as for a picked Suggestion.
+17. WHILE the listbox is open and no option is active, WHEN the visitor presses Enter, THE Suggestion_Combobox SHALL close the listbox at once and let the form submit the typed text; typing again reopens it (amended 29 Nov 2026: on the live site the list stayed open over the panel when the answer was a Service_State, because focus stays in the field).
 
 ### Requirement 5: Orchestrate a search
 

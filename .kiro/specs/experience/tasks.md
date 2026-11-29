@@ -444,6 +444,12 @@ Property tests are optional (`*`) except the four privacy properties (Properties
     - Run `.venv/bin/pytest -q`, `RUN_SLOW=1 .venv/bin/pytest -q tests/test_resolver_regression.py` (Manhattan ≥ 15/17, Boston ≥ 7/18), `bash scripts/regression-check.sh` (at most 50 s), `bash scripts/e2e.sh`, and review the screenshots of task 12.19 at both Viewports. No paid call without the owner's approval. Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 42.4, 42.5; DR 27.5_
 
+- [x] 13. Enter closes the suggestion list (live-site finding, 29 Nov 2026)
+  - On https://previous-occupants.vercel.app, typing `74 E 7th St` and pressing Enter ran the Search but left the seven Suggestions open over the panel (on a phone, over everything): with no active option, Enter submitted the form without closing the list, and the list closed only when focus left the field, which a Service_State answer never does
+  - `components/Combobox/Combobox.tsx`: Enter with no active option sets the list dismissed and clears the active option, then lets the form submit as before (Home, the Map_Search_Field and the AddressForm share it)
+  - Test: `tests/ui/addressForm.test.tsx` (the list is open, Enter submits once and closes it, typing reopens it). Checked in a browser on a Fixture_Mode build: the list is closed 200 ms after Enter
+  - _Requirements: 4.9, 4.10, 4.17_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. The privacy property tests (Properties 1–4 in tasks 3.5, 3.14, 4.2, 4.3, 5.2, 5.3, 8.2) are required. So are the example tests that a requirement names explicitly (1.2, 2.3, 2.5, 3.6, 3.11, 3.15, 6.3, 7.5, 9.2, 9.7).

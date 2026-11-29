@@ -134,6 +134,25 @@ describe("Combobox", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("closes the list when Enter submits the typed text with no option active (found on the live site, 29 Nov 2026)", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<AddressForm onSubmit={onSubmit} />);
+    const input = streetInput();
+    await user.click(input);
+    await user.keyboard("74 E 7th St");
+    await screen.findAllByRole("option");
+    expect(input.getAttribute("aria-expanded")).toBe("true");
+    await user.keyboard("{Enter}");
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(input.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
+    // Typing again reopens it.
+    await user.keyboard("{Backspace}");
+    await screen.findAllByRole("option");
+    expect(input.getAttribute("aria-expanded")).toBe("true");
+  });
+
   it("closes on Escape and keeps the typed text (Req 4.10)", async () => {
     const user = userEvent.setup();
     render(<AddressForm onSubmit={() => {}} />);

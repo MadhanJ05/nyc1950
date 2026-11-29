@@ -138,10 +138,15 @@ export function Combobox({
         return;
       }
       case "Enter":
-        // With an active option Enter fills both fields; otherwise it submits the form as usual.
+        // With an active option Enter fills both fields; otherwise it submits the form as usual, and the list closes
+        // at once (found on the live site 29 Nov 2026: focus stays in the field when the answer is a Service_State, so
+        // the list stayed open over the panel until the visitor clicked elsewhere).
         if (current >= 0) {
           e.preventDefault();
           pick(results[current]);
+        } else {
+          setDismissed(true);
+          setActive(-1);
         }
         return;
       case "Escape":
