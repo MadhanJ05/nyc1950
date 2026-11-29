@@ -47,6 +47,17 @@ def test_islands_stay_land_and_battery_park_city_is_water(doc):
     assert _covered(water, -73.9560, 40.7600) is True           # the East River beside it
 
 
+def test_the_land_mask_covers_manhattan_and_not_new_jersey(doc):
+    """nyc-map task 20: the Land_Mask (the 1950 Manhattan district outlines) where the Tone_Map draws no No_Data."""
+    land = doc["land"]
+    assert len(land) >= 2000
+    assert _covered(land, -73.9473, 40.7888) is True            # East Harlem: two bright roofs were inked before
+    assert _covered(land, -73.9866, 40.7273) is True            # the East Village
+    assert _covered(land, -73.9800, 40.7550) is True            # Midtown
+    assert _covered(land, -74.0400, 40.7400) is False           # Hoboken, New Jersey: unphotographed in 1951
+    assert _covered(land, -73.9560, 40.7600) is False           # the East River
+
+
 def test_parks_and_streets_have_the_expected_shape(doc):
     assert _covered(doc["park"], -73.9654, 40.7829)             # Central Park
     assert {s["w"] for s in doc["street"]} == {16, 28}

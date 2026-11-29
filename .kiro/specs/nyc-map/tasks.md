@@ -865,6 +865,17 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - Run `.venv/bin/pytest -q`, every offline builder with the byte-identical check, `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap; this feature's tests after group 1 add at most 5 s with `PROPERTY_QUICK=1`) and `bash scripts/e2e.sh`; review the whole Screenshot_Set once at 390 and 1440 px. No Anthropic or NYC API call. Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 6.4, 6.5, 36.1, 36.2, 36.3, 36.4, 36.5_
     - Run 27 Nov (Claude Code): `bash scripts/regression-check.sh` 41 s at load 3, all steps pass; `bash scripts/e2e.sh` all steps pass (202 Playwright tests with axe on every screen, Budget_Check, Lighthouse 100/100/100/100 on Map_Home, the Map_Record and the Map_Exhibition); the Screenshot_Set reviewed once at 390 and 1440 px on contact sheets. Left open because task 19.2 still has the three screens outside the Fixture_Tile_Set and two screens the harness cannot make, and task 12.2 has the Pin at the lot centroid for a Search and the Municipal Archives link
+    - Run 29 Nov (Claude Code), after district-resolver task 17, the three screens' tiles and task 20: `bash scripts/regression-check.sh` 46 s, all steps pass; `bash scripts/e2e.sh` all steps pass (202 Playwright tests, Budget_Check, Tone CPU budget, Lighthouse 100/99/100 on Map_Home, the Map_Record and the Map_Exhibition). An earlier run the same afternoon failed only the zoom-15 pan long-task test and Lighthouse performance while the machine was at load 8 to 28 (a video call, a Time Machine backup and the tile recording); both passed on the re-run at load 3.5. Still open: `map-reading-flight`, `map-partial` (task 19.2) and the Municipal Archives link (task 12.2)
+
+- [x] 20. Bright roofs drawn as No_Data (screenshot review finding, 29 Nov 2026)
+  - The `scenario-address-not-on-map` screen (East Harlem, zoom 16) showed two sharp black shapes in the 1951 photo. The raw tiles are white there: flat bright roofs that a tile edge cuts pass the No_Data pixel test (near-white local mean, low chroma, flat, touching the edge, 3 px thick) and were drawn as `--ink`. The survey photographed all of Manhattan, so No_Data belongs only off the island (New Jersey, open water)
+  - [x] 20.1 Add the Land_Mask to the Colour_Mask_Data
+    - `pipeline/build_colour_masks.py`: `land` from the 1950 Manhattan district outlines (`read_land`, `--outlines`), 2,067 polygons; `data/ref/colour_masks.json` rebuilt (1,374,254 B, sha8 `c1cfe849`, within 3 MB); `tests/test_colour_masks.py` checks East Harlem, the East Village and Midtown inside, Hoboken and the East River outside
+    - _Requirements: 9.10, 56.3_
+  - [x] 20.2 Clear No_Data on the Land_Mask in the Tone_Map
+    - `lib/tiles/masks.ts` indexes `land` and exports `landCoverage`; `lib/tiles/tone.ts` `keepLandPhotographed` (reach 2 px) runs after `noDataMask` only when the mask has a pixel; `TONE_ALGORITHM_VERSION` 4, so the Tone_Version changes and every toned tile URL with it
+    - Tests: `tests/tiles/tone.test.ts` (an all-No_Data mask on the East Harlem tile 17/38612/49244 is cleared; on the New Jersey tile 14/4822/6155 it is kept; with no address it is kept). Measured on the 880 recorded `1951` tiles: the two East Harlem tiles go from 794 and 509 No_Data pixels to 0, every other tile is unchanged, the slowest land check takes 34 ms; the Hero_Builder output is byte-identical
+    - _Requirements: 9.10, 56.3, 56.8_
 
 ## Notes
 

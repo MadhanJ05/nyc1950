@@ -21,7 +21,7 @@
 // Server only (sharp). The pure per-pixel functions below are exported for the property tests.
 
 import sharp from "sharp";
-import { classMasks, colourMasksSha8, loadColourMasks, type TileMasks } from "./masks";
+import { classMasks, colourMasksSha8, landCoverage, loadColourMasks, type TileMasks } from "./masks";
 import { UPSTREAM_LAYER } from "./tms";
 import type { AerialLayer } from "./validate";
 
@@ -91,7 +91,7 @@ export interface NoDataConstants {
 }
 
 /** Bump when the toning algorithm changes without a constant changing. Part of the Tone_Version. */
-export const TONE_ALGORITHM_VERSION = 3;
+export const TONE_ALGORITHM_VERSION = 4;
 
 export const TONE: ToneConstants = Object.freeze({
   levels: Object.freeze({
@@ -601,6 +601,40 @@ export function lightGradeRaw(rgb: Uint8Array): Uint8Array {
 }
 
 /**
+ * No_Data never lies on Manhattan land (nyc-map task 20, Req 9.10 as amended 29 Nov 2026): the 1951 survey photographed
+ * all of it, and a flat bright roof cut by a tile edge passes the pixel test. Clears the mask wherever the Land_Mask
+ * covers at least half a pixel within LAND_REACH px (the district outlines are simplified one by one, so hairline
+ * cracks open between neighbours; the reach closes them and moves the island's edge out by at most that much). Runs
+ * only when the mask has a pixel and the tile has an address; without the Colour_Mask_Data the mask is kept as it is.
+ */
+export const LAND_REACH = 2;
+
+export function keepLandPhotographed(mask: Uint8Array, addr: MaskAddress | undefined, width: number, height: number): void {
+  if (!addr || width !== TILE_SIZE || height !== TILE_SIZE || !mask.includes(1)) return;
+  let land: Uint8Array;
+  try {
+    land = landCoverage(loadColourMasks(), addr.z, addr.x, addr.y);
+  } catch {
+    return;
+  }
+  const r = LAND_REACH;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const p = y * width + x;
+      if (!mask[p]) continue;
+      search: for (let dy = Math.max(0, y - r); dy <= Math.min(height - 1, y + r); dy++) {
+        for (let dx = Math.max(0, x - r); dx <= Math.min(width - 1, x + r); dx++) {
+          if (land[dy * width + dx] >= 128) {
+            mask[p] = 0;
+            break search;
+          }
+        }
+      }
+    }
+  }
+}
+
+/**
  * The full Tone_Map of a raw width x height tile: the Light_Grade for `today`; for a historic layer the Colour_Tone
  * over the Class_Masks of `addr`, then `noDataPixel` on the No_Data pixels. `toneTile` and the Hero_Builder call this.
  */
@@ -608,6 +642,7 @@ export function toneTileRaw(rgb: Uint8Array, width: number, height: number, laye
   if (layer === "today") return lightGradeRaw(rgb);
   const out = colourRaw(rgb, layer, masksFor(addr, width === height ? width : -1));
   const mask = noDataMask(rgb, width, height, layer);
+  keepLandPhotographed(mask, addr, width, height);
   for (let p = 0; p < width * height; p++) {
     if (!mask[p]) continue;
     out.set(noDataPixel(p % width, Math.floor(p / width)), p * 3);

@@ -20,6 +20,11 @@ export interface ColourMaskData {
   park: Pos[][][];
   /** Shoreline_1950 piers: land over the water (the water coverage is reduced by them). Optional in older files. */
   pier?: Pos[][][];
+  /**
+   * The Land_Mask (nyc-map task 20): the 1950 Manhattan district outlines. The survey photographed all of it, so the
+   * Tone_Map draws no No_Data there. Optional in older files.
+   */
+  land?: Pos[][][];
   street: { w: number; line: Pos[] }[];
 }
 
@@ -38,8 +43,9 @@ export interface MaskIndex {
   water: Poly[];
   park: Poly[];
   pier: Poly[];
+  land: Poly[];
   street: Line[];
-  grid: Map<number, { water: number[]; park: number[]; pier: number[]; street: number[] }>;
+  grid: Map<number, { water: number[]; park: number[]; pier: number[]; land: number[]; street: number[] }>;
 }
 
 export const SUB = 4; // sub-samples per pixel side
@@ -93,19 +99,23 @@ export function indexColourMasks(data: ColourMaskData): MaskIndex {
     const rings = p.map(ringWorld);
     return { rings, bbox: bboxOf(rings) };
   });
+  const land = (data.land ?? []).map((p) => {
+    const rings = p.map(ringWorld);
+    return { rings, bbox: bboxOf(rings) };
+  });
   const street = data.street.map((s) => {
     const pts = ringWorld(s.line);
     const lat = s.line.reduce((t, p) => t + p[1], 0) / s.line.length;
     const half = s.w / 2 / (EARTH_M * Math.cos((lat * Math.PI) / 180));
     return { pts, half, bbox: bboxOf([pts], half) };
   });
-  const grid = new Map<number, { water: number[]; park: number[]; pier: number[]; street: number[] }>();
-  const add = (kind: "water" | "park" | "pier" | "street", i: number, [x0, y0, x1, y1]: [number, number, number, number]) => {
+  const grid = new Map<number, { water: number[]; park: number[]; pier: number[]; land: number[]; street: number[] }>();
+  const add = (kind: "water" | "park" | "pier" | "land" | "street", i: number, [x0, y0, x1, y1]: [number, number, number, number]) => {
     for (let gx = Math.floor(x0 * GRID_N); gx <= Math.floor(x1 * GRID_N); gx++) {
       for (let gy = Math.floor(y0 * GRID_N); gy <= Math.floor(y1 * GRID_N); gy++) {
         const k = gy * GRID_N + gx;
         let cell = grid.get(k);
-        if (!cell) grid.set(k, (cell = { water: [], park: [], pier: [], street: [] }));
+        if (!cell) grid.set(k, (cell = { water: [], park: [], pier: [], land: [], street: [] }));
         cell[kind].push(i);
       }
     }
@@ -113,8 +123,9 @@ export function indexColourMasks(data: ColourMaskData): MaskIndex {
   water.forEach((p, i) => add("water", i, p.bbox));
   park.forEach((p, i) => add("park", i, p.bbox));
   pier.forEach((p, i) => add("pier", i, p.bbox));
+  land.forEach((p, i) => add("land", i, p.bbox));
   street.forEach((l, i) => add("street", i, l.bbox));
-  return { sha8: data.sha8, water, park, pier, street, grid };
+  return { sha8: data.sha8, water, park, pier, land, street, grid };
 }
 
 let cached: MaskIndex | undefined;
@@ -144,7 +155,7 @@ export function colourMasksSha8(): string {
   }
 }
 
-function candidates(index: MaskIndex, kind: "water" | "park" | "pier" | "street", box: [number, number, number, number]): number[] {
+function candidates(index: MaskIndex, kind: "water" | "park" | "pier" | "land" | "street", box: [number, number, number, number]): number[] {
   const seen = new Set<number>();
   for (let gx = Math.floor(box[0] * GRID_N); gx <= Math.floor(box[2] * GRID_N); gx++) {
     for (let gy = Math.floor(box[1] * GRID_N); gy <= Math.floor(box[3] * GRID_N); gy++) {
@@ -280,6 +291,22 @@ export interface TileMasks {
   park: Uint8Array;
   /** null below STREET_MIN_ZOOM. */
   street: Uint8Array | null;
+}
+
+/**
+ * The Land_Mask coverage of tile (z, x, y), 0 to 255 per pixel (nyc-map task 20). Computed only when a tile has No_Data
+ * candidates, so the common tile pays nothing. All zeros when the data has no `land`.
+ */
+export function landCoverage(index: MaskIndex, z: number, x: number, y: number, tile = 256): Uint8Array {
+  const scale = tile * 2 ** z;
+  const ox = tile * x;
+  const oy = tile * y;
+  const box: [number, number, number, number] = [ox / scale, oy / scale, (ox + tile) / scale, (oy + tile) / scale];
+  const polys = candidates(index, "land", box).map((i) => index.land[i]).filter((p) => meets(p.bbox, box));
+  if (polys.length === 0) return new Uint8Array(tile * tile);
+  const bits = new Uint8Array(tile * SUB * tile * SUB);
+  fillPolys(polys, scale, ox, oy, tile, bits);
+  return coverage(bits, tile);
 }
 
 /** Water, park and street coverage of tile (z, x, y) grown by `margin` px on each side. */

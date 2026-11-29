@@ -4,12 +4,14 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
+import { loadColourMasks } from "../../src/lib/tiles/masks";
 import {
   colourPixel,
   grayOf,
   hexToRgb,
   lightGradePixel,
   lightnessOf,
+  keepLandPhotographed,
   noDataMask,
   noDataPixel,
   originalGray,
@@ -216,6 +218,25 @@ describe("No_Data (blank unphotographed areas, Tone_Version 2)", () => {
     expect(noDataMask(tile, 256, 256, "1951").some((m) => m === 1)).toBe(false);
   });
 
+  // nyc-map task 20 (Req 9.10 as amended 29 Nov 2026): a flat bright roof cut by a tile edge passed the pixel test and
+  // was drawn as ink; the survey photographed all of Manhattan, so the Land_Mask clears No_Data there.
+  it("keeps a blank-looking area on Manhattan land as photo, and leaves it ink off the island or with no address", () => {
+    loadColourMasks(path.join(import.meta.dirname, "..", "..", "..", "data", "ref", "colour_masks.json"));
+    const blank = new Uint8Array(256 * 256).fill(1);
+    // 17/38612/49244 lies wholly on East Harlem land (two bright roofs there were inked before the fix).
+    const onLand = blank.slice();
+    keepLandPhotographed(onLand, { z: 17, x: 38612, y: 49244 }, 256, 256);
+    expect(onLand.every((m) => m === 0)).toBe(true);
+    // 14/4822/6155 is New Jersey, unphotographed in 1951: unchanged.
+    const offIsland = blank.slice();
+    keepLandPhotographed(offIsland, { z: 14, x: 4822, y: 6155 }, 256, 256);
+    expect(offIsland.every((m) => m === 1)).toBe(true);
+    // No address (the Hero_Builder's synthetic inputs, tests): the mask is kept as it is.
+    const noAddr = blank.slice();
+    keepLandPhotographed(noAddr, undefined, 256, 256);
+    expect(noAddr.every((m) => m === 1)).toBe(true);
+  });
+
   it("never marks the today layer (its Light_Grade applies to every pixel)", () => {
     const blank = rawTile(() => [255, 255, 255]);
     expect(noDataMask(blank, 256, 256, "today").every((m) => m === 0)).toBe(true);
@@ -236,7 +257,7 @@ describe("toneVersion", () => {
 
   it("hashes the algorithm version, every TONE constant, the Upstream_Layer names and the Colour_Mask_Data", () => {
     const input = toneVersionInput();
-    expect(input).toContain('"algorithm":3');
+    expect(input).toContain('"algorithm":4');
     expect(input).toContain(TONE.ramps.water[0]);
     expect(input).toContain('"masks":');
     expect(toneVersionInput("aaaaaaaa")).not.toBe(toneVersionInput("bbbbbbbb"));

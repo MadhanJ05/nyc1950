@@ -878,6 +878,7 @@ The mock (`docs/design/colour-and-map-view/colour_mock.py`) read the photo's loc
 - **water:** Shoreline_1950 (section 24.2), clipped to the Manhattan_Tile_Bounds grown by 500 m, holes kept.
 - **park:** TIGER 2024 AREALM, MTFCC K2180 to K2189, from the NY and NJ state files, clipped the same way.
 - **street:** TIGER 2024 edges of MTFCC S1100 to S1400 from every county edges file in `data/tiger/` (Manhattan now; Brooklyn, Queens and the Bronx once `fetch_data.sh` has them). `w` is the drawn width in metres: 28 for an Avenue_Class line (the Street_Label_Builder's `is_avenue` rule), 16 otherwise.
+- **land** (amended 29 Nov 2026, task 20): the Land_Mask, every polygon of the 1950 Manhattan district outlines (`data/outlines/manhattan.geojson`), clipped and simplified the same way (2,067 polygons, about 240 KB). `toneTileRaw` runs `keepLandPhotographed` after `noDataMask`: only when the mask has a pixel, it rasterises `landCoverage` for the tile and clears every No_Data pixel within `LAND_REACH` = 2 px of a pixel at least half covered (the outlines are simplified one by one, so hairline cracks open between neighbours). On the 880 recorded `1951` tiles this clears exactly the two East Harlem tiles where bright roofs were inked and changes no New Jersey or water No_Data; the Hero_Image is byte-identical. `TONE_ALGORITHM_VERSION` 4.
 - **Simplification:** Douglas-Peucker at 1 m on the ground.
 - **Limits and copies:**
   - The file is at most 3 MB.

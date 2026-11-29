@@ -9,6 +9,9 @@ server-only vector data the Tile_Proxy rasterises into Class_Masks:
 - `park`: TIGER 2024 AREALM (NY), MTFCC K2180 to K2189.
 - `street`: TIGER 2024 Manhattan edges of MTFCC S1100, S1200 and S1400 with a name that the Street_Name_Table does not
   exclude, plus the Vanished_Streets (1950 streets TIGER no longer has); `w` is 28 m for an Avenue_Class line, else 16.
+- `land` (amended 29 Nov 2026, nyc-map task 20): the Land_Mask, the polygons of the 1950 Manhattan enumeration
+  districts (`data/outlines/manhattan.geojson`). The 1951 survey photographed all of Manhattan, so the Tone_Map draws
+  no No_Data inside it (a flat bright roof cut by a tile edge was drawn as ink).
 
 Every polygon is a list of rings (even-odd), clipped to the Manhattan_Tile_Bounds grown by 500 m and simplified at
 1 m on the ground; lines are simplified at 1 m; coordinates have 6 decimals; keys are sorted; `sha8` is the hash of the
@@ -38,6 +41,7 @@ OUT = os.path.join(DATA, "ref", "colour_masks.json")
 SHORELINE = os.path.join(DATA, "ref", "shoreline_1950.json")
 CORRECTIONS = os.path.join(DATA, "ref", "shoreline_corrections.json")
 VANISHED = os.path.join(DATA, "ref", "vanished_streets.json")
+OUTLINES = os.path.join(DATA, "outlines", "manhattan.geojson")
 
 
 def grown_bounds(b=TILE_BOUNDS, m=GROW_M):
@@ -202,13 +206,33 @@ def read_json(path, default=None):
         return json.load(fh)
 
 
+def read_land(path, box):
+    """The Land_Mask: every Polygon or MultiPolygon part of the 1950 Manhattan district outlines, clipped and simplified
+    like the other polygons. Features with no geometry are skipped."""
+    doc = read_json(path)
+    if doc is None:
+        raise MissingInput(f"{path} (the 1950 Manhattan district outlines)")
+    out = []
+    for f in doc.get("features", ()):
+        g = f.get("geometry")
+        if not g:
+            continue
+        parts = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"] if g["type"] == "MultiPolygon" else []
+        for part in parts:
+            p = polygon_from_rings([[tuple(q[:2]) for q in r] for r in part], box)
+            if p:
+                out.append(p)
+    return out
+
+
 # ---------- build ----------
-def build(water, parks, streets, corrections, piers=()):
+def build(water, parks, streets, corrections, piers=(), land=()):
     """The Colour_Mask_Data object from in-memory inputs (sorted, so any input order gives the same bytes). `pier`
     polygons (Shoreline_1950) are land over the water: the rasteriser subtracts them from the water coverage."""
     water = list(water) + [[c["ring"]] for c in corrections.get("water", ())]
     key = lambda p: json.dumps(p, separators=(",", ":"))
     doc = {
+        "land": sorted(land, key=key),
         "park": sorted(parks, key=key),
         "pier": sorted(piers, key=key),
         "street": sorted(streets, key=lambda s: (s["w"], key(s["line"]))),
@@ -224,6 +248,7 @@ def run_build(argv=None):
     ap.add_argument("--tiger-dir", default=TIGER_DIR)
     ap.add_argument("--table", default=SNT.TABLE_PATH)
     ap.add_argument("--out", default=OUT)
+    ap.add_argument("--outlines", default=OUTLINES)
     args = ap.parse_args(argv)
     box = grown_bounds()
     table = read_json(args.table, SNT.empty_table())
@@ -242,12 +267,13 @@ def run_build(argv=None):
     parks = read_parks(args.tiger_dir, box)
     vanished = (read_json(VANISHED, {"lines": []}) or {"lines": []})["lines"]
     streets = read_streets(args.tiger_dir, table, box, vanished)
-    doc = build(water, parks, streets, corrections, piers)
+    land = read_land(args.outlines, box)
+    doc = build(water, parks, streets, corrections, piers, land)
     data = map_data.data_bytes(doc) + b"\n"
     if len(data) > LIMIT_BYTES:
         raise CheckFailed(f"colour_masks.json is {len(data)} bytes, limit {LIMIT_BYTES}")
     map_data._write_atomic(args.out, data)
-    print(f"colour masks: {len(doc['water'])} water, {sum(len(p) for p in doc['pier'])} pier rings, {len(doc['park'])} park, {len(doc['street'])} street features "
+    print(f"colour masks: {len(doc['water'])} water, {sum(len(p) for p in doc['pier'])} pier rings, {len(doc['park'])} park, {len(doc['street'])} street, {len(doc['land'])} land features "
           f"(water from {water_source}); {len(data)} B, sha8 {doc['sha8']}")
 
 
