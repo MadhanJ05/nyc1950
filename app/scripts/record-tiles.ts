@@ -14,6 +14,10 @@
 // - `landmarkFixture` (nyc-map task 7.6, Req 11.9): the Compare_Action camera of the Landmark_Fixture's Stuyvesant Town
 //   (`COMPARE_LANDMARK`) at zoom 16, centred on its Point with the `half` padding, for `1951` and `today`. Its tiles that
 //   no other camera needs are listed separately in the plan's `landmark_fixture` (count and bytes).
+// - `screens` (nyc-map task 19.2, Req 35.7): the cameras of three Screenshot_Set entries that no camera above covers, for
+//   `1951` and `today`: the `map-explore-z16` `east-village` camera of `app/e2e/screens.json`, and the Search landing of
+//   the `rate_limited` (105 E 24th St) and `address_not_on_map` (233 E 100th St) Fixture_Scenarios. Those two are resolved
+//   here by the real resolver over the committed data and Census geocode cache, with no network (`searchCamera`).
 // Each camera contributes the XYZ levels on either side of its fractional zoom (`tileLevelsFor`).
 //
 // Real mode reads NYC_API_KEY from the environment only and sends it only in the `Ocp-Apim-Subscription-Key` header.
@@ -49,6 +53,13 @@ import {
 } from "../src/lib/map/camera";
 import { lotEntryFromTuple, lotKey, type LotEntry } from "../src/lib/lot/lotIndex";
 import { districtLabelText } from "../src/lib/map/overlay";
+import { searchCamera } from "../src/lib/map/searchOnMap";
+import { createBlockRuleLoader } from "../src/lib/resolver/blockRule";
+import { FileGeocodeCache } from "../src/lib/resolver/cache/file";
+import { loadCoverageTable } from "../src/lib/resolver/coverage";
+import { getDataset } from "../src/lib/resolver/dataset";
+import { resolve, type ResolverDeps } from "../src/lib/resolver/resolve";
+import type { ResolveResponse } from "../src/lib/resolver/types";
 import { upstreamUrl } from "../src/lib/tiles/tms";
 import type { AerialLayer, TileAddress } from "../src/lib/tiles/validate";
 
@@ -77,7 +88,7 @@ export const ESTIMATE = {
 
 // ---------- Inputs ----------
 
-export type AreaId = "home" | "eastVillage" | "sanJuanHill" | "landmarkFixture";
+export type AreaId = "home" | "eastVillage" | "sanJuanHill" | "landmarkFixture" | "screens";
 
 /** The committed positions the plan is computed from (no geocoder call). */
 export interface PlanInputs {
@@ -93,7 +104,14 @@ export interface PlanInputs {
   compareLandmark: LonLat;
   /** The erased_w63 District_Labels as the app places them (interior point and ED), for the label fit. */
   w63Labels: { at: LonLat; ed: string }[];
+  /** The camera of the `map-explore-z16` `east-village` screen in `app/e2e/screens.json` (task 19.2). */
+  exploreEastVillage: Camera;
+  /** The resolver's answers for `SCREEN_SCENARIOS`, from the committed data with no network (task 19.2). */
+  scenarioResolves: { id: string; response: ResolveResponse }[];
 }
+
+/** The Fixture_Scenarios whose Search lands where no other camera of the plan looks (task 19.2). */
+export const SCREEN_SCENARIOS = ["rate_limited", "address_not_on_map"] as const;
 
 /** The Landmark of the Landmark_Fixture whose Compare_Action camera the E2E_Suite uses, and that camera's zoom. */
 export const COMPARE_LANDMARK = { id: "stuyvesant-town", zoom: 16 } as const;
@@ -106,6 +124,10 @@ export interface InputPaths {
   outlines: string;
   scenarios: string;
   landmarkFixture: string;
+  /** The Screenshot_Set (`app/e2e/screens.json`). */
+  screens: string;
+  /** The repository's `data/` directory, which the resolver reads as it is (outlines under `outlines/`, the rest under `ref/`). */
+  dataRoot: string;
 }
 
 export const DEFAULT_INPUT_PATHS: InputPaths = {
@@ -114,6 +136,8 @@ export const DEFAULT_INPUT_PATHS: InputPaths = {
   outlines: path.join(REPO_ROOT, "data", "outlines", "manhattan.geojson"),
   scenarios: path.join(REPO_ROOT, "app", "tests", "fixtures", "ui", "scenarios.json"),
   landmarkFixture: path.join(REPO_ROOT, "app", "tests", "fixtures", "map", "landmarks_fixture.json"),
+  screens: path.join(REPO_ROOT, "app", "e2e", "screens.json"),
+  dataRoot: path.join(REPO_ROOT, "data"),
 };
 
 export const DEFAULT_PLAN_PATH = path.join(REPO_ROOT, "tests", "results", "tmp", "tile-plan.json");
@@ -139,8 +163,47 @@ export function geometryBox(g: { type: string; coordinates: unknown }): LonLatBo
   ];
 }
 
-/** Reads the committed positions. Throws naming the missing one. */
-export function loadPlanInputs(paths: InputPaths = DEFAULT_INPUT_PATHS): PlanInputs {
+/**
+ * The resolver's answer for each of `SCREEN_SCENARIOS`, as Fixture_Mode gives it: the real resolver over the committed
+ * data and the committed Census geocode cache (read only), with a geocoder that is never called.
+ */
+export async function resolveScreenScenarios(paths: InputPaths = DEFAULT_INPUT_PATHS): Promise<PlanInputs["scenarioResolves"]> {
+  const scenarios = readJson(paths.scenarios) as { scenarios: { id: string; address?: string; city?: string }[] };
+  const deps: ResolverDeps = {
+    dataset: () => getDataset({ dataRoot: paths.dataRoot }),
+    coverage: () => loadCoverageTable(path.join(paths.dataRoot, "ref", "coverage.json")),
+    blockRule: createBlockRuleLoader({ dataRoot: paths.dataRoot }),
+    cache: new FileGeocodeCache({ path: paths.geocodeCache, readOnly: true }),
+    fetchGeocode: () => Promise.reject(new Error("record-tiles: the plan makes no geocoder request")),
+  };
+  const out: PlanInputs["scenarioResolves"] = [];
+  for (const id of SCREEN_SCENARIOS) {
+    const s = scenarios.scenarios.find((e) => e.id === id);
+    if (!s?.address || !s.city) throw new Error(`record-tiles: the ${id} scenario has no address`);
+    const response = await resolve({ address: s.address, city: s.city }, deps);
+    if (searchCamera(response, VIEWPORTS.desktop) === null) throw new Error(`record-tiles: the ${id} scenario lands nowhere`);
+    out.push({ id, response });
+  }
+  return out;
+}
+
+/** The camera of the `map-explore-z16` `east-village` screen (its `camera` action). */
+export function exploreCameraOf(screensPath: string): Camera {
+  const screens = readJson(screensPath) as { screen: string; state: string; actions?: { do: string; lon?: number; lat?: number; zoom?: number }[] }[];
+  const e = screens.find((x) => x.screen === "map-explore-z16" && x.state === "east-village");
+  const a = e?.actions?.find((x) => x.do === "camera");
+  if (!a || typeof a.lon !== "number" || typeof a.lat !== "number" || typeof a.zoom !== "number") {
+    throw new Error("record-tiles: the map-explore-z16 east-village screen has no camera action");
+  }
+  return { lon: a.lon, lat: a.lat, zoom: a.zoom };
+}
+
+/** Reads the committed positions and resolves the screen scenarios offline. Throws naming the missing one. */
+export async function loadPlanInputs(paths: InputPaths = DEFAULT_INPUT_PATHS): Promise<PlanInputs> {
+  return { ...loadCommittedPositions(paths), exploreEastVillage: exploreCameraOf(paths.screens), scenarioResolves: await resolveScreenScenarios(paths) };
+}
+
+function loadCommittedPositions(paths: InputPaths): Omit<PlanInputs, "exploreEastVillage" | "scenarioResolves"> {
   const cache = readJson(paths.geocodeCache) as { entries: Record<string, { matches?: { lat: number; lon: number }[] }> };
   const g = cache.entries["74 E 7TH ST|NEW YORK|NY|"]?.matches?.[0];
   if (!g) throw new Error("record-tiles: 74 E 7th St is not in the committed geocode cache");
@@ -284,6 +347,21 @@ export function planCameras(inputs: PlanInputs): Omit<PlannedCamera, "levels" | 
       camera: { lon: inputs.compareLandmark[0], lat: inputs.compareLandmark[1], zoom: COMPARE_LANDMARK.zoom },
       padding: half,
     });
+    // Task 19.2: the screens no camera above covers. The explore camera is a jump on Map_Home, whose padding is the
+    // controller's starting sheet (`peek`; the desktop panel padding does not depend on it).
+    out.push({
+      id: `explore-z16-east-village-${vc}`,
+      area: "screens",
+      viewport: vc,
+      layers: HOME_LAYERS,
+      camera: inputs.exploreEastVillage,
+      padding: mapPadding(v, "peek"),
+    });
+    for (const { id, response } of inputs.scenarioResolves) {
+      const camera = searchCamera(response, v);
+      if (camera === null) continue;
+      out.push({ id: `scenario-${id.replace(/_/g, "-")}-${vc}`, area: "screens", viewport: vc, layers: HOME_LAYERS, camera, padding: half });
+    }
   }
   return out;
 }
@@ -349,6 +427,8 @@ export function buildPlan(inputs: PlanInputs): TilePlan {
       "San Juan Hill: the Map_Exhibition's static camera on the Frame_Box (DEMO_AREAS.sanJuanHill), Bottom_Sheet at half below 900 px.",
       "No Pin_Tag box is passed to landingCamera(); a wide Pin_Tag could lower a landing zoom.",
       "Upstream 404 (no imagery, e.g. 1924 at some zooms) is recorded in manifest.json `missing`, not as a tile.",
+      "Screens (task 19.2): the map-explore-z16 east-village camera from app/e2e/screens.json, and the Search landings of the " +
+        "rate_limited and address_not_on_map scenarios, resolved offline from the committed data and geocode cache.",
     ],
   };
 }
@@ -585,7 +665,7 @@ export async function main(o: MainOptions): Promise<number> {
     error("usage: record-tiles.ts [--dry]");
     return 1;
   }
-  const plan = buildPlan(o.inputs ?? loadPlanInputs());
+  const plan = buildPlan(o.inputs ?? (await loadPlanInputs()));
 
   if (dry) {
     const planPath = o.planPath ?? DEFAULT_PLAN_PATH;

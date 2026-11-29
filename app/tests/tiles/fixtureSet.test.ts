@@ -130,8 +130,8 @@ describe("no secret in app/tests/fixtures/ (Req 11.7)", () => {
 });
 
 describe("Fixture_Tile_Set covers the dry plan (Req 11.4)", () => {
-  it("holds every Tile_Address of the Tile_Recorder's plan, or lists it as `missing` (HTTP 404 upstream)", () => {
-    const plan = buildPlan(loadPlanInputs());
+  it("holds every Tile_Address of the Tile_Recorder's plan, or lists it as `missing` (HTTP 404 upstream)", async () => {
+    const plan = buildPlan(await loadPlanInputs());
     expect(plan.tiles.length).toBeGreaterThan(0);
     expect(plan.within_limits.tiles).toBe(true);
     const uncovered = plan.tiles.filter((k) => !TILE_SHA.has(k) && !MANIFEST_MISSING.includes(k));

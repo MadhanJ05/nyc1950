@@ -18,11 +18,12 @@ import {
   tileKey,
 } from "../../scripts/record-tiles";
 import { tilesForCamera, VIEWPORTS } from "../../src/lib/map/camera";
+import { searchCamera } from "../../src/lib/map/searchOnMap";
 import type { TileAddress } from "../../src/lib/tiles/validate";
 import { makeTmpDir } from "../ui/tmpDir";
 
 const KEY = "fake-key-for-test-7f3a9c";
-const inputs = loadPlanInputs();
+const inputs = await loadPlanInputs();
 const plan = buildPlan(inputs);
 
 const jpeg = (seed: number, size = 64): Uint8Array => {
@@ -57,8 +58,8 @@ const filesUnder = (dir: string): string[] =>
     .map((e) => path.join(e.parentPath, e.name)) : [];
 
 describe("Tile_Recorder plan (Req 11.4, 11.5)", () => {
-  it("is deterministic, sorted, de-duplicated and within 900 tiles", () => {
-    expect(stableJson(buildPlan(loadPlanInputs()))).toBe(stableJson(plan));
+  it("is deterministic, sorted, de-duplicated and within 900 tiles", async () => {
+    expect(stableJson(buildPlan(await loadPlanInputs()))).toBe(stableJson(plan));
     expect([...plan.tiles].sort()).toEqual(plan.tiles);
     expect(new Set(plan.tiles).size).toBe(plan.tiles.length);
     expect(plan.counts.total).toBe(plan.tiles.length);
@@ -72,14 +73,33 @@ describe("Tile_Recorder plan (Req 11.4, 11.5)", () => {
       const xyz = tilesForCamera(c.camera, VIEWPORTS[c.viewport], c.levels, c.padding);
       expect(xyz.length).toBe(c.tile_count);
       for (const layer of c.layers) for (const t of xyz) expect(set.has(tileKey({ layer, ...t }))).toBe(true);
-      expect(c.layers.includes("1924")).toBe(c.area !== "home" && c.area !== "landmarkFixture");
+      expect(c.layers.includes("1924")).toBe(c.area === "eastVillage" || c.area === "sanJuanHill");
     }
     const landing1924 = new Set(
       plan.cameras
-        .filter((c) => c.area !== "home" && c.area !== "landmarkFixture")
+        .filter((c) => c.area === "eastVillage" || c.area === "sanJuanHill")
         .flatMap((c) => tilesForCamera(c.camera, VIEWPORTS[c.viewport], c.levels, c.padding).map((t) => tileKey({ layer: "1924", ...t }))),
     );
     for (const k of plan.tiles.filter((k) => k.startsWith("1924/"))) expect(landing1924.has(k)).toBe(true);
+  });
+
+  it("adds the three screens no other camera covers, from screens.json and the offline resolver (nyc-map task 19.2)", () => {
+    const screens = plan.cameras.filter((c) => c.area === "screens");
+    expect(screens.map((c) => c.id)).toEqual(
+      ["mobile", "desktop"].flatMap((vc) => [`explore-z16-east-village-${vc}`, `scenario-rate-limited-${vc}`, `scenario-address-not-on-map-${vc}`]),
+    );
+    for (const c of screens) expect(c.layers).toEqual(["1951", "today"]);
+    expect(inputs.exploreEastVillage).toEqual({ lon: -73.986638, lat: 40.727296, zoom: 16 });
+    for (const c of screens.filter((x) => x.id.startsWith("explore-"))) expect(c.camera).toEqual(inputs.exploreEastVillage);
+    // The scenario landings are the Search cameras of the real resolver's answers (no canned response, no geocoder call).
+    const byId = new Map(inputs.scenarioResolves.map((r) => [r.id, r.response]));
+    expect([...byId.keys()]).toEqual(["rate_limited", "address_not_on_map"]);
+    expect(byId.get("rate_limited")?.candidates.map((c) => c.ed)).toEqual(["31-52"]);
+    expect(byId.get("address_not_on_map")?.address_exists_today).toBe(false);
+    for (const c of screens.filter((x) => x.id.startsWith("scenario-"))) {
+      const id = c.id.replace(/^scenario-/, "").replace(/-(mobile|desktop)$/, "").replace(/-/g, "_");
+      expect(c.camera).toEqual(searchCamera(byId.get(id)!, VIEWPORTS[c.viewport]));
+    }
   });
 
   it("lists the Landmark_Fixture compare camera's own tiles separately (nyc-map task 7.6, Req 11.9)", () => {
