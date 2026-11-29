@@ -12,41 +12,19 @@
 import path from "node:path";
 import { FileGeocodeCache } from "../resolver/cache/file";
 import type { FetchLike } from "../resolver/geocoder";
-import type { GeocodeCache, GeographiesEntry } from "../resolver/geocodeCache";
+import type { GeocodeCache } from "../resolver/geocodeCache";
 import { httpFor } from "../resolver/handler";
 import { orderResponse } from "../resolver/shape";
 import { cannedScenarioFor, loadScenarios } from "./scenarios";
 
 export const GEOCODE_CACHE_FILE = ["data", "geocode_cache.json"] as const;
 
-/**
- * The recording holds Manhattan addresses under the city "New York", but a Record_URL searches with the city
- * "Manhattan" (`CITY_QUERY`), which the resolver passes to the geocoder as written. The Census geocoder answers both
- * names with the same match, so in Fixture_Mode a miss under `|MANHATTAN|` is retried under `|NEW YORK|`.
- */
-export function manhattanFallbackKey(key: string): string | null {
-  return /\|MANHATTAN\|NY\|/.test(key) ? key.replace("|MANHATTAN|NY|", "|NEW YORK|NY|") : null;
-}
-
-class FixtureGeocodeCache implements GeocodeCache {
-  constructor(private readonly inner: GeocodeCache) {}
-  async get(key: string): Promise<GeographiesEntry | null> {
-    const hit = await this.inner.get(key);
-    if (hit !== null) return hit;
-    const alt = manhattanFallbackKey(key);
-    return alt === null ? null : this.inner.get(alt);
-  }
-  put(key: string, entry: GeographiesEntry): Promise<void> {
-    return this.inner.put(key, entry); // read only: the file cache throws
-  }
-}
-
 /** The read-only geocode cache of Fixture_Mode. One per process; `put` throws. */
 let geocodeCache: GeocodeCache | null = null;
 export function fixtureGeocodeCache(): GeocodeCache {
-  geocodeCache ??= new FixtureGeocodeCache(
-    new FileGeocodeCache({ path: path.join(/*turbopackIgnore: true*/ process.cwd(), ...GEOCODE_CACHE_FILE), readOnly: true }),
-  );
+  // No key rewriting: the resolver sends `New York` for `Manhattan` itself (district-resolver Req 10.19), so the
+  // recording's `|NEW YORK|NY|` keys are the keys production asks for.
+  geocodeCache ??= new FileGeocodeCache({ path: path.join(/*turbopackIgnore: true*/ process.cwd(), ...GEOCODE_CACHE_FILE), readOnly: true });
   return geocodeCache;
 }
 

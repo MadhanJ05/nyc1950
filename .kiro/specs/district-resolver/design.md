@@ -479,6 +479,9 @@ Design points:
 - **Aliases are not stripped.** `parseCoverageTable` still indexes aliases with `normalizeCity` only. `NY` is an alias; `NY, NY` is the alias `NY` plus a Trailing_State `NY`.
 - **Complexity.** One regex and one `Map` lookup, no I/O. The helper is pure and takes the already-built `CoverageTable`, so property tests need no files.
 
+
+**Census place name (10.19).** `parseCoverageTable` also builds `geocoderNames: Map<normalized alias, Census place name>` from each city's optional `geocoder_names`. `geocoderCity(city, table)` takes the name 10.17 gives (without an accepted Trailing_State, else as typed) and returns `geocoderNames.get(normalizeCity(name)) ?? name`, so `Manhattan`, `manhattan, ny` and `New York` all reach the Census_Geocoder, and the geocode cache, as `New York`. The Fixture_Mode geocode cache reads the committed recording with no key rewriting (the earlier `manhattanFallbackKey` wrapper hid this gap and is removed).
+
 #### 3.2 Geocoding (Requirement 11)
 
 URL (built with `URLSearchParams`, which percent-encodes every value, Requirement 10.12):
@@ -1006,7 +1009,7 @@ All 17 Reason_Codes appear in each `reasons` map (0 when none). No timestamps or
 }
 ```
 
-ZIP entries are integers (single) or `[low, high]` inclusive. The request ZIP's first 5 digits are parsed as an integer for comparison, so `02108` → 2108. Alias comparison key: trim, lowercase, delete `[^\p{L}\p{N}\s]`, collapse whitespace (10.4). `N.Y.C.` → `nyc`. A final Trailing_State (`,\s*([A-Za-z]\.?){2}\s*$`) is removed first and validated against the `state` member of the matched city (3.1.1, 10.15 to 10.17); the table format itself does not change.
+ZIP entries are integers (single) or `[low, high]` inclusive. The request ZIP's first 5 digits are parsed as an integer for comparison, so `02108` → 2108. Alias comparison key: trim, lowercase, delete `[^\p{L}\p{N}\s]`, collapse whitespace (10.4). `N.Y.C.` → `nyc`. A final Trailing_State (`,\s*([A-Za-z]\.?){2}\s*$`) is removed first and validated against the `state` member of the matched city (3.1.1, 10.15 to 10.17); the table format itself does not change, except for the optional `geocoder_names` object of a Covered_City (10.19: `{"Manhattan": "New York"}`), whose keys must be aliases of that city.
 
 ### Block_Rule: `data/ref/manhattan_block_rule.json`
 

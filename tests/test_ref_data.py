@@ -46,6 +46,9 @@ def test_committed_coverage_has_required_aliases_and_zips():
     assert m["state"] == "NY" and b["state"] == "MA"
     assert m["aliases"] == ["Manhattan", "New York", "New York City", "NYC", "NY"]
     assert m["zips"] == [[10001, 10282]]
+    # district-resolver Req 10.19: the Census geocoder finds no match under "Manhattan, NY".
+    assert m["geocoder_names"] == {"Manhattan": "New York"}
+    assert "geocoder_names" not in b
     assert set(b["aliases"]) == {
         "Boston", "Allston", "Brighton", "Charlestown", "Dorchester", "East Boston", "Hyde Park",
         "Jamaica Plain", "Mattapan", "Roslindale", "Roxbury", "South Boston", "West Roxbury", "Back Bay",

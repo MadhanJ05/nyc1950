@@ -4,6 +4,7 @@
     "manhattan": {
       "state": "NY",
       "aliases": ["Manhattan", "New York", "New York City", "NYC", "NY"],
+      "geocoder_names": {"Manhattan": "New York"},
       "zips": [[10001, 10282]]
     },
     "boston": {

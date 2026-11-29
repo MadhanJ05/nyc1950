@@ -1,5 +1,5 @@
 // Coverage_Table loading, alias normalization and the coverage decision from the city alias
-// and the ZIP (Requirements 10.3 to 10.10, 10.14 to 10.17).
+// and the ZIP (Requirements 10.3 to 10.10, 10.14 to 10.17, 10.19).
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { CoveredCity, ResolveResponse } from "./types";
@@ -20,6 +20,12 @@ export interface CoverageTable {
   cities: Record<CoveredCity, CoveredCityEntry>;
   /** Normalized alias -> Covered_City. Built when the table is parsed. */
   aliasIndex: ReadonlyMap<string, CoveredCity>;
+  /**
+   * Normalized alias -> the place name the Census_Geocoder knows it by (10.19), from the optional `geocoder_names` of
+   * each Covered_City. The committed table maps `Manhattan` to `New York`: the geocoder finds no match under
+   * `Manhattan, NY`. Empty when no city lists one.
+   */
+  geocoderNames: ReadonlyMap<string, string>;
 }
 
 /** The Coverage_Table file is missing, unreadable, not valid JSON, or lacks a Covered_City (10.14). */
@@ -86,10 +92,14 @@ export function aliasCity(city: string, table: CoverageTable): CoveredCity | und
   return table.aliasIndex.get(normalizeCity(city));
 }
 
-/** The city text to send to the Census_Geocoder: the name without an accepted Trailing_State (10.17). */
+/**
+ * The city text to send to the Census_Geocoder: the name without an accepted Trailing_State (10.17), replaced by its
+ * Census place name when the Coverage_Table lists one (10.19: `Manhattan` -> `New York`); otherwise as typed.
+ */
 export function geocoderCity(city: string, table: CoverageTable): string {
   const t = stripTrailingState(city, table);
-  return t.kind === "accepted" ? t.name : city;
+  const name = t.kind === "accepted" ? t.name : city;
+  return table.geocoderNames.get(normalizeCity(name)) ?? name;
 }
 
 function fail(source: string, why: string): never {
@@ -108,10 +118,11 @@ export function parseCoverageTable(raw: unknown, source = "coverage.json"): Cove
 
   const out = {} as Record<CoveredCity, CoveredCityEntry>;
   const aliasIndex = new Map<string, CoveredCity>();
+  const geocoderNames = new Map<string, string>();
   for (const city of COVERED_CITIES) {
     const e = (cities as Record<string, unknown>)[city];
     if (typeof e !== "object" || e === null) fail(source, `no entry for city "${city}"`);
-    const { state, aliases, zips } = e as Record<string, unknown>;
+    const { state, aliases, zips, geocoder_names: names } = e as Record<string, unknown>;
     if (typeof state !== "string" || state.trim() === "") fail(source, `city "${city}": invalid state`);
     if (!Array.isArray(aliases) || aliases.length === 0 ||
         !aliases.every((a) => typeof a === "string" && normalizeCity(a) !== "")) {
@@ -127,9 +138,19 @@ export function parseCoverageTable(raw: unknown, source = "coverage.json"): Cove
       if (prev !== undefined && prev !== city) fail(source, `alias "${a}" belongs to both ${prev} and ${city}`);
       aliasIndex.set(k, city);
     }
+    // 10.19: optional `{ "<alias>": "<Census place name>" }`; each key must be an alias of this city.
+    if (names !== undefined) {
+      if (typeof names !== "object" || names === null || Array.isArray(names)) fail(source, `city "${city}": geocoder_names must be an object`);
+      for (const [alias, place] of Object.entries(names as Record<string, unknown>)) {
+        const k = normalizeCity(alias);
+        if (aliasIndex.get(k) !== city) fail(source, `city "${city}": geocoder_names key "${alias}" is not one of its aliases`);
+        if (typeof place !== "string" || place.trim() === "") fail(source, `city "${city}": geocoder_names "${alias}" must be a non-empty string`);
+        geocoderNames.set(k, place.trim());
+      }
+    }
     out[city] = { state, aliases: aliases as string[], zips: zips as ZipEntry[] };
   }
-  return { cities: out, aliasIndex };
+  return { cities: out, aliasIndex, geocoderNames };
 }
 
 /** Default location of the shipped table: `<cwd>/data/coverage.json` (copied by `copy-data.mjs`). */

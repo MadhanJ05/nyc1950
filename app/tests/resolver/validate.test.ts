@@ -323,6 +323,44 @@ describe("Trailing_State in the city (10.15 to 10.18)", () => {
     expect(aliasCity("New York, NY", table)).toBe("manhattan");
   });
 
+  // 10.19 (deploy finding, 29 Nov 2026): the Census_Geocoder finds no match under "Manhattan, NY", so the Coverage_Table
+  // sends its place name "New York" instead; every other city goes as 10.17 says.
+  const named = parseCoverageTable(JSON.parse(JSON.stringify({
+    cities: {
+      manhattan: { state: "NY", aliases: ["Manhattan", "New York", "NYC"], geocoder_names: { Manhattan: "New York" }, zips: [[10001, 10282]] },
+      boston: { state: "MA", aliases: ["Boston", "Dorchester"], zips: [[2108, 2137]] },
+    },
+  })));
+  it.each([
+    ["Manhattan", "New York"], ["manhattan", "New York"], [" MANHATTAN ", "New York"], ["Manhattan, NY", "New York"],
+    ["manhattan, n.y.", "New York"], ["New York", "New York"], ["NYC", "NYC"], ["Dorchester", "Dorchester"],
+    ["Boston, MA", "Boston"], ["Manhattan, MA", "Manhattan, MA"], ["Chicago", "Chicago"],
+  ])("10.19: the geocoder city of %j is %j", (city, sent) => {
+    expect(geocoderCity(city, named)).toBe(sent);
+  });
+  it("10.19: the committed Coverage_Table sends New York for Manhattan and nothing else changes", async () => {
+    const real = await loadCoverageTable(realTablePath);
+    expect(geocoderCity("Manhattan", real)).toBe("New York");
+    expect([...real.geocoderNames]).toEqual([["manhattan", "New York"]]);
+    for (const a of ["New York", "New York City", "NYC", "NY", "Boston", "Dorchester", "Jamaica Plain"]) expect(geocoderCity(a, real)).toBe(a);
+  });
+  it.each([
+    ["a key that is not an alias of the city", { Brooklyn: "New York" }],
+    ["a key that is the other city's alias", { NYC: "New York", Boston: "Boston" }],
+    ["an empty place name", { Manhattan: " " }],
+    ["a non-string place name", { Manhattan: 3 }],
+    ["an array", ["New York"]],
+  ])("10.19: geocoder_names with %s is a CoverageTableError", (_l, names) => {
+    const t = JSON.parse(JSON.stringify({
+      cities: {
+        manhattan: { state: "NY", aliases: ["Manhattan", "NYC"], zips: [[10001, 10282]] },
+        boston: { state: "MA", aliases: ["Boston"], zips: [2163] },
+      },
+    }));
+    t.cities.manhattan.geocoder_names = names;
+    expect(() => parseCoverageTable(t)).toThrow(CoverageTableError);
+  });
+
   // Property 33: appending a city's own state, in any case and with or without periods, changes nothing.
   const own = [["manhattan", "NY", ["Manhattan", "New York", "New York City", "NYC", "NY"]],
     ["boston", "MA", ["Boston", "Dorchester", "Jamaica Plain", "West End"]]] as const;

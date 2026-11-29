@@ -8,6 +8,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   EXPECTED_FIXTURE_COUNT,
+  cityStateCoverage,
   defaultPaths,
   installNetworkGuard,
   main,
@@ -18,6 +19,7 @@ import {
   type ResolveFn,
 } from "../../scripts/eval-resolver";
 import { resolve } from "../../src/lib/resolver/resolve";
+import { loadCoverageTable } from "../../src/lib/resolver/coverage";
 
 const repoRoot = path.resolve(import.meta.dirname, "..", "..", "..");
 const tmpBase = path.join(repoRoot, "tests", "results", "tmp");
@@ -538,5 +540,22 @@ describe("harness: vanished fixtures and the block-rule agreement report (13.2, 
       agreeing: 1, evaluated: 1, percent: 100, disagreeing: [], excluded: ["man02"], excluded_count: 1,
     });
     expect(r.summary).toContain("block rule agreement (16.9, reported only): 1/1 agree (100%) | disagreeing: none | excluded (no rule entry): 1 (man02)");
+  });
+});
+
+// district-resolver task 16.4 (Req 10.18): the offline `"City, ST"` coverage check of the harness.
+describe("cityStateCoverage (10.18)", () => {
+  const fx = (id: string, group: "manhattan" | "boston" | "out_of_scope", cityState: string) =>
+    ({ id, group, state: "", city: "", truthEd: "", address: "1 Main St", cityState }) as Parameters<typeof cityStateCoverage>[0][number];
+  it("passes in-scope rows that name their city and out-of-scope rows that name none", async () => {
+    const table = await loadCoverageTable(path.join(repoRoot, "data", "ref", "coverage.json"));
+    const rows = [fx("m1", "manhattan", "New York, NY"), fx("m2", "manhattan", "Manhattan, NY"), fx("b1", "boston", "Dorchester, MA"),
+      fx("o1", "out_of_scope", "Chicago, IL"), fx("o2", "out_of_scope", "New York, CA")];
+    expect(cityStateCoverage(rows, table)).toEqual([]);
+  });
+  it("lists the ids of rows whose decision disagrees", async () => {
+    const table = await loadCoverageTable(path.join(repoRoot, "data", "ref", "coverage.json"));
+    const rows = [fx("m1", "manhattan", "Boston, MA"), fx("b1", "boston", "Boston, MA"), fx("o1", "out_of_scope", "NYC, NY")];
+    expect(cityStateCoverage(rows, table)).toEqual(["m1", "o1"]);
   });
 });

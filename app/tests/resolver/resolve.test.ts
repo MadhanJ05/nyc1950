@@ -188,6 +188,31 @@ describe("resolve: ZIP coverage (10.6 to 10.8, 10.10, 11.1)", () => {
   });
 });
 
+describe("resolve: the Census place name of a city (10.19)", () => {
+  // Deploy finding, 29 Nov 2026: the Census_Geocoder finds no match under "Manhattan, NY", and the Map_App always
+  // searches with the city "Manhattan", so every live Manhattan search fell to the street-name fallback.
+  const named = parseCoverageTable({
+    cities: {
+      manhattan: { state: "NY", aliases: ["Manhattan", "New York", "NYC"], geocoder_names: { Manhattan: "New York" }, zips: [[10001, 10282]] },
+      boston: { state: "MA", aliases: ["Boston"], zips: [[2108, 2137]] },
+    },
+  });
+  it("`Manhattan` reaches the geocoder as `New York`, and shares the `New York` cache entry", async () => {
+    const h = harness({ coverage: async () => named });
+    const r = await resolve({ address: "74 E 7th St", city: "Manhattan" }, h.deps);
+    expect(r.city).toBe("manhattan");
+    expect(new URL(h.urls[0]).searchParams.get("address")).toBe("74 E 7th St, New York, NY");
+    await resolve({ address: "74 E 7th St", city: "New York" }, h.deps);
+    await resolve({ address: "74 E 7th St", city: "manhattan, ny" }, h.deps);
+    expect(h.calls.fetch).toBe(1);
+  });
+  it("`NYC` is sent as typed", async () => {
+    const h = harness({ coverage: async () => named });
+    await resolve({ address: "74 E 7th St", city: "NYC" }, h.deps);
+    expect(new URL(h.urls[0]).searchParams.get("address")).toBe("74 E 7th St, NYC, NY");
+  });
+});
+
 describe("resolve: Trailing_State in the city (10.15 to 10.18)", () => {
   it("`New York, NY` is covered, and the geocoder gets the state once, from the Coverage_Table", async () => {
     const h = harness();
