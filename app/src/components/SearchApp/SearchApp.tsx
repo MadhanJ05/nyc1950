@@ -81,6 +81,8 @@ export function SearchApp({
   standIns = null,
   autoStart,
   recordView: RecordView,
+  bar = null,
+  facts = null,
 }: {
   mode: "home" | "record";
   versions: AssetVersions;
@@ -97,6 +99,17 @@ export function SearchApp({
    * Record_Page's view in its first-load JS (nyc-map Req 29.6).
    */
   recordView?: typeof RecordViewComponent;
+  /**
+   * Home mode: the persistent Map_Search_Field (nyc-map Req 61.8, 29 Nov 2026), drawn above whatever the Panel shows
+   * (the Home_Card, the Reading_Screen, the Record or an answer), so the visitor can always search again, as in a map
+   * app. It keeps its own text, so the address searched stays in it.
+   */
+  bar?: ReactNode;
+  /**
+   * Home mode: the Place_Facts of the Search (nyc-map Req 61.6), drawn above an answer screen. Passed in by Map_Home
+   * (MapPlaceFacts), so SearchApp itself does not import them and the Map_Record route does not carry them.
+   */
+  facts?: ReactNode;
 }) {
   const [state, setState] = useState<SearchState | null>(null);
   const [RecordPanel, setRecordPanel] = useState<RecordPanelComponent | null>(null);
@@ -240,6 +253,7 @@ export function SearchApp({
     // Map_Home (nyc-map task 10.1): the Record_Panel on the Panel's dark ground, beside the map that shows the district.
     return (
       <SearchContext.Provider value={api}>
+        {bar}
         <div data-arrival="">
           <RecordPanel
             address={state.input.address}
@@ -259,6 +273,8 @@ export function SearchApp({
   if (state !== null && screen !== null && !backHome) {
     return (
       <SearchContext.Provider value={api}>
+        {bar}
+        {facts}
         <div className={styles.paper} data-surface="paper" data-arrival="">
           {placementView(screen, state.input.address)}
         </div>
@@ -266,5 +282,10 @@ export function SearchApp({
     );
   }
 
-  return <SearchContext.Provider value={api}>{children}</SearchContext.Provider>;
+  return (
+    <SearchContext.Provider value={api}>
+      {bar}
+      {children}
+    </SearchContext.Provider>
+  );
 }

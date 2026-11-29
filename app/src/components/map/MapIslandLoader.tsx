@@ -45,6 +45,23 @@ const MapIsland = dynamic<IslandProps>(
 
 type Phase = "idle" | "loading" | "failed";
 
+/**
+ * Whether this browser can create a WebGL context (nyc-map task 21.8). Checked once before the Map_Chunk is requested:
+ * without WebGL the map cannot start, so the 300 KB chunk is not downloaded and the Map_Notice shows at once instead of
+ * seconds later, after the chunk has loaded and failed. The probe context is released straight away.
+ */
+export function canStartMap(doc: Document = document): boolean {
+  try {
+    const c = doc.createElement("canvas");
+    const gl = (c.getContext("webgl2") ?? c.getContext("webgl")) as WebGLRenderingContext | null;
+    if (!gl) return false;
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function MapIslandLoader({ toneVersion }: { toneVersion: string }) {
   const world = mapWorld(useSelectedLayoutSegments());
   const rootRef = useRef<HTMLDivElement>(null);
@@ -52,14 +69,21 @@ export function MapIslandLoader({ toneVersion }: { toneVersion: string }) {
   const [failure, setFailure] = useState<MapFailure | null>(null);
   const [fallbackShown, setFallbackShown] = useState(false);
 
-  // A Map_Record, the Map_Exhibition, or Map_Home with a Camera_URL (Req 23.6, 29.5, 52.5): the map starts by itself
-  // once the Panel has painted (after the load event, in an idle period), without waiting for a Map_Intent; a bare
-  // Map_Home keeps the intent rule.
+  // Every screen, Map_Home included (Req 61.1, 29 Nov 2026; before, a bare Map_Home waited for a Map_Intent, so the
+  // visitor's first scroll or drag only woke the map): the map starts by itself once the Panel has painted (after the
+  // load event, in an idle period, at most 1.5 s later). A Map_Intent before then starts it at once (below).
   useEffect(() => {
-    if (phase !== "idle" || (world === "home" && !/[?&](at|place|landmark)=/.test(window.location.search))) return;
+    if (phase !== "idle") return;
     let cancelled = false;
     const go = (): void => {
-      if (!cancelled) setPhase("loading");
+      if (cancelled) return;
+      try {
+        // The start of the map for the first-frame measure, as a Map_Intent marks it (Req 29.13).
+        if (performance.getEntriesByName(MARK_INTENT, "mark").length === 0) performance.mark(MARK_INTENT);
+      } catch {
+        // Diagnostics only.
+      }
+      setPhase("loading");
     };
     const idle = (): void => {
       const ric = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
@@ -72,7 +96,7 @@ export function MapIslandLoader({ toneVersion }: { toneVersion: string }) {
       cancelled = true;
       window.removeEventListener("load", idle);
     };
-  }, [phase, world]);
+  }, [phase]);
 
   useEffect(() => {
     if (phase !== "idle") return;
@@ -98,6 +122,11 @@ export function MapIslandLoader({ toneVersion }: { toneVersion: string }) {
     setFailure((prev) => prev ?? f);
     setPhase("failed");
   }, []);
+
+  // No WebGL: the same end as a failed start (Req 14.5, 14.6), decided before any of the Map_Chunk is requested.
+  useEffect(() => {
+    if (!canStartMap()) onFailure("webgl");
+  }, [onFailure]);
 
   useEffect(() => {
     const mount = rootRef.current?.closest<HTMLElement>("[data-map-island-mount]");

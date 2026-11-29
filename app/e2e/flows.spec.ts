@@ -65,7 +65,9 @@ test("an unrecorded address shows the Offline demo screen, and its example searc
   await expect(page.getByRole("heading", { name: "Offline demo" })).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("[data-fixture-miss]")).toContainText("Try 74 E 7th St, Manhattan.");
   await expect(page.locator("[data-service-state]")).toHaveCount(0);
-  await tabTo(page, "main button, section button"); // the first button of the screen is the example search
+  // The first button of the Offline demo screen is the example search (the persistent search bar above it, Req 61.8, has
+  // its own submit button).
+  await tabTo(page, "[data-arrival] button");
   await expect(page.locator(":focus")).toHaveText("Search 74 E 7th St, Manhattan");
   await page.keyboard.press("Enter");
   await expect(page.locator('[data-person][data-line="1"]').first()).toBeVisible({ timeout: 30_000 });

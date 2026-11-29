@@ -877,6 +877,25 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - Tests: `tests/tiles/tone.test.ts` (an all-No_Data mask on the East Harlem tile 17/38612/49244 is cleared; on the New Jersey tile 14/4822/6155 it is kept; with no address it is kept). Measured on the 880 recorded `1951` tiles: the two East Harlem tiles go from 794 and 509 No_Data pixels to 0, every other tile is unchanged, the slowest land check takes 34 ms; the Hero_Builder output is byte-identical
     - _Requirements: 9.10, 56.3, 56.8_
 
+- [ ] 21. Map-first shell (owner feedback on the live site, 29 Nov 2026; Requirement 61)
+  - [x] 21.1 Neighbourhood_Labels show the 1950 name only (Req 61.7)
+    - As built: `layers.ts` neighbourhoods `text-field` is `name_1950` (the empty "TODAY:" lines and the long "today:" names are gone); `tests/map/overlay.test.ts` no longer expects `name_today` among the properties read
+  - [x] 21.2 The Map_Chunk loads after paint on every screen, Map_Home included (Req 61.1)
+    - As built: `MapIslandLoader` starts the island after the load event in an idle period on every screen and marks `po-map-intent` for the first-frame measure; a Map_Intent still starts it at once. A WebGL probe (`canStartMap`) runs first: without WebGL the chunk is not requested and the Map_Notice shows at once. The Map_Notice is shorter ("The map can't start in this browser.", Req 14.5 amended). `e2e/mapHome.spec.ts` now checks that the map starts with no intent; the `map-home-hero` screen (the state before the chunk) is removed from `screens.json`
+  - [x] 21.3 From 900 px, the Panel is a floating card over a full-viewport map (Req 61.2)
+    - As built: `MapShell.module.css` `.panel` is fixed 12 px from the top and left, 400 px wide, `max-height: calc(100dvh - 24px)`, rounded 14 px, shadow; PANEL_WIDTH stays 424 (12 + 400 + 12), so every camera framing is unchanged
+  - [x] 21.4 The compact Home_Card (Req 61.3)
+    - As built: `(map)/page.tsx`: the question on one line, one sentence, the San Juan Hill door as an `--oxblood` chip ("erased for Lincoln Center"), How it works; `Footer layout="compact"` (the two links on one row); the Landmarks_In_View foot is not drawn on Map_Home (`PanelRouter`); the intro folds away while a Search shows something (`:has([data-search-progress="active"])`)
+  - [x] 21.5 Below 900 px, the Map_Search_Field floats at the top and a Search leaves the sheet at half (Req 61.4)
+    - As built: `MapSearchField.module.css`: below 900 px the field row is fixed at the top (10 px in, `--ink` pill, shadow) inside the 72 px Search band; the label is visually hidden at every width (the placeholder carries it); the submit is a 48 to 52 px arrow button named "Search 1950"
+  - [x] 21.6 The one-line Attribution_Line below 900 px (Req 61.5)
+    - As built: the photo line scrolls sideways in one line below 900 px (it holds the links, so axe's scrollable-region rule holds); the short Drawn_Map line wraps
+  - [x] 21.7 Place_Facts first on a Search, with the census part under them (Req 61.6) and the persistent search bar (Req 61.8)
+    - As built: `PlaceFacts.tsx` (lazy, `LazyPlaceFacts`) asks `/api/here` at the resolved position and shows the address, year built, 1950 street name (naming a corner lot's own street: "In 1950 Park Avenue South was 4th Ave."), district, neighbourhood and nearest landmark, then "Who lived here in April 1950"; Map_Home passes `MapPlaceFacts` to SearchApp's `facts` slot (above an answer) and MapSearch shows it above the Reading_Screen or a Service_State; SearchApp's `bar` slot keeps `MapSearchBar` above every Panel state. `PlaceCard` exports `PlaceBody`. Tests: `tests/map/placeFacts.test.tsx`
+    - Found on the way: the record route's lazy manifest named a chunk the build never wrote when SearchApp imported Place_Facts itself (Turbopack, a lazy import inside the lazily imported SearchApp); the slot keeps them out of the Map_Record route. And the CallbackNote was light text on a `--paper-2` box on the dark Panel (unreadable on the live 74 E 7th St record): it now takes the surface roles
+  - [ ] 21.8 E2E, screenshots, deploy and a live check at 390 and 1440 px
+    - Lighthouse (local, mobile, no WebGL in its browser): 100/100/100/100 on Map_Home, the Map_Record and the Map_Exhibition after the WebGL probe and the shorter notice (before them the late "map couldn't start" text became the Largest Contentful Paint at about 5 s, because Chrome does not count the full-viewport Hero_Image and the one-line Attribution_Line no longer outsized the notice)
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. Required property tests: Properties 1, 2, 4, 5, 6, 10–14, 16–29 and 33 (tasks 1.2, 1.5, 3.3, 3.4, 3.6, 3.12, 2.4, 2.5, 2.6, 9.2, 13.2, 17.2, 8.8, 2.13, 2.11, 9.12, 9.14, 7.2, 7.13, 6.10 with 7.4, 6.11 with 7.5, 9.4, 7.17, 9.7, 2.17). Optional: Properties 3, 7, 8, 9, 15, 30, 31 and 32. Required example tests: 1.3, 1.7, 1.9, 1.14, 2.7, 2.9, 2.15, 2.18, 3.13, 4.5, 6.2, 6.4, 6.5, 6.7, 7.18, 8.5, 8.7, 9.8, 9.10, 10.3, 11.3, 12.1, 13.7, 14.3, 15.4, 18.2, 19.4, and every E2E task.

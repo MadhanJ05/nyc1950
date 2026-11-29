@@ -27,28 +27,6 @@
   },
   {
     "screen": "map-home",
-    "state": "hero",
-    "path": "/",
-    "world": "main",
-    "freeze": true,
-    "actions": [
-      {
-        "do": "wait",
-        "selector": "[data-hero-image] img"
-      },
-      {
-        "do": "wait",
-        "ms": 400
-      }
-    ],
-    "absent": [
-      "[data-map-island]",
-      "[data-first-frame]"
-    ],
-    "note": "Map_Home before the Map_Chunk: the Hero_Image, vignette and grain behind the Panel, no island mounted. Viewport shot, no scroll (a scroll under the pointer would be a Map_Intent); the load event has waited for the Hero_Image."
-  },
-  {
-    "screen": "map-home",
     "state": "live",
     "path": "/",
     "world": "main",

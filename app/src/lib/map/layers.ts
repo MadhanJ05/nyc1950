@@ -458,13 +458,9 @@ function layerSpecs(stacks: GlyphStacks): Partial<Record<LayerId, LayerSpecifica
       maxzoom: 15,
       filter: ["has", "nb"],
       layout: {
-        "text-field": [
-          "format",
-          ["get", "name_1950"],
-          {},
-          ["case", ["all", ["has", "name_today"], ["!=", ["get", "name_today"], ["get", "name_1950"]]], ["concat", "\ntoday: ", ["get", "name_today"]], ""],
-          { "font-scale": 0.7 },
-        ] as never,
+        // The 1950 name only (Req 61.7, 29 Nov 2026): the "today:" line cluttered the map, and the Place_Card already says
+        // what the area is called today.
+        "text-field": ["get", "name_1950"],
         "text-font": [stacks.text],
         "text-transform": "uppercase",
         "text-letter-spacing": 0.3,

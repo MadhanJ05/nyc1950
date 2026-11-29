@@ -134,11 +134,15 @@ describe("texture and layout (Req 12.1, 12.3, 12.8, 29.12)", () => {
     }
   });
 
-  it("puts the 424 px opaque Panel column at 900 px and wider", () => {
+  it("floats the opaque Panel card 12 px in from the top and left at 900 px and wider, within PANEL_WIDTH (Req 61.2)", () => {
     const desk = shellCss.slice(shellCss.indexOf("@media (min-width: 900px)"));
     const p = rule(desk, ".panel");
     expect(p).toContain("position: fixed");
-    expect(p).toContain(`width: ${PANEL_WIDTH}px`);
+    expect(p).toContain("top: 12px");
+    expect(p).toContain("left: 12px");
+    expect(p).toContain("width: 400px");
+    expect(12 + 400 + 12).toBe(PANEL_WIDTH);
+    expect(p).toContain("max-height: calc(100dvh - 24px)");
     expect(rule(shellCss, ".panel")).toContain("background: var(--surface-bg)");
     expect(rule(shellCss, ".shell")).toContain("--surface-bg: var(--ink)");
   });
@@ -186,9 +190,10 @@ describe("Map_Home in the (map) group (task 5.8)", () => {
 
   it("renders the Home content alone in the Panel slot: no second Shell, Surface, Grain, <main> or skip link", () => {
     expect(page).not.toMatch(/<Shell\b|<Surface\b|<Grain\b|<main\b|href="#main"|HomePrint/);
-    expect(page).toMatch(/<SearchApp mode="home"/);
-    // Focus or input anywhere in the address form counts as the Map_Intent (MapIslandLoader).
-    expect(page).toMatch(/<div className=\{styles\.search\} data-map-search-field="">\s*<MapSearch \/>/);
+    expect(page).toMatch(/<SearchApp\s+mode="home"/);
+    // The persistent search bar (Req 61.8); focus or input in it counts as the Map_Intent (MapIslandLoader).
+    expect(page).toMatch(/<div className=\{styles\.bar\} data-map-search-field="">\s*<MapSearchBar \/>/);
+    expect(page).toMatch(/<MapSearch \/>/);
     expect(page).not.toMatch(/maplibre|MapIsland/);
     const html = shell(true);
     expect(html.match(/id="po-grain"/g)).toHaveLength(1);

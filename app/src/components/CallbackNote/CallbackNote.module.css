@@ -1,9 +1,15 @@
+/*
+ * The callback note. Drawn from the surface roles, so it reads on the paper Record_Page and on the dark Map_App Panel
+ * alike (29 Nov 2026: on the Panel a --paper-2 box kept the Panel's light text, and the note could not be read).
+ */
 .note {
   display: grid;
   gap: 4px;
-  padding: 18px 22px;
-  background: var(--paper-2);
+  padding: 16px 20px;
+  background: color-mix(in srgb, var(--surface-fg-strong) 6%, transparent);
   border: 1px solid var(--surface-rule);
+  border-left: 2px solid var(--surface-fg-2);
+  color: var(--surface-fg-strong);
 }
 
 .note p {
@@ -11,5 +17,5 @@
 }
 
 .sheets {
-  color: var(--surface-fg);
+  color: var(--surface-fg-2);
 }

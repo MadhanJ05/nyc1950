@@ -126,10 +126,11 @@ describe("search layers (Req 13.1, 13.5, 13.11, 13.12)", () => {
     // "DISTRICT <ed> · 1950" text of a Search District_Label.
     // `k` is a Basemap_Set kind and `c` a street class (Drawn_Map, Req 58.2).
     // `lot`: whether the Place_Pin stands on a Lot_Point (task 9.5).
-    // The Landmark_Set (group 7): `title`, `fate_kind`, `min_zoom`, `rank`, and the Neighbourhood names; the Map_Icons
+    // The Landmark_Set (group 7): `title`, `fate_kind`, `min_zoom`, `rank`, and the Neighbourhood's 1950 name (its
+    // today name left the label, Req 61.7); the Map_Icons
     // (task 7.8) also read `kind` and `status_1950`.
     expect(new Set(gets)).toEqual(
-      new Set(["estimated", "ed", "n", "t", "label", "k", "c", "lot", "title", "fate_kind", "min_zoom", "rank", "name_1950", "name_today", "kind", "status_1950"]),
+      new Set(["estimated", "ed", "n", "t", "label", "k", "c", "lot", "title", "fate_kind", "min_zoom", "rank", "name_1950", "kind", "status_1950"]),
     );
     expect(text).not.toMatch(/"(name|given|surname|age|occupation|race|relationship|sex|person\w*)"/i);
   });

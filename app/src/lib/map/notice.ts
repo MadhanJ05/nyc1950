@@ -24,8 +24,10 @@ export function mapNoticeText(kind: MapNoticeKind, thenYear: "1951" | "1924"): M
     const t = `The ${thenYear} aerial isn't loading right now. The census record is not affected.`;
     return { narrow: t, wide: t };
   }
-  const start = "The map couldn't start in this browser.";
-  return { narrow: `${start} The census record is below.`, wide: `${start} The census record is in the panel.` };
+  // Short (Req 14.5 as amended 29 Nov 2026): the search and the census record work without the map on every screen,
+  // and on Map_Home there is no record "below". The narrow line stays small enough not to become the page's Largest
+  // Contentful Paint in a browser without WebGL.
+  return { narrow: "The map can't start in this browser.", wide: "The map can't start in this browser. Search still works." };
 }
 
 /** The one notice to show: a failure wins over the tile notice, which shows only while the share is half or more. */

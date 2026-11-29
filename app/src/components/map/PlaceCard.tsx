@@ -65,7 +65,19 @@ function useCard(controller: MapController): PlaceCardState | null {
   return card.kind === "place" ? card : null;
 }
 
-function Body({ answer, state, onLandmark }: { answer: HereResponse | null; state: PlaceCardState["state"]; onLandmark?: (id: string) => void }) {
+/** The facts of a place; shared with the Place_Facts of a Search (Req 61.6). */
+export function PlaceBody({
+  answer,
+  state,
+  onLandmark,
+  streetLabel = null,
+}: {
+  answer: HereResponse | null;
+  state: PlaceCardState["state"];
+  onLandmark?: (id: string) => void;
+  /** Names the lot's street when the heading is another address (a corner lot found from a Search, Req 61.6). */
+  streetLabel?: string | null;
+}) {
   if (state === "pending") return null;
   if (state === "error" || !answer) return <p className={styles.text}>{PLACE_TEXT.error}</p>;
   const lot = answer.lot;
@@ -74,7 +86,11 @@ function Body({ answer, state, onLandmark }: { answer: HereResponse | null; stat
     <>
       {state === "no_lot" ? <p className={styles.text}>{PLACE_TEXT.noLotBody}</p> : null}
       {year ? <p className={styles.year}>{year}</p> : null}
-      {lot?.name_1950 ? <p className={styles.text}>In 1950 this street was {lot.name_1950}.</p> : null}
+      {lot?.name_1950 ? (
+        <p className={styles.text}>
+          {streetLabel ? `In 1950 ${streetLabel} was ${lot.name_1950}.` : `In 1950 this street was ${lot.name_1950}.`}
+        </p>
+      ) : null}
       {answer.vanished ? (
         <p className={styles.text}>
           <span className={styles.vanishedKey} aria-hidden="true" />
@@ -163,7 +179,7 @@ export function PlaceCard({ world = "home", segments = null }: { world?: MapWorl
       <h2 id="place-heading" ref={headingRef} tabIndex={-1} className={styles.heading} aria-live="polite">
         {heading}
       </h2>
-      <Body answer={answer} state={state} onLandmark={(id) => controller.openCard({ kind: "landmark", id, openedBy: "nearest" })} />
+      <PlaceBody answer={answer} state={state} onLandmark={(id) => controller.openCard({ kind: "landmark", id, openedBy: "nearest" })} />
       {state === "lot" && lot ? (
         <div className={styles.actions}>
           {lot.range_lowest ? <p className={styles.text}>The search reads number {lot.range_lowest}.</p> : null}

@@ -87,3 +87,23 @@
   gap: 0;
   align-items: flex-start;
 }
+
+/* The compact Home_Card's foot (nyc-map Req 61.3): one small row under a rule. */
+.compact {
+  margin-top: 14px;
+  padding-top: 2px;
+}
+
+.compact .links,
+.compact .links:is(*) {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0 20px;
+  font-size: var(--text-small);
+}
+
+.compact .links li {
+  text-align: left;
+}

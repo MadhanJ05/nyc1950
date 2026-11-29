@@ -4,69 +4,89 @@
  * viewport, so the question stays one focal point at 1440 px too. Colours: the Panel's surface roles only.
  */
 .hero {
-  --hero-gap: 20px;
+  --hero-gap: 14px;
 
   display: grid;
   gap: var(--hero-gap);
-  padding-block: 20px 0;
+  padding-block: 4px 0;
 }
 
-.eyebrow {
-  margin: 0;
-}
-
-/* Instrument Serif, set for the column: two lines at 390 px and in the 424 px Panel. */
+/* Req 61.3 (29 Nov 2026): one focal line, not a poster. Instrument Serif. */
 .question {
-  max-width: 10ch;
-  font-size: 3rem;
-  line-height: 1;
-  letter-spacing: -.015em;
+  font-size: 2.125rem;
+  line-height: 1.05;
+  letter-spacing: -.01em;
 }
 
 .lede {
-  max-width: 32em;
-  font-size: 1.125rem;
-  line-height: 1.5;
+  max-width: 34em;
+  font-size: 1rem;
+  line-height: 1.45;
   color: var(--surface-fg-2);
 }
 
-.search {
-  margin-top: 4px;
+.search:has([data-search-progress="idle"]) {
+  display: none;
+}
+
+/* The persistent search bar (Req 61.8) sits above the Home_Card. */
+.bar {
+  padding-block: 2px 6px;
+}
+
+/* While a Search runs or has something to say, the intro folds away so the Panel shows the answer (Req 61.3). */
+.hero:has([data-search-progress="active"]) .intro {
+  display: none;
 }
 
 .explore {
-  display: grid;
-  gap: 16px;
-  margin-top: 16px;
-  padding-top: 24px;
-  border-top: 1px solid var(--surface-rule);
+  margin-top: 2px;
 }
 
-/* The two doors are stacked in the column, the same width. */
-.doors {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+/* One row of chips: the San Juan Hill door and How it works. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
 }
 
-.doors > li {
-  display: grid;
+.door {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  /* --oxblood marks the erased neighbourhoods' doors (Req 1.5). */
+  border: 1px solid color-mix(in srgb, var(--oxblood) 70%, var(--paper) 10%);
+  border-radius: 999px;
+  color: var(--surface-fg-strong);
+  text-decoration: none;
+}
+
+.door:hover {
+  border-color: var(--oxblood);
+}
+
+.doorName {
+  font-family: var(--f-display);
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+.doorNote {
+  font-size: .875rem;
+  color: var(--surface-fg-2);
 }
 
 /* 44 px touch target. */
-.more a {
+.more {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   color: var(--surface-fg);
 }
 
-.more a:hover {
+.more:hover {
   color: var(--surface-fg-strong);
-}
-
-@media (min-width: 900px) {
-  .question {
-    font-size: 3.5rem;
-  }
 }

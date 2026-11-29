@@ -1,0 +1,19 @@
+/*
+ * The Place_Facts of a Search (nyc-map Req 61.6): the Place_Card's type on the Panel ground, with a rule above the
+ * census part that follows. Tokens only.
+ */
+.facts {
+  padding-bottom: 0;
+}
+
+/* Reserved lines while the Here_Route answers, so the census part below does not jump much when the facts arrive. */
+.pending {
+  min-height: 72px;
+  margin: 0;
+}
+
+.census {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--surface-rule);
+}

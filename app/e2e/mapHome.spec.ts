@@ -67,7 +67,7 @@ for (const vp of [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
 ]) {
-  test(`Map_Home at ${vp.width} px loads the map island only on the first Map_Intent, from the local server, with no layout shift`, { tag: "@world-main" }, async ({ page, context }) => {
+  test(`Map_Home at ${vp.width} px starts the live map by itself after the page has painted, from the local server, with no layout shift`, { tag: "@world-main" }, async ({ page, context }) => {
     test.setTimeout(90_000);
     await page.setViewportSize(vp);
     const chunk = mapChunkPaths();
@@ -88,17 +88,9 @@ for (const vp of [
     await page.goto("/", { waitUntil: "load" });
     await installShiftObserver(page);
     await expect(page.locator("[data-hero-image] img")).toBeVisible();
-    // An untouched Home: give any eager import time to show itself, then check nothing of the map was asked for.
-    await page.waitForTimeout(1500);
-    await expect(page.locator("[data-map-island-loader]")).toHaveAttribute("data-map-island-loader", "idle");
-    await expect(page.locator("[data-map-island]")).toHaveCount(0);
-    const before = requests.map((r) => new URL(r.url).pathname);
-    expect(before.filter((p) => chunk.includes(p)), "Map_Chunk files requested before the first Map_Intent").toEqual([]);
-    expect(before.filter((p) => p.startsWith("/map-engine/") || p.startsWith("/api/tiles/")), "map worker or tiles before the intent").toEqual([]);
-    const nBefore = requests.length;
-
-    // The first Map_Intent: any key press (Req 29.5). Shift types nothing and scrolls nothing.
-    await page.keyboard.press("Shift");
+    // Req 61.1 (29 Nov 2026): no Map_Intent at all. The map starts by itself after the load event, in an idle period, so
+    // the visitor's first scroll or drag already moves a live map.
+    const nBefore = 0;
     await expect(page.locator('[data-map-island-mount][data-first-frame="true"]')).toBeAttached({ timeout: 20_000 });
     await expect(page.locator('[data-map-island][data-live="true"]')).toBeAttached();
     // The 300 ms cross-fade and the first tile develops, then a quiet frame.
@@ -106,9 +98,9 @@ for (const vp of [
     await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 
     const after = requests.slice(nBefore).map((r) => new URL(r.url));
-    // Positive control: the files this test calls the Map_Chunk are the ones the intent loads.
+    // Positive control: the files this test calls the Map_Chunk are the ones the start loads.
     const loaded = new Set(after.map((u) => u.pathname));
-    expect(chunk.filter((p) => p.endsWith(".js") && !loaded.has(p)), "Map_Chunk JS files the intent did not load").toEqual([]);
+    expect(chunk.filter((p) => p.endsWith(".js") && !loaded.has(p)), "Map_Chunk JS files the start did not load").toEqual([]);
     const tiles = after.filter((u) => u.pathname.includes("/api/tiles/"));
     expect(tiles.length, "tile requests after the intent").toBeGreaterThan(0);
     const origin = new URL(page.url()).origin;

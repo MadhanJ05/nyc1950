@@ -61,7 +61,9 @@ export function PanelRouter({ children, foot = null }: { children: ReactNode; fo
       {/* The Panel foot (the Landmarks_In_View) shows under the page content only: under a card it would slide up from
           under a long page as the card opens and down again as the card's text arrives (Req 29.12, task 17.3). It is
           remounted on close with the last list the map sent. */}
-      {open ? null : foot}
+      {/* Not on Map_Home (Req 61.3, 29 Nov 2026): the compact Home_Card leaves the map in view; the landmarks are on
+          the map itself. */}
+      {open || world === "home" ? null : foot}
     </>
   );
 }

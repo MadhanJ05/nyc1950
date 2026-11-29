@@ -6,15 +6,79 @@
   gap: 12px;
 }
 
+/* The field and "Search 1950" on one row, like a map app's search box (Req 61.3, 61.4). */
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.row input {
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: 10px;
+}
+
+.row button[type="submit"] {
+  width: 52px;
+  min-height: 52px;
+  padding: 0;
+  border-radius: 10px;
+}
+
+/* The search button's arrow (its name, "Search 1950", is visually hidden). */
+.go {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+/* Below 900 px the row floats at the top of the screen over the map, inside the 72 px Search band (Req 61.4); the
+   rest of the Home_Card stays in the Bottom_Sheet. The label stays for screen readers. */
+/* A map app's search box carries its purpose in the placeholder; the label stays for screen readers (Req 61.3). */
+.form > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 899.98px) {
+
+  .row {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top, 0px));
+    left: max(10px, env(safe-area-inset-left, 0px));
+    right: max(10px, env(safe-area-inset-right, 0px));
+    z-index: 4;
+    padding: 4px;
+    border: 1px solid color-mix(in srgb, var(--paper) 16%, transparent);
+    border-radius: 14px;
+    background: var(--ink);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 65%, transparent);
+  }
+
+  .row input {
+    min-height: 48px;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .row button[type="submit"] {
+    width: 48px;
+    min-height: 48px;
+  }
 }
 
 .field {
   position: relative;
   min-width: 0;
+}
+
+.try[hidden] {
+  display: none;
 }
 
 .try {

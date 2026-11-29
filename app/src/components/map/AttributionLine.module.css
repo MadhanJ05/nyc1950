@@ -33,6 +33,27 @@
   pointer-events: auto;
 }
 
+/* Below 900 px one line (Req 61.5, 29 Nov 2026), like a map app's attribution: the line scrolls sideways instead of
+   stacking five lines over the map; every credit and link stays in it, and focus scrolls a link into view. */
+@media (max-width: 899.98px) {
+  .chip {
+    font-size: .6875rem;
+    letter-spacing: 0;
+  }
+
+  /* The photo line only: it holds links, so the scrolling region is reachable by keyboard (axe
+     scrollable-region-focusable). The Drawn_Map line is short and wraps. */
+  .photo {
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .photo::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 .chip a {
   color: inherit;
   white-space: nowrap;

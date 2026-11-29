@@ -430,7 +430,7 @@ Terms added by the amendment of 25 Nov 2026:
 2. WHEN the Map_Engine has rendered its first frame with the visible Then_Layer tiles loaded, THE Map_View SHALL cross-fade from the Hero_Image or the `--ink` ground to the live map over 300 ms, or at once under `prefers-reduced-motion: reduce`.
 3. WHEN a tile arrives, THE Map_View SHALL fade it in over 300 to 600 ms (the "develop"), or at once under `prefers-reduced-motion: reduce` and on the Map_Exhibition.
 4. WHEN at least half of the tiles of the Then_Layer requested for the current view are Fallback_Tiles, THE Map_View SHALL show the Map_Notice "The 1951 aerial isn't loading right now. The census record is not affected." (with the year of the Then_Layer), and SHALL remove it WHEN that share drops below half.
-5. IF the Map_Chunk fails to load or the Map_Engine cannot create a WebGL context, THEN THE Map_View SHALL keep the Hero_Image or the `--ink` ground, SHALL show the Map_Notice "The map couldn't start in this browser. The census record is below." (or "…is in the panel" at 900 px or more), and THE Panel SHALL keep working.
+5. IF the Map_Chunk fails to load or the Map_Engine cannot create a WebGL context, THEN THE Map_View SHALL keep the Hero_Image or the `--ink` ground, SHALL show the Map_Notice "The map can't start in this browser." (at 900 px or more with "Search still works." after it), and THE Panel SHALL keep working. **[Amended 29 Nov 2026, task 21.8: shorter, true on Map_Home too (there is no record "below" there), and the Map_Chunk is not requested at all when a probe finds no WebGL, so the notice shows at once.]**
 6. THE Map_View SHALL show no error page, stack trace or HTTP status for any map failure, and SHALL not change the Search, its Lookup_Outcome or the Panel content because of a map failure.
 7. **[Added 25 Nov 2026]** IF a Map_Data file or a Map_Glyphs file fails to load, THEN THE Map_View SHALL keep working without the layers that need it, THE Layers_Control SHALL state "not loading right now" beside each such layer, and THE Panel SHALL keep working.
 8. **[Added 25 Nov 2026]** WHILE Street_Labels, Neighbourhood_Labels or Landmark_Markers are still loading, THE Map_View SHALL draw no placeholder text, and SHALL show each label set at once when it is ready (with the 300 ms fade of criterion 3, none under `prefers-reduced-motion: reduce`).
@@ -1184,6 +1184,24 @@ Terms added by the amendment of 25 Nov 2026:
 5. THE Base_Switch SHALL be keyboard operable, SHALL have hit targets of at least 44 × 44 px, and SHALL name its options to screen readers ("Base map: Photo", "Base map: Map").
 6. **[Amended 26 Nov 2026, coordinator, as built]** WHILE the Base is Map, THE Map_View SHALL show the Drawn_Map alone, like a map app's Map view: the Compare_Slider, the Year_Switch and the `today` map are hidden and no tile is requested (Requirement 58.1); the Compare_Action switches the Base to Photo first.
 7. THE Layers_Control SHALL keep its four overlays, separate from the Base_Switch.
+
+
+### Requirement 61: Map-first shell
+
+**[Added 29 Nov 2026, owner feedback on the live site: "it ain't slick like Google Maps … I couldn't scroll over and move over … I search and hit enter, it doesn't show … be ambitious". Design calls delegated to the coordinator.]**
+
+**User Story:** As a visitor, I want the 1950 map to behave like the map app I already know, live under my hand from the first second and with a search box over it, so that exploring 1950 New York feels like using Google Maps in 1950.
+
+#### Acceptance Criteria
+
+1. THE Map_App SHALL request the Map_Chunk on every screen, Map_Home included, once the page has painted (after the load event, in an idle period, at most 1.5 s later), without waiting for a Map_Intent; a Map_Intent before then SHALL start it at once. This replaces the Map_Home rule of Requirement 29.5; the Hero_Image stays the first paint until the first map frame.
+2. FROM 900 px, THE Panel SHALL be a floating card over a full-viewport Map_View: 12 px from the top and left edges, 400 px wide, as tall as its content up to the viewport height less 24 px (scrolling inside beyond that), with rounded corners and a shadow, and the map visible around and below it. The camera's left padding stays PANEL_WIDTH (424 px). Requirement 12.7 (opaque ground, no blur) still holds.
+3. THE Home_Card SHALL be compact: the brand line, a one-line question, a one-sentence lede, the Map_Search_Field, and one row of chips (the Try_Chip and the San Juan Hill door as a chip), with "How it works" and the credits reachable from it; from 900 px its height SHALL leave at least half of the viewport height of map visible below it.
+4. BELOW 900 px, THE Map_Search_Field of Map_Home SHALL float at the top of the screen over the map (within the 72 px Search band), and the Bottom_Sheet SHALL hold the rest of the Home_Card at peek; a Search SHALL leave the sheet at half with the map and the Pin visible above it.
+5. BELOW 900 px, THE Attribution_Line SHALL be one line that scrolls sideways (instead of five stacked lines over the map); every credit and licence link of Requirement 31 stays in it, and a focused link scrolls into view. From 900 px it keeps its place right of the Panel.
+6. WHEN a Search resolves to a position, THE Panel (or Bottom_Sheet) SHALL show the Place_Facts of that position at once, before and independent of the census lookup: the address, the year built, the 1950 district or districts, the 1950 street name where it differs, the neighbourhood in 1950 and the nearest 1950 landmark, from the Here_Route; the census result follows under them. A Service_State of the reader SHALL appear in that census part only, so the Place_Facts stay.
+7. THE Neighbourhood_Labels SHALL show the 1950 name only (no "today:" line on the map; the Place_Card still says what the area is called today).
+8. ON Map_Home, THE Map_Search_Field SHALL stay above whatever the Panel shows (the Home_Card, the Reading_Screen, the Record or an answer) and SHALL keep the address searched, so the visitor can always search again, as in a map app; the Try_Chip shows only before the first Search, and the field's button is an arrow whose accessible name stays "Search 1950".
 
 
 ## Open questions and decisions

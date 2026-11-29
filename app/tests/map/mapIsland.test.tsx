@@ -187,8 +187,8 @@ describe("Map_Notice (Req 14.4, 14.5)", () => {
     expect(mapNoticeText("tiles", "1951").wide).toBe("The 1951 aerial isn't loading right now. The census record is not affected.");
     expect(mapNoticeText("tiles", "1924").narrow).toContain("The 1924 aerial");
     expect(mapNoticeText("failed", "1951")).toEqual({
-      narrow: "The map couldn't start in this browser. The census record is below.",
-      wide: "The map couldn't start in this browser. The census record is in the panel.",
+      narrow: "The map can't start in this browser.",
+      wide: "The map can't start in this browser. Search still works.",
     });
   });
 
@@ -209,8 +209,8 @@ describe("Map_Notice (Req 14.4, 14.5)", () => {
   it("is a polite status slot, empty when there is no notice, with both widths' texts for a failure", () => {
     expect(renderToStaticMarkup(<MapNotice text={null} />)).toMatch(/^<div[^>]*role="status"[^>]*aria-live="polite"[^>]*><\/div>$/);
     const html = renderToStaticMarkup(<MapNotice text={mapNoticeText("failed", "1951")} />);
-    expect(html).toContain("is below.</span>");
-    expect(html).toContain("is in the panel.</span>");
+    expect(html).toContain("in this browser.</span>");
+    expect(html).toContain("Search still works.</span>");
     expect(html).not.toMatch(/\b(error|\d{3}|stack|race)\b/i);
   });
 

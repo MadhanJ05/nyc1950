@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { Door } from "@/components/Door/Door";
 import { Footer } from "@/components/Footer/Footer";
-import { MapSearch } from "@/components/map/MapSearch";
+import { MapPlaceFacts, MapSearch, MapSearchBar } from "@/components/map/MapSearch";
 import { SearchApp } from "@/components/SearchApp/SearchApp";
 import { assetVersions } from "@/lib/content/assetVersions";
 import { loadExhibition } from "@/lib/content/exhibition";
@@ -21,39 +20,50 @@ export default async function MapHome() {
   const [versions, sanJuanHill] = await Promise.all([assetVersions(), loadExhibition("san-juan-hill")]);
   return (
     <>
-      <SearchApp mode="home" versions={versions} standIns={buildTimeFixtureMode() === "on" ? FIXTURE_STRIP_PAGES : null}>
+      <SearchApp
+        mode="home"
+        versions={versions}
+        standIns={buildTimeFixtureMode() === "on" ? FIXTURE_STRIP_PAGES : null}
+        bar={
+          <div className={styles.bar} data-map-search-field="">
+            <MapSearchBar />
+          </div>
+        }
+        facts={<MapPlaceFacts />}
+      >
+        {/* The compact Home_Card (Req 61.3, 29 Nov 2026): the question, one sentence, the search, one row of chips; the
+            map stays the page. */}
         <section className={styles.hero} aria-labelledby="question" data-home-card="">
-          <p className={`label ${styles.eyebrow}`}>1950 census · Manhattan</p>
-          <h1 id="question" className={styles.question}>
+          <h1 id="question" className={`${styles.question} ${styles.intro}`}>
             Who lived here <em>before you?</em>
           </h1>
-          <p className={`lede ${styles.lede}`}>
-            Type a Manhattan address. We read the original 1950 census page, in the enumerator&rsquo;s own handwriting,
-            and bring back the people who lived there.
+          <p className={`lede ${styles.lede} ${styles.intro}`}>
+            Type a Manhattan address. We read its April 1950 census page, in the enumerator&rsquo;s own hand, and bring
+            back the people who lived there.
           </p>
-          <div className={styles.search} data-map-search-field="">
+          <div className={styles.search}>
             <MapSearch />
           </div>
-          <nav className={styles.explore} aria-label="Explore">
-            <p className="label">Or begin with a neighborhood that was erased</p>
-            <ul className={styles.doors}>
+          <nav className={`${styles.explore} ${styles.intro}`} aria-label="Explore">
+            <ul className={styles.chips}>
               <li>
-                <Door
-                  href={`/erased/${sanJuanHill.info.slug}`}
-                  name={sanJuanHill.info.name}
-                  city={sanJuanHill.info.cityName}
-                  sentence={sanJuanHill.door}
-                />
+                <Link className={styles.door} href={`/erased/${sanJuanHill.info.slug}`} title={sanJuanHill.door}>
+                  <span className={styles.doorName}>{sanJuanHill.info.name}</span>
+                  <span className={styles.doorNote}>erased for Lincoln Center</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </Link>
+              </li>
+              <li>
+                <Link className={styles.more} href="/how-it-works">
+                  How it works
+                </Link>
               </li>
             </ul>
-            <p className={styles.more}>
-              <Link href="/how-it-works">How it works</Link>
-            </p>
           </nav>
         </section>
       </SearchApp>
       {/* The old Shell's footer (credits and the Report_Link), stacked for the Panel; task 16.3 owns the Panel foot. */}
-      <Footer layout="panel" />
+      <Footer layout="compact" />
     </>
   );
 }
