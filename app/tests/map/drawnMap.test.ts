@@ -7,7 +7,7 @@ import { backgroundOf, labelPaint } from "@/lib/map/base";
 import { parseBase, withBase } from "@/lib/map/cameraUrl";
 import { FIRST_ZOOM, filesToRequest, MAP_BASE_FIRST_ZOOM, MAP_DATA_SETS } from "@/lib/map/dataGate";
 import { DRAWN_MAP_LAYERS, LAYER_ORDER } from "@/lib/map/layers";
-import { buildStyles, RASTER_LAYER_ID } from "@/lib/map/style";
+import { buildStyle, RASTER_LAYER_ID } from "@/lib/map/style";
 import { MAP_TOKENS, MAP_VIEW_PALETTE } from "@/lib/map/tokens";
 
 const STEERING = join(import.meta.dirname, "..", "..", "..", ".kiro", "steering", "design-system.md");
@@ -45,7 +45,7 @@ describe("the Drawn_Map layers (design 24.4)", () => {
   });
 
   it("paint only the Drawn_Map palette", () => {
-    const { then } = buildStyles({ toneVersion: "0a1b2c3d", origin: "http://x" });
+    const then = buildStyle({ toneVersion: "0a1b2c3d", origin: "http://x" });
     const allowed = new Set<string>(Object.values(MAP_VIEW_PALETTE));
     for (const l of then.layers.filter((l) => l.id.startsWith("map-"))) {
       for (const [k, v] of Object.entries((l as { paint?: Record<string, unknown> }).paint ?? {})) {
@@ -57,10 +57,9 @@ describe("the Drawn_Map layers (design 24.4)", () => {
 
 // Property 38: the Drawn_Map requests no tile.
 describe("Property 38: the Drawn_Map requests no tile", () => {
-  it("in Map, every raster layer of both styles is hidden and every Drawn_Map layer is shown; in Photo the reverse", () => {
+  it("in Map, every raster layer of the style (either year) is hidden and every Drawn_Map layer is shown; in Photo the reverse", () => {
     for (const base of ["map", "photo"] as const) {
-      const styles = buildStyles({ toneVersion: "0a1b2c3d", origin: "http://x", base });
-      for (const s of [styles.then, styles.today]) {
+      for (const s of [buildStyle({ toneVersion: "0a1b2c3d", origin: "http://x", base }), buildStyle({ toneVersion: "0a1b2c3d", origin: "http://x", base, year: "1924" })]) {
         for (const l of s.layers) {
           const vis = (l as { layout?: { visibility?: string } }).layout?.visibility ?? "visible";
           if (l.type === "raster") expect(vis, `${base} ${l.id}`).toBe(base === "map" ? "none" : "visible");

@@ -7,11 +7,10 @@ import { regionDescription, regionName, regionPlace } from "@/lib/map/region";
 
 describe("regionName", () => {
   it("names the districts drawn, or Manhattan, and the surveys in view", () => {
-    expect(regionName({ eds: [], yearView: "1951", base: "photo" })).toBe("Aerial map of Manhattan, 1951 and 2024");
-    expect(regionName({ eds: ["31-533"], yearView: "1951", base: "photo" })).toBe("Aerial map of district 31-533, 1951 and 2024");
-    expect(regionName({ eds: ["31-549", "31-551"], yearView: "1924", base: "photo" })).toBe("Aerial map of districts 31-549 and 31-551, 1924 and 2024");
-    expect(regionName({ eds: [], yearView: "today", base: "photo" })).toBe("Aerial map of Manhattan, 2024");
-    expect(regionName({ eds: [], yearView: "1951", base: "map", place: "San Juan Hill" })).toBe("Drawn map of San Juan Hill, 1950");
+    expect(regionName({ eds: [], year: "1951", base: "photo" })).toBe("Aerial map of Manhattan, 1951");
+    expect(regionName({ eds: ["31-533"], year: "1951", base: "photo" })).toBe("Aerial map of district 31-533, 1951");
+    expect(regionName({ eds: ["31-549", "31-551"], year: "1924", base: "photo" })).toBe("Aerial map of districts 31-549 and 31-551, 1924");
+    expect(regionName({ eds: [], year: "1951", base: "map", place: "San Juan Hill" })).toBe("Drawn map of San Juan Hill, 1950");
     expect(regionPlace(["a", "b", "c", "d"])).toBe("4 districts");
   });
 });
@@ -42,12 +41,14 @@ describe("attachRegion", () => {
     const off = attachRegion(map as never, controller);
     const region = document.querySelector("[role=region]")!;
     handlers.idle?.forEach((f) => f());
-    expect(region.getAttribute("aria-label")).toBe("Aerial map of Manhattan, 1951 and 2024");
+    expect(region.getAttribute("aria-label")).toBe("Aerial map of Manhattan, 1951");
+    expect(region.hasAttribute("data-region-live"), "the live chunk marks the region once attached").toBe(true);
     expect(document.querySelector("[data-map-desc]")!.textContent).toBe("Layers on: 1950 districts, landmarks, street names, neighbourhoods. 2 landmarks in view.");
     controller.setOverlay({ districts: [{ ed: "31-533", sides: [], geometry: null }], pin: null, vanished: null });
-    controller.setYearView("today");
-    expect(region.getAttribute("aria-label")).toBe("Aerial map of district 31-533, 2024");
+    controller.setThen("1924");
+    expect(region.getAttribute("aria-label")).toBe("Aerial map of district 31-533, 1924");
     off();
+    expect(region.hasAttribute("data-region-live")).toBe(false);
   });
 });
 

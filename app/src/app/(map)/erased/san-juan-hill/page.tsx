@@ -12,8 +12,8 @@ import { getDataset } from "@/lib/resolver/dataset";
 import styles from "./page.module.css";
 
 // San Juan Hill as the Map_Exhibition (nyc-map task 15.1; Req 24): the Exhibition_Text, footnotes, further reading and
-// Street_Index in the Panel, the map framed on the 20 Showcase_EDs (31-323 to 31-345) with their overlays and the
-// Divider at 50, so 1951 and today sit side by side. Built at deploy time and rebuilt hourly, as before; it reads the
+// Street_Index in the Panel, the map framed on the 20 Showcase_EDs (31-323 to 31-345) with their overlays, over the
+// 1951 aerial (no Compare_Slider since 30 Nov 2026, nyc-map task 22). Built at deploy time and rebuilt hourly, as before; it reads the
 // cache only: no model call, no person on the map or in the Panel. The Boston West End keeps its own page.
 export const revalidate = 3600;
 

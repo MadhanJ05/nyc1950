@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import type { MapController, MapState } from "@/lib/map/controller";
-import { dividerX, pctAt, stepDivider } from "@/lib/map/divider";
 import { pressAndHold } from "@/lib/map/press";
 import { openPlaceAt } from "@/lib/map/place";
 import { visibleCentre } from "@/lib/map/visible";
@@ -21,7 +20,7 @@ import styles from "./BaseSwitch.module.css";
 export function BaseSwitch({ controller }: { controller: MapController }) {
   const base = useSlice(controller, (s) => s.base);
   const original = useSlice(controller, (s) => s.original);
-  const yearView = useSlice(controller, (s) => s.yearView);
+  const then = useSlice(controller, (s) => s.then);
   const before = useRef(false);
   const suppressClick = useRef(false);
   const press = useMemo(
@@ -81,17 +80,18 @@ export function BaseSwitch({ controller }: { controller: MapController }) {
       {base === "photo" ? (
         <fieldset className={styles.years} data-year-switch="">
           <legend className="visually-hidden">Aerial year</legend>
-          {(["1924", "1951", "today"] as const).map((y) => (
-            <label key={y} className={`${styles.year} ${styles.current}`} data-checked={yearView === y ? "true" : undefined}>
+          {/* Two years (Req 22.1, amended 30 Nov 2026): the Today view and the Compare_Slider were removed. */}
+          {(["1924", "1951"] as const).map((y) => (
+            <label key={y} className={`${styles.year} ${styles.current}`} data-checked={then === y ? "true" : undefined}>
               <input
                 type="radio"
                 name="aerial-year"
                 value={y}
-                checked={yearView === y}
-                onChange={() => controller.setYearView(y)}
+                checked={then === y}
+                onChange={() => controller.setThen(y)}
                 className={styles.radio}
               />
-              <span>{y === "today" ? "Today" : y}</span>
+              <span>{y}</span>
             </label>
           ))}
         </fieldset>
@@ -111,101 +111,8 @@ function useSlice<T>(controller: MapController, select: (s: MapState) => T): T {
   return v;
 }
 
-/** The visible map area of a map in px: left edge and width (right of the Panel from 900 px), and its middle height
- * (above the Bottom_Sheet below 900 px). */
-function visibleArea(map: Pick<MapLibreMap, "getPadding" | "getContainer">): { left: number; width: number; middle: number } {
-  const p = map.getPadding();
-  const el = map.getContainer();
-  const w = el.clientWidth || window.innerWidth;
-  const h = el.clientHeight || window.innerHeight;
-  const left = p.left ?? 0;
-  const top = p.top ?? 0;
-  return { left, width: Math.max(0, w - left - (p.right ?? 0)), middle: top + Math.max(0, h - top - (p.bottom ?? 0)) / 2 };
-}
-
-/**
- * The Compare_Slider (nyc-map task 13.3; Req 21): the Divider between the then aerial (left) and today's (right). A
- * `slider` named "Then and now" with its value as a percentage, moved by pointer or touch drag on its 44 px handle and by
- * the keys of Req 21.4; the Layer_Tags put it at 100 (all then) or 0 (all today). Hidden, and out of the focus order,
- * while the Year_Switch is on `TODAY`. Takes no layout space and has no transition.
- */
-export function CompareSlider({ controller, map }: { controller: MapController; map: MapLibreMap }) {
-  const p = useSlice(controller, (s) => s.divider);
-  const yearView = useSlice(controller, (s) => s.yearView);
-  const base = useSlice(controller, (s) => s.base);
-  const then = useSlice(controller, (s) => s.then);
-  const [area, setArea] = useState(() => visibleArea(map));
-  useEffect(() => {
-    const on = (): void => setArea(visibleArea(map));
-    map.on("resize", on);
-    map.on("moveend", on);
-    return () => {
-      map.off("resize", on);
-      map.off("moveend", on);
-    };
-  }, [map]);
-  const dragging = useRef(false);
-  if (yearView === "today" || base === "map") return null;
-  const x = dividerX(p, area.left, area.width);
-  const left = yearView === "1924" ? "1924" : then;
-  const onKey = (e: KeyboardEvent<HTMLDivElement>): void => {
-    const next = stepDivider(p, e.key);
-    if (next === null) return;
-    e.preventDefault();
-    controller.setDivider(next);
-  };
-  const onMove = (e: PointerEvent<HTMLDivElement>): void => {
-    if (dragging.current) controller.setDivider(pctAt(e.clientX, area.left, area.width));
-  };
-  return (
-    // The handle at the middle of the visible map area, so a phone's Bottom_Sheet never covers it (`--handle-y`).
-    <div className={styles.divider} style={{ left: `${x}px`, ["--handle-y" as string]: `${area.middle}px` }} data-compare-slider="" data-map-control="compare">
-      <span className={styles.line} aria-hidden="true" />
-      <div
-        className={styles.handle}
-        role="slider"
-        tabIndex={0}
-        aria-label="Then and now"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(p)}
-        aria-valuetext={`${Math.round(p)}% ${left}, the rest today`}
-        onKeyDown={onKey}
-        onPointerDown={(e) => {
-          dragging.current = true;
-          e.currentTarget.setPointerCapture(e.pointerId);
-        }}
-        onPointerMove={onMove}
-        onPointerUp={(e) => {
-          dragging.current = false;
-          e.currentTarget.releasePointerCapture(e.pointerId);
-        }}
-        onPointerCancel={() => {
-          dragging.current = false;
-        }}
-      >
-        <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 18 18">
-          <path d="M6 4L2 9l4 5M12 4l4 5-4 5" />
-        </svg>
-      </div>
-      {/* The Layer_Tags after the handle (Req 27.3: Compare_Slider, then the Layer_Tags). */}
-      <button type="button" className={`${styles.tag} ${styles.tagLeft}`} onClick={() => controller.setDivider(100)}>
-        {left}
-      </button>
-      <button type="button" className={`${styles.tag} ${styles.tagRight}`} onClick={() => controller.setDivider(0)}>
-        Today
-      </button>
-    </div>
-  );
-}
-
 const LAYER_NAMES = { districts: "1950 districts", landmarks: "Landmarks", streets: "Street names", neighbourhoods: "Neighbourhoods" } as const;
 
-/**
- * The Layers_Control (nyc-map task 7.16; Req 53): a "Layers" button opening four native checkboxes, all on at every
- * load, kept in the MapController for the tab and stored nowhere; "not loading right now" beside a layer whose data
- * failed. Escape closes it and returns focus to the button. The search overlays have no toggle.
- */
 export { visibleCentre } from "@/lib/map/visible";
 
 /**
@@ -310,6 +217,11 @@ export function ExhibitionMarkers({ controller, map }: { controller: MapControll
   );
 }
 
+/**
+ * The Layers_Control (nyc-map task 7.16; Req 53): a "Layers" button opening four native checkboxes, all on at every
+ * load, kept in the MapController for the tab and stored nowhere; "not loading right now" beside a layer whose data
+ * failed. Escape closes it and returns focus to the button. The search overlays have no toggle.
+ */
 export function LayersControl({ controller, map }: { controller: MapController; map?: MapLibreMap }) {
   const toggles = useSlice(controller, (s) => s.toggles);
   const health = useSlice(controller, (s) => s.health);

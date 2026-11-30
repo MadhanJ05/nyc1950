@@ -88,7 +88,7 @@ describe("Tile_Recorder plan (Req 11.4, 11.5)", () => {
     expect(screens.map((c) => c.id)).toEqual(
       ["mobile", "desktop"].flatMap((vc) => [`explore-z16-east-village-${vc}`, `scenario-rate-limited-${vc}`, `scenario-address-not-on-map-${vc}`]),
     );
-    for (const c of screens) expect(c.layers).toEqual(["1951", "today"]);
+    for (const c of screens) expect(c.layers).toEqual(["1951"]);
     expect(inputs.exploreEastVillage).toEqual({ lon: -73.986638, lat: 40.727296, zoom: 16 });
     for (const c of screens.filter((x) => x.id.startsWith("explore-"))) expect(c.camera).toEqual(inputs.exploreEastVillage);
     // The scenario landings are the Search cameras of the real resolver's answers (no canned response, no geocoder call).
@@ -107,7 +107,7 @@ describe("Tile_Recorder plan (Req 11.4, 11.5)", () => {
     expect(lfCams.map((c) => c.id)).toEqual([`${COMPARE_LANDMARK.id}-compare-mobile`, `${COMPARE_LANDMARK.id}-compare-desktop`]);
     for (const c of lfCams) {
       expect([c.camera.lon, c.camera.lat, c.camera.zoom]).toEqual([...inputs.compareLandmark, COMPARE_LANDMARK.zoom]);
-      expect(c.layers).toEqual(["1951", "today"]);
+      expect(c.layers).toEqual(["1951"]);
     }
     const others = new Set(
       plan.cameras

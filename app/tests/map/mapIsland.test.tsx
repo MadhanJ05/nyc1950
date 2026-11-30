@@ -34,7 +34,7 @@ const TV = "0123abcd";
 const ORIGIN = "http://localhost:3000";
 
 describe("then map options (Req 7.5, 7.6, 7.8, 37.1)", () => {
-  const style = buildStyle({ instance: "then", toneVersion: TV, origin: ORIGIN });
+  const style = buildStyle({ toneVersion: TV, origin: ORIGIN });
   const o = thenMapOptions({ container: {} as HTMLElement, style, camera: HOME_CAMERA.desktop });
 
   it("is north-up with no rotation or pitch, no world copies, no MapLibre attribution and no label fade", () => {
@@ -152,7 +152,7 @@ describe("first camera and motion (Req 14.2, 14.3, 29.4)", () => {
     expect(developMs("home", false)).toBe(DEVELOP_MS);
     expect(developMs("home", true)).toBe(0);
     expect(developMs("exhibition", false)).toBe(0);
-    const raster = buildStyle({ instance: "then", toneVersion: TV, origin: ORIGIN, rasterFadeMs: 0 }).layers.find((l) => l.id === RASTER_LAYER_ID);
+    const raster = buildStyle({ toneVersion: TV, origin: ORIGIN, rasterFadeMs: 0 }).layers.find((l) => l.id === RASTER_LAYER_ID);
     expect(raster).toMatchObject({ paint: { "raster-fade-duration": 0 } });
   });
 

@@ -36,7 +36,7 @@ describe("no race text (Req 30.1)", () => {
   });
 
   it("the Map_View's name and description name places, years and layers only", () => {
-    const text = [regionName({ eds: ["31-533"], yearView: "1951", base: "photo" }), regionDescription(DEFAULT_TOGGLES, 3)].join(" ");
+    const text = [regionName({ eds: ["31-533"], year: "1951", base: "photo" }), regionDescription(DEFAULT_TOGGLES, 3)].join(" ");
     for (const w of RACE) expect(text).not.toContain(w);
   });
 });

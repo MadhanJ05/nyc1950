@@ -16,13 +16,14 @@ const STUY = { id: "stuyvesant-town", lon: -73.978, lat: 40.732 };
 // The resolver and the reader's Lookup routes; the line, strip, page and header image routes only show what is read.
 const READER = /^\/api\/(resolve|reader\/(lookup|scan|read))\b/;
 
-type Maps = { then: MapHandle; today?: MapHandle };
+type Maps = { then: MapHandle };
 type MapHandle = {
   project(p: [number, number]): { x: number; y: number };
   getCanvas(): HTMLCanvasElement;
   getZoom(): number;
   getCenter(): { lng: number; lat: number };
   getLayoutProperty(id: string, p: string): string | undefined;
+  getSource(id: string): { tiles?: string[] } | undefined;
   queryRenderedFeatures(o?: { layers: string[] }): { properties: Record<string, unknown> }[];
   getLayer(id: string): unknown;
 };
@@ -176,63 +177,32 @@ for (const vp of VIEWPORTS) {
       expect(reads).toEqual([]);
     });
 
-    // 13.8: the Compare_Slider by keyboard, pointer and Layer_Tags; the Year_Switch; the two maps in step; Compare.
-    test("the slider by keyboard, drag and tags, the year switch, the two maps in step, and Compare with today", { tag: "@world-main" }, async ({ page }) => {
+    // nyc-map task 22 (30 Nov 2026; Req 22 as amended): the Year_Switch is 1924 and 1951 on the one map. No Today view,
+    // no Compare_Slider or Layer_Tags, no second map, and no "Compare with today" on a Landmark_Card.
+    test("the year switch swaps the one aerial, with no Today, no slider, no second map and no Compare", { tag: "@world-main" }, async ({ page }) => {
       test.setTimeout(120_000);
       await live(page);
       await jumpAndIdle(page, LOT_74.lon, LOT_74.lat, 16);
-      const slider = page.getByRole("slider", { name: "Then and now" });
-      const value = async (): Promise<number> => Number(await slider.getAttribute("aria-valuenow"));
-      const start = await value();
-      await slider.focus();
-      await page.keyboard.press("ArrowLeft");
-      expect(await value()).toBeLessThan(start);
-      await page.keyboard.press("ArrowRight");
-      expect(await value()).toBe(start);
-
-      const box = (await slider.boundingBox())!;
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(box.x + box.width / 2 - 80, box.y + box.height / 2, { steps: 5 });
-      await page.mouse.up();
-      expect(await value()).toBeLessThan(start);
-
-      await page.getByRole("button", { name: "1951", exact: true }).click();
-      expect(await value()).toBe(100);
-      await page.getByRole("button", { name: "Today", exact: true }).click();
-      expect(await value()).toBe(0);
-
-      // The today map follows the then map: a point projects to the same pixel on both, within 1 px.
-      const gap = await onMap(page, (m) => {
-        if (!m.today) return null;
-        const c = m.then.getCenter();
-        const a = m.then.project([c.lng, c.lat]);
-        const b = m.today.project([c.lng, c.lat]);
-        return Math.hypot(a.x - b.x, a.y - b.y);
-      });
-      expect(gap, "the today map is exposed in Fixture_Mode").not.toBeNull();
-      expect(gap!).toBeLessThanOrEqual(1);
+      await expect(page.getByRole("slider")).toHaveCount(0);
+      await expect(page.locator("[data-map-today], [data-compare-slider]")).toHaveCount(0);
+      expect(await onMap(page, (m) => Object.keys(m).sort()), "one map handle in Fixture_Mode").toEqual(["then"]);
+      const tiles = (): Promise<string> => onMap(page, (m) => String(m.then.getSource("aerial")?.tiles?.[0] ?? ""));
+      expect(await tiles()).toContain("/api/tiles/1951/");
 
       const year = (y: string) => page.locator("[data-year-switch] label", { hasText: y });
       await openMapMenuFor(page, "[data-year-switch] label"); // below 900 px the Year_Switch is in the Layers menu
+      expect((await page.locator("[data-year-switch] label").allTextContents()).map((t) => t.trim())).toEqual(["1924", "1951"]);
       await year("1924").click();
       await expect(page.locator("[data-map-shell]")).toHaveAttribute("data-year", "1924");
-      await year("Today").click();
-      await expect(page.locator("[data-map-shell]")).toHaveAttribute("data-year", "today");
-      await expect(page.getByRole("slider", { name: "Then and now" })).toHaveCount(0);
+      await expect.poll(tiles).toContain("/api/tiles/1924/");
       await year("1951").click();
+      await expect(page.locator("[data-map-shell]")).toHaveAttribute("data-year", "1951");
+      await expect.poll(tiles).toContain("/api/tiles/1951/");
 
       await live(page, `/?at=${STUY.lat},${STUY.lon},16z&landmark=${STUY.id}`);
       const card = page.locator(`[data-landmark-card="${STUY.id}"]`);
-      await card.getByRole("button", { name: "Compare with today" }).click();
-      await page.waitForTimeout(2000);
-      const through = await onMap(page, (m, at: [number, number]) => {
-        const p = m.then.project(at);
-        const r = m.then.getCanvas().getBoundingClientRect();
-        return r.left + p.x;
-      }, [STUY.lon, STUY.lat]);
-      const handle = (await page.getByRole("slider", { name: "Then and now" }).boundingBox())!;
-      expect(Math.abs(handle.x + handle.width / 2 - through), "the Divider runs through the Landmark").toBeLessThanOrEqual(2);
+      await expect(card.getByRole("heading", { level: 2 })).toBeVisible();
+      await expect(card.getByRole("button", { name: /compare/i })).toHaveCount(0);
     });
   });
 }

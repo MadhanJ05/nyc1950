@@ -16,14 +16,13 @@ export const PLUTO_URL = "https://data.cityofnewyork.us/d/64uk-42ks";
  * complementary landmark of its own. Fixed at its final place over the backdrop, so it never moves anything
  * (Req 29.12). Plain links to the licence and the dataset: nothing is requested from another host.
  */
-export function AttributionLine({ years = "1951" }: { years?: string }) {
+export function AttributionLine() {
   return (
     <aside className={styles.line} aria-label="Map credits" data-attribution-line="">
       <p className={`${styles.chip} ${styles.photo}`}>
-        {/* Then and now (task 13.3) shows two surveys; the island sets data-year on the shell for the Year_Switch. */}
-        <span className={styles.y1951}>Aerial surveys {years} and 2024</span>
-        <span className={styles.y1924}>Aerial surveys 1924 and 2024</span>
-        <span className={styles.yToday}>Aerial survey 2024</span> · © City of New York,{" "}
+        {/* The one survey in view (no today aerial since 30 Nov 2026); the island sets data-year on the shell. */}
+        <span className={styles.y1951}>Aerial survey 1951</span>
+        <span className={styles.y1924}>Aerial survey 1924</span> · © City of New York,{" "}
         <a href={CC_BY_URL} aria-label="CC BY 4.0 licence text" rel="license noopener noreferrer">
           CC BY 4.0
         </a>{" "}

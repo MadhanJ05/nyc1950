@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { compareView, HOME_CAMERA, mapPadding, viewportClass, type LonLat } from "@/lib/map/camera";
+import { HOME_CAMERA, viewportClass } from "@/lib/map/camera";
 import { getMapController, type Card } from "@/lib/map/controller";
 import manifest from "@/lib/map/dataManifest.json";
 import type { MapWorld } from "@/lib/map/world";
@@ -26,17 +26,8 @@ export interface LandmarkProps {
   from_route?: boolean;
   sources: string;
   min_zoom?: number;
-  /** The feature's geometry, kept for the Compare_Action (task 13.6). */
+  /** The feature's geometry (the Compare_Action that read it was removed on 30 Nov 2026, nyc-map task 22). */
   geometry?: { type: string; coordinates: unknown };
-}
-
-/** The point a Landmark is compared at: its Point, or the middle vertex of its longest line. */
-export function landmarkTarget(g: LandmarkProps["geometry"]): LonLat | null {
-  if (!g) return null;
-  if (g.type === "Point") return g.coordinates as LonLat;
-  const lines = (g.type === "MultiLineString" ? g.coordinates : g.type === "LineString" ? [g.coordinates] : []) as LonLat[][];
-  const longest = lines.reduce<LonLat[]>((a, b) => (b.length > a.length ? b : a), []);
-  return longest.length ? longest[Math.floor(longest.length / 2)] : null;
 }
 
 /** The fixed strings of the Landmark_Card (Req 50.2). */
@@ -45,7 +36,6 @@ export const LANDMARK_TEXT = {
   route: "Route drawn along today's streets from the 1950 description; approximate.",
   close: "Close",
   loading: "Looking up this landmark",
-  compare: "Compare with today",
 } as const;
 
 /** The 1950 status line of each `status_1950` (a fixed string, Req 50.2). */
@@ -74,7 +64,8 @@ function landmarks(): Promise<Map<string, LandmarkProps>> {
  * The Landmark_Card (nyc-map task 7.12; Req 50): only Landmark_Set text and the fixed strings above. Close or Escape
  * shows the Panel content again.
  */
-export function LandmarkCard({ world = "home", segments = null }: { world?: MapWorld; segments?: readonly string[] | null }) {
+// `world` is still passed by the routers; nothing on the card reads it since the Compare_Action went (30 Nov 2026).
+export function LandmarkCard({ segments = null }: { world?: MapWorld; segments?: readonly string[] | null }) {
   const back = backLabel(segments);
   const controller = getMapController({ camera: HOME_CAMERA[viewportClass({ width: window.innerWidth, height: window.innerHeight })] });
   const [card, setCard] = useState<Card>(() => controller.getState().card);
@@ -143,27 +134,6 @@ export function LandmarkCard({ world = "home", segments = null }: { world?: MapW
                 </li>
               ))}
             </ul>
-          ) : null}
-          {landmarkTarget(lm.geometry) ? (
-            <button
-              type="button"
-              className={styles.secondaryAction}
-              onClick={() => {
-                const at = landmarkTarget(lm.geometry);
-                if (!at) return;
-                const v = { width: window.innerWidth, height: window.innerHeight };
-                const s = controller.getState();
-                const c = compareView(at, s.camera.zoom, lm.min_zoom ?? 15, s.yearView, v, mapPadding(v, "half"));
-                // A card move: instant under reduced motion and on the Map_Exhibition (Req 24.10).
-                const still = (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false) || world === "exhibition";
-                if (c.yearView !== s.yearView) controller.setYearView(c.yearView);
-                controller.setDivider(c.divider);
-                controller.flyTo(c.camera, { reducedMotion: still });
-              }}
-              data-compare-action=""
-            >
-              {LANDMARK_TEXT.compare}
-            </button>
           ) : null}
           <ShareButton />
         </>

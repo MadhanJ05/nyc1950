@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { MapExhibition } from "@/components/map/MapExhibition";
 import { PLACE_TEXT, PlaceCard, placeActionTarget } from "@/components/map/PlaceCard";
 import { backLabel } from "@/lib/map/backLabel";
-import { DIVIDER_START, getMapController } from "@/lib/map/controller";
+import { getMapController } from "@/lib/map/controller";
 import { openPlaceAt } from "@/lib/map/place";
 import type { HereResponse } from "@/lib/here/here";
 
@@ -39,14 +39,13 @@ const RING: [number, number][] = [
 ];
 
 describe("MapExhibition", () => {
-  it("draws the Showcase_EDs, sets the Divider to 50 and jumps (no Flight) to the Frame_Box", async () => {
+  it("draws the Showcase_EDs and jumps (no Flight) to the Frame_Box", async () => {
     const heard = vi.fn();
     const off = controller.onFlyRequest(heard);
     render(<MapExhibition districts={[{ ed: "31-330", sides: ["W. 63rd"], geometry: { type: "Polygon", coordinates: [RING] } }]} />);
     await waitFor(() => expect(heard).toHaveBeenCalled());
     off();
     expect(heard.mock.calls[0][0].options.reducedMotion).toBe(true);
-    expect(controller.getState().divider).toBe(DIVIDER_START.exhibition);
     expect(controller.getState().overlay.districts.map((d) => d.ed)).toEqual(["31-330"]);
     expect(controller.getState().overlay.pin).toBeNull();
     // Nothing from a person: the overlay holds districts only.

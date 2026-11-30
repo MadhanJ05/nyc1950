@@ -154,9 +154,10 @@ for (const vp of [
     await expect(page.locator("[data-street-index]")).toBeAttached();
     await expect(page.getByRole("heading", { level: 1 })).toContainText("San Juan Hill");
     await expect(page.locator('[data-map-island-mount][data-first-frame="true"]')).toBeAttached({ timeout: 30_000 });
-    await expect(page.getByRole("slider", { name: "Then and now" })).toHaveAttribute("aria-valuenow", "50");
+    // No Compare_Slider since 30 Nov 2026 (nyc-map task 22): the exhibition shows 1951 alone.
+    await expect(page.getByRole("slider")).toHaveCount(0);
     // The live chunk (the tap handler) is attached once it has named the region (task 16.1).
-    await expect(page.getByRole("region", { name: "Aerial map of San Juan Hill, 1951 and 2024" })).toBeAttached({ timeout: 15_000 });
+    await expect(page.getByRole("region", { name: "Aerial map of San Juan Hill, 1951" })).toBeAttached({ timeout: 15_000 });
     // Scroll the Panel content, as a reader would, then tap the map above the Panel or Bottom_Sheet.
     const before = await page.evaluate(() => {
       let el: Element | null = document.querySelector("[data-panel-content]")?.parentElement ?? null;

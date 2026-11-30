@@ -1,11 +1,12 @@
-// The two Map_Engine styles, built in code with no style URL (nyc-map Req 7.2, 7.3, 7.6, 9.8, 42.2; design sections 1
+// The Map_Engine style, built in code with no style URL (nyc-map Req 7.2, 7.3, 7.6, 9.8, 42.2; design sections 1
 // and 10).
 //
-// `then` (Then_Layer `1951` or `1924`) and `today` differ only in their raster source. Each is: version 8, no `sprite`,
+// One map, the `then` map (Then_Layer `1951` or `1924`; the `today` map went with the Compare_Slider on 30 Nov 2026,
+// nyc-map task 22). The style is: version 8, no `sprite`,
 // an `--ink` background, one raster source behind the `po-tile` protocol (own-origin Tile_Proxy path with `v`,
 // tileSize 256, zoom 11 to 18, bounds = Manhattan_Tile_Bounds), one raster layer, and above it the shared sources and
-// layers of lib/map/layers.ts. Both set `glyphs` (absolute, from `location.origin`, because MapLibre's worker resolves
-// glyph URLs outside the page) only once lib/map/dataManifest.json names glyph stacks (task 6.3); before that neither has
+// layers of lib/map/layers.ts. It sets `glyphs` (absolute, from `location.origin`, because MapLibre's worker resolves
+// glyph URLs outside the page) only once lib/map/dataManifest.json names glyph stacks (task 6.3); before that it has no
 // `glyphs`, so no glyph request can be made.
 //
 // Pure apart from reading `globalThis.location` when no origin is passed. No MapLibre code is loaded (types only).
@@ -19,9 +20,7 @@ import { MAP_TOKENS, MAP_VIEW_PALETTE } from "./tokens";
 
 export type { StyleSpecification } from "./layers";
 
-/** The two map instances of design section 10. */
-export type MapInstance = "then" | "today";
-/** The Then_Layer years. */
+/** The Then_Layer years: the only aerials the map draws (the Tile_Proxy also serves `today`, which no screen requests). */
 export type ThenYear = Exclude<AerialLayer, "today">;
 
 export const BACKGROUND_LAYER_ID = "background";
@@ -55,8 +54,7 @@ export function glyphsUrl(origin: string): string {
 }
 
 export interface StyleOptions {
-  instance: MapInstance;
-  /** The Then_Layer of the `then` map; ignored for `today`. Default `1951`. */
+  /** The Then_Layer. Default `1951`. */
   year?: ThenYear;
   /** The current Tone_Version (`toneVersion()` on the server, passed to the client). */
   toneVersion: string;
@@ -70,13 +68,9 @@ export interface StyleOptions {
   base?: "photo" | "map";
 }
 
-/** The Aerial_Layer an instance draws. */
-export const rasterLayerOf = (instance: MapInstance, year: ThenYear = "1951"): AerialLayer =>
-  instance === "today" ? "today" : year;
-
-/** One complete style for one map instance. */
+/** The complete style of the map. */
 export function buildStyle(opts: StyleOptions): StyleSpecification {
-  const layer = rasterLayerOf(opts.instance, opts.year);
+  const layer: ThenYear = opts.year ?? "1951";
   const stacks = opts.glyphStacks ?? MANIFEST_GLYPH_STACKS;
   // No glyph stacks, no text layers: a style without `glyphs` must hold no `text-field`.
   const overlay = sharedOverlay(stacks.length > 0 ? MANIFEST_STACKS : {});
@@ -115,9 +109,4 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
     style.glyphs = glyphsUrl(origin);
   }
   return style;
-}
-
-/** The `then` and `today` styles for one camera: identical apart from the raster source's layer. */
-export function buildStyles(opts: Omit<StyleOptions, "instance">): Record<MapInstance, StyleSpecification> {
-  return { then: buildStyle({ ...opts, instance: "then" }), today: buildStyle({ ...opts, instance: "today" }) };
 }

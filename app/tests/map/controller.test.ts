@@ -24,8 +24,6 @@ describe("MapController", () => {
       camera: HOME,
       flying: false,
       then: "1951",
-      yearView: "1951",
-      divider: 78,
       sheet: "peek",
       overlay: EMPTY_OVERLAY,
       notice: null,
@@ -35,7 +33,8 @@ describe("MapController", () => {
     });
     expect(Object.values(s.toggles).every(Boolean)).toBe(true);
     expect(Object.values(s.health).every((h) => h === "ok")).toBe(true);
-    expect(createMapController({ camera: HOME, divider: 50 }).getState().divider).toBe(50);
+    // No Today view and no Divider since 30 Nov 2026 (nyc-map task 22).
+    expect("yearView" in s || "divider" in s).toBe(false);
   });
 
   it("visitor camera events change only the explore state, never the search state", () => {
@@ -46,7 +45,7 @@ describe("MapController", () => {
     c.setSheet("half");
     const before = c.getState();
     const search = vi.fn();
-    const unsubs = (["overlay", "notice", "card", "sheet", "toggles", "health", "then", "yearView", "divider"] as const).map(
+    const unsubs = (["overlay", "notice", "card", "sheet", "toggles", "health", "then"] as const).map(
       (k) => c.subscribeTo((s: MapState) => s[k], search),
     );
     const all = vi.fn();
@@ -77,7 +76,7 @@ describe("MapController", () => {
     expect(req).toHaveBeenCalledTimes(1);
   });
 
-  it("toggles, health, card, divider and first frame transitions", () => {
+  it("toggles, health, card, year and first frame transitions", () => {
     const c = createMapController({ camera: HOME });
     const all = vi.fn();
     c.subscribe(all);
@@ -90,14 +89,14 @@ describe("MapController", () => {
     expect(c.getState().card).toBe(CARD);
     c.closeCard();
     expect(c.getState().card).toEqual({ kind: "none" });
-    c.setDivider(140);
-    expect(c.getState().divider).toBe(100);
-    c.setDivider(-3);
-    expect(c.getState().divider).toBe(0);
+    c.setThen("1924");
+    expect(c.getState().then).toBe("1924");
+    c.setThen("1951");
+    expect(c.getState().then).toBe("1951");
     c.setFirstFrame();
     c.setFirstFrame();
     expect(c.getState().firstFrame).toBe(true);
-    // No-op writes notify nobody: 2 toggles→1, health, open, close, 2 dividers, first frame.
+    // No-op writes notify nobody: 2 toggles→1, health, open, close, 2 years, first frame.
     expect(all).toHaveBeenCalledTimes(7);
   });
 

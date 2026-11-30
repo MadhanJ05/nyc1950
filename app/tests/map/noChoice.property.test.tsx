@@ -7,7 +7,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BaseSwitch, CompareSlider, LayersControl } from "@/components/map/BaseSwitch";
+import { BaseSwitch, LayersControl } from "@/components/map/BaseSwitch";
 import { LandmarksInView } from "@/components/map/LandmarksInView";
 import { PlaceCard } from "@/components/map/PlaceCard";
 import { SheetHandle } from "@/components/map/SheetHandle";
@@ -61,7 +61,6 @@ describe("Property 18: no Map_App state renders a choice control", () => {
         const { container, unmount } = render(
           <>
             <BaseSwitch controller={controller} />
-            <CompareSlider controller={controller} map={map} />
             <LayersControl controller={controller} map={map} />
             <ZoomButtons onZoomIn={() => {}} onZoomOut={() => {}} />
             <SheetHandle />

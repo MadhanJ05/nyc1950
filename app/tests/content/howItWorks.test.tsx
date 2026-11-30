@@ -142,7 +142,8 @@ describe("the page text", () => {
   });
 
   it("credits the aerials, NYC PLUTO, MapLibre and the landmark sources, and explains names, years and taps (nyc-map Req 31.4, 31.7)", () => {
-    expect(text).toMatch(/City of New York aerial surveys : the 1924, 1951 and 2024 photographs/);
+    // The 2024 aerial left the map with the Today view (30 Nov 2026, nyc-map task 22), so only 1924 and 1951 are credited.
+    expect(text).toMatch(/City of New York aerial surveys : the 1924 and 1951 photographs/);
     expect(text).toMatch(/NYC PLUTO 26v3 : the year each building there today was built/);
     expect(html).toContain('href="https://data.cityofnewyork.us/d/64uk-42ks"');
     expect(text).toMatch(/MapLibre GL JS : the map engine, used under the BSD-3-Clause licence/);

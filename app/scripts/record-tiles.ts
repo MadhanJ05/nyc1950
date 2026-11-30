@@ -4,21 +4,23 @@
 //   npx tsx app/scripts/record-tiles.ts         COORDINATOR ONLY (task 4.4): downloads the Fixture_Tile_Set
 //
 // The plan (Req 11.4) is computed from `lib/map/camera.ts` at both Viewports:
-// - `home`: the Home_Camera with the Home padding, for `1951` and `today`.
+// - `home`: the Home_Camera with the Home padding, for `1951`.
 // - `eastVillage`: the Landing_Camera of 74 E 7th St (found; pin from the committed Census geocode cache) and of
 //   331 E 6th St (post_1950; pin from the committed Lot_Index centroid), both framing ED 31-533 from the committed
-//   outlines; for `1924`, `1951` and `today`.
+//   outlines; for `1924` and `1951`.
 // - `sanJuanHill`: the Map_Exhibition camera on the San Juan Hill Frame_Box (`DEMO_AREAS.sanJuanHill`), and the
 //   Landing_Camera of 200 W 63rd St (erased_w63: no position, the candidate outlines of the committed Fixture_Scenario,
-//   several districts, so zoom 14 to 16 per design section 5.1); for `1924`, `1951` and `today`.
-// - `landmarkFixture` (nyc-map task 7.6, Req 11.9): the Compare_Action camera of the Landmark_Fixture's Stuyvesant Town
-//   (`COMPARE_LANDMARK`) at zoom 16, centred on its Point with the `half` padding, for `1951` and `today`. Its tiles that
+//   several districts, so zoom 14 to 16 per design section 5.1); for `1924` and `1951`.
+// - `landmarkFixture` (nyc-map task 7.6, Req 11.9): the Landmark_Fixture camera of Stuyvesant Town (`COMPARE_LANDMARK`,
+//   named for the Compare_Action removed on 30 Nov 2026; the Landmark_Card screens still open there) at zoom 16, centred
+//   on its Point with the `half` padding, for `1951`. Its tiles that
 //   no other camera needs are listed separately in the plan's `landmark_fixture` (count and bytes).
 // - `screens` (nyc-map task 19.2, Req 35.7): the cameras of three Screenshot_Set entries that no camera above covers, for
-//   `1951` and `today`: the `map-explore-z16` `east-village` camera of `app/e2e/screens.json`, and the Search landing of
+//   `1951`: the `map-explore-z16` `east-village` camera of `app/e2e/screens.json`, and the Search landing of
 //   the `rate_limited` (105 E 24th St) and `address_not_on_map` (233 E 100th St) Fixture_Scenarios. Those two are resolved
 //   here by the real resolver over the committed data and Census geocode cache, with no network (`searchCamera`).
-// Each camera contributes the XYZ levels on either side of its fractional zoom (`tileLevelsFor`).
+// Each camera contributes the XYZ levels on either side of its fractional zoom (`tileLevelsFor`). No camera asks for the
+// `today` aerial any more (nyc-map task 22: the Today view and the Compare_Slider were removed on 30 Nov 2026).
 //
 // Real mode reads NYC_API_KEY from the environment only and sends it only in the `Ocp-Apim-Subscription-Key` header.
 // It downloads every tile into memory first, checks the limits of Req 11.5 (at most 900 tiles and 12 MB), and only then
@@ -281,8 +283,8 @@ export interface TilePlan {
   notes: string[];
 }
 
-const HOME_LAYERS: AerialLayer[] = ["1951", "today"];
-const LANDING_LAYERS: AerialLayer[] = ["1924", "1951", "today"];
+const HOME_LAYERS: AerialLayer[] = ["1951"];
+const LANDING_LAYERS: AerialLayer[] = ["1924", "1951"];
 /** Several districts: `landingCamera()` picks the largest zoom from 16 down to 14 (design section 5.1). */
 const SEVERAL_MAX_ZOOM = 16;
 
@@ -456,8 +458,8 @@ export const README_TEXT = `# Fixture_Tile_Set (map tiles)
 Raw, unmodified 256 x 256 JPEG tiles from the NYC GeoServer Tile Services (TMS), recorded once by
 \`app/scripts/record-tiles.ts\` for the Component_Tests and the E2E_Suite in Fixture_Mode (nyc-map Req 11).
 
-Layout: \`<layer>/<z>/<x>/<y>.jpg\` with XYZ \`y\` counted from the top. Layers: \`1951\` (photo:1951),
-\`1924\` (photo:1924) and \`today\` (photo:2024). \`manifest.json\` lists every tile with its byte size and SHA-256,
+Layout: \`<layer>/<z>/<x>/<y>.jpg\` with XYZ \`y\` counted from the top. Layers: \`1951\` (photo:1951)
+and \`1924\` (photo:1924). \`manifest.json\` lists every tile with its byte size and SHA-256,
 and under \`missing\` the addresses where the service has no imagery (HTTP 404).
 
 Attribution: aerial imagery © City of New York, licensed under the Creative Commons Attribution 4.0

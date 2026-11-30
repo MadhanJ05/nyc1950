@@ -218,11 +218,12 @@ describe("Map_Home in the (map) group (task 5.8)", () => {
     const at = html.indexOf("data-attribution-line");
     expect(at).toBeGreaterThan(html.indexOf("</main>"));
     const text = html.slice(at).replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
-    // Then and now (task 13.3): the default line names both surveys in view; CSS shows the one for the Year_Switch.
-    expect(text).toContain("Aerial surveys 1951 and 2024");
+    // One survey in view (no today aerial since 30 Nov 2026, nyc-map task 22); CSS shows the one for the Year_Switch.
+    expect(text).toContain("Aerial survey 1951");
+    expect(text).not.toMatch(/Aerial surveys? [^·]*2024/);
     // Task 16.3: the full line of Req 31.1, with the landmark sources while the Landmark_Layer is on (CSS on data-landmarks).
     expect(text).toContain(
-      "Aerial survey 2024 · © City of New York, CC BY 4.0 · Streets: U.S. Census Bureau TIGER/Line · Building years: NYC PLUTO, NYC Open Data · Census: National Archives · Landmarks: sources on each card",
+      "Aerial survey 1924 · © City of New York, CC BY 4.0 · Streets: U.S. Census Bureau TIGER/Line · Building years: NYC PLUTO, NYC Open Data · Census: National Archives · Landmarks: sources on each card",
     );
     expect(html).toMatch(/<a href="https:\/\/data\.cityofnewyork\.us\/d\/64uk-42ks" aria-label="NYC PLUTO on NYC Open Data"[^>]*>NYC PLUTO<\/a>/);
     expect(attributionCss).toMatch(/\[data-landmarks="off"\]\) \.landmarks \{\s*display: none;/);

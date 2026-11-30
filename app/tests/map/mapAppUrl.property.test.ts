@@ -26,8 +26,7 @@ describe("Property 22", () => {
       lat: fc.double({ min: 40.7, max: 40.88, noNaN: true }),
       zoom: fc.double({ min: 11, max: 19.5, noNaN: true }),
       base: fc.constantFrom("photo" as const, "map" as const),
-      divider: fc.integer({ min: 0, max: 100 }),
-      year: fc.constantFrom("1951" as const, "1924" as const, "today" as const),
+      year: fc.constantFrom("1951" as const, "1924" as const),
       card: fc.oneof(fc.constant("none"), fc.constant("landmark"), fc.constant("place")),
       layers: fc.boolean(),
     });
@@ -39,8 +38,7 @@ describe("Property 22", () => {
         const map = { getCenter: () => ({ lng: s.lon, lat: s.lat }), getZoom: () => s.zoom, on: () => undefined, off: () => undefined, jumpTo: () => undefined };
         const c = createMapController({ camera: { lon: s.lon, lat: s.lat, zoom: s.zoom } });
         c.setBase(s.base);
-        c.setDivider(s.divider);
-        c.setYearView(s.year);
+        c.setThen(s.year);
         c.setToggle("landmarks", s.layers);
         if (s.card === "landmark") c.openCard({ kind: "landmark", id: "penn-station", openedBy: "tap" });
         if (s.card === "place")

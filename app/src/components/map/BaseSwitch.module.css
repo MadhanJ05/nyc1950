@@ -15,7 +15,8 @@
   max-width: 320px;
 }
 
-/* The Year_Switch (Req 22): three native radios as one segmented row, under the Base buttons. */
+/* The Year_Switch (Req 22, amended 30 Nov 2026): two native radios, 1924 and 1951, as one segmented row under the
+   Base buttons. */
 .years {
   display: flex;
   margin: 0;
@@ -66,97 +67,6 @@
 .year:has(.radio:focus-visible) {
   outline: 2px solid var(--lamp);
   outline-offset: 2px;
-}
-
-/* The Compare_Slider (Req 21): a 1 px --paper line through the visible map area with a 44 px handle. */
-.divider {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: 1;
-  width: 0;
-  pointer-events: none;
-}
-
-.line {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -1px;
-  width: 2px;
-  background: var(--paper);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 40%, transparent);
-}
-
-.handle {
-  position: absolute;
-  top: var(--handle-y, 50%);
-  left: -22px;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-top: -22px;
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--ink);
-  pointer-events: auto;
-  cursor: ew-resize;
-  touch-action: none;
-}
-
-.handle:focus-visible {
-  outline: 2px solid var(--lamp);
-  outline-offset: 3px;
-}
-
-.handle svg {
-  stroke: currentColor;
-  stroke-width: 1.8;
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* Below 900 px the map's bottom is under the Attribution_Line and the Bottom_Sheet, so the Layer_Tags hang under the
-   slider handle (its 44 px box is centred on --handle-y, the middle of the visible map). 56 px down clears the zoom
-   buttons, whose lower button ends 50 px under that middle on Map_Home, and the controls at the top right. */
-.tag {
-  position: absolute;
-  top: calc(var(--handle-y, 50%) + 56px);
-  min-height: 32px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--ink) 80%, transparent);
-  color: var(--paper);
-  font-family: var(--f-data);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  pointer-events: auto;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.tagLeft {
-  right: 10px;
-}
-
-.tagRight {
-  left: 10px;
-}
-
-@media (min-width: 900px) {
-  .group {
-    top: 16px;
-    right: 16px;
-  }
-
-  .tag {
-    top: auto;
-    bottom: 72px;
-  }
 }
 
 .segment {
@@ -361,10 +271,11 @@
     top: calc(72px + 12px);
   }
 
-  /* Under the Base and Year rows (10 px padding, two 44 px rows 6 px apart): 104 px, then the list on the same ground. */
+  /* Under the Base and Year rows: 1 px border, 10 px padding, the 44 px Base row, 6 px, the 40 px Year_Switch row =
+     101 px, then the list on the same ground with no seam (was 104, which left 3 px of map showing between the two). */
   .layersPanel {
     width: 264px;
-    margin-top: 104px;
+    margin-top: 101px;
     padding-top: 8px;
     border-top: 0;
     border-radius: 0 0 10px 10px;

@@ -307,8 +307,8 @@ test("the avenue and neighbourhood labels are drawn within 1 s of the first live
 
 // nyc-map task 16.4 (Req 27.3): the focus order of the Map_App. Tab from the top of Map_Home, once the map is live,
 // meets the skip link, the brand link, the Map_Search_Field and its button, the Panel content, the Base_Switch and
-// Year_Switch, the Layers_Control, What's here?, the Compare_Slider, its Layer_Tags, the map canvas, the zoom buttons
-// and the Attribution_Line links, in that order.
+// Year_Switch, the Layers_Control, What's here?, the map canvas, the zoom buttons and the Attribution_Line links, in
+// that order (the Compare_Slider and its Layer_Tags left the order with the Today view on 30 Nov 2026, task 22).
 for (const vp of [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
@@ -342,8 +342,6 @@ for (const vp of [
       ...(vp.width >= 900 ? [/^Base map: Photo$/, /^1951$/] : []),
       /^Layers$/,
       /^What’s here\?$/,
-      /^Then and now$/,
-      /^Today$/,
       /^canvas$/,
       /^Zoom in$/,
       /^Zoom out$/,

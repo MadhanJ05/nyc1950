@@ -6,7 +6,10 @@ import { join } from "node:path";
 import fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MANHATTAN_TILE_BOUNDS } from "@/lib/tiles/bounds";
-import { buildStyle, buildStyles, glyphStacksOf, glyphsUrl, MANIFEST_GLYPH_STACKS } from "@/lib/map/style";
+import { buildStyle, glyphStacksOf, glyphsUrl, MANIFEST_GLYPH_STACKS, type StyleOptions } from "@/lib/map/style";
+
+/** The style for 1951 and for 1924 (one map since 30 Nov 2026, nyc-map task 22: no `today` style). */
+const bothYears = (o: Omit<StyleOptions, "year">) => ({ then: buildStyle(o), y1924: buildStyle({ ...o, year: "1924" }) });
 import { fallbackNoticeShown, fallbackShare, poTileRequest, tileTemplate } from "@/lib/map/tileUrl";
 import { MAP_TOKEN_VARS, MAP_TOKENS } from "@/lib/map/tokens";
 
@@ -19,9 +22,9 @@ vi.mock("maplibre-gl", () => ({
 }));
 
 describe("buildStyle", () => {
-  it("builds then and today with no sprite, an --ink background and one own-origin raster source with v", () => {
-    const { then, today } = buildStyles({ toneVersion: V, glyphStacks: [] });
-    for (const [style, layer] of [[then, "1951"], [today, "today"]] as const) {
+  it("builds 1951 and 1924 with no sprite, an --ink background and one own-origin raster source with v", () => {
+    const { then, y1924 } = bothYears({ toneVersion: V, glyphStacks: [] });
+    for (const [style, layer] of [[then, "1951"], [y1924, "1924"]] as const) {
       expect(style.version).toBe(8);
       expect(style).not.toHaveProperty("sprite");
       expect(style).not.toHaveProperty("glyphs");
@@ -35,18 +38,15 @@ describe("buildStyle", () => {
         bounds: [...MANHATTAN_TILE_BOUNDS],
       });
     }
-    expect(then.layers.slice(2)).toEqual(today.layers.slice(2));
-    expect(buildStyle({ instance: "then", year: "1924", toneVersion: V, glyphStacks: [] }).sources.aerial).toMatchObject({
-      tiles: [`po-tile:///api/tiles/1924/{z}/{x}/{y}?v=${V}`],
-    });
+    expect(then.layers.slice(2)).toEqual(y1924.layers.slice(2));
   });
 
   it("sets glyphs on both styles only when stacks exist, from our own origin", () => {
-    const { then, today } = buildStyles({ toneVersion: V, origin: "http://localhost:3000", glyphStacks: ["plex-mono-500.3fa2c1d0"] });
+    const { then, y1924 } = bothYears({ toneVersion: V, origin: "http://localhost:3000", glyphStacks: ["plex-mono-500.3fa2c1d0"] });
     expect(then.glyphs).toBe("http://localhost:3000/map-glyphs/{fontstack}/{range}.pbf");
-    expect(today.glyphs).toBe(then.glyphs);
+    expect(y1924.glyphs).toBe(then.glyphs);
     expect(() => glyphsUrl("https://example.org/x")).toThrow();
-    expect(() => buildStyle({ instance: "then", toneVersion: V, glyphStacks: ["a"] })).toThrow(/origin/);
+    expect(() => buildStyle({ toneVersion: V, glyphStacks: ["a"] })).toThrow(/origin/);
   });
 
   it("reads glyph stacks from the manifest tolerantly; the committed manifest names the two Glyph_Builder stacks", () => {
@@ -62,8 +62,9 @@ describe("buildStyle", () => {
     ]);
   });
 
-  it("rejects a Tone_Version that is not 8 hex digits", () => {
+  it("rejects a Tone_Version that is not 8 hex digits, and any layer but 1951 and 1924 (no today on the map)", () => {
     expect(() => tileTemplate("1951", "abc")).toThrow();
+    expect(() => tileTemplate("today" as never, V)).toThrow(/1951 or 1924/);
   });
 
   it("mirrors the Design_Tokens of tokens.css", () => {
@@ -82,12 +83,12 @@ describe("buildStyle", () => {
   });
 });
 
-// nyc-map task 5.6: every URL in both styles, the then/today identity and both manifest states.
+// nyc-map task 5.6: every URL in the style of both years, their identity apart from the raster, and both manifest states.
 // Validates: Requirements 7.2, 7.3, 9.8.
-describe("style URLs and the then/today identity (task 5.6)", () => {
+describe("style URLs and the 1951/1924 identity (task 5.6)", () => {
   const ORIGIN = "http://localhost:3000";
   const STACKS = ["inter-tight-600.12345678", "plex-mono-500.3fa2c1d0"];
-  const TILE = /^po-tile:\/\/\/api\/tiles\/(1951|1924|today)\/\{z\}\/\{x\}\/\{y\}\?v=[0-9a-f]{8}$/;
+  const TILE = /^po-tile:\/\/\/api\/tiles\/(1951|1924)\/\{z\}\/\{x\}\/\{y\}\?v=[0-9a-f]{8}$/;
   const GLYPHS = `${ORIGIN}/map-glyphs/{fontstack}/{range}.pbf`;
 
   /** Every string anywhere in a value that looks like a URL or a path. */
@@ -98,15 +99,15 @@ describe("style URLs and the then/today identity (task 5.6)", () => {
     return [];
   };
 
-  /** The style with the raster source's tile template removed: all that may differ between then and today. */
+  /** The style with the raster source's tile template removed: all that may differ between the two years. */
   const withoutTiles = (s: ReturnType<typeof buildStyle>) => {
     const copy = structuredClone(s);
     delete (copy.sources.aerial as { tiles?: string[] }).tiles;
     return copy;
   };
 
-  const checkStyles = (then: ReturnType<typeof buildStyle>, today: ReturnType<typeof buildStyle>, glyphs: boolean) => {
-    for (const style of [then, today]) {
+  const checkStyles = (then: ReturnType<typeof buildStyle>, other: ReturnType<typeof buildStyle>, glyphs: boolean) => {
+    for (const style of [then, other]) {
       expect(style).not.toHaveProperty("sprite");
       const urls = urlsIn(style);
       for (const u of urls) expect(u === GLYPHS || TILE.test(u), u).toBe(true);
@@ -119,11 +120,11 @@ describe("style URLs and the then/today identity (task 5.6)", () => {
       if (glyphs) expect(style.glyphs).toBe(GLYPHS);
       else expect(style).not.toHaveProperty("glyphs");
     }
-    expect(withoutTiles(then)).toEqual(withoutTiles(today));
-    expect(then.sources.aerial).not.toEqual(today.sources.aerial);
+    expect(withoutTiles(then)).toEqual(withoutTiles(other));
+    expect(then.sources.aerial).not.toEqual(other.sources.aerial);
   };
 
-  it("has own-origin URLs with v only, and then and today differ only in the raster tiles, for any options", () => {
+  it("has own-origin URLs with v only, and the two years differ only in the raster tiles, for any options", () => {
     fc.assert(
       fc.property(
         fc.stringMatching(/^[0-9a-f]{8}$/),
@@ -132,11 +133,12 @@ describe("style URLs and the then/today identity (task 5.6)", () => {
         fc.option(fc.integer({ min: 0, max: 600 }), { nil: undefined }),
         (v, year, glyphs, rasterFadeMs) => {
           const opts = { toneVersion: v, origin: ORIGIN, glyphStacks: glyphs ? STACKS : [], rasterFadeMs };
-          const then = buildStyle({ ...opts, instance: "then", year });
-          const today = buildStyle({ ...opts, instance: "today" });
-          checkStyles(then, today, glyphs);
+          const other = year === "1951" ? "1924" : "1951";
+          const then = buildStyle({ ...opts, year });
+          const otherStyle = buildStyle({ ...opts, year: other });
+          checkStyles(then, otherStyle, glyphs);
           expect(then.sources.aerial).toMatchObject({ tiles: [`po-tile:///api/tiles/${year}/{z}/{x}/{y}?v=${v}`] });
-          expect(today.sources.aerial).toMatchObject({ tiles: [`po-tile:///api/tiles/today/{z}/{x}/{y}?v=${v}`] });
+          expect(otherStyle.sources.aerial).toMatchObject({ tiles: [`po-tile:///api/tiles/${other}/{z}/{x}/{y}?v=${v}`] });
         },
       ),
       { numRuns: 40 },
@@ -144,8 +146,8 @@ describe("style URLs and the then/today identity (task 5.6)", () => {
   });
 
   it("follows the committed manifest by default: it names glyph stacks (task 6.3), so glyphs on both styles", () => {
-    const { then, today } = buildStyles({ toneVersion: V, origin: ORIGIN });
-    checkStyles(then, today, true);
+    const { then, y1924 } = bothYears({ toneVersion: V, origin: ORIGIN });
+    checkStyles(then, y1924, true);
   });
 
   it("sets glyphs on both styles once the manifest names stacks (stubbed manifest)", async () => {
@@ -154,8 +156,8 @@ describe("style URLs and the then/today identity (task 5.6)", () => {
     try {
       const mod = await import("@/lib/map/style");
       expect(mod.MANIFEST_GLYPH_STACKS).toEqual(STACKS);
-      const { then, today } = mod.buildStyles({ toneVersion: V, origin: ORIGIN });
-      checkStyles(then, today, true);
+      const opts = { toneVersion: V, origin: ORIGIN };
+      checkStyles(mod.buildStyle(opts), mod.buildStyle({ ...opts, year: "1924" }), true);
     } finally {
       vi.doUnmock("@/lib/map/dataManifest.json");
       vi.resetModules();
@@ -173,6 +175,8 @@ describe("tile URLs and fallbackShare", () => {
       `po-tile://evil.example/api/tiles/1951/15/1/1?v=${V}`,
       `https:///api/tiles/1951/15/1/1?v=${V}`,
       `po-tile:///api/tiles/1950/15/1/1?v=${V}`,
+      // The map asks for no today tile since 30 Nov 2026 (nyc-map task 22), so the protocol maps none.
+      `po-tile:///api/tiles/today/15/1/1?v=${V}`,
       `po-tile:///api/tiles/1951/15/01/1?v=${V}`,
       `po-tile:///api/tiles/1951/15/1/1?v=${V}&k=1`,
       `po-tile:///api/tiles/1951/15/1/1`,
@@ -256,7 +260,7 @@ describe("po-tile protocol", () => {
 
     off();
     vi.stubGlobal("fetch", async () => tileResponse(false));
-    await handler({ url: `po-tile:///api/tiles/today/15/1/1?v=${V}` }, new AbortController());
+    await handler({ url: `po-tile:///api/tiles/1924/15/1/1?v=${V}` }, new AbortController());
     expect(loads).toHaveLength(1);
   });
 });

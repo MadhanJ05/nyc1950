@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { EMPTY_OVERLAY, type SearchOverlay } from "@/lib/map/controller";
 import { DISTRICT_DASH_ZOOM, LAYER_ORDER, PIN_SOURCE, SEARCH_DISTRICTS_SOURCE, SEARCH_VANISHED_SOURCE, sharedOverlay } from "@/lib/map/layers";
 import { ESTIMATED_RING, estimatedRingImage, lineMidpoint, overlayData, pinTagText } from "@/lib/map/overlay";
-import { buildStyles } from "@/lib/map/style";
+import { buildStyle } from "@/lib/map/style";
 import { MAP_TOKENS, MAP_VIEW_PALETTE } from "@/lib/map/tokens";
 import type { LookupOutcome } from "@/lib/reader/types";
 
@@ -180,8 +180,7 @@ describe("search layers (Req 13.1, 13.5, 13.11, 13.12)", () => {
       "search-district-label-edge",
       "pin-blocker",
     ]);
-    const { then, today } = buildStyles({ toneVersion: "0a1b2c3d", glyphStacks: [] });
-    for (const s of [then, today]) {
+    for (const s of [buildStyle({ toneVersion: "0a1b2c3d", glyphStacks: [] }), buildStyle({ toneVersion: "0a1b2c3d", glyphStacks: [], year: "1924" })]) {
       const ids = s.layers.map((l) => l.id);
       expect(ids).toEqual(["background", "aerial", ...LAYER_ORDER.filter((id) => ids.includes(id))]);
     }

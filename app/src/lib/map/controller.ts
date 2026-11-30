@@ -5,8 +5,8 @@
 // the `next/dynamic` boundary. No MapLibre import and no DOM: the island drives MapLibre from the state it reads here.
 //
 // Who writes what:
-// - The Panel writes intents: `flyTo`, `setOverlay`, `setThen`, `setYearView`, `setDivider`, `setSheet`, `setNotice`,
-//   `setToggle`, `openCard`, `closeCard`.
+// - The Panel writes intents: `flyTo`, `setOverlay`, `setThen` (the Year_Switch), `setSheet`, `setNotice`, `setToggle`,
+//   `openCard`, `closeCard`.
 // - The island writes map events: `noteCamera` (a camera stop: the visitor's pan or zoom, or a Flight's end),
 //   `setFirstFrame` and `setHealth`.
 //
@@ -59,9 +59,8 @@ export interface MapState {
   /** Req 57: the Original_View of the Then_Layer is shown (Photo only). Never in the URL. */
   original: boolean;
   flying: boolean;
+  /** The Then_Layer the Year_Switch shows (Req 22, as amended 30 Nov 2026: 1924 or 1951; no Today view). */
   then: "1951" | "1924";
-  yearView: "1924" | "1951" | "today";
-  divider: number;
   sheet: SheetState;
   overlay: SearchOverlay;
   notice: string | null;
@@ -99,8 +98,6 @@ export interface MapController {
   flyTo(c: Camera, o: FlyOptions): void;
   setOverlay(o: SearchOverlay): void;
   setThen(l: "1951" | "1924"): void;
-  setYearView(y: MapState["yearView"]): void;
-  setDivider(p: number): void;
   setSheet(s: SheetState): void;
   setNotice(n: string | null): void;
   setToggle(k: keyof LayerToggles, on: boolean): void;
@@ -135,21 +132,14 @@ const ALL_OK: LayerHealth = Object.freeze({
   neighbourhoods: "ok",
 }) as LayerHealth;
 
-/** Req 21.7: the Divider starts at 78 on Map_Home and Map_Records, at 50 on the Map_Exhibition. */
-export const DIVIDER_START = { home: 78, record: 78, exhibition: 50 } as const;
-
 export interface InitialMapState {
   camera: Camera;
-  divider?: number;
   sheet?: SheetState;
   then?: MapState["then"];
-  yearView?: MapState["yearView"];
   overlay?: SearchOverlay;
   card?: Card;
   base?: MapBase;
 }
-
-const clampDivider = (p: number): number => (Number.isFinite(p) ? Math.max(0, Math.min(100, p)) : 50);
 
 const sameCamera = (a: Camera, b: Camera): boolean => a.lon === b.lon && a.lat === b.lat && a.zoom === b.zoom;
 
@@ -164,9 +154,7 @@ export function createMapController(init: InitialMapState): MapController {
     base: init.base ?? "photo",
     original: false,
     flying: false,
-    then: init.then ?? "1951",
-    yearView: init.yearView ?? "1951",
-    divider: clampDivider(init.divider ?? DIVIDER_START.home),
+    then: init.then === "1924" ? "1924" : "1951",
     sheet: init.sheet ?? "peek",
     overlay: init.overlay ?? EMPTY_OVERLAY,
     notice: null,
@@ -224,9 +212,8 @@ export function createMapController(init: InitialMapState): MapController {
       for (const l of [...flyListeners]) l(r);
     },
     setOverlay: (o) => set({ overlay: o }),
-    setThen: (l) => set({ then: l }),
-    setYearView: (y) => set({ yearView: y }),
-    setDivider: (p) => set({ divider: clampDivider(p) }),
+    // Anything but 1924 is 1951 (an old caller's "today" included): the Year_Switch has two years (Req 22.1, amended).
+    setThen: (l) => set({ then: l === "1924" ? "1924" : "1951" }),
     setSheet: (s) => set({ sheet: s }),
     setNotice: (n) => set({ notice: n }),
     setToggle(k, on) {

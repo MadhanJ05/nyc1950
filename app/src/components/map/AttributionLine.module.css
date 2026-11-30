@@ -93,18 +93,15 @@
   display: none;
 }
 
-/* The surveys in view (task 13.3): 1951 and 2024 by default, 1924 and 2024, or 2024 alone. */
-.y1924,
-.yToday {
+/* The survey in view: 1951 by default, 1924 while the Year_Switch is on 1924 (no today aerial since 30 Nov 2026). */
+.y1924 {
   display: none;
 }
 
-:global([data-year="1924"]) .y1924,
-:global([data-year="today"]) .yToday {
+:global([data-year="1924"]) .y1924 {
   display: inline;
 }
 
-:global([data-year="1924"]) .y1951,
-:global([data-year="today"]) .y1951 {
+:global([data-year="1924"]) .y1951 {
   display: none;
 }

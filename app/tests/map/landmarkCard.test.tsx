@@ -48,7 +48,7 @@ async function open(id: string) {
 }
 
 describe("the Landmark_Card", () => {
-  it("shows, top to bottom, the name, Today, the April 1950 state, Built, the fate, the note, the medium line, the sources and Compare", async () => {
+  it("shows, top to bottom, the name, Today, the April 1950 state, Built, the fate, the note, the medium line and the sources (no Compare since 30 Nov 2026)", async () => {
     await open("penn");
     const card = document.querySelector("[data-landmark-card]")!;
     const lines = [...card.querySelectorAll("h2, p:not(.label), li a, button[data-compare-action]")].map((el) => el.textContent).filter((t) => t !== "");
@@ -62,8 +62,8 @@ describe("the Landmark_Card", () => {
       mod.LANDMARK_TEXT.medium,
       "Pennsylvania Station — Wikipedia",
       "NYC LPC",
-      mod.LANDMARK_TEXT.compare,
     ]);
+    expect(card.querySelector("[data-compare-action]")).toBeNull();
     const links = screen.getAllByRole("link");
     expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
       ["Pennsylvania Station — Wikipedia", "https://en.wikipedia.org/wiki/Pennsylvania_Station_(1910%E2%80%931963)"],

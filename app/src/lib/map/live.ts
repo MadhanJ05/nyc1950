@@ -18,7 +18,7 @@ import { IN_VIEW_EVENT, landmarksInView, nearestScreenPoint, OPEN_LANDMARK_EVENT
 import { visibleCentre } from "./visible";
 import { CARD_EVENT, openPlaceAt } from "./place";
 import { attachTap } from "./tap";
-import { attachToday, type TodayOptions } from "./today";
+import { attachYear } from "./year";
 
 /** The Place_Pin feature of a card: at the Lot_Point when a lot was found, else at the tap position. */
 export function placePinData(card: Card): { type: "FeatureCollection"; features: object[] } {
@@ -58,8 +58,11 @@ export function attachRegion(map: MapLibreMap, controller: MapController): () =>
   const paint = (): void => {
     const s = controller.getState();
     const place = region.dataset.mapBackdrop === "exhibition" ? "San Juan Hill" : undefined;
-    const name = regionName({ eds: s.overlay.districts.map((d) => d.ed), yearView: s.yearView, base: s.base, place });
+    const name = regionName({ eds: s.overlay.districts.map((d) => d.ed), year: s.then, base: s.base, place });
     if (region.getAttribute("aria-label") !== name) region.setAttribute("aria-label", name);
+    // The live chunk is attached (the tap handler with it). The name alone cannot say so since 30 Nov 2026: on Map_Home
+    // it is the server's "Aerial map of Manhattan, 1951" again, with no "and 2024" (nyc-map task 22).
+    region.dataset.regionLive = "";
     const text = regionDescription(s.toggles, inView);
     if (desc && desc.textContent !== text) desc.textContent = text;
   };
@@ -74,7 +77,7 @@ export function attachRegion(map: MapLibreMap, controller: MapController): () =>
   map.once("idle", count);
   const offs = [
     controller.subscribeTo((s) => s.overlay, paint),
-    controller.subscribeTo((s) => s.yearView, paint),
+    controller.subscribeTo((s) => s.then, paint),
     controller.subscribeTo((s) => s.base, paint),
     controller.subscribeTo((s) => s.toggles, () => map.once("idle", count)),
   ];
@@ -82,6 +85,7 @@ export function attachRegion(map: MapLibreMap, controller: MapController): () =>
   return () => {
     map.off("moveend", count);
     offs.forEach((off) => off());
+    delete region.dataset.regionLive;
   };
 }
 
@@ -157,8 +161,6 @@ export interface LiveOptions {
   tagRoot: HTMLElement | null;
   toneVersion: string;
   year: "1951" | "1924";
-  /** Then and now (task 13.3): the today map's container and the MapLibre constructor. */
-  today?: Pick<TodayOptions, "container" | "createMap">;
   /** The Camera_URL the page loaded with (task 9.13). */
   url?: CameraUrlState;
 }
@@ -206,9 +208,8 @@ export function attachLive(map: MapLibreMap, controller: MapController, o: LiveO
     attachInView(map, controller),
     attachUrlSync(map, controller, o.url ?? { camera: null, base: controller.getState().base, card: null }),
     attachRecordHistory(controller),
-    o.today
-      ? attachToday(map, controller, { ...o.today, toneVersion: o.toneVersion, reducedMotion: o.reducedMotion, origin: o.origin })
-      : () => {},
+    // The Year_Switch (Req 22, amended 30 Nov 2026): 1951 or 1924 on the one map; no today map.
+    attachYear(map, controller, { toneVersion: o.toneVersion }),
   ];
   return () => offs.forEach((off) => off());
 }

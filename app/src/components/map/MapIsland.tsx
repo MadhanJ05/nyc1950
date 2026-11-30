@@ -5,8 +5,8 @@
  * and 11). Loaded only through `next/dynamic(..., { ssr: false })` by MapIslandLoader, after the first Map_Intent, so
  * no route's first load carries MapLibre. This is the only component that imports maplibre-gl at run time.
  *
- * It creates the `then` map (Then_Layer raster plus every shared vector and label layer of lib/map/layers.ts), which
- * owns all input; task 13.3 adds the `today` map above it. Explore_Mode from the first frame: drag, wheel, pinch,
+ * It creates the one map (Then_Layer raster plus every shared vector and label layer of lib/map/layers.ts), which
+ * owns all input; the `today` map of task 13.3 went with the Compare_Slider on 30 Nov 2026 (task 22). Explore_Mode from the first frame: drag, wheel, pinch,
  * double-tap, keyboard and the ZoomButtons move the camera anywhere with its centre inside the Manhattan_Tile_Bounds.
  *
  * The live layer stays transparent over the Hero_Image (or the `--ink` ground) until the first frame with the
@@ -51,7 +51,6 @@ export interface MapIslandProps {
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 /** The Base_Switch is its own chunk, loaded once the map is live, so the Map_Chunk stays within its 300 KB (Req 29.7). */
 const BaseSwitch = dynamic(() => import("./BaseSwitch").then((m) => m.BaseSwitch), { ssr: false });
-const CompareSlider = dynamic(() => import("./BaseSwitch").then((m) => m.CompareSlider), { ssr: false });
 const LayersControl = dynamic(() => import("./BaseSwitch").then((m) => m.LayersControl), { ssr: false });
 const ExhibitionMarkers = dynamic(() => import("./BaseSwitch").then((m) => m.ExhibitionMarkers), { ssr: false });
 /** The Flight (Req 17.2): 1.6 s on the `--ease` curve, cubic-bezier(.2, .7, .1, 1). */
@@ -87,7 +86,6 @@ function markFirstFrame(): void {
 
 export default function MapIsland({ toneVersion, world, onFailure, onFallbackNotice }: MapIslandProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const todayRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const [live, setLive] = useState(false);
   const [ready, setReady] = useState<{ map: MapLibreMap; controller: MapController } | null>(null);
@@ -147,7 +145,7 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
     const url = parseCameraQuery(window.location.search);
     controller.setBase(url.base);
     const camera = world === "home" && url.camera ? url.camera : initialThenCamera(world, controller.getState().camera, v0);
-    const style = buildStyle({ instance: "then", year: thenYear, toneVersion, rasterFadeMs: 0, base: controller.getState().base });
+    const style = buildStyle({ year: thenYear, toneVersion, rasterFadeMs: 0, base: controller.getState().base });
     let map: MapLibreMap;
     try {
       map = new MapLibreMap({
@@ -256,18 +254,6 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
         tagRoot: mount ?? container.parentElement,
         toneVersion,
         year: thenYear,
-        today: todayRef.current
-          ? {
-              container: todayRef.current,
-              createMap: (opts) => {
-                const today = new MapLibreMap(opts);
-                // Fixture_Mode builds only: the E2E_Suite's camera-sync check reads the follower too (task 13.8).
-                const handles = fixtures ? (window as unknown as { __poMaps?: Record<string, MapLibreMap> }).__poMaps : undefined;
-                if (handles) handles.today = today;
-                return today;
-              },
-            }
-          : undefined,
         url,
       });
     });
@@ -323,22 +309,19 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
     else map.zoomOut(o);
   };
 
-  // Req 27.3 focus order: Base_Switch and Year_Switch, Layers_Control, What_Is_Here_Control, Compare_Slider and its
-  // Layer_Tags, then the map canvas, then the zoom buttons. Every control is absolutely placed, so this order is the
+  // Req 27.3 focus order (amended 30 Nov 2026): Base_Switch and Year_Switch, Layers_Control, What_Is_Here_Control,
+  // then the map canvas, then the zoom buttons. Every control is absolutely placed, so this order is the
   // Tab order only, not the layout.
   return (
     <>
       {live && ready ? <BaseSwitch controller={ready.controller} /> : null}
       {live && ready ? <LayersControl controller={ready.controller} map={ready.map} /> : null}
-      {live && ready ? <CompareSlider controller={ready.controller} map={ready.map} /> : null}
       <div
         ref={containerRef}
         className={styles.live}
         data-map-island="po-map-island"
         data-live={live ? "true" : "false"}
       />
-      {/* The today map of then and now (task 13.3), clipped right of the Divider; no input of its own. */}
-      <div ref={todayRef} className={styles.today} data-map-today="" data-live={live ? "true" : "false"} aria-hidden="true" />
       {live && ready ? <PinTag map={ready.map} controller={ready.controller} /> : null}
       {live ? <ZoomButtons onZoomIn={() => zoomBy(1)} onZoomOut={() => zoomBy(-1)} /> : null}
       {live && ready && world === "exhibition" ? <ExhibitionMarkers controller={ready.controller} map={ready.map} /> : null}

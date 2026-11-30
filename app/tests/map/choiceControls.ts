@@ -7,9 +7,9 @@
 export const EXCLUDED: readonly { role: string; name: RegExp; what: string }[] = [
   { role: "button", name: /^Base map: (Photo|Map)$/, what: "Base_Switch" },
   { role: "button", name: /^Show original$/, what: "Show original" },
-  { role: "radio", name: /^(1924|1951|Today)$/, what: "Year_Switch" },
-  { role: "slider", name: /^Then and now$/, what: "Compare_Slider" },
-  { role: "button", name: /^(1924|1951|Today)$/, what: "Layer_Tag" },
+  // Two years since 30 Nov 2026 (nyc-map task 22): no Today radio, no Compare_Slider and no Layer_Tags are excluded, so
+  // one coming back fails this check.
+  { role: "radio", name: /^(1924|1951)$/, what: "Year_Switch" },
   { role: "button", name: /^Zoom (in|out)$/, what: "zoom button" },
   { role: "button", name: /^Layers$/, what: "Layers_Control" },
   { role: "checkbox", name: /^(1950 districts|Landmarks|Street names|Neighbourhoods) ?(not loading right now)?$/, what: "Layers_Control checkbox" },
@@ -17,7 +17,6 @@ export const EXCLUDED: readonly { role: string; name: RegExp; what: string }[] =
   { role: "button", name: /^Show (more|less)$/, what: "sheet handle" },
   { role: "button", name: /^Close$/, what: "Card_Action close" },
   { role: "button", name: /^See who lived here in April 1950$/, what: "Place_Action" },
-  { role: "button", name: /^Compare with today$/, what: "Compare_Action" },
   { role: "button", name: /^Share$/, what: "Share" },
   { role: "textbox", name: /^Link to this view$/, what: "Share link field" },
   { role: "button", name: /^Back to .+/, what: "Card_Action back" },

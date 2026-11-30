@@ -527,6 +527,15 @@ Boston stays, unfeatured (Req 25.1 to 25.4).
 
 ### 10. Then-and-now slider and year switch (Req 21, 22, 28)
 
+**[Amended 30 Nov 2026: Today and the Compare_Slider removed at the owner's request]** The owner, after using the live site: "remove today. if they want today ppl can go to google maps." The product is a map of 1950, so the map now shows one aerial at a time and nothing of today's imagery:
+
+- One MapLibre instance. `lib/map/today.ts`, `lib/map/sync.ts` and `lib/map/divider.ts` are deleted, with the `today` container in the MapIsland. The second WebGL context, its drawing buffer (about 47 MB of phone buffers for the pair, see the table at the top) and the per-frame camera copy go with it.
+- The Year_Switch is two native radios, `1924` and `1951` (default `1951`), writing `MapState.then` through `setThen`. `MapState.yearView`, `MapState.divider`, `setYearView`, `setDivider` and `DIVIDER_START` are removed; `setThen` and `createMapController` turn anything but `1924` into `1951`, so a stale caller asking for `today` draws 1951. Nothing about the year was ever in the URL or in storage (Req 22.5), so no old link can ask for Today.
+- `lib/map/year.ts` (`attachYear`, in the live chunk) swaps the `aerial` source's tiles and sets `data-year` on the shell; the Attribution_Line names one survey ("Aerial survey 1951" or "Aerial survey 1924"), the region name ends in that one year ("Aerial map of Manhattan, 1951").
+- `tileTemplate` and the `po-tile` protocol accept `1951` and `1924` only. The Tile_Proxy keeps its `today` Aerial_Layer and the Light_Grade (Req 8, 56.10) unchanged: no screen requests it, and the server side is left as built.
+- The Landmark_Card's Compare_Action and `compareView` are removed; the Landmark_Fixture camera stays in the Tile_Recorder plan (the Landmark_Card screens open there), for `1951` only. The `today` tiles leave the Fixture_Tile_Set (371 files); the plan's layers are `1951` at the home, explore and screen cameras and `1924`, `1951` at the landings.
+- The rest of this section is history.
+
 **Technique: two stacked MapLibre instances (second coordinator round, answer 6, 25 Nov 2026).** `MapIsland` creates two `Map` objects in two absolutely positioned containers of the same size:
 
 | Order | Instance | Content | Input | Clip |
@@ -1287,6 +1296,8 @@ Properties 1 to 18 keep their numbers. Properties 19 to 33 are added by the amen
 **Validates: Requirements 18.2**
 
 ### Property 16: The Divider width is proportional and monotonic
+
+**[Amended 30 Nov 2026: Today and the Compare_Slider removed at the owner's request]** Withdrawn with the Divider; its test file `tests/map/divider.property.test.ts` is deleted.
 
 *For any* Divider position from 0 to 100 and visible map width, the Then_Layer area width equals position × width / 100 to within 1 px and never decreases as the position increases.
 
