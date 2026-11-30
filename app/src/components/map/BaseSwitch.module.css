@@ -326,3 +326,58 @@
   outline: 2px solid var(--lamp);
   outline-offset: 2px;
 }
+
+/*
+ * Below 900 px (nyc-map Req 61.10, 29 Nov 2026): one row under the search band, What's here? and Layers, like a map
+ * app. Photo/Map, Show original and the Year_Switch live in the menu Layers opens, above the four layer checkboxes; the
+ * Layer_Tags on the map still name the years in view. They stay in the DOM; `:has()` on the island reads the menu state.
+ */
+@media (max-width: 899.98px) {
+  .group {
+    display: none;
+  }
+
+  /* One card with the layer list below it: 264 px wide, the same ground, no seam. */
+  :global([data-map-island-loader]:has([data-map-control="layers"] fieldset)) .group {
+    display: flex;
+    justify-content: flex-start;
+    top: calc(72px + 12px + 50px);
+    right: max(12px, env(safe-area-inset-right, 0px));
+    z-index: 4;
+    width: 264px;
+    max-width: 264px;
+    padding: 10px 10px 0;
+    border: 1px solid color-mix(in srgb, var(--paper) 24%, transparent);
+    border-bottom: 0;
+    border-radius: 10px 10px 0 0;
+    background: var(--ink);
+  }
+
+  :global([data-map-island-loader]:has([data-map-control="layers"] fieldset)) .years {
+    justify-content: flex-start;
+  }
+
+  .layers {
+    top: calc(72px + 12px);
+  }
+
+  /* Under the Base and Year rows (10 px padding, two 44 px rows 6 px apart): 104 px, then the list on the same ground. */
+  .layersPanel {
+    width: 264px;
+    margin-top: 104px;
+    padding-top: 8px;
+    border-top: 0;
+    border-radius: 0 0 10px 10px;
+    background: var(--ink);
+  }
+
+  /* The legend stays for screen readers; on the card the rows speak for themselves. */
+  .layersLegend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

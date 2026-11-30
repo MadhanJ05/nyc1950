@@ -2,7 +2,7 @@
 // 35.7, 35.9 to 35.12). Fixture_Mode at both Viewports: recorded tiles, the committed Map_Data, no network. Every camera
 // lies inside the Fixture_Tile_Set coverage (the East Village Demo_Area and the Landmark_Fixture's Stuyvesant Town).
 import type { Page } from "@playwright/test";
-import { clickMapAt, jumpAndIdle } from "../scripts/screens";
+import { clickMapAt, jumpAndIdle, openMapMenuFor } from "../scripts/screens";
 import { FALLBACK_TILE_BASE64 } from "../src/lib/tiles/fallback";
 import { test, expect } from "./fixtures";
 
@@ -214,6 +214,7 @@ for (const vp of VIEWPORTS) {
       expect(gap!).toBeLessThanOrEqual(1);
 
       const year = (y: string) => page.locator("[data-year-switch] label", { hasText: y });
+      await openMapMenuFor(page, "[data-year-switch] label"); // below 900 px the Year_Switch is in the Layers menu
       await year("1924").click();
       await expect(page.locator("[data-map-shell]")).toHaveAttribute("data-year", "1924");
       await year("Today").click();

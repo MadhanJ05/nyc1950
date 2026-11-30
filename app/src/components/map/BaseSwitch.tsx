@@ -321,7 +321,9 @@ export function LayersControl({ controller, map }: { controller: MapController; 
   useEffect(() => {
     if (!open) return;
     const outside = (e: Event): void => {
-      if (root.current && e.target instanceof Node && !root.current.contains(e.target)) {
+      // Below 900 px the Base_Switch and Year_Switch are shown inside the open menu (Req 61.10): not "outside".
+      const inMenu = e.target instanceof Element && e.target.closest('[data-map-control="base"]') !== null;
+      if (root.current && e.target instanceof Node && !root.current.contains(e.target) && !inMenu) {
         setOpen(false);
         button.current?.focus();
       }

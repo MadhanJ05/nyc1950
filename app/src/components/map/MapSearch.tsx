@@ -2,7 +2,7 @@
 
 import { MapSearchField, splitSearchText } from "@/components/map/MapSearchField";
 import dynamic from "next/dynamic";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { StatusBanner } from "@/components/StatusBanner/StatusBanner";
 import { useSearch } from "@/components/SearchApp/SearchApp";
 import { LazyPlaceFacts } from "@/components/map/LazyPlaceFacts";
@@ -26,6 +26,20 @@ const ReadingScreen = dynamic(loadReading, { ssr: false, loading: () => <div cla
  */
 export function MapSearchBar() {
   const { state, start } = useSearch();
+  const [seed, setSeed] = useState<{ text: string } | null>(null);
+  // `?q=<address>` (Req 61.9): the search bar of a Map_Record or the Map_Exhibition sends the visitor here to search.
+  // The text goes into the field and the Search starts; `q` then leaves the URL, so a reload does not repeat it.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get("q")?.trim();
+    if (!q) return;
+    params.delete("q");
+    const rest = params.toString();
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${rest ? `?${rest}` : ""}${window.location.hash}`);
+    setSeed({ text: q });
+    const { address, place } = splitSearchText(q);
+    if (address) start(/^\d{5}$/.test(place) ? { address, zip: place } : { address, city: place });
+  }, [start]);
   useEffect(() => {
     const on = (e: Event): void => {
       const text = (e as CustomEvent<{ address?: string }>).detail?.address;
@@ -36,7 +50,7 @@ export function MapSearchBar() {
     window.addEventListener("po:search", on);
     return () => window.removeEventListener("po:search", on);
   }, [start]);
-  return <MapSearchField onSubmit={start} showTry={state === null} />;
+  return <MapSearchField onSubmit={start} showTry={state === null} seed={seed} />;
 }
 
 /**

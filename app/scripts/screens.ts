@@ -106,6 +106,17 @@ export function throw_if_bad(status: number, type: string): void {
   if (status !== 200 || !type.startsWith("image/png")) throw new Error(`HTTP ${status}, content-type "${type}"`);
 }
 
+/**
+ * Below 900 px the Base_Switch and Year_Switch live in the Layers menu (nyc-map Req 61.10): a click on one of them
+ * opens the menu first when the control is not shown.
+ */
+export async function openMapMenuFor(page: Page, selector: string): Promise<void> {
+  if (!/data-map-control="base"|data-year-switch|data-base=|data-original/.test(selector)) return;
+  if (await page.locator(selector).first().isVisible().catch(() => false)) return;
+  const layers = page.locator('[data-map-control="layers"] > button[aria-controls]');
+  if ((await layers.getAttribute("aria-expanded").catch(() => null)) !== "true") await layers.click({ timeout: ACTION_TIMEOUT_MS });
+}
+
 /** Jumps the live `then` map to a camera and resolves once it is idle (Fixture_Mode builds only). */
 export async function jumpAndIdle(page: Page, lon: number, lat: number, zoom: number): Promise<void> {
   await page.waitForFunction(() => Boolean((window as unknown as { __poMaps?: unknown }).__poMaps), undefined, { timeout: ACTION_TIMEOUT_MS });
@@ -156,6 +167,7 @@ export async function runActions(page: Page, actions: Action[]): Promise<void> {
         break;
       }
       case "click":
+        await openMapMenuFor(page, a.selector);
         await page.locator(a.selector).click({ timeout: ACTION_TIMEOUT_MS });
         break;
       case "hover":

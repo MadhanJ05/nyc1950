@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Combobox } from "@/components/Combobox/Combobox";
 import type { AddressInput } from "@/components/AddressForm/AddressForm";
 import { cityHintOf } from "@/lib/ui/messages";
@@ -37,11 +37,23 @@ export function splitSearchText(text: string): { address: string; place: string 
  * (16.3); a Boston alias or ZIP after it goes to the Boston Record_URL (16.4); an empty address shows an inline error and
  * starts nothing (16.5); the button is "Search 1950" (16.6); nothing is sent while suggesting (16.7).
  */
-export function MapSearchField({ onSubmit, showTry = true }: { onSubmit: (input: AddressInput) => void; showTry?: boolean }) {
+export function MapSearchField({
+  onSubmit,
+  showTry = true,
+  seed = null,
+}: {
+  onSubmit: (input: AddressInput) => void;
+  showTry?: boolean;
+  /** Text put into the field from outside (a `?q=` Search, Req 61.9); a new object replaces the text again. */
+  seed?: { text: string } | null;
+}) {
   const uid = useId();
   const id = `${uid}-address`;
   const errorId = `${uid}-error`;
   const [text, setText] = useState("");
+  useEffect(() => {
+    if (seed) setText(seed.text);
+  }, [seed]);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const submitRef = useRef<HTMLButtonElement | null>(null);
@@ -93,7 +105,7 @@ export function MapSearchField({ onSubmit, showTry = true }: { onSubmit: (input:
             invalid={error !== null}
           />
         </div>
-        <button ref={submitRef} type="submit" className={`${formStyles.submit} ${styles.submit}`}>
+        <button ref={submitRef} type="submit" className={formStyles.submit}>
           {/* A map app's search button: the arrow, with "Search 1950" as its name (Req 16.6) for screen readers. */}
           <span className="visually-hidden">{MAP_SEARCH_TEXT.button}</span>
           <span className={styles.go} aria-hidden="true">

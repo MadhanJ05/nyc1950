@@ -463,7 +463,8 @@ function layerSpecs(stacks: GlyphStacks): Partial<Record<LayerId, LayerSpecifica
         "text-field": ["get", "name_1950"],
         "text-font": [stacks.text],
         "text-transform": "uppercase",
-        "text-letter-spacing": 0.3,
+        // 0.18 em (was 0.3): long 1950 names ("Garment Center (Garment District)") wrapped wide across the blocks.
+        "text-letter-spacing": 0.18,
         "text-size": 12,
         "text-max-width": 12,
         "text-padding": 8,

@@ -1202,6 +1202,8 @@ Terms added by the amendment of 25 Nov 2026:
 6. WHEN a Search resolves to a position, THE Panel (or Bottom_Sheet) SHALL show the Place_Facts of that position at once, before and independent of the census lookup: the address, the year built, the 1950 district or districts, the 1950 street name where it differs, the neighbourhood in 1950 and the nearest 1950 landmark, from the Here_Route; the census result follows under them. A Service_State of the reader SHALL appear in that census part only, so the Place_Facts stay.
 7. THE Neighbourhood_Labels SHALL show the 1950 name only (no "today:" line on the map; the Place_Card still says what the area is called today).
 8. ON Map_Home, THE Map_Search_Field SHALL stay above whatever the Panel shows (the Home_Card, the Reading_Screen, the Record or an answer) and SHALL keep the address searched, so the visitor can always search again, as in a map app; the Try_Chip shows only before the first Search, and the field's button is an arrow whose accessible name stays "Search 1950".
+9. ON a Map_Record and the Map_Exhibition, THE Panel (or the top of the screen below 900 px) SHALL show a search bar in the same place, whose submit goes to Map_Home with `?q=<address>` by client navigation (the map stays mounted); Map_Home SHALL put that text in its Map_Search_Field, start the Search and remove `q` from the URL.
+10. BELOW 900 px, THE map controls SHALL be one row under the Search band, "What's here?" and "Layers"; the Base_Switch, "Show original" and the Year_Switch SHALL be shown inside the menu that "Layers" opens, above the layer checkboxes (the Layer_Tags still name the years in view), and a tap on them SHALL not close the menu. From 900 px the controls stay as they are.
 
 
 ## Open questions and decisions

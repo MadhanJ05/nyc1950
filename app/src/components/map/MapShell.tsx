@@ -7,6 +7,7 @@ import { MapBackdropRoute } from "./MapBackdropRoute";
 import { LandmarksInView } from "./LandmarksInView";
 import { PanelRouter } from "./PanelRouter";
 import { SheetHandle } from "./SheetHandle";
+import { ShellSearch } from "./ShellSearch";
 import { SkipLink } from "./SkipLink";
 import styles from "./MapShell.module.css";
 
@@ -40,6 +41,8 @@ export function MapShell({ children, island, fixtures = false }: { children: Rea
           </Link>
           <span className={styles.place}>New York · 1950</span>
         </header>
+        {/* The persistent search bar of a Map_Record and the Map_Exhibition (Req 61.9); Map_Home draws its own. */}
+        <ShellSearch />
         <main id="main" tabIndex={-1} className={styles.main}>
           <PanelRouter foot={<LandmarksInView />}>{children}</PanelRouter>
         </main>

@@ -4,7 +4,7 @@
 //   Fixture_Mode builds expose as `window.__poMaps`); every /map-data/ and /map-glyphs/ request answers 200 from our own
 //   origin; no request leaves the local server. Its own file because flows.spec.ts is keyboard-only.
 import type { Page } from "@playwright/test";
-import { clickMapAt, isLocalUrl, jumpAndIdle } from "../scripts/screens";
+import { clickMapAt, isLocalUrl, jumpAndIdle, openMapMenuFor } from "../scripts/screens";
 import { test, expect } from "./fixtures";
 
 type Rendered = { properties: Record<string, string> }[];
@@ -88,6 +88,7 @@ for (const vp of [
     await expect(page.locator("[data-hero-image] img")).toBeVisible();
     await page.keyboard.press("Shift");
     await expect(page.locator('[data-map-island-mount][data-first-frame="true"]')).toBeAttached({ timeout: 20_000 });
+    await openMapMenuFor(page, '[data-map-control="base"] button[data-base="map"]'); // below 900 px it is in the Layers menu
     await page.locator('[data-map-control="base"] button[data-base="map"]').click();
     await page.waitForTimeout(600); // the 300 ms cross-fade, then the raster layer is hidden
     const tiles: string[] = [];

@@ -338,8 +338,8 @@ for (const vp of [
       /^The Previous Occupants$/,
       /^Search 1950/,
       /^How it works$/,
-      /^Base map: Photo$/,
-      /^1951$/,
+      // Below 900 px the Base_Switch and Year_Switch are inside the Layers menu (Req 61.10), out of the closed order.
+      ...(vp.width >= 900 ? [/^Base map: Photo$/, /^1951$/] : []),
       /^Layers$/,
       /^What’s here\?$/,
       /^Then and now$/,
