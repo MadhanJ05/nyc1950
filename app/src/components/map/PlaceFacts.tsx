@@ -20,7 +20,7 @@ function streetPhrase(lotAddress: string): string {
 }
 
 export const FACTS_TEXT = {
-  eyebrow: "This place today · in 1950",
+  eyebrow: "In 1950",
   census: "Who lived here in April 1950",
 } as const;
 

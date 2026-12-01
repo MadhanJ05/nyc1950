@@ -37,18 +37,18 @@ export function placeYearText(m: LotYear | null | undefined): string {
   }
 }
 
-/** Req 20.6: the value of the facts row "Building there today", or "" (only for a year from 1 to 1950 without conflict). */
+/** Req 20.6: the value of the facts row "Built" ("1897 (NYC PLUTO)"), or "" (only for a year from 1 to 1950 without conflict). */
 export function factsYearValue(m: LotYear | null | undefined): string {
   const k = yearKind(m);
-  if (k === "built") return `built ${m!.year} (NYC PLUTO)`;
-  if (k === "about") return `built about ${m!.year} (NYC PLUTO)`;
+  if (k === "built") return `${m!.year} (NYC PLUTO)`;
+  if (k === "about") return `about ${m!.year} (NYC PLUTO)`;
   return "";
 }
 
 /** Req 20.6: the Record_Panel facts line, or "" (only for a year from 1 to 1950 without conflict). */
 export function factsYearLine(m: LotYear | null | undefined): string {
   const v = factsYearValue(m);
-  return v ? `Building there today: ${v}` : "";
+  return v ? `Built ${v}` : "";
 }
 
 /** "74 E 7th St" -> { house: "74", street: "E 7th St" }: the Lot_Route's two parameters, or null without a number. */

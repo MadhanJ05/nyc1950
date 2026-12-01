@@ -43,11 +43,11 @@ describe("texts", () => {
   });
 
   it("writes the facts line for 1897 and an approximate 1910, and nothing after 1950", () => {
-    expect(factsYearLine({ year: 1897, approximate: false, conflict: false })).toBe("Building there today: built 1897 (NYC PLUTO)");
-    expect(factsYearLine({ year: 1910, approximate: true, conflict: false })).toBe("Building there today: built about 1910 (NYC PLUTO)");
+    expect(factsYearLine({ year: 1897, approximate: false, conflict: false })).toBe("Built 1897 (NYC PLUTO)");
+    expect(factsYearLine({ year: 1910, approximate: true, conflict: false })).toBe("Built about 1910 (NYC PLUTO)");
     expect(factsYearLine(AT_2012)).toBe("");
     const rows = factRows("manhattan", [], { year: 1897, approximate: false, conflict: false });
-    expect(rows.at(-1)).toEqual({ key: "built", label: "Building there today", value: "built 1897 (NYC PLUTO)" });
+    expect(rows.at(-1)).toEqual({ key: "built", label: "Built", value: "1897 (NYC PLUTO)" });
     expect(factRows("manhattan", [], AT_2012).some((r) => r.key === "built")).toBe(false);
   });
 

@@ -933,6 +933,11 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
     - The first two full runs failed on what this group had caused, each fixed: a `next/dynamic` LotPhoto in the Record_Panel (an unwritten chunk, ENOENT in the budget check and the Map_Home spec), the dialog's focus return, the record moving when a client Search's photo came (now the frame is held), and the Panel squeezing its rows (above)
     - Real-path check (local server outside Fixture_Mode, the real portal, one lot a second): 74 E 7th St and 20 random Lot_Index lots, 17 of the 20 found; the 3 misses were condominium lots (7501 and up); search 0.6 to 0.86 s, download 0.78 to 1.13 s, resize 0.22 to 0.29 s, 1.7 to 2.1 s in all; 36 to 112 KB; 26 archive lookups in all, recording included
 
+- [x] 24. Words of 1950 on the cards (owner, 1 Dec 2026: "it should not show like THIS LOT TODAY when I tap the building, its not today ryt, its 1950"; Requirement 44.1 and 20.6 amended)
+  - [x] 24.1 Place_Card and Place_Facts eyebrow "In 1950"; the Neighbourhood line without ", today: {name}"; the Record_Panel facts row "Built: 1897 (NYC PLUTO)" (was "Building there today: built 1897 (NYC PLUTO)")
+    - Kept on purpose: the Post_1950_Notice (a building put up after the census must say so, or the card would pass it off as the 1950 one), the Landmark_Card's "Today: {name}" for a vanished landmark (what replaced it), the street labels' small "· today {name}" for a renamed street, and "not on today's map" for a Vanished_Street
+    - Tests: `tests/map/placeCard.test.tsx`, `tests/lot/postNotice.test.tsx`
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. Required property tests: Properties 1, 2, 4, 5, 6, 10–14, 16–29 and 33 (tasks 1.2, 1.5, 3.3, 3.4, 3.6, 3.12, 2.4, 2.5, 2.6, 9.2, 13.2, 17.2, 8.8, 2.13, 2.11, 9.12, 9.14, 7.2, 7.13, 6.10 with 7.4, 6.11 with 7.5, 9.4, 7.17, 9.7, 2.17). Optional: Properties 3, 7, 8, 9, 15, 30, 31 and 32. Required example tests: 1.3, 1.7, 1.9, 1.14, 2.7, 2.9, 2.15, 2.18, 3.13, 4.5, 6.2, 6.4, 6.5, 6.7, 7.18, 8.5, 8.7, 9.8, 9.10, 10.3, 11.3, 12.1, 13.7, 14.3, 15.4, 18.2, 19.4, and every E2E task.

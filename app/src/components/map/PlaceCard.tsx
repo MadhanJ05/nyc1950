@@ -40,9 +40,9 @@ export function placeActionTarget(world: MapWorld, searchAddress: string): { kin
   return { kind: "record", href: recordPathOf("manhattan", address || searchAddress) };
 }
 
-/** Req 44.1: "Neighbourhood in 1950: Lower East Side (nearest named area), today: East Village". */
+/** Req 44.1: "Neighbourhood in 1950: Lower East Side (nearest named area)". No present-day name (amended 1 Dec 2026). */
 export function neighbourhoodLine(n: { name: string; name_today: string | null }): string {
-  return `Neighbourhood in 1950: ${n.name} (nearest named area)${n.name_today && n.name_today !== n.name ? `, today: ${n.name_today}` : ""}`;
+  return `Neighbourhood in 1950: ${n.name} (nearest named area)`;
 }
 
 /** Req 44.1: "Nearest 1950 landmark: Roxy Theatre, 120 m". */
@@ -171,7 +171,7 @@ export function PlaceCard({ world = "home", segments = null }: { world?: MapWorl
     <section className={styles.card} aria-labelledby="place-heading" data-place-card={state}>
       {back ? <BackLink label={back} onClick={close} /> : null}
       <div className={styles.top}>
-        <p className={`label ${styles.eyebrow}`}>{state === "lot" ? "This lot today · in 1950" : "This spot"}</p>
+        <p className={`label ${styles.eyebrow}`}>{state === "lot" ? "In 1950" : "This spot"}</p>
         <button type="button" className={styles.close} onClick={close} aria-label={PLACE_TEXT.close}>
           <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 14 14">
             <path d="M2 2l10 10M12 2L2 12" />
