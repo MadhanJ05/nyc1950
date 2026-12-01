@@ -19,6 +19,7 @@ const CREDITS: { name: string; url?: string; text: string }[] = [
   { name: "Census TIGER/Line 2024", url: "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html", text: "streets, railroads and water, used to rebuild the 1950 district outlines." },
   { name: "City of New York aerial surveys", url: "https://creativecommons.org/licenses/by/4.0/", text: "the 1924 and 1951 photographs of the map, © City of New York, used under CC BY 4.0 (the link is the licence)." },
   { name: "NYC PLUTO 26v3", url: "https://data.cityofnewyork.us/d/64uk-42ks", text: "the year each building there today was built, from NYC Open Data. Only Manhattan lots are used." },
+  { name: "1940s Tax Department photographs", url: "https://nycrecords.access.preservica.com/1940s-tax-photographs/", text: "the building photos on the cards, taken 1939 to 1941, Courtesy of the Municipal Archives, City of New York." },
   { name: "MapLibre GL JS", url: "https://maplibre.org/", text: "the map engine, used under the BSD-3-Clause licence." },
   { name: "1950 landmarks", text: "each landmark card lists its own sources, by title, with links." },
   { name: "Anthropic Claude", url: "https://www.anthropic.com/claude", text: "finds the right sheets and reads the handwritten households." },
@@ -131,6 +132,11 @@ export function HowItWorksView({ figures }: { figures: readonly BaselineFigure[]
         </p>
         <p className={styles.text} data-tap="">
           A tap on the map finds the nearest lot centre, so on a large building it can name the lot next door.
+        </p>
+        <p className={styles.text} data-lot-photos="">
+          The building photos were taken by the city between 1939 and 1941, when its tax department photographed every
+          building in New York, ten years before the census. They are found by today&rsquo;s block and lot number, so a
+          lot that was merged or renumbered since has no photo, and the card says so.
         </p>
       </section>
 

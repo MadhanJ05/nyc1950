@@ -20,6 +20,9 @@ import { afterAll, afterEach, expect, vi } from "vitest";
 import { hostsFromConnectArgs, normalizeHost } from "./anthropicGuard";
 
 export const NYC_BLOCKED_HOST = "api.nyc.gov";
+/** Also blocked (nyc-map task 23): the Municipal Archives' photo portal, which only the Photo_Recorder may reach. */
+export const ARCHIVES_BLOCKED_HOST = "nycrecords.access.preservica.com";
+const BLOCKED_HOSTS: ReadonlySet<string> = new Set([NYC_BLOCKED_HOST, ARCHIVES_BLOCKED_HOST]);
 
 export type NycGuardVia = "fetch" | "net.Socket.connect" | "tls.connect";
 
@@ -36,7 +39,7 @@ export class NycApiBlockedError extends Error {
     const who = attempt.testName === null ? "outside a test" : `test "${attempt.testName}"`;
     super(
       `Blocked a request to ${attempt.url} (via ${attempt.via}) from ${who}. ` +
-        "Tests must never reach api.nyc.gov: use the Fixture_Tile_Set or a mock upstream. Nothing was sent.",
+        "Tests must never reach api.nyc.gov or the Municipal Archives: use the fixture sets or a mock upstream. Nothing was sent.",
     );
     this.name = "NycApiBlockedError";
     this.attempt = attempt;
@@ -79,7 +82,7 @@ export function urlFromFetchInput(input: unknown): URL | null {
 }
 
 export function isNycHost(host: unknown): boolean {
-  return normalizeHost(host) === NYC_BLOCKED_HOST;
+  return BLOCKED_HOSTS.has(normalizeHost(host) as string);
 }
 
 function install(): Registry {

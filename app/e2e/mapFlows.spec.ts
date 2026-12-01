@@ -207,6 +207,68 @@ for (const vp of VIEWPORTS) {
   });
 }
 
+// 23.5 (Req 62.3 to 62.6): tap a building, see it in 1939–41; the whole photo in a dialog that Escape closes alone; a
+// condominium lot (no 1940 number) says it has no photo. Fixture_Mode serves the recorded Fixture_Photo_Set.
+for (const vp of VIEWPORTS) {
+  test(`at ${vp.width} px a tap shows the lot's 1939–41 photo, which opens whole, and a lot with none says so`, { tag: "@world-main" }, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize(vp);
+    const photos: string[] = [];
+    page.on("response", (r) => {
+      const u = new URL(r.url());
+      if (u.pathname === "/api/photo") photos.push(`${u.search} ${r.status()}`);
+    });
+    await live(page);
+    await jumpAndIdle(page, LOT_74.lon, LOT_74.lat, 17);
+    await clickMapAt(page, LOT_74.lon, LOT_74.lat);
+    const card = page.locator('[data-place-card="lot"]');
+    const heading = card.getByRole("heading", { level: 2 });
+    await expect(heading).toHaveText("74 East 7th Street", { timeout: 15_000 });
+    const photo = card.locator('[data-lot-photo="loaded"]');
+    await expect(photo).toBeAttached({ timeout: 15_000 });
+    const img = photo.locator("img");
+    await expect(img).toHaveAttribute("alt", "74 East 7th Street, photographed by the city tax department, 1939–41");
+    expect(await img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(900);
+    await expect(photo).toContainText("Photographed 1939–41 · Courtesy of the Municipal Archives, City of New York");
+    // In a 4:3 frame, above the heading from 900 px and under it in the Bottom_Sheet (the name first at half height).
+    const frame = photo.locator("[data-lot-photo-open]");
+    const [fb, hb] = [await frame.boundingBox(), await heading.boundingBox()];
+    expect(fb && hb && (vp.width >= 900 ? fb.y + fb.height <= hb.y : hb.y + hb.height <= fb.y)).toBe(true);
+    expect(fb!.width / fb!.height).toBeCloseTo(4 / 3, 1);
+
+    await frame.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Block 448, Lot 21, 1940s Tax Department photographs, Courtesy of the Municipal Archives, City of New York");
+    await expect(dialog.getByRole("link", { name: "See this photo at the Municipal Archives" })).toHaveAttribute("href", "https://nycrecords.access.preservica.com/?s=nynyma_rec0040_1_00448_0021");
+    await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(card).toBeVisible();
+    await expect(frame).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(card).toHaveCount(0);
+
+    await live(page, "/?at=40.72175,-73.98802,17z&place=1004127501");
+    await expect(page.locator('[data-place-card="lot"] [data-lot-photo="none"]')).toHaveText("No 1940 photo for this lot", { timeout: 15_000 });
+    expect(photos).toContain("?bbl=1004480021 200");
+    expect(photos).toContain("?bbl=1004127501 404");
+  });
+}
+
+// 23.5 (Req 62.4): the server-rendered Map_Record shows the lot's photo under its heading, in the server HTML.
+test("the server-rendered Map_Record shows the lot's 1939–41 photo under its heading", { tag: "@world-main" }, async ({ page }) => {
+  test.setTimeout(90_000);
+  const html = await (await page.request.get("/record/manhattan/74-E-7th-St")).text();
+  expect(html).toContain('src="/api/photo?bbl=1004480021"');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/record/manhattan/74-E-7th-St", { waitUntil: "load" });
+  const panel = page.locator("[data-record-panel]");
+  const photo = panel.locator('[data-lot-photo="loaded"]');
+  await expect(photo).toBeVisible({ timeout: 15_000 });
+  const [hb, pb] = [await panel.getByRole("heading", { level: 1 }).boundingBox(), await photo.boundingBox()];
+  expect(hb && pb && hb.y + hb.height <= pb.y).toBe(true);
+});
+
 // 14.4 at 390 px: the sheet by keyboard, a tap opening the Place_Card in the half sheet with the Place_Pin above it, and
 // the Place_Action ending on the Record_Panel in the sheet.
 test("at 390 px the Bottom_Sheet moves by keyboard and a tap goes from the Place_Card to the record in the sheet", { tag: "@world-main" }, async ({ page }) => {

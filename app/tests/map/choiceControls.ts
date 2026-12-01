@@ -23,6 +23,9 @@ export const EXCLUDED: readonly { role: string; name: RegExp; what: string }[] =
   // The Place_Card's landmark line opens that Landmark's card: it names a landmark, never a district or Candidate.
   { role: "button", name: /^Nearest 1950 landmark: .+, \d+ m$/, what: "nearest landmark" },
   { role: "link", name: /, 1950 landmark$/, what: "Landmarks_In_View link" },
+  // The Lot_Photo (nyc-map Req 62.5): it opens the one lot's photo and its credit; it offers no choice of answer.
+  { role: "button", name: /^(See the full 1940 photo|Loading the 1940 photo)$/, what: "Lot_Photo" },
+  { role: "link", name: /^See this photo at the Municipal Archives$/, what: "Lot_Photo archive link" },
 ];
 
 const ROLE_OF_INPUT: Record<string, string> = { checkbox: "checkbox", radio: "radio", text: "textbox", search: "searchbox", range: "slider" };

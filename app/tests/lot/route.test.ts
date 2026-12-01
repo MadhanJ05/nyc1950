@@ -48,7 +48,7 @@ const routes: [string, (r: Request) => Promise<Response>][] = [
 ];
 
 describe.each(routes)("Lot_Route: %s", (_name, call) => {
-  it("74 E 7th St → 200 { year: 1897, approximate, conflict }, cached a day", async () => {
+  it("74 E 7th St → 200 { year: 1897, approximate, conflict, bbl }, cached a day", async () => {
     const res = await call(req({ house: "74", street: "E 7th St" }));
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("application/json");
@@ -56,16 +56,18 @@ describe.each(routes)("Lot_Route: %s", (_name, call) => {
     expect(body.year).toBe(1897);
     expect(typeof body.approximate).toBe("boolean");
     expect(typeof body.conflict).toBe("boolean");
-    // Exactly the three fields: no BBL, no centroid, no person value (Req 30.6).
-    expect(Object.keys(body).sort()).toEqual(["approximate", "conflict", "year"]);
-    for (const k of ["bbl", "lat", "lon", "name", "person", "people"]) expect(body).not.toHaveProperty(k);
+    // Exactly the four fields: no centroid, no person value (Req 30.6). The BBL is the lot's public tax number, for its
+    // Lot_Photo (nyc-map Req 62.4, 30 Nov 2026).
+    expect(Object.keys(body).sort()).toEqual(["approximate", "bbl", "conflict", "year"]);
+    expect(body.bbl).toBe("1004480021");
+    for (const k of ["lat", "lon", "name", "person", "people"]) expect(body).not.toHaveProperty(k);
     expectCached(res);
   });
 
   it("331 E 6th St → 200 { year: 2012, approximate: false }", async () => {
     const res = await call(req({ house: "331", street: "E 6th St" }));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ year: 2012, approximate: false, conflict: expect.any(Boolean) });
+    expect(await res.json()).toEqual({ year: 2012, approximate: false, conflict: expect.any(Boolean), bbl: "1004480040" });
   });
 
   it('an address with no lot (200 W 63rd St) → 200 { "lot": null }, cached a day', async () => {

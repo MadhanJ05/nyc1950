@@ -31,7 +31,7 @@ inclusion: always
 | OpenStreetMap Overpass | — | **Do not depend on it at runtime**; it went down during testing |
 | NYC GeoServer Tile Services (aerials 1924, 1951, 2024) | `https://api.nyc.gov/geoserver/gwc/service/tms/1.0.0/`, header `Ocp-Apim-Subscription-Key` = `NYC_API_KEY` | **Server-side only**, through `/api/tiles`. The key never reaches the browser, a log, a fixture or a commit. The y axis is TMS. © City of New York, CC BY 4.0, attribution on every map view |
 | NYC PLUTO 26v3 (Open Data `64uk-42ks`) | Downloaded by `data/fetch_data.sh` | Offline only: builds the year-built Lot_Index. Years of old buildings are often estimates |
-| NYC 1940s tax photos (Municipal Archives) | — | Reuse terms unclear: **link out only**; never embed or proxy |
+| NYC 1940s tax photos (Municipal Archives) | Preservica portal `https://nycrecords.access.preservica.com/` (search `?s=nynyma_rec0040_<boro>_<block5>_<lot4>`, `download/file/IO_<uuid>`), no key | **Server-side only**, through `/api/photo`: resized to 900 px, CDN-cached, credited "…, Courtesy of the Municipal Archives, City of New York". Non-commercial use is exempt from licensing (DORIS Permission to Publish); owner approved showing them on 30 Nov 2026. Gentle: one search per lot ever, 3,000 lookups a day, 4 at once |
 
 ## Hosting and cost
 - Everything on free tiers.

@@ -5,6 +5,8 @@ export interface LotYear {
   year: number;
   approximate: boolean;
   conflict: boolean;
+  /** The Lot_Match's BBL, for its Lot_Photo (nyc-map Req 62.4, 30 Nov 2026); absent where only the year is known. */
+  bbl?: string;
 }
 
 export type YearKind = "post1950" | "built" | "about" | "none";

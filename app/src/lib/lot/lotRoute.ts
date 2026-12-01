@@ -2,15 +2,16 @@
 // "Year built" and the Error Handling table). `app/api/lot/route.ts` binds it to the committed Lot_Index and
 // Alias_Table loaders.
 //
-// - 200 `{ year, approximate, conflict }` for the Lot_Match of the address, `{ "lot": null }` when there is none.
+// - 200 `{ year, approximate, conflict, bbl }` for the Lot_Match of the address, `{ "lot": null }` when there is none.
 //   Both are cached a day by the browser and the Vercel CDN (`s-maxage` plus `CDN-Cache-Control`).
 // - 400 `{"error":"bad_request"}`, `no-store`, for a missing (absent or blank) or overlong parameter
 //   (house over 12 characters, street over 80), checked before any data is loaded.
 // - 503 `{"error":"unavailable"}`, `no-store`, when the Lot_Index or the Alias_Table cannot be loaded; the log
 //   line holds only the code `lot_error`, never the address.
 //
-// No network request, no model call, no environment variable. The body carries only the three fields above: no
-// BBL, no centroid and no person value (Req 30.6).
+// No network request, no model call, no environment variable. The body carries only the four fields above: no centroid
+// and no person value (Req 30.6). The BBL (a public tax lot number, added 30 Nov 2026 for the Lot_Photo, Req 62.4) lets
+// the Record_Panel of a client Search show the lot's 1939–41 photo.
 
 import type { AliasIndex } from "../reader/match";
 import { lotMatch, type LotIndex } from "./lotIndex";
@@ -31,7 +32,7 @@ export interface LotRouteDeps {
   log?: (line: string) => void;
 }
 
-export type LotRouteBody = { year: number; approximate: boolean; conflict: boolean } | { lot: null };
+export type LotRouteBody = { year: number; approximate: boolean; conflict: boolean; bbl: string } | { lot: null };
 
 const NOSNIFF = { "X-Content-Type-Options": "nosniff" } as const;
 
@@ -67,6 +68,6 @@ export async function handleLotRequest(req: Request, deps: LotRouteDeps): Promis
   }
 
   const m = lotMatch(index, house, street, aliases);
-  const body: LotRouteBody = m === null ? { lot: null } : { year: m.year, approximate: m.approximate, conflict: m.conflict };
+  const body: LotRouteBody = m === null ? { lot: null } : { year: m.year, approximate: m.approximate, conflict: m.conflict, bbl: m.bbl };
   return json(body, 200, LOT_CACHE_HEADERS);
 }

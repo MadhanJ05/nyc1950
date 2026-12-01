@@ -376,10 +376,71 @@
       },
       {
         "do": "wait",
+        "selector": "[data-place-card=\"lot\"] [data-lot-photo=\"loaded\"]"
+      },
+      {
+        "do": "wait",
         "ms": 500
       }
     ],
-    "note": "Tap anything (nyc-map task 9.17): the lot of 74 E 7th St, its year built from NYC PLUTO, its 1950 district, and the one Place_Action."
+    "note": "Tap anything (nyc-map task 9.17): the lot of 74 E 7th St, its year built from NYC PLUTO, its 1950 district, and the one Place_Action. The lot's 1939–41 tax photo across the top (nyc-map task 23.2)."
+  },
+  {
+    "screen": "map-lot-photo",
+    "state": "dialog",
+    "path": "/",
+    "world": "main",
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.986638,
+        "lat": 40.727296,
+        "zoom": 17
+      },
+      {
+        "do": "clickMap",
+        "lon": -73.98664,
+        "lat": 40.72728
+      },
+      {
+        "do": "wait",
+        "selector": "[data-place-card=\"lot\"]"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-place-card=\"lot\"] [data-lot-photo=\"loaded\"]"
+      },
+      {
+        "do": "wait",
+        "ms": 500
+      },
+      {
+        "do": "click",
+        "selector": "[data-place-card=\"lot\"] [data-lot-photo-open]"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-lot-photo-dialog][open]"
+      },
+      {
+        "do": "wait",
+        "ms": 400
+      }
+    ],
+    "note": "The Lot_Photo opened whole (nyc-map task 23.2, Req 62.5): the 1939–41 tax photo of 74 E 7th St with the Archives' credit and the link to the portal."
   },
   {
     "screen": "map-landmarks",

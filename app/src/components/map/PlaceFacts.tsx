@@ -7,7 +7,8 @@ import { HOME_CAMERA, viewportClass } from "@/lib/map/camera";
 import { pinOf } from "@/lib/map/searchOnMap";
 import type { ResolveResponse } from "@/lib/resolver/types";
 import { addressPhrase } from "@/lib/ui/summary";
-import { PlaceBody } from "./PlaceCard";
+import { LotPhoto, LotPhotoSkeleton } from "./LotPhoto";
+import { lotHeading, PlaceBody } from "./PlaceCard";
 import card from "./PlaceCard.module.css";
 import styles from "./PlaceFacts.module.css";
 
@@ -78,6 +79,10 @@ export function PlaceFacts({ resolve, address }: { resolve: ResolveResponse; add
       <h2 id="place-facts-heading" className={card.heading}>
         {addressPhrase(address)}
       </h2>
+      {/* Req 62.3: the lot's 1939–41 photo, placed as on the Place_Card. */}
+      {answer?.q !== query || here?.lot ? (
+        <div className={card.photoSlot}>{here?.lot ? <LotPhoto bbl={here.lot.bbl} place={lotHeading(here.lot.address)} /> : <LotPhotoSkeleton />}</div>
+      ) : null}
       {here ? (
         <PlaceBody
           answer={here}

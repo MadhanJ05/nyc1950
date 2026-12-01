@@ -12,6 +12,7 @@ import { recordUrl as recordPathOf } from "@/lib/ui/recordUrl";
 import type { MapWorld } from "@/lib/map/world";
 import { backLabel } from "@/lib/map/backLabel";
 import type { HereResponse } from "@/lib/here/here";
+import { LotPhoto, LotPhotoSkeleton } from "./LotPhoto";
 import { ShareButton } from "./ShareButton";
 import styles from "./PlaceCard.module.css";
 
@@ -147,7 +148,8 @@ export function PlaceCard({ world = "home", segments = null }: { world?: MapWorl
   }, [card?.at.lat, card?.at.lon]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") close();
+      // The open Lot_Photo dialog takes Escape for itself (Req 62.5): the card stays.
+      if (e.key === "Escape" && !document.querySelector("[data-lot-photo-dialog][open]")) close();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -179,6 +181,11 @@ export function PlaceCard({ world = "home", segments = null }: { world?: MapWorl
       <h2 id="place-heading" ref={headingRef} tabIndex={-1} className={styles.heading} aria-live="polite">
         {heading}
       </h2>
+      {/* Req 62.3: the lot's 1939–41 photo, its frame kept while the spot is looked up. Under the heading in the
+          Bottom_Sheet (the name shows at half height), above it from 900 px (`.photoSlot` order). */}
+      {state === "pending" || (state === "lot" && lot) ? (
+        <div className={styles.photoSlot}>{lot && state === "lot" ? <LotPhoto bbl={lot.bbl} place={lotHeading(lot.address)} /> : <LotPhotoSkeleton />}</div>
+      ) : null}
       <PlaceBody answer={answer} state={state} onLandmark={(id) => controller.openCard({ kind: "landmark", id, openedBy: "nearest" })} />
       {state === "lot" && lot ? (
         <div className={styles.actions}>

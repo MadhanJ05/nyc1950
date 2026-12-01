@@ -156,3 +156,20 @@
 .sources a {
   color: var(--paper);
 }
+
+/*
+ * The Lot_Photo (nyc-map Req 62.3): under the heading in the DOM, so in the Bottom_Sheet the name shows first at half
+ * height, as in a map app; from 900 px the Panel has the room, and the photo goes above the heading, the place card's
+ * picture across the top. `order` moves the rows before it (the back link, the top row, a direct eyebrow) up with it.
+ */
+@media (min-width: 900px) {
+  .card > .back,
+  .card > .top,
+  .card > .eyebrow {
+    order: -2;
+  }
+
+  .card > .photoSlot {
+    order: -1;
+  }
+}

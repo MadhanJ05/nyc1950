@@ -103,9 +103,10 @@ describe("the page text", () => {
     // nyc-map Req 31.4: the credits name the 1924 and 1951 surveys, NYC PLUTO 26v3, CC BY 4.0 and BSD-3-Clause, which
     // are names, not figures; they are taken out before the check, and a number's own trailing full stop or comma is not
     // part of it.
-    const named = prose.replace(/CC BY 4\.0|PLUTO 26v3|BSD-3-Clause/g, " ");
+    // nyc-map Req 62.6 (30 Nov 2026): the tax photos' collection name and their years, 1939 to 1941, are names and dates too.
+    const named = prose.replace(/CC BY 4\.0|PLUTO 26v3|BSD-3-Clause|1940s Tax Department photographs/g, " ");
     const numbers = (named.match(/\d[\d.,]*/g) ?? []).map((n) => n.replace(/[.,]+$/, ""));
-    expect(numbers.filter((n) => !["1950", "2024", "72", "1924", "1951"].includes(n))).toEqual([]);
+    expect(numbers.filter((n) => !["1950", "2024", "72", "1924", "1951", "1939", "1941"].includes(n))).toEqual([]);
     expect(prose).not.toMatch(/%|percent|\d\s*(of|\/|out of)\s*\d/i);
   });
 
@@ -152,6 +153,13 @@ describe("the page text", () => {
     expect(text).toMatch(/A street the data cannot show existed in 1950 has no label/);
     expect(text).toMatch(/The years of old buildings are often estimates/);
     expect(text).toMatch(/nearest lot centre, so on a large building it can name the lot next door/);
+  });
+
+  it("credits the 1940s tax photographs and says what they are and when a lot has none (nyc-map Req 62.6)", () => {
+    expect(text).toMatch(/1940s Tax Department photographs : the building photos on the cards, taken 1939 to 1941, Courtesy of the Municipal Archives, City of New York/);
+    expect(html).toContain('href="https://nycrecords.access.preservica.com/1940s-tax-photographs/"');
+    expect(text).toMatch(/taken by the city between 1939 and 1941, when its tax department photographed every\s+building in New York, ten years before the census/);
+    expect(text).toMatch(/merged or renumbered since has no photo, and the card says so/);
   });
 
   it("says the map covers Manhattan and Boston records remain at their own pages (nyc-map Req 25.3)", () => {

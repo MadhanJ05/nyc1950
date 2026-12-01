@@ -147,6 +147,13 @@
     min-height: 56px;
   }
 
+  /* The Panel scrolls when its content is taller than the viewport (a Place_Card with its Lot_Photo, nyc-map Req 62.3):
+     no row may shrink to fit instead. Found 30 Nov 2026: the badge, whose overflow is hidden, shrank to nothing and
+     the brand line jumped up into its place (a layout shift on Map_Home). */
+  .panel > * {
+    flex-shrink: 0;
+  }
+
   .handle {
     display: none;
   }

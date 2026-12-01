@@ -55,6 +55,11 @@
   cursor: pointer;
 }
 
+/* The Lot_Photo (nyc-map Req 62.4): the building the census taker walked into, under the heading. */
+.photo {
+  margin-top: 4px;
+}
+
 .status:empty {
   display: none;
 }

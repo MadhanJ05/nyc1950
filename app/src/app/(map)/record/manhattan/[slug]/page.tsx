@@ -32,13 +32,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 /** The Lot_Match of the address, read on the server (nyc-map Req 20.9), or null; a load failure is no match (Req 20.5). */
-async function serverLot(address: string): Promise<(LotYear & { lat: number; lon: number }) | null> {
+async function serverLot(address: string): Promise<(LotYear & { lat: number; lon: number; bbl: string }) | null> {
   const p = splitLotAddress(address);
   if (!p) return null;
   try {
     const [index, aliases] = await Promise.all([loadLotIndex(), loadAliases()]);
     const m = lotMatch(index, p.house, p.street, aliases);
-    return m ? { year: m.year, approximate: m.approximate, conflict: m.conflict, lat: m.lat, lon: m.lon } : null;
+    return m ? { year: m.year, approximate: m.approximate, conflict: m.conflict, lat: m.lat, lon: m.lon, bbl: m.bbl } : null;
   } catch {
     return null;
   }
@@ -55,7 +55,7 @@ export default async function MapRecordPage({ params }: { params: Params }) {
     const lot = await serverLot(address);
     return (
       <>
-        <RecordPanel rendering="server" address={address} city="manhattan" result={cached.result} resolve={cached.resolve} notices={[]} service={null} versions={versions} lot={lot && { year: lot.year, approximate: lot.approximate, conflict: lot.conflict }} />
+        <RecordPanel rendering="server" address={address} city="manhattan" result={cached.result} resolve={cached.resolve} notices={[]} service={null} versions={versions} lot={lot && { year: lot.year, approximate: lot.approximate, conflict: lot.conflict, bbl: lot.bbl }} />
         <MapRecord address={address} resolve={cached.resolve} outcome={cached.result.outcome} lot={lot && { year: lot.year, lat: lot.lat, lon: lot.lon }} />
       </>
     );

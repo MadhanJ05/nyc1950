@@ -19,7 +19,8 @@ export async function fetchLotYear(address: string, opts: { fetch?: typeof fetch
     if (!res.ok) return null;
     const body = (await res.json()) as Partial<LotYear> & { lot?: null };
     if (typeof body.year !== "number" || typeof body.approximate !== "boolean" || typeof body.conflict !== "boolean") return null;
-    return { year: body.year, approximate: body.approximate, conflict: body.conflict };
+    const year = { year: body.year, approximate: body.approximate, conflict: body.conflict };
+    return typeof body.bbl === "string" && /^\d{10}$/.test(body.bbl) ? { ...year, bbl: body.bbl } : year;
   } catch {
     return null;
   }

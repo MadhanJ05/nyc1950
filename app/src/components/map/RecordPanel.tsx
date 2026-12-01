@@ -18,9 +18,11 @@ import { NO_SHOWN_PERSONS, RECORD_TEXT } from "@/lib/ui/messages";
 import type { ServiceKind } from "@/lib/ui/orchestrator";
 // Aliased: the imagery scan of tests/ui/tokens.test.ts reads a call to a name ending in "Url" as a CSS url.
 import { recordUrl as recordPathOf } from "@/lib/ui/recordUrl";
-import { RECORD_SUBLINE, summaryHeading } from "@/lib/ui/summary";
+import { addressPhrase, RECORD_SUBLINE, summaryHeading } from "@/lib/ui/summary";
+import { PHOTO_BBL_RE } from "@/lib/photos/archive";
 import { postNotice, splitLotAddress, type LotYear } from "@/lib/lot/postNotice";
-import { useLotYear } from "./useLotYear";
+import { LotPhoto, LotPhotoSkeleton } from "./LotPhoto";
+import { useLotYearState } from "./useLotYear";
 import { ShareButton } from "./ShareButton";
 import styles from "./RecordPanel.module.css";
 
@@ -99,9 +101,11 @@ export function RecordPanel({
   const first = segments[0];
   const reportTarget = first ? { url: recordPath, ed: first.ed, file: first.file, line: first.first_line } : { url: recordPath };
   // nyc-map Req 20.2, 20.3: a building that went up after 1950 is said first, before any household.
-  const lotYear = useLotYear(address, city, lot);
+  const { lot: lotYear, settled: lotSettled } = useLotYearState(address, city, lot);
   const house = String(matches[0]?.house_number ?? splitLotAddress(address)?.house ?? "");
   const post = postNotice(lotYear, { kind: "record", count: personCount, house });
+  // Req 62.4: the lot's 1939–41 photo, from the Lot_Match the server read or the Lot_Route answered.
+  const photo = city === "manhattan" && lotYear?.bbl && PHOTO_BBL_RE.test(lotYear.bbl) ? { bbl: lotYear.bbl, place: addressPhrase(address) } : null;
 
   const collapsible = personCount > DISCLOSURE_AFTER;
   const hiddenFiles = new Set(segments.flatMap((s) => s.persons.map(() => s.file)).slice(DISCLOSURE_AFTER)).size;
@@ -136,6 +140,9 @@ export function RecordPanel({
         <p className={styles.follow} data-post-follow="">
           {post.follow}
         </p>
+      ) : null}
+      {photo || (!lotSettled && city === "manhattan") ? (
+        <div className={styles.photo}>{photo ? <LotPhoto bbl={photo.bbl} place={photo.place} /> : <LotPhotoSkeleton />}</div>
       ) : null}
       <div className={styles.status}>
         <StatusBanner result={result} notices={notices} service={service} houseNumber={matches[0]?.house_number} onRetry={onRetry} />
