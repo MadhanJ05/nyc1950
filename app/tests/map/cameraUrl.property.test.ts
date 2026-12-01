@@ -3,14 +3,15 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { formatAt, formatCameraQuery, formatZoom, mapAppUrl, parseAt, parseBase, parseCameraQuery, withBase } from "@/lib/map/cameraUrl";
-import { MANHATTAN_TILE_BOUNDS } from "@/lib/tiles/bounds";
+import { CITY_TILE_BOUNDS } from "@/lib/tiles/bounds";
 
-const [W, S, E, N] = MANHATTAN_TILE_BOUNDS;
+// The whole city and zoom 8.5 to 19.5 since 1 Dec 2026 (nyc-map task 25).
+const [W, S, E, N] = CITY_TILE_BOUNDS;
 const RUNS = process.env.PROPERTY_QUICK ? 60 : 300;
 const camera = fc.record({
   lon: fc.double({ min: W, max: E, noNaN: true }),
   lat: fc.double({ min: S, max: N, noNaN: true }),
-  zoom: fc.double({ min: 11, max: 19.5, noNaN: true }),
+  zoom: fc.double({ min: 8.5, max: 19.5, noNaN: true }),
 });
 const card = fc.oneof(
   fc.constant(null),
@@ -27,7 +28,7 @@ describe("Property 21: the Camera_URL round-trips", () => {
         const back = parseCameraQuery(s);
         const want = { lon: round(c.lon, 5), lat: round(c.lat, 5), zoom: round(c.zoom, 2) };
         // A camera on the bounds edge can round just outside them; it is then ignored, as criterion 4 says.
-        const [w, so, e, n] = MANHATTAN_TILE_BOUNDS;
+        const [w, so, e, n] = CITY_TILE_BOUNDS;
         const inside = want.lon >= w && want.lon <= e && want.lat >= so && want.lat <= n;
         expect(back.camera).toEqual(inside ? want : null);
         expect(back.base).toBe(base);
@@ -42,13 +43,14 @@ describe("Property 21: the Camera_URL round-trips", () => {
     fc.assert(
       fc.property(fc.string(), (junk) => {
         const r = parseCameraQuery(`at=${encodeURIComponent(junk)}&place=${encodeURIComponent(junk)}`);
-        expect(r.camera === null || (r.camera.zoom >= 11 && r.camera.zoom <= 19.5)).toBe(true);
+        expect(r.camera === null || (r.camera.zoom >= 8.5 && r.camera.zoom <= 19.5)).toBe(true);
       }),
       { numRuns: RUNS },
     );
     expect(parseAt("40.72680,-73.98620,17z")).toEqual({ lat: 40.7268, lon: -73.9862, zoom: 17 });
     expect(parseCameraQuery("?at=40.72680%2C-73.98620%2C17z").camera).toEqual({ lat: 40.7268, lon: -73.9862, zoom: 17 });
-    expect(parseAt("40.72680,-73.98620,10.9z")).toBeNull();
+    expect(parseAt("40.72680,-73.98620,8.4z")).toBeNull();
+    expect(parseAt("40.67200,-73.98000,10.9z")).toEqual({ lat: 40.672, lon: -73.98, zoom: 10.9 }); // Park Slope, the whole city
     expect(parseAt("40.72680,-73.98620,19.6z")).toBeNull();
     expect(parseAt("41.5,-73.98620,15z")).toBeNull();
     expect(parseAt("40.7268,-73.9862,15")).toBeNull();

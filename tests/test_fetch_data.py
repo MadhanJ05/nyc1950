@@ -17,7 +17,7 @@ LANDMARK_FILES = {   # file -> its TIGER2024 directory
 }
 
 
-AREAWATER_COUNTIES = ("36061", "36047", "36081", "36005", "34017", "34003")   # nyc-map task 6A.1
+AREAWATER_COUNTIES = ("36061", "36047", "36081", "36005", "34017", "34003", "36085")   # nyc-map task 6A.1; 36085 task 25
 
 
 @pytest.fixture(scope="module")

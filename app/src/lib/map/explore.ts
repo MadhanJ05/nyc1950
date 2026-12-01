@@ -16,6 +16,7 @@
 //
 // Only types come from maplibre-gl. The island owns the map; this returns the function that detaches every listener.
 
+import { addImageResolver } from "./imageResolver";
 import type { GeoJSONSource, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl";
 import { labelPoint, longestEdgeInView, type LonLat } from "./camera";
 import type { LayerToggles, MapController, MapState } from "./controller";
@@ -213,6 +214,8 @@ export function attachExplore(map: MapLibreMap, controller: MapController, opts:
   map.on("sourcedata", onSourceData);
   map.on("error", onError);
   map.on("styleimagemissing", onStyleImageMissing);
+  // Before the layout that asks for an icon is answered (see lib/map/imageResolver.ts).
+  const offResolver = addImageResolver(map, (id) => onStyleImageMissing({ id }));
   map.on("style.load", onStyleLoad);
   const offs = [
     controller.subscribeTo((s) => s.toggles, (t) => {
@@ -239,6 +242,7 @@ export function attachExplore(map: MapLibreMap, controller: MapController, opts:
     map.off("sourcedata", onSourceData);
     map.off("error", onError);
     map.off("styleimagemissing", onStyleImageMissing);
+    offResolver();
     map.off("style.load", onStyleLoad);
   };
 }

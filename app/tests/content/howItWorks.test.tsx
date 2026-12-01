@@ -162,8 +162,10 @@ describe("the page text", () => {
     expect(text).toMatch(/merged or renumbered since has no photo, and the card says so/);
   });
 
-  it("says the map covers Manhattan and Boston records remain at their own pages (nyc-map Req 25.3)", () => {
-    expect(text).toContain("The map covers Manhattan. Boston records remain at their own pages, without the map.");
+  it("says what of the map is citywide, what is Manhattan's, and that Boston records keep their pages (Req 25.3, 63.8)", () => {
+    expect(text).toMatch(/The 1951 photograph covers the whole city, all five boroughs; the 1924 photograph is shown for Manhattan\s+only\./);
+    expect(text).toMatch(/the 1950 census districts, the street names, the landmarks, the\s+building years and photos, and the census search/);
+    expect(text).toContain("Boston records remain at their own pages, without the map.");
   });
 
   it("states the privacy rules and the removal scope", () => {

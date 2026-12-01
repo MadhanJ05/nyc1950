@@ -18,12 +18,14 @@ import {
   developMs,
   initialThenCamera,
   MAP_ZOOM,
+  surveyBounds,
+  surveyMinZoom,
   mapWorkerPath,
   thenMapOptions,
 } from "@/lib/map/mapOptions";
 import { mapNoticeText, selectMapNotice, viewFallbackShare } from "@/lib/map/notice";
 import { buildStyle, RASTER_LAYER_ID } from "@/lib/map/style";
-import { MANHATTAN_TILE_BOUNDS } from "@/lib/tiles/bounds";
+import { CITY_TILE_BOUNDS, MANHATTAN_TILE_BOUNDS } from "@/lib/tiles/bounds";
 // @ts-expect-error plain .mjs script without type declarations
 import { mapWorkerFileName } from "../../scripts/copy-data.mjs";
 
@@ -56,17 +58,48 @@ describe("then map options (Req 7.5, 7.6, 7.8, 37.1)", () => {
 
   it("keeps every Explore_Mode input on and the bounds and zoom range of Req 7.6", () => {
     expect(o).toMatchObject({ interactive: true, dragPan: true, scrollZoom: true, doubleClickZoom: true, touchZoomRotate: true, keyboard: true });
-    expect(o.maxBounds).toEqual([...MANHATTAN_TILE_BOUNDS]);
-    expect([o.minZoom, o.maxZoom]).toEqual([11, 19.5]);
+    // The whole city since 1 Dec 2026 (nyc-map task 25); the island narrows the zoom-out to `surveyMinZoom`.
+    expect(o.maxBounds).toEqual([...CITY_TILE_BOUNDS]);
+    expect([o.minZoom, o.maxZoom]).toEqual([8.5, 19.5]);
     expect(o.style).toBe(style);
     expect(o.center).toEqual([HOME_CAMERA.desktop.lon, HOME_CAMERA.desktop.lat]);
   });
 
-  it("stops the camera centre at the bounds edge and the zoom at 11 and 19.5 (Req 37.6)", () => {
-    const [w, s, e, n] = MANHATTAN_TILE_BOUNDS;
+  it("stops the camera centre at the bounds edge and the zoom at 8.5 and 19.5 (Req 37.6)", () => {
+    const [w, s, e, n] = CITY_TILE_BOUNDS;
     expect(clampCentre(-75, 41, 25)).toEqual({ lon: w, lat: n, zoom: MAP_ZOOM.max });
     expect(clampCentre(-73, 40, 2)).toEqual({ lon: e, lat: s, zoom: MAP_ZOOM.min });
     expect(clampCentre(-73.98, 40.75, 14)).toEqual({ lon: -73.98, lat: 40.75, zoom: 14 });
+    // The 1924 survey (Manhattan only) and a zoom-out limit (nyc-map task 25).
+    const [mw, ms] = MANHATTAN_TILE_BOUNDS;
+    expect(clampCentre(-75, 40, 9, MANHATTAN_TILE_BOUNDS, 10.7)).toEqual({ lon: mw, lat: ms, zoom: 10.7 });
+  });
+
+  it("zooms out no further than the whole survey in view (nyc-map task 25, Req 63.4)", () => {
+    expect(surveyBounds("1951")).toEqual(CITY_TILE_BOUNDS);
+    expect(surveyBounds("1924")).toEqual(MANHATTAN_TILE_BOUNDS);
+    const desk = surveyMinZoom("1951", VIEWPORTS.desktop);
+    const phone = surveyMinZoom("1951", VIEWPORTS.mobile);
+    // The whole city fits beside the Panel at about zoom 10 and on a phone above the peek sheet below 9.5.
+    expect(desk).toBeGreaterThan(9.8);
+    expect(desk).toBeLessThan(10.3);
+    expect(phone).toBeGreaterThanOrEqual(MAP_ZOOM.min);
+    expect(phone).toBeLessThan(9.5);
+    // Manhattan alone fits closer in; the Home_Camera is never below either limit.
+    expect(surveyMinZoom("1924", VIEWPORTS.desktop)).toBeGreaterThan(desk);
+    expect(HOME_CAMERA.desktop.zoom).toBeGreaterThanOrEqual(surveyMinZoom("1924", VIEWPORTS.desktop));
+    expect(HOME_CAMERA.mobile.zoom).toBeGreaterThanOrEqual(surveyMinZoom("1924", VIEWPORTS.mobile));
+    // At the limit the survey's box fits the padded area on both axes.
+    const v = VIEWPORTS.desktop;
+    const p = mapPadding(v, "peek");
+    const box = CITY_TILE_BOUNDS;
+    const cam = { lon: (box[0] + box[2]) / 2, lat: (box[1] + box[3]) / 2, zoom: desk };
+    const [x0, y0] = project(cam, v, p, [box[0], box[3]]);
+    const [x1, y1] = project(cam, v, p, [box[2], box[1]]);
+    expect(x0).toBeGreaterThanOrEqual(p.left - 1);
+    expect(x1).toBeLessThanOrEqual(v.width + 1);
+    expect(y0).toBeGreaterThanOrEqual(-1);
+    expect(y1).toBeLessThanOrEqual(v.height + 1);
   });
 
   it("at 900 px and wider keeps the centre of the map area right of the 424 px Panel inside the bounds (task 5.9)", () => {
@@ -79,7 +112,7 @@ describe("then map options (Req 7.5, 7.6, 7.8, 37.1)", () => {
     const [vx, vy] = centrePx(v, p);
     expect([vx, vy]).toEqual([424 + (1440 - 424) / 2, 450]);
     expect(vx - v.width / 2).toBe(212);
-    const [w, s, e, n] = MANHATTAN_TILE_BOUNDS;
+    const [w, s, e, n] = CITY_TILE_BOUNDS;
     const inside = ([lon, lat]: readonly [number, number]) => lon >= w - 1e-9 && lon <= e + 1e-9 && lat >= s - 1e-9 && lat <= n + 1e-9;
     let fullViewportCentreOutside = 0;
     for (const zoom of [11, 12.06, 14, 17, 19.5]) {
@@ -100,7 +133,8 @@ describe("then map options (Req 7.5, 7.6, 7.8, 37.1)", () => {
     expect(fullViewportCentreOutside).toBeGreaterThan(0);
     // The island wires it: the constraint is clampCentre and the Panel padding is set at start and on resize.
     const island = read("components", "map", "MapIsland.tsx");
-    expect(island).toMatch(/transformConstrain: \(lngLat, zoom\) => \{\s*const c = clampCentre\(lngLat\.lng, lngLat\.lat, zoom\)/);
+    // Since 1 Dec 2026 with the survey's bounds and zoom-out limit (nyc-map task 25).
+    expect(island).toMatch(/transformConstrain: \(lngLat, zoom\) => \{\s*const c = clampCentre\(lngLat\.lng, lngLat\.lat, zoom, limits\.bounds, limits\.minZoom\)/);
     expect(island.match(/map\.setPadding\(mapPadding\(/g)?.length).toBeGreaterThanOrEqual(2);
   });
 });

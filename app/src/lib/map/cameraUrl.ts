@@ -11,7 +11,7 @@
 // Manhattan_Tile_Bounds or the zoom range, repeated, or both `place` and `landmark`. The URL holds no person value,
 // typed text, Divider, Year_Switch or layer state (Req 30.5).
 
-import { MANHATTAN_TILE_BOUNDS } from "../tiles/bounds";
+import { CITY_TILE_BOUNDS } from "../tiles/bounds";
 import type { Camera } from "./camera";
 import type { MapBase } from "./controller";
 
@@ -26,7 +26,8 @@ export interface CameraUrlState {
 /** The Camera_URL's own parameters; every other one is dropped at the next write (Req 52.8). */
 export const CAMERA_URL_PARAMS = ["at", "base", "place", "landmark"] as const;
 
-const ZOOM = { min: 11, max: 19.5 } as const;
+/** The camera's zoom range (MAP_ZOOM of lib/map/mapOptions.ts; 8.5 to 19.5 since the whole city, 1 Dec 2026). */
+const ZOOM = { min: 8.5, max: 19.5 } as const;
 const BBL = /^1\d{9}$/;
 const LANDMARK_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const AT = /^(-?\d{1,3}(?:\.\d{1,8})?),(-?\d{1,3}(?:\.\d{1,8})?),(\d{1,2}(?:\.\d{1,4})?)z$/;
@@ -56,7 +57,8 @@ export function parseAt(value: string | null): Camera | null {
   const lat = Number(Number(m[1]).toFixed(5));
   const lon = Number(Number(m[2]).toFixed(5));
   const zoom = Number(Number(m[3]).toFixed(2));
-  const [w, s, e, n] = MANHATTAN_TILE_BOUNDS;
+  // Anywhere over the 1951 survey, the whole city (nyc-map task 25).
+  const [w, s, e, n] = CITY_TILE_BOUNDS;
   if (!(lon >= w && lon <= e && lat >= s && lat <= n)) return null;
   if (!(zoom >= ZOOM.min && zoom <= ZOOM.max)) return null;
   return { lon, lat, zoom };

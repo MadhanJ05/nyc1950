@@ -57,6 +57,9 @@ done
 for county in 36061 36047 36081 36005 34017 34003; do
   fetch "$TIGER/AREAWATER/tl_2024_${county}_areawater.zip" "tiger/tl_2024_${county}_areawater.zip"
 done
+# The whole city (nyc-map task 25, 1 Dec 2026): 36085 Staten Island, the fifth borough, for the citywide 1951 aerial's
+# Colour_Mask_Data, the Drawn_Map's water and the ocean edge of the City_Coverage (pipeline/build_city_coverage.py).
+fetch "$TIGER/AREAWATER/tl_2024_36085_areawater.zip" "tiger/tl_2024_36085_areawater.zip"
 
 # PLUTO_Extract (gitignored): the twelve fields the Lot_Index_Builder reads, Manhattan only. The `\$` keeps the
 # Socrata `$select`/`$where`/`$limit` parameters literal; 50000 is above Manhattan's ~42,550 lots.

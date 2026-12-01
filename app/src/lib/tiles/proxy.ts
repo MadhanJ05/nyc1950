@@ -22,8 +22,8 @@ import { fallbackHead, fallbackTileBytes, type FallbackKind } from "./fallback";
 import { readFixtureTile } from "./fixtureTiles";
 import { logTile, type TileLogFields } from "./log";
 import { upstreamUrl } from "./tms";
-import { toneTile, toneVersion } from "./tone";
-import { type TileAddress, validateTileRequest } from "./validate";
+import { inkTile, toneTile, toneVersion } from "./tone";
+import { outsideSurvey, type TileAddress, validateTileRequest } from "./validate";
 
 /** Upstream timeout (Req 10.4). */
 export const UPSTREAM_TIMEOUT_MS = 8000;
@@ -233,6 +233,9 @@ export async function handleTileRequest(
       logTile("fixture_refused", fields());
       return jsonResponse({ error: "unavailable" }, 503);
     }
+
+    // A tile outside its layer's survey (a 1924 tile off Manhattan, nyc-map task 25): the ink ground, nothing fetched.
+    if (outsideSurvey(addr)) return tonedResponse(await inkTile(), current, head);
 
     let raw: Uint8Array;
     let status: number | undefined;

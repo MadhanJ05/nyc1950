@@ -6,6 +6,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   BOUNDS_GROWTH_M,
+  CITY_TILE_BOUNDS,
   computeTileBounds,
   intersectsBounds,
   MANHATTAN_TILE_BOUNDS,
@@ -16,6 +17,7 @@ import {
 } from "@/lib/tiles/bounds";
 
 const OUTLINES = path.join(import.meta.dirname, "..", "..", "..", "data", "outlines", "manhattan.geojson");
+const BOROUGHS = path.join(import.meta.dirname, "..", "..", "..", "data", "ref", "nyc_boroughs.json");
 
 /** Standard slippy-map formula: the XYZ tile at zoom z that contains (lon, lat). */
 function lonLatToTile(z: number, lon: number, lat: number): [number, number] {
@@ -78,8 +80,30 @@ describe("Manhattan_Tile_Bounds recompute", () => {
 });
 
 describe("Proxied_Zoom_Range", () => {
-  it("serves zooms 11 to 18", () => {
-    expect(PROXIED_ZOOM).toEqual({ min: 11, max: 18 });
+  it("serves zooms 10 to 18 (10 since the whole city, nyc-map task 25)", () => {
+    expect(PROXIED_ZOOM).toEqual({ min: 10, max: 18 });
+  });
+});
+
+describe("City_Tile_Bounds recompute (nyc-map task 25)", () => {
+  it("equals the bbox of the committed five boroughs grown by 1,000 m, to 6 decimals", () => {
+    expect(existsSync(BOROUGHS), `${BOROUGHS} is committed and must exist`).toBe(true);
+    const doc = JSON.parse(readFileSync(BOROUGHS, "utf8")) as { boroughs: { name: string; rings: number[][][] }[] };
+    expect(doc.boroughs.map((b) => b.name).sort()).toEqual(["Bronx", "Brooklyn", "Manhattan", "Queens", "Staten Island"]);
+    const geojson: OutlineCollection = {
+      features: doc.boroughs.map((b) => ({ geometry: { type: "Polygon" as const, coordinates: b.rings } })),
+    };
+    expect(computeTileBounds(geojson).map((v) => v.toFixed(6))).toEqual(CITY_TILE_BOUNDS.map((v) => v.toFixed(6)));
+  });
+
+  it("holds the Manhattan_Tile_Bounds and a spot in every outer borough", () => {
+    const [w, s, e, n] = CITY_TILE_BOUNDS;
+    const [mw, ms, me, mn] = MANHATTAN_TILE_BOUNDS;
+    expect(w < mw && s < ms && e > me && n > mn).toBe(true);
+    // Park Slope, Jackson Heights, the Grand Concourse, St. George, Tottenville.
+    for (const [lon, lat] of [[-73.98, 40.672], [-73.883, 40.752], [-73.917, 40.835], [-74.077, 40.643], [-74.24, 40.51]]) {
+      expect(w < lon && lon < e && s < lat && lat < n).toBe(true);
+    }
   });
 });
 

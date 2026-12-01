@@ -4,17 +4,26 @@
 // One map, the `then` map (Then_Layer `1951` or `1924`; the `today` map went with the Compare_Slider on 30 Nov 2026,
 // nyc-map task 22). The style is: version 8, no `sprite`,
 // an `--ink` background, one raster source behind the `po-tile` protocol (own-origin Tile_Proxy path with `v`,
-// tileSize 256, zoom 11 to 18, bounds = Manhattan_Tile_Bounds), one raster layer, and above it the shared sources and
-// layers of lib/map/layers.ts. It sets `glyphs` (absolute, from `location.origin`, because MapLibre's worker resolves
+// tileSize 256, zoom 10 to 18, bounds = City_Tile_Bounds since 1 Dec 2026), one raster layer, and above it the shared
+// sources and layers of lib/map/layers.ts, with the City_Coverage source (the committed `coverage` Map_Data file, loaded
+// with the style so the soft city edge is in the first frame; nyc-map task 25). It sets `glyphs` (absolute, from `location.origin`, because MapLibre's worker resolves
 // glyph URLs outside the page) only once lib/map/dataManifest.json names glyph stacks (task 6.3); before that it has no
 // `glyphs`, so no glyph request can be made.
 //
 // Pure apart from reading `globalThis.location` when no origin is passed. No MapLibre code is loaded (types only).
 
-import { MANHATTAN_TILE_BOUNDS, PROXIED_ZOOM } from "../tiles/bounds";
+import { CITY_TILE_BOUNDS, PROXIED_ZOOM } from "../tiles/bounds";
 import type { AerialLayer } from "../tiles/validate";
 import manifest from "./dataManifest.json";
-import { MANIFEST_STACKS, sharedOverlay, type LayerSpecification, type SourceSpecification, type StyleSpecification } from "./layers";
+import {
+  COVERAGE_SOURCE,
+  coverageFilter,
+  MANIFEST_STACKS,
+  sharedOverlay,
+  type LayerSpecification,
+  type SourceSpecification,
+  type StyleSpecification,
+} from "./layers";
 import { tileTemplate } from "./tileUrl";
 import { MAP_TOKENS, MAP_VIEW_PALETTE } from "./tokens";
 
@@ -53,6 +62,18 @@ export function glyphsUrl(origin: string): string {
   return `${origin}${GLYPHS_PATH}`;
 }
 
+/**
+ * The committed City_Coverage file (dataManifest.json `coverage`), absolute on our origin when one is known (MapLibre's
+ * worker resolves the URL outside the page); null when the manifest names none (then the source is an empty inline
+ * FeatureCollection, so the coverage layers draw nothing).
+ */
+export function coverageUrl(origin: string | undefined, m: unknown = manifest): string | null {
+  const file = (m as { coverage?: unknown }).coverage;
+  if (typeof file !== "string" || !/^coverage\.[0-9a-f]{8}\.json$/.test(file)) return null;
+  const path = `/map-data/${file}`;
+  return origin && ORIGIN.test(origin) ? `${origin}${path}` : path;
+}
+
 export interface StyleOptions {
   /** The Then_Layer. Default `1951`. */
   year?: ThenYear;
@@ -74,7 +95,8 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
   const stacks = opts.glyphStacks ?? MANIFEST_GLYPH_STACKS;
   // No glyph stacks, no text layers: a style without `glyphs` must hold no `text-field`.
   const overlay = sharedOverlay(stacks.length > 0 ? MANIFEST_STACKS : {});
-  const [w, s, e, n] = MANHATTAN_TILE_BOUNDS;
+  // The 1951 survey covers the whole city (nyc-map task 25); the City_Coverage draws each year's own survey.
+  const [w, s, e, n] = CITY_TILE_BOUNDS;
 
   const raster: SourceSpecification = {
     type: "raster",
@@ -98,13 +120,26 @@ export function buildStyle(opts: StyleOptions): StyleSpecification {
     }
   }
 
+  for (const l of overlay.layers) {
+    if (l.id === "coverage-outside") (l as { filter?: unknown }).filter = coverageFilter("outside", layer);
+    if (l.id === "coverage-edge") (l as { filter?: unknown }).filter = coverageFilter("edge", layer);
+  }
+  const knownOrigin = opts.origin ?? (globalThis as { location?: { origin?: string } }).location?.origin;
+  const coverage: SourceSpecification = {
+    type: "geojson",
+    data: coverageUrl(knownOrigin) ?? { type: "FeatureCollection", features: [] },
+    maxzoom: 14,
+    buffer: 64,
+    tolerance: 0.375,
+  };
+
   const style: StyleSpecification = {
     version: 8,
-    sources: { [RASTER_SOURCE_ID]: raster, ...overlay.sources },
+    sources: { [RASTER_SOURCE_ID]: raster, [COVERAGE_SOURCE]: coverage, ...overlay.sources },
     layers: [...base, ...overlay.layers],
   };
   if (stacks.length > 0) {
-    const origin = opts.origin ?? (globalThis as { location?: { origin?: string } }).location?.origin;
+    const origin = knownOrigin;
     if (!origin) throw new Error("buildStyle: glyph stacks exist but no origin is known");
     style.glyphs = glyphsUrl(origin);
   }

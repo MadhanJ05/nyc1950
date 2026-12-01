@@ -98,7 +98,9 @@ describe.each(routes)("Here_Route: %s", (_name, call) => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("application/json");
     const body = (await res.json()) as HereResponse;
-    expect(Object.keys(body).sort()).toEqual(["districts", "landmark", "lot", "neighbourhood", "vanished"]);
+    // `borough` comes with the borough data (the route's server copy of nyc_boroughs.json, nyc-map task 25).
+    expect(Object.keys(body).filter((k) => k !== "borough").sort()).toEqual(["districts", "landmark", "lot", "neighbourhood", "vanished"]);
+    if ("borough" in body) expect(body.borough).toBe("Manhattan");
     expect(body.lot).not.toBeNull();
     expect(body.lot!.bbl).toBe(BBL_74_E_7TH);
     expect(body.lot!.address).toBe("74 E 7th St");
@@ -167,7 +169,7 @@ describe.each(routes)("Here_Route: %s", (_name, call) => {
     ["lon only", "lon=-73.98672"],
     ["7 decimals", "lat=40.7271601&lon=-73.98672"],
     ["not a number", "lat=forty&lon=-73.98672"],
-    ["outside the Manhattan_Tile_Bounds", "lat=40.6&lon=-73.98672"],
+    ["outside the City_Tile_Bounds (the Manhattan_Tile_Bounds until 1 Dec 2026)", "lat=40.3&lon=-73.98672"],
     ["bbl mixed with lat and lon", `bbl=${BBL_74_E_7TH}&lat=40.72716&lon=-73.98672`],
     ["malformed bbl", "bbl=2004480021"],
     ["extra key", "lat=40.72716&lon=-73.98672&zoom=17"],
@@ -201,7 +203,7 @@ describe("Here_Route answers", () => {
 
 describe("Here_Route logging (Req 30.10)", () => {
   it("logs one fixed code per request, and never a position, BBL or address", async () => {
-    const queries = [req(centroid), req(RIVER), req({ bbl: BBL_74_E_7TH }), req({ bbl: "1999999999" }), req("lat=40.6&lon=-73.98")];
+    const queries = [req(centroid), req(RIVER), req({ bbl: BBL_74_E_7TH }), req({ bbl: "1999999999" }), req("lat=40.3&lon=-73.98")];
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});

@@ -200,14 +200,15 @@ describe("tilesForCamera", () => {
 
   it("throws for non-integer or out-of-range levels", () => {
     expect(() => tilesForCamera(cam, v, [17.5])).toThrow(RangeError);
-    expect(() => tilesForCamera(cam, v, [10])).toThrow(RangeError);
+    expect(() => tilesForCamera(cam, v, [9])).toThrow(RangeError);
     expect(() => tilesForCamera(cam, v, [19])).toThrow(RangeError);
   });
 
-  it("maps a fractional zoom to the levels either side of zoom + 1, clamped to 11..18", () => {
+  it("maps a fractional zoom to the levels either side of zoom + 1, clamped to 10..18", () => {
     expect(tileLevelsFor(16.4)).toEqual([17, 18]);
     expect(tileLevelsFor(16)).toEqual([17]);
     expect(tileLevelsFor(18)).toEqual([18]);
-    expect(tileLevelsFor(9.5)).toEqual([11]);
+    expect(tileLevelsFor(9.5)).toEqual([10, 11]);
+    expect(tileLevelsFor(8.5)).toEqual([10]);
   });
 });

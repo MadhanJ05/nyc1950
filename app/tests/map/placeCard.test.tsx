@@ -53,6 +53,21 @@ describe("PlaceCard", () => {
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(PLACE_TEXT.outside);
   });
 
+  it("names another borough and says the census on the map is Manhattan's; outside the city it says so (task 25)", async () => {
+    render(<PlaceCard />);
+    const away = { borough: "Brooklyn", lot: null, districts: [], neighbourhood: null, landmark: null, vanished: null };
+    await act(async () => openPlaceAt(controller, { lat: 40.672, lon: -73.98 }, { fetch: answer(away) }));
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Brooklyn");
+    expect(document.body.textContent).toContain(PLACE_TEXT.otherBoroughBody);
+    expect(screen.queryByRole("button", { name: /See who lived here/ })).toBeNull();
+    await act(async () => openPlaceAt(controller, { lat: 40.745, lon: -74.03 }, { fetch: answer({ ...away, borough: null }) }));
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(PLACE_TEXT.outsideCity);
+    expect(document.body.textContent).toContain(PLACE_TEXT.outsideCityBody);
+    // A Manhattan spot off the districts (a river) keeps its old words.
+    await act(async () => openPlaceAt(controller, { lat: 40.76, lon: -74.0 }, { fetch: answer({ ...away, borough: "Manhattan" }) }));
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(PLACE_TEXT.outside);
+  });
+
   it("says the spot couldn't be looked up when the Here_Route fails, and closes with Escape", async () => {
     render(<PlaceCard />);
     const fail = vi.fn(async () => new Response("{}", { status: 500 })) as unknown as typeof fetch;

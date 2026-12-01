@@ -703,6 +703,21 @@ async function encodeWithinCap(raw: Uint8Array, width: number, height: number, c
   throw new Error(`toned tile exceeds ${MAX_TILE_BYTES} bytes at quality ${JPEG_QUALITY_MIN}`);
 }
 
+let inkTilePromise: Promise<Uint8Array> | null = null;
+
+/**
+ * The `--ink` ground with the No_Data grain (`noDataPixel`) as a served 256 x 256 JPEG, encoded once per instance. The
+ * Tile_Proxy answers it for a tile outside its layer's survey (`outsideSurvey`), with no upstream or fixture read.
+ */
+export function inkTile(): Promise<Uint8Array> {
+  inkTilePromise ??= (async () => {
+    const raw = new Uint8Array(TILE_SIZE * TILE_SIZE * 3);
+    for (let p = 0; p < TILE_SIZE * TILE_SIZE; p++) raw.set(noDataPixel(p % TILE_SIZE, Math.floor(p / TILE_SIZE)), p * 3);
+    return encodeWithinCap(raw, TILE_SIZE, TILE_SIZE, 3);
+  })();
+  return inkTilePromise;
+}
+
 /**
  * Decodes an upstream tile, tones it and returns a 256 x 256 baseline JPEG of at most 45 KB, stepping the quality down
  * from 72. `addr` gives the Class_Masks of a historic tile. `mode: "original"` (historic layers only) returns the

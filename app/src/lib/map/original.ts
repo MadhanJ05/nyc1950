@@ -6,7 +6,7 @@
 // tile is requested before the first use. A style reload re-adds it if it is on. Only types come from maplibre-gl.
 
 import type { Map as MapLibreMap } from "maplibre-gl";
-import { MANHATTAN_TILE_BOUNDS, PROXIED_ZOOM } from "../tiles/bounds";
+import { CITY_TILE_BOUNDS, PROXIED_ZOOM } from "../tiles/bounds";
 import type { MapController } from "./controller";
 import { RASTER_LAYER_ID, TILE_SIZE_PX } from "./style";
 import { tileTemplate } from "./tileUrl";
@@ -29,7 +29,7 @@ export function attachOriginal(
   let added = false;
   const ensure = (): void => {
     if (map.getSource(ORIGINAL_SOURCE_ID)) return;
-    const [w, s, e, n] = MANHATTAN_TILE_BOUNDS;
+    const [w, s, e, n] = CITY_TILE_BOUNDS;
     map.addSource(ORIGINAL_SOURCE_ID, {
       type: "raster",
       tiles: [tileTemplate(controller.getState().then, opts.toneVersion, "original")],

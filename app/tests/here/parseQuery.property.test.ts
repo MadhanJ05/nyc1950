@@ -4,7 +4,7 @@
 // Subject: `parseHereQuery` (src/lib/here/here.ts), compared with an oracle written here from the requirement text,
 // independent of the module's regexes and rounding: the decoded query holds exactly the keys `lat` and `lon`, once
 // each, each value an optional `-`, 1 to 3 ASCII digits and optionally a `.` with 1 to 6 ASCII digits, the written
-// position inside the Manhattan_Tile_Bounds (edges included); or exactly the key `bbl`, once, with 10 ASCII digits
+// position inside the City_Tile_Bounds (edges included; the Manhattan_Tile_Bounds until 1 Dec 2026); or exactly the key `bbl`, once, with 10 ASCII digits
 // starting with `1`. Anything else is `{ error: "bad_request" }`, including any mix of `bbl` with `lat` or `lon`.
 // An accepted position is rounded to 5 decimals. The oracle rounds the written decimal text exactly (by digits, half
 // away from zero). When the 6th decimal is not 5 the result must equal it; on an exact tie (6th decimal 5) binary
@@ -24,7 +24,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { parseHereQuery } from "@/lib/here/here";
-import { MANHATTAN_TILE_BOUNDS } from "@/lib/tiles/bounds";
+import { CITY_TILE_BOUNDS } from "@/lib/tiles/bounds";
 
 const QUICK = process.env.PROPERTY_QUICK === "1";
 const RUNS = QUICK ? 20 : 100;
@@ -43,7 +43,8 @@ function readSeed(): number {
 const SEED = readSeed();
 console.info(`Property 33 (parseQuery.property.test.ts): fast-check seed = ${SEED} (replay with PROPERTY_SEED=${SEED})`);
 
-const [W, S, E, N] = MANHATTAN_TILE_BOUNDS;
+// The City_Tile_Bounds since 1 Dec 2026 (nyc-map task 25): a tap anywhere on the whole-city map is answered.
+const [W, S, E, N] = CITY_TILE_BOUNDS;
 const BAD = { error: "bad_request" };
 
 // ---------------------------------------------------------------------------------------------------------------

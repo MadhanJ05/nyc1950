@@ -8,7 +8,8 @@
 //    when any Home_Camera tile of that level is missing from the set;
 // 2. stitches the `1951` tiles that cover the Home_Camera's first frame at the reference Viewport, each decoded and
 //    toned exactly as the Tile_Proxy does (`decodeTileRgb` + `toneTileRaw`, the Tone_Map of `toneTile`, No_Data
-//    included); a tile wholly outside the Manhattan_Tile_Bounds (never served) is `--ink` with the No_Data grain;
+//    included); a tile wholly outside the City_Tile_Bounds (never served) is `--ink` with the No_Data grain; then the
+//    City_Coverage is drawn over it as the live map draws it (nyc-map task 25);
 // 3. resamples the frame to the Hero_Image size (lanczos3), so the Home_Camera centre lands at `heroCentrePx()`;
 // 4. encodes AVIF and WebP at the highest quality whose size is within the cap (binary search over the quality
 //    range), with every encoder option pinned, so the same set gives byte-identical files (Req 29.2).
@@ -18,13 +19,15 @@
 // `buildHero()` is the in-memory core (tile source in, buffers out); the CLI below only writes the four files, and
 // writes none when any cap cannot be met at the minimum quality.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import sharp from "sharp";
 import { tileLevelsFor, tilesForCamera, toWorld, homePadding, VIEWPORTS, type ViewportClass } from "../src/lib/map/camera";
+import manifest from "../src/lib/map/dataManifest.json";
 import { HERO_IMAGES, heroCamera, heroCentrePx, heroFileName, heroScale, type HeroFormat } from "../src/lib/map/hero";
-import { intersectsBounds, tileExtent } from "../src/lib/tiles/bounds";
+import { COVERAGE_EDGE } from "../src/lib/map/layers";
+import { CITY_TILE_BOUNDS, intersectsBounds, tileExtent } from "../src/lib/tiles/bounds";
 import { readFixtureTile } from "../src/lib/tiles/fixtureTiles";
 import { loadColourMasks } from "../src/lib/tiles/masks";
 import { decodeTileRgb, noDataPixel, TILE_SIZE, toneTileRaw, toneVersion } from "../src/lib/tiles/tone";
@@ -60,10 +63,10 @@ export const QUALITY_RANGE: Readonly<Record<HeroFormat, { min: number; max: numb
  * its cap, the one at q + 1 is over it), so after a rebuild that changes a quality, update it here.
  */
 export const COMMITTED_QUALITY: Readonly<Record<string, number>> = {
-  "hero-desktop.avif": 36,
-  "hero-desktop.webp": 33,
-  "hero-mobile.avif": 34,
-  "hero-mobile.webp": 27,
+  "hero-desktop.avif": 38,
+  "hero-desktop.webp": 34,
+  "hero-mobile.avif": 36,
+  "hero-mobile.webp": 29,
 };
 
 /** Every encoder option, pinned (Req 29.2). No metadata is written: sharp strips it unless asked to keep it. */
@@ -104,7 +107,7 @@ export interface HeroFrame {
   rgb: Buffer;
   /** XYZ level the frame was stitched from. */
   level: number;
-  /** Tiles stitched (in the set) and tiles drawn as `--ink` (outside the Manhattan_Tile_Bounds). */
+  /** Tiles stitched (in the set) and tiles drawn as `--ink` (outside the City_Tile_Bounds). */
   tiles: number;
   inkTiles: number;
   /** Share of output pixels that come from `--ink` tiles, 0..1. */
@@ -158,7 +161,7 @@ export async function renderHeroFrame(
   let level: number | null = null;
   const incomplete: string[] = [];
   for (const z of levels) {
-    const needed = tilesForCamera(cam, v, [z], pad);
+    const needed = tilesForCamera(cam, v, [z], pad, CITY_TILE_BOUNDS);
     const missing: string[] = [];
     for (const t of needed) if ((await read({ layer: LAYER, ...t })) === null) missing.push(`${LAYER}/${t.z}/${t.x}/${t.y}`);
     if (missing.length === 0) {
@@ -196,10 +199,11 @@ export async function renderHeroFrame(
   for (let ty = ty0; ty <= ty1; ty++) {
     for (let tx = tx0; tx <= tx1; tx++) {
       const a: TileAddress = { layer: LAYER, z: level, x: tx, y: ty };
-      const inBounds = intersectsBounds(tileExtent(level, tx, ty));
+      // The City_Tile_Bounds since 1 Dec 2026 (nyc-map task 25): the live map serves the whole city's 1951 tiles.
+      const inBounds = intersectsBounds(tileExtent(level, tx, ty), CITY_TILE_BOUNDS);
       const bytes = inBounds ? await read(a) : null;
       if (inBounds && bytes === null) {
-        throw new HeroBuildError(`hero: tile ${LAYER}/${level}/${tx}/${ty} is in the Manhattan_Tile_Bounds but not in the Fixture_Tile_Set`);
+        throw new HeroBuildError(`hero: tile ${LAYER}/${level}/${tx}/${ty} is in the City_Tile_Bounds but not in the Fixture_Tile_Set`);
       }
       const ox0 = (tx - tx0) * TILE_SIZE;
       const oy0 = (ty - ty0) * TILE_SIZE;
@@ -220,6 +224,12 @@ export async function renderHeroFrame(
       }
     }
   }
+
+  // The City_Coverage over the frame (nyc-map task 25), as the live map draws it over the raster: the `--ink` ground
+  // outside the 1951 survey's city line, with the same soft edge. Without it the Hero_Image would show the New Jersey
+  // half of the Hudson that the live map's first frame covers.
+  const covered = await withCoverage(mosaic, mw, mh, { level, tx0, ty0, zoom: cam.zoom });
+  mosaic.set(covered);
 
   // Integer extract of the source rectangle (rounding moves a ground point by at most half a source px), then the
   // resample to the exact Hero_Image size.
@@ -243,6 +253,52 @@ export async function renderHeroFrame(
     inkFraction = n / (W * H);
   }
   return { viewport: c, width: W, height: H, rgb, level, tiles, inkTiles, inkFraction, sourcePerOutput: srcPerOut };
+}
+
+/** The committed City_Coverage file (dataManifest.json `coverage`, pipeline/build_city_coverage.py). */
+export const COVERAGE_FILE = path.join(APP_DIR, "public", "map-data", (manifest as { coverage?: string }).coverage ?? "");
+
+/**
+ * The 1951 City_Coverage drawn over a stitched mosaic of `level` tiles from tile (tx0, ty0), like the `coverage-outside`
+ * fill and the blurred `coverage-edge` line of lib/map/layers.ts at the camera `zoom`: the fade is COVERAGE_EDGE in CSS
+ * px, scaled to level px (a Gaussian of a third of the fade for MapLibre's linear `line-blur`). Returns the new RGB bytes.
+ */
+export async function withCoverage(
+  rgb: Buffer,
+  width: number,
+  height: number,
+  at: { level: number; tx0: number; ty0: number; zoom: number },
+): Promise<Buffer> {
+  const fc = JSON.parse(readFileSync(COVERAGE_FILE, "utf8")) as {
+    features: { properties: { k: string; y: string }; geometry: { type: string; coordinates: number[][] | number[][][] } }[];
+  };
+  const T = TILE_SIZE * 2 ** at.level;
+  const perCss = T / (512 * 2 ** at.zoom);
+  const t = Math.max(0, Math.min(1, (at.zoom - 9) / 5));
+  const fade = (COVERAGE_EDGE.fadeMinPx + (COVERAGE_EDGE.fadePx - COVERAGE_EDGE.fadeMinPx) * t) * perCss;
+  const pt = ([lon, lat]: number[]): string => {
+    const [wx, wy] = toWorld([lon, lat]);
+    return `${(wx * T - at.tx0 * TILE_SIZE).toFixed(2)},${(wy * T - at.ty0 * TILE_SIZE).toFixed(2)}`;
+  };
+  let fills = "";
+  let lines = "";
+  for (const f of fc.features) {
+    if (f.properties.y !== LAYER) continue;
+    if (f.properties.k === "outside") fills += `<path d="${(f.geometry.coordinates as number[][][]).map((r) => `M${r.map(pt).join("L")}Z`).join("")}"/>`;
+    else lines += `<path d="M${(f.geometry.coordinates as number[][]).map(pt).join("L")}"/>`;
+  }
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
+    // σ = fade / 3: the line stays solid along its middle (99.7 %), over the fill's hard edge, as MapLibre's does.
+    `<defs><filter id="f" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${(fade / 3).toFixed(2)}"/></filter></defs>` +
+    `<g fill="${INK}" fill-rule="evenodd">${fills}</g>` +
+    `<g fill="none" stroke="${INK}" stroke-width="${(2 * fade).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round" filter="url(#f)">${lines}</g>` +
+    `</svg>`;
+  return sharp(rgb, { raw: { width, height, channels: 3 } })
+    .composite([{ input: Buffer.from(svg), left: 0, top: 0 }])
+    .removeAlpha()
+    .raw()
+    .toBuffer();
 }
 
 /**

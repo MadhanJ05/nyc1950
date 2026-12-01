@@ -154,13 +154,14 @@ for (const vp of [
 // middle of the visible map area); the zoom stops at 11; the camera stops at each bounds edge (no change under further
 // drags in the same direction); no tile request lies outside the Manhattan_Tile_Bounds and no request leaves the local
 // server. The view at each bounds edge is saved to tests/results/tmp/e2e/ for the checkpoint review.
-const BOUNDS_LON = { west: -74.028207, east: -73.895365 }; // Manhattan_Tile_Bounds, lib/tiles/bounds.ts
+// The City_Tile_Bounds since 1 Dec 2026 (lib/tiles/bounds.ts; nyc-map task 25: the 1951 aerial covers the whole city).
+const BOUNDS_LON = { west: -74.270691, east: -73.688321 };
 
 for (const vp of [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
 ]) {
-  test(`Map_Home at ${vp.width} px pans and zooms by every input and stops at the bounds and at zoom 11`, { tag: "@world-main" }, async ({ page, context }) => {
+  test(`Map_Home at ${vp.width} px pans and zooms by every input and stops at the bounds and at the whole city`, { tag: "@world-main" }, async ({ page, context }) => {
     test.setTimeout(150_000);
     await page.setViewportSize(vp);
     const tiles: { z: number; x: number; y: number }[] = [];
@@ -219,13 +220,25 @@ for (const vp of [
     await moved("keyboard + zooms", () => page.keyboard.press("Equal"));
     await moved("keyboard - zooms", () => page.keyboard.press("Minus"));
 
-    // Down to the minimum zoom (11): one more zoom-out click changes nothing.
-    for (let i = 0; i < 10; i++) await page.getByRole("button", { name: "Zoom out" }).click();
+    // Down to the zoom-out limit, where the whole city fits (nyc-map task 25): one more zoom-out click changes nothing.
+    // Read from the map, not a screenshot: at the limit the low-zoom tiles may still be developing.
+    const zoomNow = (): Promise<{ zoom: number; min: number }> =>
+      page.evaluate(() => {
+        const m = (window as unknown as { __poMaps: { then: { getZoom(): number; getMinZoom(): number } } }).__poMaps.then;
+        return { zoom: m.getZoom(), min: m.getMinZoom() };
+      });
+    // Each click eases one level, and a click during the ease restarts it: space them out, and click past the limit.
+    for (let i = 0; i < 14; i++) {
+      await page.getByRole("button", { name: "Zoom out" }).click();
+      await page.waitForTimeout(350);
+    }
     await settle();
-    const atMin = await shot();
+    const atMin = await zoomNow();
+    expect.soft(atMin.zoom, "zoomed out to the limit").toBeCloseTo(atMin.min, 2);
+    expect.soft(atMin.min, "the limit is the whole city, below the old zoom 11").toBeLessThan(10.5);
     await page.getByRole("button", { name: "Zoom out" }).click();
     await settle();
-    expect.soft(atMin.equals(await shot()), "zoom stops at the minimum zoom").toBe(true);
+    expect.soft((await zoomNow()).zoom, "zoom stops at the zoom-out limit").toBeCloseTo(atMin.zoom, 2);
 
     // Bounds: throw the map hard in each direction, then twice more; the second pair must change nothing.
     await mkdir(OUT_DIR, { recursive: true });
@@ -250,7 +263,7 @@ for (const vp of [
       const k = 2 ** t.z;
       return ((t.x + 1) / k) * 360 - 180 <= BOUNDS_LON.west || (t.x / k) * 360 - 180 >= BOUNDS_LON.east;
     });
-    expect.soft(outside, `tile requests outside the Manhattan_Tile_Bounds (longitude), of ${tiles.length}`).toEqual([]);
+    expect.soft(outside, `tile requests outside the City_Tile_Bounds (longitude), of ${tiles.length}`).toEqual([]);
     const offServer = urls.filter((u) => !isLocalUrl(u) && !u.startsWith("data:") && !u.startsWith("blob:"));
     expect.soft(offServer, "requests that left the local server").toEqual([]);
   });

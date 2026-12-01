@@ -16,6 +16,13 @@ server-only vector data the Tile_Proxy rasterises into Class_Masks:
 Every polygon is a list of rings (even-odd), clipped to the Manhattan_Tile_Bounds grown by 500 m and simplified at
 1 m on the ground; lines are simplified at 1 m; coordinates have 6 decimals; keys are sorted; `sha8` is the hash of the
 file without that field. Limit: 3 MB. Exit codes as map_data.run.
+
+The whole city (amended 1 Dec 2026, nyc-map task 25): the 1951 aerial now covers all five boroughs, so `water` also
+holds the TIGER 2024 AREAWATER of the four outer boroughs (36005, 36047, 36081, 36085) outside the Manhattan box (the
+city's box cut into four strips around it, so Shoreline_1950 alone decides inside it), simplified at 3 m, and `park`
+reaches the city's box (CITY_TILE_BOUNDS grown by 500 m). Streets and `land` stay Manhattan's: no 1950 street is drawn
+outside Manhattan, and the 1951 survey has real gaps in the outer boroughs (a Staten Island shore, the island's
+south-west tip), so No_Data is not overruled there.
 """
 import argparse, json, math, os, sys
 
@@ -29,6 +36,9 @@ from lib import DATA, TIGER_DIR
 from map_data import CheckFailed, MissingInput
 
 TILE_BOUNDS = (-74.028207, 40.693425, -73.895365, 40.886811)   # app/src/lib/tiles/bounds.ts MANHATTAN_TILE_BOUNDS
+CITY_TILE_BOUNDS = (-74.270691, 40.467595, -73.688321, 40.926688)   # app/src/lib/tiles/bounds.ts CITY_TILE_BOUNDS
+OUTER_WATER_COUNTIES = ("36005", "36047", "36081", "36085")
+OUTER_SIMPLIFY_M = 3.0
 GROW_M = 500.0
 SIMPLIFY_M = 1.0
 PLACES = 6
@@ -157,6 +167,36 @@ def read_water(tiger_dir, box):
     return polys
 
 
+def outer_strips(city_box, inner_box):
+    """The city's box minus the Manhattan box, as four boxes (west, east, south, north): a polygon clipped to each of
+    them by Sutherland-Hodgman, which needs a convex clip region, covers the city box outside the Manhattan box once."""
+    cw, cs, ce, cn = city_box
+    iw, is_, ie, in_ = inner_box
+    return [(cw, cs, iw, cn), (ie, cs, ce, cn), (iw, cs, ie, is_), (iw, in_, ie, cn)]
+
+
+def read_outer_water(tiger_dir, city_box, inner_box):
+    """TIGER 2024 AREAWATER of the outer boroughs, outside the Manhattan box (Shoreline_1950 holds the water inside it)."""
+    polys = []
+    strips = outer_strips(city_box, inner_box)
+    for c in OUTER_WATER_COUNTIES:
+        base = f"tl_2024_{c}_areawater"
+        r = _reader(os.path.join(tiger_dir, base + ".zip"), base)
+        for sh in r.iterShapes():
+            for strip in strips:
+                if not bbox_meets(sh.bbox, strip):
+                    continue
+                out = []
+                for ring in shape_rings(sh):
+                    cl = clip_ring(ring, strip)
+                    sr = simplify_ring(cl, OUTER_SIMPLIFY_M) if cl else None
+                    if sr:
+                        out.append(sr)
+                if out:
+                    polys.append(out)
+    return polys
+
+
 def read_parks(tiger_dir, box):
     base = "tl_2024_36_arealm"
     r = _reader(os.path.join(tiger_dir, base + ".zip"), base)
@@ -264,7 +304,9 @@ def run_build(argv=None):
         water = read_water(args.tiger_dir, box)
         piers = []
         water_source = "tiger_areawater (shoreline_1950.json not built yet)"
-    parks = read_parks(args.tiger_dir, box)
+    city_box = grown_bounds(CITY_TILE_BOUNDS)
+    water = water + read_outer_water(args.tiger_dir, city_box, box)
+    parks = read_parks(args.tiger_dir, city_box)
     vanished = (read_json(VANISHED, {"lines": []}) or {"lines": []})["lines"]
     streets = read_streets(args.tiger_dir, table, box, vanished)
     land = read_land(args.outlines, box)

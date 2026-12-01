@@ -12,6 +12,11 @@ a FeatureCollection whose features carry one property `k`:
 
 Polygons are clipped to the Manhattan_Tile_Bounds grown by 500 m and simplified at 4 m, lines at 2 m, coordinates at
 5 decimals, written with map_data (sorted keys, content hash, manifest). Limit: 120 KB gzip.
+
+The whole city (amended 1 Dec 2026, nyc-map task 25): `water` also holds the TIGER 2024 AREAWATER of the four outer
+boroughs outside the Manhattan box (build_colour_masks.read_outer_water) and `park` reaches the city's box, so the
+Drawn_Map shows the land shape of all five boroughs; outside the city the City_Coverage draws the `--ink` ground. No
+streets or rail are drawn outside Manhattan (none is known to have stood in 1950).
 """
 import argparse, json, os, sys
 
@@ -30,10 +35,13 @@ def _round5(p):
     return [round(float(p[0]), 5) + 0.0, round(float(p[1]), 5) + 0.0]
 
 
-def poly_feature(k, rings):
+OUTER_TOL_M = 8.0   # the outer boroughs' water and parks (nyc-map task 25): seen mostly zoomed out; keeps the gzip limit
+
+
+def poly_feature(k, rings, tol=POLY_TOL_M):
     out = []
     for r in rings:
-        s = C.simplify_ring(r, POLY_TOL_M)
+        s = C.simplify_ring(r, tol)
         if s:
             ring = []
             for p in (_round5(q) for q in s):
@@ -77,12 +85,14 @@ def read_rail(tiger_dir, box):
     return out
 
 
-def build(land, water, piers, parks, rail):
-    """The Basemap_Set FeatureCollection; features sorted by kind then geometry, so input order does not matter."""
+def build(land, water, piers, parks, rail, outer_water=(), outer_parks=()):
+    """The Basemap_Set FeatureCollection; features sorted by kind then geometry, so input order does not matter. The
+    outer boroughs' water and parks (outside the Manhattan box) are simplified at OUTER_TOL_M."""
     feats = []
-    for k, polys in (("land", land), ("water", water), ("pier", piers), ("park", parks)):
+    for k, polys, tol in (("land", land, POLY_TOL_M), ("water", water, POLY_TOL_M), ("pier", piers, POLY_TOL_M),
+                          ("park", parks, POLY_TOL_M), ("water", outer_water, OUTER_TOL_M), ("park", outer_parks, OUTER_TOL_M)):
         for p in polys:
-            f = poly_feature(k, p)
+            f = poly_feature(k, p, tol)
             if f:
                 feats.append(f)
     for line in rail:
@@ -103,9 +113,12 @@ def run_build(argv=None):
     if not os.path.isfile(SHORELINE):
         raise MissingInput(f"missing: {SHORELINE} (run pipeline/build_shoreline_1950.py first)")
     box = C.grown_bounds()
+    city_box = C.grown_bounds(C.CITY_TILE_BOUNDS)
     shore = C.read_json(SHORELINE)
+    outer_water = C.read_outer_water(args.tiger_dir, city_box, box)
+    outer_parks = [p for strip in C.outer_strips(city_box, box) for p in C.read_parks(args.tiger_dir, strip)]
     fc = build(read_land(args.tiger_dir, box), shore["water"], shore.get("piers", []), C.read_parks(args.tiger_dir, box),
-               read_rail(args.tiger_dir, box))
+               read_rail(args.tiger_dir, box), outer_water, outer_parks)
     data = {"basemap": map_data.data_bytes(fc)}
     map_data.check_gzip_limits(data)
     names = map_data.write_sets(data, args.out_dir, args.manifest)

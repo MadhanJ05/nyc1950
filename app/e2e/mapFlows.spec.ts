@@ -207,6 +207,44 @@ for (const vp of VIEWPORTS) {
   });
 }
 
+// 25.7 (Req 63): the whole city. Zooming out stops where the five boroughs fit; the 1951 aerial covers them all and
+// the 1924 one Manhattan alone (the credits say so); a tap in Brooklyn names the borough and offers no census search.
+for (const vp of VIEWPORTS) {
+  test(`at ${vp.width} px the map zooms out to the whole city, 1924 stays Manhattan's, and a Brooklyn tap names Brooklyn`, { tag: "@world-main" }, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize(vp);
+    await live(page);
+    // Ask for far less than the limit: the island stops at the zoom where the city fits.
+    await jumpAndIdle(page, -73.979506, 40.697142, 5);
+    const at = (): Promise<{ zoom: number; min: number; west: number }> =>
+      onMap(page, (m) => {
+        const h = m.then as unknown as { getZoom(): number; getMinZoom(): number; getSource(id: string): { bounds?: number[] } };
+        return { zoom: h.getZoom(), min: h.getMinZoom(), west: h.getSource("aerial")?.bounds?.[0] ?? 0 };
+      });
+    const city = await at();
+    expect(city.zoom).toBeCloseTo(city.min, 2);
+    expect(city.min).toBeLessThan(vp.width < 900 ? 9.5 : 10.5);
+    expect(city.west, "the aerial reaches Staten Island").toBeLessThan(-74.25);
+    // The 1924 survey is drawn for Manhattan only, and the credits say so.
+    await openMapMenuFor(page, "[data-year-switch] label");
+    await page.locator("[data-year-switch] label", { hasText: "1924" }).click();
+    await expect(page.locator("[data-map-shell]")).toHaveAttribute("data-year", "1924");
+    await expect(page.getByText("Aerial survey 1924 (Manhattan only)")).toBeVisible();
+    await expect.poll(async () => (await at()).min, { message: "1924 zooms out only to Manhattan" }).toBeGreaterThan(city.min + 0.5);
+    expect(await onMap(page, (m) => JSON.stringify((m.then as unknown as { getFilter(id: string): unknown }).getFilter("coverage-outside")))).toContain("1924");
+    await page.locator("[data-year-switch] label", { hasText: "1951" }).click();
+    await expect(page.locator("[data-map-shell]")).toHaveAttribute("data-year", "1951");
+    if (vp.width < 900) await page.keyboard.press("Escape"); // close the Layers menu before tapping the map
+    // A tap in Park Slope, on the whole-city view.
+    await jumpAndIdle(page, -73.979506, 40.697142, 5);
+    await clickMapAt(page, -73.98, 40.672);
+    const card = page.locator('[data-place-card="outside"]');
+    await expect(card.getByRole("heading", { level: 2 })).toHaveText("Brooklyn", { timeout: 15_000 });
+    await expect(card).toContainText("The 1950 census on this map covers Manhattan only.");
+    await expect(card.getByRole("button", { name: /See who lived here/ })).toHaveCount(0);
+  });
+}
+
 // 23.5 (Req 62.3 to 62.6): tap a building, see it in 1939–41; the whole photo in a dialog that Escape closes alone; a
 // condominium lot (no 1940 number) says it has no photo. Fixture_Mode serves the recorded Fixture_Photo_Set.
 for (const vp of VIEWPORTS) {

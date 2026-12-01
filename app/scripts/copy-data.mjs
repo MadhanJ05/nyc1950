@@ -42,6 +42,9 @@ export const DATA_FILES = [
   // Colour_Mask_Data (nyc-map task 6A.2): server-only vector data the Tile_Proxy rasterises into Class_Masks
   // (pipeline/build_colour_masks.py). Traced for /api/tiles only (next.config.ts).
   { src: "data/ref/colour_masks.json", required: true },
+  // The five boroughs (nyc-map task 25, pipeline/build_city_coverage.py): the Here_Route names the borough of a tap
+  // outside Manhattan. Traced for /api/here only (next.config.ts).
+  { src: "data/ref/nyc_boroughs.json", required: true },
 ];
 
 /**

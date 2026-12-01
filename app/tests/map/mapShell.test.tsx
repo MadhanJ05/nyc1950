@@ -223,7 +223,7 @@ describe("Map_Home in the (map) group (task 5.8)", () => {
     expect(text).not.toMatch(/Aerial surveys? [^·]*2024/);
     // Task 16.3: the full line of Req 31.1, with the landmark sources while the Landmark_Layer is on (CSS on data-landmarks).
     expect(text).toContain(
-      "Aerial survey 1924 · © City of New York, CC BY 4.0 · Streets: U.S. Census Bureau TIGER/Line · Building years: NYC PLUTO, NYC Open Data · Census: National Archives · Landmarks: sources on each card",
+      "Aerial survey 1924 (Manhattan only) · © City of New York, CC BY 4.0 · Streets: U.S. Census Bureau TIGER/Line · Building years: NYC PLUTO, NYC Open Data · Census: National Archives · Landmarks: sources on each card",
     );
     expect(html).toMatch(/<a href="https:\/\/data\.cityofnewyork\.us\/d\/64uk-42ks" aria-label="NYC PLUTO on NYC Open Data"[^>]*>NYC PLUTO<\/a>/);
     expect(attributionCss).toMatch(/\[data-landmarks="off"\]\) \.landmarks \{\s*display: none;/);

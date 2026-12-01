@@ -22,7 +22,8 @@ export function AttributionLine() {
       <p className={`${styles.chip} ${styles.photo}`}>
         {/* The one survey in view (no today aerial since 30 Nov 2026); the island sets data-year on the shell. */}
         <span className={styles.y1951}>Aerial survey 1951</span>
-        <span className={styles.y1924}>Aerial survey 1924</span> · © City of New York,{" "}
+        {/* nyc-map task 25: the 1951 aerial covers the whole city, the 1924 one is drawn for Manhattan only. */}
+        <span className={styles.y1924}>Aerial survey 1924 (Manhattan only)</span> · © City of New York,{" "}
         <a href={CC_BY_URL} aria-label="CC BY 4.0 licence text" rel="license noopener noreferrer">
           CC BY 4.0
         </a>{" "}

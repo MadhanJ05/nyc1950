@@ -17,13 +17,21 @@ export const dynamic = "force-dynamic";
 // The Map_Data server copies (task 9.3): the Vanished_Streets and the rename stretches, copied by copy-data.mjs to
 // `<cwd>/data/` and traced for this route (next.config.ts). Missing files leave those answers empty.
 async function loadHereExtras(): Promise<HereExtras> {
-  const [v, r, l] = await Promise.all([
+  const [v, r, l, b] = await Promise.all([
     readFile(path.join(process.cwd(), "data", "vanished_streets.json"), "utf8").then(JSON.parse).catch(() => ({ lines: [] })),
     readFile(path.join(process.cwd(), "data", "rename_extents.json"), "utf8").then(JSON.parse).catch(() => ({ entries: [] })),
     // The Landmark_Set server copy (task 9.3): Neighbourhood_1950 and Nearest_Landmark (Req 44.1).
     readFile(path.join(process.cwd(), "data", "landmarks.json"), "utf8").then(JSON.parse).catch(() => ({ landmarks: [], neighbourhoods: [] })),
+    // The five boroughs (nyc-map task 25): the borough of a tap outside Manhattan. Missing: no `borough` in answers.
+    readFile(path.join(process.cwd(), "data", "nyc_boroughs.json"), "utf8").then(JSON.parse).catch(() => null),
   ]);
-  return { vanished: v.lines ?? [], renames: r.entries ?? [], landmarks: l.landmarks ?? [], neighbourhoods: l.neighbourhoods ?? [] };
+  return {
+    vanished: v.lines ?? [],
+    renames: r.entries ?? [],
+    landmarks: l.landmarks ?? [],
+    neighbourhoods: l.neighbourhoods ?? [],
+    ...(b && Array.isArray(b.boroughs) ? { boroughs: b.boroughs } : {}),
+  };
 }
 
 const hereData = createHereDataLoader(loadLotIndex, () => getDataset(), loadHereExtras);

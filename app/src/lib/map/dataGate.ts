@@ -27,7 +27,9 @@ export const FIRST_ZOOM: Readonly<Record<MapDataSet, number>> = Object.freeze({
  */
 export const MAP_BASE_FIRST_ZOOM: Readonly<Record<MapDataSet, number>> = Object.freeze({
   ...FIRST_ZOOM,
-  basemap: 11,
+  // 0 since 1 Dec 2026 (was 11): the camera can zoom out to the whole city (8.5 and up), and the Map Base's first frame
+  // waits for the Basemap_Set, so it is asked for at any zoom (nyc-map task 25).
+  basemap: 0,
   avenues: 11,
   streets: 11,
 });

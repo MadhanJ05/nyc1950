@@ -8,11 +8,12 @@
 //   2. z, x, y are Canonical_Integers, z in the Proxied_Zoom_Range,
 //      x and y in 0 to 2^z - 1                                          -> else `bad_coord`
 //   3. every query key is `v`                                          -> else `bad_query`
-//   4. the tile extent intersects the Manhattan_Tile_Bounds            -> else `out_of_bounds`
+//   4. the tile extent intersects the City_Tile_Bounds                 -> else `out_of_bounds`
+//      (the Manhattan_Tile_Bounds until 1 Dec 2026; nyc-map task 25: the 1951 aerial covers the whole city)
 
-import { intersectsBounds, PROXIED_ZOOM, tileExtent } from "./bounds";
+import { CITY_TILE_BOUNDS, intersectsBounds, MANHATTAN_TILE_BOUNDS as MANHATTAN_TILE_BOUNDS_LOCAL, PROXIED_ZOOM, tileExtent } from "./bounds";
 
-export { MANHATTAN_TILE_BOUNDS, PROXIED_ZOOM, tileExtent } from "./bounds";
+export { CITY_TILE_BOUNDS, MANHATTAN_TILE_BOUNDS, PROXIED_ZOOM, tileExtent } from "./bounds";
 
 export type AerialLayer = "1951" | "1924" | "today";
 
@@ -78,7 +79,16 @@ export function validateTileRequest(raw: {
     return { ok: false, reason: "bad_query", http: 404 };
   }
 
-  if (!intersectsBounds(tileExtent(z, x, y))) return { ok: false, reason: "out_of_bounds", http: 404 };
+  if (!intersectsBounds(tileExtent(z, x, y), CITY_TILE_BOUNDS)) return { ok: false, reason: "out_of_bounds", http: 404 };
 
   return { ok: true, addr: { layer, z, x, y }, tone: toneKeys ? "original" : "colour" };
+}
+
+/**
+ * True for a tile no survey of its layer photographed, which the Tile_Proxy answers with the `--ink` ground and no
+ * upstream request (nyc-map task 25): a `1924` tile wholly outside the Manhattan_Tile_Bounds (the 1924 survey is drawn
+ * for Manhattan only, the owner's choice of 1 Dec 2026). Every `1951` tile in the City_Tile_Bounds is fetched.
+ */
+export function outsideSurvey(addr: TileAddress): boolean {
+  return addr.layer === "1924" && !intersectsBounds(tileExtent(addr.z, addr.x, addr.y), MANHATTAN_TILE_BOUNDS_LOCAL);
 }

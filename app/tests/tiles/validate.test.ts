@@ -25,7 +25,7 @@ describe("validateTileRequest: accepts", () => {
     expect(validateTileRequest(req(16, x, y, { layer }))).toEqual({ ok: true, addr: { layer, z: 16, x, y }, tone: "colour" });
   });
 
-  it.each([11, 18])("both ends of the Proxied_Zoom_Range (z %i)", (z) => {
+  it.each([10, 18])("both ends of the Proxied_Zoom_Range (z %i)", (z) => {
     const { x, y } = tileAt(z, PARK.lon, PARK.lat);
     expect(validateTileRequest(req(z, x, y)).ok).toBe(true);
   });
@@ -64,7 +64,7 @@ describe("validateTileRequest: rejects with 404", () => {
     });
   });
 
-  it.each([10, 19, 0])("z %i outside 11 to 18 as bad_coord", (z) => {
+  it.each([9, 19, 0])("z %i outside 10 to 18 as bad_coord", (z) => {
     expect(validateTileRequest(req(z, 0, 0))).toMatchObject({ ok: false, reason: "bad_coord" });
   });
 

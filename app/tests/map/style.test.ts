@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MANHATTAN_TILE_BOUNDS } from "@/lib/tiles/bounds";
+import { CITY_TILE_BOUNDS } from "@/lib/tiles/bounds";
+import { coverageFilter } from "@/lib/map/layers";
 import { buildStyle, glyphStacksOf, glyphsUrl, MANIFEST_GLYPH_STACKS, type StyleOptions } from "@/lib/map/style";
 
 /** The style for 1951 and for 1924 (one map since 30 Nov 2026, nyc-map task 22: no `today` style). */
@@ -21,6 +22,14 @@ vi.mock("maplibre-gl", () => ({
   addProtocol: (name: string, fn: (p: { url: string }, a: AbortController) => Promise<unknown>) => captured.handlers.set(name, fn),
 }));
 
+
+/** A style with the City_Coverage filters (the one other year-dependent value, nyc-map task 25) taken out. */
+function withoutCoverageFilters<T extends { layers: { id: string }[] }>(s: T): T {
+  const copy = structuredClone(s);
+  for (const l of copy.layers) if (l.id.startsWith("coverage-")) delete (l as { filter?: unknown }).filter;
+  return copy;
+}
+
 describe("buildStyle", () => {
   it("builds 1951 and 1924 with no sprite, an --ink background and one own-origin raster source with v", () => {
     const { then, y1924 } = bothYears({ toneVersion: V, glyphStacks: [] });
@@ -29,16 +38,20 @@ describe("buildStyle", () => {
       expect(style).not.toHaveProperty("sprite");
       expect(style).not.toHaveProperty("glyphs");
       expect(style.layers[0]).toEqual({ id: "background", type: "background", paint: { "background-color": MAP_TOKENS.ink } });
+      // The whole city since 1 Dec 2026 (nyc-map task 25): zoom 10 to 18 over the City_Tile_Bounds.
       expect(style.sources.aerial).toEqual({
         type: "raster",
         tiles: [`po-tile:///api/tiles/${layer}/{z}/{x}/{y}?v=${V}`],
         tileSize: 256,
-        minzoom: 11,
+        minzoom: 10,
         maxzoom: 18,
-        bounds: [...MANHATTAN_TILE_BOUNDS],
+        bounds: [...CITY_TILE_BOUNDS],
       });
+      // The City_Coverage draws the survey of the year: the whole city for 1951, Manhattan for 1924.
+      expect(style.layers.find((l) => l.id === "coverage-outside")).toMatchObject({ filter: coverageFilter("outside", layer) });
+      expect(style.layers.find((l) => l.id === "coverage-edge")).toMatchObject({ filter: coverageFilter("edge", layer) });
     }
-    expect(then.layers.slice(2)).toEqual(y1924.layers.slice(2));
+    expect(withoutCoverageFilters(then).layers.slice(2)).toEqual(withoutCoverageFilters(y1924).layers.slice(2));
   });
 
   it("sets glyphs on both styles only when stacks exist, from our own origin", () => {
@@ -89,6 +102,8 @@ describe("style URLs and the 1951/1924 identity (task 5.6)", () => {
   const ORIGIN = "http://localhost:3000";
   const STACKS = ["inter-tight-600.12345678", "plex-mono-500.3fa2c1d0"];
   const TILE = /^po-tile:\/\/\/api\/tiles\/(1951|1924)\/\{z\}\/\{x\}\/\{y\}\?v=[0-9a-f]{8}$/;
+  /** The City_Coverage file (nyc-map task 25): an immutable own-origin Map_Data file, loaded with the style. */
+  const COVERAGE = /^http:\/\/localhost:3000\/map-data\/coverage\.[0-9a-f]{8}\.json$/;
   const GLYPHS = `${ORIGIN}/map-glyphs/{fontstack}/{range}.pbf`;
 
   /** Every string anywhere in a value that looks like a URL or a path. */
@@ -101,7 +116,7 @@ describe("style URLs and the 1951/1924 identity (task 5.6)", () => {
 
   /** The style with the raster source's tile template removed: all that may differ between the two years. */
   const withoutTiles = (s: ReturnType<typeof buildStyle>) => {
-    const copy = structuredClone(s);
+    const copy = withoutCoverageFilters(structuredClone(s));
     delete (copy.sources.aerial as { tiles?: string[] }).tiles;
     return copy;
   };
@@ -110,12 +125,13 @@ describe("style URLs and the 1951/1924 identity (task 5.6)", () => {
     for (const style of [then, other]) {
       expect(style).not.toHaveProperty("sprite");
       const urls = urlsIn(style);
-      for (const u of urls) expect(u === GLYPHS || TILE.test(u), u).toBe(true);
+      for (const u of urls) expect(u === GLYPHS || TILE.test(u) || COVERAGE.test(u), u).toBe(true);
       expect(urls.filter((u) => TILE.test(u))).toHaveLength(1);
       // Only the raster source has URLs; the overlay sources carry inline GeoJSON, never a `url` or a data URL.
       for (const [id, src] of Object.entries(style.sources)) {
         expect(src, id).not.toHaveProperty("url");
-        if (id !== "aerial") expect(src).toMatchObject({ type: "geojson", data: { type: "FeatureCollection" } });
+        if (id === "coverage") expect(typeof (src as { data: unknown }).data === "string" ? COVERAGE.test((src as { data: string }).data) : (src as { data: { type: string } }).data.type === "FeatureCollection").toBe(true);
+        else if (id !== "aerial") expect(src).toMatchObject({ type: "geojson", data: { type: "FeatureCollection" } });
       }
       if (glyphs) expect(style.glyphs).toBe(GLYPHS);
       else expect(style).not.toHaveProperty("glyphs");

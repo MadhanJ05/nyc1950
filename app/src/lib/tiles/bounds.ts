@@ -13,8 +13,21 @@ export type LonLatBox = readonly [number, number, number, number];
 
 export const MANHATTAN_TILE_BOUNDS: LonLatBox = [-74.028207, 40.693425, -73.895365, 40.886811];
 
-/** The Proxied_Zoom_Range: the zoom levels the Tile_Proxy serves, inclusive. */
-export const PROXIED_ZOOM = { min: 11, max: 18 } as const;
+/**
+ * CITY_TILE_BOUNDS (nyc-map task 25, 1 Dec 2026, Req 63): the bbox of the five boroughs in the committed
+ * `data/ref/nyc_boroughs.json` (TIGER 2024, water to the legal line), grown by 1,000 m on each side by the same formula.
+ * The 1951 survey covers the whole city, so the Tile_Proxy serves both historic layers inside it; the 1924 survey stays
+ * Manhattan-only for now (the owner: "do it only for 1951 for now"), so a 1924 tile outside the Manhattan_Tile_Bounds is
+ * the `--ink` ground with no upstream request, and the City_Coverage draws 1924 on Manhattan alone. The Reverse_Lookup,
+ * the districts, labels, landmarks and photos stay Manhattan's: they keep MANHATTAN_TILE_BOUNDS.
+ */
+export const CITY_TILE_BOUNDS: LonLatBox = [-74.270691, 40.467595, -73.688321, 40.926688];
+
+/**
+ * The Proxied_Zoom_Range: the zoom levels the Tile_Proxy serves, inclusive. 10 from 1 Dec 2026 (was 11): the whole city
+ * fits a phone at camera zoom about 8.9, drawn from tile level round(zoom + 1) = 10.
+ */
+export const PROXIED_ZOOM = { min: 10, max: 18 } as const;
 
 /** Margin added on each side of the outline bbox. */
 export const BOUNDS_GROWTH_M = 1000;

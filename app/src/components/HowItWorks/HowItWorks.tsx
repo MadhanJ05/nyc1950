@@ -16,7 +16,7 @@ const CREDITS: { name: string; url?: string; text: string }[] = [
   { name: "National Archives, 1950 census", url: "https://1950census.archives.gov/", text: "the page images, the enumeration district descriptions and the metadata." },
   { name: "AWS Open Data bucket nara-1950-census", url: "https://registry.opendata.aws/nara-1950-census/", text: "where the page images are fetched from." },
   { name: "U.S. Census Geocoder", url: "https://geocoding.geo.census.gov/geocoder/", text: "address to point." },
-  { name: "Census TIGER/Line 2024", url: "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html", text: "streets, railroads and water, used to rebuild the 1950 district outlines." },
+  { name: "Census TIGER/Line 2024", url: "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html", text: "streets, railroads and water, used to rebuild the 1950 district outlines, and the five boroughs and their waters, which give the map its city line." },
   { name: "City of New York aerial surveys", url: "https://creativecommons.org/licenses/by/4.0/", text: "the 1924 and 1951 photographs of the map, © City of New York, used under CC BY 4.0 (the link is the licence)." },
   { name: "NYC PLUTO 26v3", url: "https://data.cityofnewyork.us/d/64uk-42ks", text: "the year each building there today was built, from NYC Open Data. Only Manhattan lots are used." },
   { name: "1940s Tax Department photographs", url: "https://nycrecords.access.preservica.com/1940s-tax-photographs/", text: "the building photos on the cards, taken 1939 to 1941, Courtesy of the Municipal Archives, City of New York." },
@@ -99,7 +99,10 @@ export function HowItWorksView({ figures }: { figures: readonly BaselineFigure[]
           Colour and the drawn map
         </h2>
         <p className={styles.text} data-map-coverage="">
-          The map covers Manhattan. Boston records remain at their own pages, without the map.
+          The 1951 photograph covers the whole city, all five boroughs; the 1924 photograph is shown for Manhattan only.
+          Everything else on the map is Manhattan&rsquo;s: the 1950 census districts, the street names, the landmarks, the
+          building years and photos, and the census search. Outside the city&rsquo;s line the map is dark, because the
+          city photographed only its own ground. Boston records remain at their own pages, without the map.
         </p>
         <p className={styles.text}>
           The city&rsquo;s old aerial photographs are black and white. The colour you see is an interpretation drawn from map

@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BaseSwitch } from "@/components/map/BaseSwitch";
 import { createMapController } from "@/lib/map/controller";
+import { coverageFilter } from "@/lib/map/layers";
 import { RASTER_SOURCE_ID } from "@/lib/map/style";
 import { tileTemplate } from "@/lib/map/tileUrl";
 import { attachYear } from "@/lib/map/year";
@@ -49,9 +50,12 @@ describe("attachYear", () => {
     document.body.appendChild(shell);
     const src = { tiles: [tileTemplate("1951", TV)], setTiles: vi.fn((t: string[]) => void (src.tiles = t)) };
     const handlers = new Map<string, () => void>();
+    const filters = new Map<string, unknown>();
     const map = {
       getContainer: () => container,
       getSource: (id: string) => (id === RASTER_SOURCE_ID ? src : undefined),
+      getLayer: (id: string) => (id.startsWith("coverage-") ? { id } : undefined),
+      setFilter: (id: string, f: unknown) => void filters.set(id, f),
       isStyleLoaded: () => true,
       on: (t: string, f: () => void) => void handlers.set(t, f),
       off: (t: string) => void handlers.delete(t),
@@ -60,9 +64,13 @@ describe("attachYear", () => {
     const off = attachYear(map as never, c, { toneVersion: TV });
     expect(shell.dataset.year).toBe("1951");
     expect(src.setTiles).not.toHaveBeenCalled();
+    expect(filters.get("coverage-outside")).toEqual(coverageFilter("outside", "1951"));
     c.setThen("1924");
     expect(shell.dataset.year).toBe("1924");
     expect(src.tiles).toEqual([tileTemplate("1924", TV)]);
+    // The City_Coverage follows the year (nyc-map task 25): the whole city for 1951, Manhattan for 1924.
+    expect(filters.get("coverage-outside")).toEqual(coverageFilter("outside", "1924"));
+    expect(filters.get("coverage-edge")).toEqual(coverageFilter("edge", "1924"));
     c.setThen("1951");
     expect(src.tiles).toEqual([tileTemplate("1951", TV)]);
     off();

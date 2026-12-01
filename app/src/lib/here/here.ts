@@ -18,7 +18,7 @@ import { pointInPolygon } from "../resolver/geometry";
 import type { Bbl, LotIndex } from "../lot/lotIndex";
 import { lotPoints, type LotPoint } from "../lot/lotPoints";
 import { buildGrid, nearestLot, type ReverseGrid } from "../lot/reverseGrid";
-import { MANHATTAN_TILE_BOUNDS } from "../tiles/bounds";
+import { CITY_TILE_BOUNDS } from "../tiles/bounds";
 import { format, normalize } from "../resolver/streetKey";
 
 export interface HereLot {
@@ -41,6 +41,12 @@ export interface HereDistrict {
 }
 
 export interface HereResponse {
+  /**
+   * The borough the tapped spot (or the Lot_Point) lies in, from the five borough polygons of nyc_boroughs.json (water
+   * to the legal line), or null outside New York City (nyc-map task 25: the 1951 aerial covers the whole city, the 1950
+   * census on the map covers Manhattan). Absent from an answer built without the borough data.
+   */
+  borough?: string | null;
   lot: HereLot | null;
   /** Every Manhattan outline containing the Lot_Point centroid (or the position when `lot` is null), by ED. */
   districts: HereDistrict[];
@@ -65,15 +71,40 @@ export function roundPosition(v: number): number {
   return r / s + 0; // + 0 turns -0 into 0
 }
 
-/** True when the position lies inside the Manhattan_Tile_Bounds, edges included. */
+/**
+ * True when the position lies inside the City_Tile_Bounds, edges included (the Manhattan_Tile_Bounds until 1 Dec 2026:
+ * the map now shows the whole city, so a tap anywhere on it gets an answer; only Manhattan has lots and districts).
+ */
 export function insideTileBounds(lat: number, lon: number): boolean {
-  const [w, s, e, n] = MANHATTAN_TILE_BOUNDS;
+  const [w, s, e, n] = CITY_TILE_BOUNDS;
   return lon >= w && lon <= e && lat >= s && lat <= n;
+}
+
+/** One borough of nyc_boroughs.json: its name and its rings (even-odd), [lon, lat]. */
+export interface Borough {
+  name: string;
+  rings: readonly (readonly (readonly [number, number])[])[];
+}
+
+/** The borough holding (lat, lon) by the even-odd rule over each borough's rings, or null (outside the city). */
+export function boroughAt(boroughs: readonly Borough[], lat: number, lon: number): string | null {
+  for (const b of boroughs) {
+    let inside = false;
+    for (const ring of b.rings) {
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i];
+        const [xj, yj] = ring[j];
+        if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+      }
+    }
+    if (inside) return b.name;
+  }
+  return null;
 }
 
 /**
  * Validates a Here_Route query (Req 43.5): exactly `lat` and `lon`, each once, each matching COORD_RE, the
- * position inside the Manhattan_Tile_Bounds; or exactly `bbl`, once, matching BBL_RE. Any other key, a repeated
+ * position inside the City_Tile_Bounds (amended 1 Dec 2026); or exactly `bbl`, once, matching BBL_RE. Any other key, a repeated
  * key, a missing partner or `bbl` mixed with `lat`/`lon` is a bad request. The position is returned rounded to
  * 5 decimals; the bounds are checked on the value as written.
  */
@@ -110,6 +141,8 @@ export interface HereExtras {
   /** The Landmark_Set server copy (`data/landmarks.json`, task 7.x): Point landmarks and Neighbourhood points. */
   landmarks?: { id: string; name: string; geometry: { type: string; coordinates: unknown } }[];
   neighbourhoods?: { id: string; name_1950: string; name_today: string | null; point: [number, number] }[];
+  /** The five boroughs (`data/nyc_boroughs.json`, nyc-map task 25). Absent: no `borough` in the answer. */
+  boroughs?: Borough[];
 }
 
 export const NO_EXTRAS: HereExtras = Object.freeze({ vanished: [], renames: [], landmarks: [], neighbourhoods: [] }) as HereExtras;
@@ -219,7 +252,15 @@ function hereLot(p: LotPoint, extras: HereExtras): HereLot {
 
 function answerFor(data: HereData, p: LotPoint | null, lat: number, lon: number): HereResponse {
   const at = p === null ? { lat, lon } : { lat: p.lat, lon: p.lon };
+  const boroughs = data.extras.boroughs;
+  if (boroughs && p === null) {
+    // The whole city is on the map (nyc-map task 25), the 1950 census on it is Manhattan's: a spot in another borough or
+    // outside the city gets its borough and nothing of Manhattan's (no nearest Manhattan neighbourhood or landmark).
+    const borough = boroughAt(boroughs, lat, lon);
+    if (borough !== "Manhattan") return { borough, lot: null, districts: [], neighbourhood: null, landmark: null, vanished: null };
+  }
   return {
+    ...(boroughs ? { borough: p === null ? boroughAt(boroughs, lat, lon) : "Manhattan" } : {}),
     lot: p === null ? null : hereLot(p, data.extras),
     districts: districtsAt(data.manhattan, at.lat, at.lon),
     neighbourhood: neighbourhoodAt(data.extras, at.lat, at.lon),

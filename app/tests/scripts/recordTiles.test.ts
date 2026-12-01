@@ -5,6 +5,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { CITY_TILE_BOUNDS } from "@/lib/tiles/bounds";
+import { outsideSurvey } from "@/lib/tiles/validate";
 import {
   buildPlan,
   type FetchLike,
@@ -70,15 +72,18 @@ describe("Tile_Recorder plan (Req 11.4, 11.5)", () => {
   it("holds every tile of every camera for its layers, and 1924 only at landing cameras", () => {
     const set = new Set(plan.tiles);
     for (const c of plan.cameras) {
-      const xyz = tilesForCamera(c.camera, VIEWPORTS[c.viewport], c.levels, c.padding);
+      // Over the City_Tile_Bounds since 1 Dec 2026; a 1924 tile off Manhattan is the ink ground, never a fixture (task 25).
+      const xyz = tilesForCamera(c.camera, VIEWPORTS[c.viewport], c.levels, c.padding, CITY_TILE_BOUNDS);
       expect(xyz.length).toBe(c.tile_count);
-      for (const layer of c.layers) for (const t of xyz) expect(set.has(tileKey({ layer, ...t }))).toBe(true);
+      for (const layer of c.layers) {
+        for (const t of xyz) expect(set.has(tileKey({ layer, ...t }))).toBe(!outsideSurvey({ layer, ...t }));
+      }
       expect(c.layers.includes("1924")).toBe(c.area === "eastVillage" || c.area === "sanJuanHill");
     }
     const landing1924 = new Set(
       plan.cameras
         .filter((c) => c.area === "eastVillage" || c.area === "sanJuanHill")
-        .flatMap((c) => tilesForCamera(c.camera, VIEWPORTS[c.viewport], c.levels, c.padding).map((t) => tileKey({ layer: "1924", ...t }))),
+        .flatMap((c) => tilesForCamera(c.camera, VIEWPORTS[c.viewport], c.levels, c.padding, CITY_TILE_BOUNDS).map((t) => tileKey({ layer: "1924", ...t }))),
     );
     for (const k of plan.tiles.filter((k) => k.startsWith("1924/"))) expect(landing1924.has(k)).toBe(true);
   });
@@ -126,14 +131,16 @@ describe("Tile_Recorder plan (Req 11.4, 11.5)", () => {
   it("covers the Home_Camera, both Demo_Areas and 200 W 63rd St at both Viewports", () => {
     const ids = plan.cameras.map((c) => c.id).sort();
     for (const vc of ["mobile", "desktop"]) {
-      for (const a of ["home", "74-e-7th-st", "331-e-6th-st", "san-juan-hill-frame", "200-w-63rd-st"]) {
+      for (const a of ["home", "74-e-7th-st", "331-e-6th-st", "san-juan-hill-frame", "200-w-63rd-st", "city"]) {
         expect(ids).toContain(`${a}-${vc}`);
       }
     }
     for (const c of plan.cameras) {
       if (c.id.startsWith("74-") || c.id.startsWith("331-")) expect(c.camera.zoom).toBeGreaterThanOrEqual(16);
       if (c.id.startsWith("200-")) expect(c.camera.zoom).toBeLessThanOrEqual(16);
-      for (const z of c.levels) expect(z >= 11 && z <= 18).toBe(true);
+      for (const z of c.levels) expect(z >= 10 && z <= 18).toBe(true);
+      // The whole city at the zoom-out limit (nyc-map task 25).
+      if (c.id.startsWith("city-")) expect(c.layers).toEqual(["1951"]);
     }
   });
 });

@@ -23,6 +23,10 @@ export const PLACE_TEXT = {
   noLot: "No building lot here",
   noLotBody: "No lot centre lies within 50 m of this spot.",
   outside: "Outside the 1950 districts",
+  /** A spot in another borough (nyc-map task 25): the aerial is citywide, the census on the map is Manhattan's. */
+  otherBoroughBody: "The 1951 aerial shows the whole city. The 1950 census on this map covers Manhattan only.",
+  outsideCity: "Outside New York City",
+  outsideCityBody: "The 1951 city survey stops at the city line.",
   error: "This spot couldn't be looked up right now.",
   action: "See who lived here in April 1950",
   close: "Close",
@@ -55,6 +59,15 @@ export function districtsLine(eds: readonly string[]): string {
   return `In 1950: districts ${eds.slice(0, -1).join(", ")} and ${eds[eds.length - 1]}`;
 }
 
+/**
+ * Where an answer with no lot lies when it is not in Manhattan (nyc-map task 25): "borough" for another borough,
+ * "city" for outside New York City, null for Manhattan or an answer without borough data.
+ */
+export function awayFromManhattan(answer: HereResponse): "borough" | "city" | null {
+  if (answer.lot || answer.borough === undefined || answer.borough === "Manhattan") return null;
+  return answer.borough === null ? "city" : "borough";
+}
+
 /** The heading of a lot: the Address_Phrase of its Display_Address, a range with an en dash (Req 44.1, 44.4). */
 export function lotHeading(address: string): string {
   return addressPhrase(address.replace(/^(\d+)-(\d+)\b/, "$1–$2"));
@@ -81,6 +94,8 @@ export function PlaceBody({
 }) {
   if (state === "pending") return null;
   if (state === "error" || !answer) return <p className={styles.text}>{PLACE_TEXT.error}</p>;
+  const away = awayFromManhattan(answer);
+  if (away) return <p className={styles.text}>{away === "city" ? PLACE_TEXT.outsideCityBody : PLACE_TEXT.otherBoroughBody}</p>;
   const lot = answer.lot;
   const year = lot ? placeYearText(lot) : "";
   return (
@@ -165,7 +180,11 @@ export function PlaceCard({ world = "home", segments = null }: { world?: MapWorl
         : state === "no_lot"
           ? PLACE_TEXT.noLot
           : state === "outside"
-            ? PLACE_TEXT.outside
+            ? answer && awayFromManhattan(answer) === "borough"
+              ? (answer.borough as string)
+              : answer && awayFromManhattan(answer) === "city"
+                ? PLACE_TEXT.outsideCity
+                : PLACE_TEXT.outside
             : PLACE_TEXT.error;
   return (
     <section className={styles.card} aria-labelledby="place-heading" data-place-card={state}>

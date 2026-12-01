@@ -53,6 +53,9 @@ import {
   type Padding,
   type ViewportClass,
 } from "../src/lib/map/camera";
+import { surveyMinZoom } from "../src/lib/map/mapOptions";
+import { CITY_TILE_BOUNDS } from "../src/lib/tiles/bounds";
+import { outsideSurvey } from "../src/lib/tiles/validate";
 import { lotEntryFromTuple, lotKey, type LotEntry } from "../src/lib/lot/lotIndex";
 import { districtLabelText } from "../src/lib/map/overlay";
 import { searchCamera } from "../src/lib/map/searchOnMap";
@@ -90,7 +93,14 @@ export const ESTIMATE = {
 
 // ---------- Inputs ----------
 
-export type AreaId = "home" | "eastVillage" | "sanJuanHill" | "landmarkFixture" | "screens";
+export type AreaId = "home" | "eastVillage" | "sanJuanHill" | "landmarkFixture" | "screens" | "city";
+
+/**
+ * The whole-city camera (nyc-map task 25): the 1951 survey's City_Tile_Bounds centred, at the zoom-out limit of each
+ * Viewport. The `map-city` Screenshot_Set entry jumps here (its camera action asks for zoom 8.5; the island stops at
+ * `surveyMinZoom`).
+ */
+export const CITY_CAMERA = Object.freeze({ lon: -73.979506, lat: 40.697142 });
 
 /** The committed positions the plan is computed from (no geocoder call). */
 export interface PlanInputs {
@@ -349,6 +359,15 @@ export function planCameras(inputs: PlanInputs): Omit<PlannedCamera, "levels" | 
       camera: { lon: inputs.compareLandmark[0], lat: inputs.compareLandmark[1], zoom: COMPARE_LANDMARK.zoom },
       padding: half,
     });
+    // nyc-map task 25: the whole city at the zoom-out limit (the `map-city` screen), Map_Home's `peek` padding.
+    out.push({
+      id: `city-${vc}`,
+      area: "city",
+      viewport: vc,
+      layers: HOME_LAYERS,
+      camera: { ...CITY_CAMERA, zoom: surveyMinZoom("1951", v) },
+      padding: mapPadding(v, "peek"),
+    });
     // Task 19.2: the screens no camera above covers. The explore camera is a jump on Map_Home, whose padding is the
     // controller's starting sheet (`peek`; the desktop panel padding does not depend on it).
     out.push({
@@ -374,11 +393,13 @@ export function buildPlan(inputs: PlanInputs): TilePlan {
   const perArea = new Map<AreaId, Set<string>>();
   const cameras: PlannedCamera[] = planCameras(inputs).map((c) => {
     const levels = tileLevelsFor(c.camera.zoom);
-    const xyz = tilesForCamera(c.camera, VIEWPORTS[c.viewport], levels, c.padding);
+    // The 1951 survey covers the whole city (nyc-map task 25); a 1924 tile off Manhattan is the ink ground with no fixture.
+    const xyz = tilesForCamera(c.camera, VIEWPORTS[c.viewport], levels, c.padding, CITY_TILE_BOUNDS);
     const area = perArea.get(c.area) ?? new Set<string>();
     perArea.set(c.area, area);
     for (const layer of c.layers) {
       for (const t of xyz) {
+        if (outsideSurvey({ layer, ...t })) continue;
         const k = tileKey({ layer, ...t });
         all.add(k);
         area.add(k);

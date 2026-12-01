@@ -108,6 +108,34 @@
     "note": "Explore by labels (nyc-map task 6.18): the East Village at zoom 16 with its 1950 Street_Labels (Plex Mono capitals on an ink halo) and the District_Layer outlines. Viewport shot."
   },
   {
+    "screen": "map-city",
+    "state": "whole-city",
+    "path": "/",
+    "world": "main",
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.979506,
+        "lat": 40.697142,
+        "zoom": 8.5
+      }
+    ],
+    "note": "The whole city (nyc-map task 25, 1 Dec 2026): the 1951 aerial of all five boroughs at the zoom-out limit (the camera asks for 8.5, the island stops where the city fits), on the --ink ground with a soft edge at the city line and the open sea. Viewport shot."
+  },
+  {
     "screen": "map-photo-z13",
     "state": "colour",
     "path": "/",

@@ -3,7 +3,7 @@
 //
 // Subject: `validateTileRequest` (src/lib/tiles/validate.ts), compared with an oracle written here from the
 // requirement text, independent of the module: the layer is one of `1951`, `1924`, `today`; z, x and y are
-// Canonical_Integers (ASCII digits, no sign, no leading zero except `0`, at most 6 digits); z is 11 to 18; x and y
+// Canonical_Integers (ASCII digits, no sign, no leading zero except `0`, at most 6 digits); z is 10 to 18; x and y
 // are 0 to 2^z - 1; every query key is `v`; and the tile's lon/lat extent overlaps the Manhattan_Tile_Bounds with a
 // positive area (edge or corner contact does not count).
 //
@@ -27,7 +27,7 @@
 // PROPERTY_SEED=<the printed integer>. PROPERTY_QUICK=1 uses a fixed seed and fewer runs.
 import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MANHATTAN_TILE_BOUNDS } from "@/lib/tiles/bounds";
+import { CITY_TILE_BOUNDS, MANHATTAN_TILE_BOUNDS } from "@/lib/tiles/bounds";
 import { handleTileRequest } from "@/lib/tiles/proxy";
 import { validateTileRequest } from "@/lib/tiles/validate";
 
@@ -60,7 +60,8 @@ console.info(`Property 4 (validate.property.test.ts): fast-check seed = ${SEED} 
 // ---------- oracle (independent of validate.ts and bounds.ts' tileExtent/intersectsBounds) ----------
 
 const ORACLE_LAYERS = new Set(["1951", "1924", "today"]);
-const [BW, BS, BE, BN] = MANHATTAN_TILE_BOUNDS;
+// The City_Tile_Bounds since 1 Dec 2026 (nyc-map task 25: the 1951 aerial covers the whole city).
+const [BW, BS, BE, BN] = CITY_TILE_BOUNDS;
 
 function oracleCanonical(s: string): number | null {
   if (s.length === 0 || s.length > 6) return null;
@@ -75,12 +76,17 @@ function rowLat(z: number, j: number): number {
   return (180 / Math.PI) * Math.atan(Math.sinh(mercY));
 }
 
-function oracleInBounds(z: number, x: number, y: number): boolean {
+function oracleInBounds(z: number, x: number, y: number, [bw, bs, be, bn]: readonly number[] = [BW, BS, BE, BN]): boolean {
   const west = (x / 2 ** z) * 360 - 180;
   const east = ((x + 1) / 2 ** z) * 360 - 180;
   const north = rowLat(z, y);
   const south = rowLat(z, y + 1);
-  return west < BE && east > BW && south < BN && north > BS;
+  return west < be && east > bw && south < bn && north > bs;
+}
+
+/** An accepted 1924 tuple wholly outside the Manhattan_Tile_Bounds: the ink ground, nothing fetched (task 25). */
+function oracleOutsideSurvey(t: Tuple): boolean {
+  return t.layer === "1924" && !oracleInBounds(Number(t.z), Number(t.x), Number(t.y), MANHATTAN_TILE_BOUNDS);
 }
 
 interface Tuple {
@@ -97,7 +103,7 @@ function oracleAccepts(t: Tuple): boolean {
   const x = oracleCanonical(t.x);
   const y = oracleCanonical(t.y);
   if (z === null || x === null || y === null) return false;
-  if (z < 11 || z > 18) return false;
+  if (z < 10 || z > 18) return false;
   if (x > 2 ** z - 1 || y > 2 ** z - 1) return false;
   if (t.searchKeys.some((k) => k !== "v")) return false;
   return oracleInBounds(z, x, y);
@@ -114,7 +120,7 @@ function tileAt(z: number, lon: number, lat: number): { x: number; y: number } {
   return { x: Math.min(Math.max(x, 0), n - 1), y: Math.min(Math.max(y, 0), n - 1) };
 }
 
-const zoomArb = fc.integer({ min: 11, max: 18 });
+const zoomArb = fc.integer({ min: 10, max: 18 });
 /** A fraction strictly inside (0, 1). */
 const fracArb = fc.double({ min: 0.001, max: 0.999, noNaN: true });
 
@@ -311,7 +317,7 @@ const EXAMPLE_TUPLES: Tuple[] = [
       (s) => ({ ...BASE, [k]: s }),
     ),
   ),
-  { ...BASE, z: "10", x: "301", y: "384" },
+  { ...BASE, z: "9", x: "150", y: "192" },
   { ...BASE, z: "19", x: "154394", y: "197088" },
   { ...BASE, x: "65536" },
   { ...BASE, y: "65536" },
@@ -418,6 +424,12 @@ async function checkHandler(t: Tuple, envCase: EnvCase, key: string, method: str
   }
   if (envCase === "refused") {
     expect(res.status).toBe(503);
+    expect(spy).toHaveBeenCalledTimes(0);
+  } else if (oracleOutsideSurvey(t)) {
+    // nyc-map task 25: the 1924 survey is drawn for Manhattan only; off it, the ink ground with no upstream request.
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("image/jpeg");
+    expect(res.headers.get("x-tile-fallback")).toBeNull();
     expect(spy).toHaveBeenCalledTimes(0);
   } else if (envCase === "nokey") {
     expect(res.status).toBe(200);

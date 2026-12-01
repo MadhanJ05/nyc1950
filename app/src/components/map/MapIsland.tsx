@@ -26,7 +26,9 @@ import { useEffect, useRef, useState } from "react";
 import { HOME_CAMERA, mapPadding, tileLevelsFor, tilesForCamera, viewportClass, type Viewport } from "@/lib/map/camera";
 import { getMapController, type FlyRequest, type MapController, type SearchOverlay } from "@/lib/map/controller";
 import { ESTIMATED_RING_ICON } from "@/lib/map/layers";
-import { clampCentre, developMs, initialThenCamera, mapWorkerPath, thenMapOptions } from "@/lib/map/mapOptions";
+import { CITY_TILE_BOUNDS } from "@/lib/tiles/bounds";
+import { addImageResolver } from "@/lib/map/imageResolver";
+import { clampCentre, developMs, initialThenCamera, mapWorkerPath, surveyBounds, surveyMinZoom, thenMapOptions } from "@/lib/map/mapOptions";
 import { viewFallbackNoticeShown, type MapFailure } from "@/lib/map/notice";
 import { parseCameraQuery } from "@/lib/map/cameraUrl";
 import { MAP_DATA_SOURCE } from "@/lib/map/dataGate";
@@ -122,7 +124,7 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
       const zoom = map.getZoom();
       const p = map.getPadding();
       const padding = { top: p.top ?? 0, right: p.right ?? 0, bottom: p.bottom ?? 0, left: p.left ?? 0 };
-      const view = tilesForCamera({ lon: c.lng, lat: c.lat, zoom }, viewportOf(container), tileLevelsFor(zoom), padding);
+      const view = tilesForCamera({ lon: c.lng, lat: c.lat, zoom }, viewportOf(container), tileLevelsFor(zoom), padding, CITY_TILE_BOUNDS);
       const shown = viewFallbackNoticeShown(results, view.map((t) => ({ layer: thenYear, ...t })));
       if (shown !== noticeShown) {
         noticeShown = shown;
@@ -146,12 +148,15 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
     controller.setBase(url.base);
     const camera = world === "home" && url.camera ? url.camera : initialThenCamera(world, controller.getState().camera, v0);
     const style = buildStyle({ year: thenYear, toneVersion, rasterFadeMs: 0, base: controller.getState().base });
+    // The survey in view sets how far the camera can go (nyc-map task 25): the whole city for 1951, Manhattan for 1924;
+    // zooming out stops where the survey fits the visible map area. Updated on a year change and on resize.
+    const limits = { bounds: surveyBounds(controller.getState().then), minZoom: surveyMinZoom(controller.getState().then, v0) };
     let map: MapLibreMap;
     try {
       map = new MapLibreMap({
         ...thenMapOptions({ container, style, camera }),
         transformConstrain: (lngLat, zoom) => {
-          const c = clampCentre(lngLat.lng, lngLat.lat, zoom);
+          const c = clampCentre(lngLat.lng, lngLat.lat, zoom, limits.bounds, limits.minZoom);
           return { center: new LngLat(c.lon, c.lat), zoom: c.zoom };
         },
       });
@@ -163,6 +168,14 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
     }
     mapRef.current = map;
     map.setPadding(mapPadding(v0, controller.getState().sheet));
+    const applyLimits = (): void => {
+      const year = controller.getState().then;
+      limits.bounds = surveyBounds(year);
+      limits.minZoom = surveyMinZoom(year, viewportOf(container));
+      map.setMinZoom(limits.minZoom);
+    };
+    applyLimits();
+    const offLimits = controller.subscribeTo((s) => s.then, applyLimits);
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
 
@@ -191,6 +204,7 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
     });
     map.on("resize", () => {
       map.setPadding(mapPadding(viewportOf(container), controller.getState().sheet));
+      applyLimits();
       schedule();
     });
     map.on("webglcontextlost", () => callbacks.current.onFailure("context"));
@@ -225,9 +239,11 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
 
     // The search overlay (Req 13.4, 13.5, 13.9, 13.13): the controller's overlay goes to the GeoJSON sources by
     // setData, on every style load and every overlay change. No click or hover handler on these layers: nothing selects.
-    map.on("styleimagemissing", (e) => {
-      if (e.id === ESTIMATED_RING_ICON && !map.hasImage(e.id)) map.addImage(e.id, estimatedRingImage(2), { pixelRatio: 2 });
-    });
+    const addRing = (id: string): void => {
+      if (id === ESTIMATED_RING_ICON && !map.hasImage(id)) map.addImage(id, estimatedRingImage(2), { pixelRatio: 2 });
+    };
+    map.on("styleimagemissing", (e) => addRing(e.id));
+    addImageResolver(map, addRing);
     const paintOverlay = (): void => drawOverlay(map, overlayData(controller.getState().overlay));
     // Before the style has loaded there is no source, so `drawOverlay` does nothing and `style.load` paints it.
     map.on("style.load", paintOverlay);
@@ -282,6 +298,7 @@ export default function MapIsland({ toneVersion, world, onFailure, onFallbackNot
       disposed = true;
       offLive?.();
       offFly();
+      offLimits();
       offBaseUrl();
       offLandmarks();
       if (backdrop) {

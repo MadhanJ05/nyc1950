@@ -49,6 +49,19 @@ export const MAP_DATA_SOURCES = [
 /** GeoJSON options of every Map_Data source (task 6.13). */
 export const MAP_DATA_SOURCE_OPTIONS = Object.freeze({ maxzoom: 16, buffer: 64, tolerance: 0.375 });
 
+/** The City_Coverage source (nyc-map task 25): the committed `coverage` Map_Data file, loaded with the style. */
+export const COVERAGE_SOURCE = "coverage";
+export const COVERAGE_LAYERS = ["coverage-outside", "coverage-edge"] as const;
+/**
+ * The soft edge of the City_Coverage: the `--ink` fades out over this many px inside the survey's edge, `fadePx` from
+ * zoom 14 and `fadeMinPx` at zoom 9 and below, linear between.
+ */
+export const COVERAGE_EDGE = Object.freeze({ fadePx: 10, fadeMinPx: 3 });
+/** The features of one City_Coverage layer for a year (`k` "outside" or "edge", `y` "1951" or "1924"). */
+export function coverageFilter(k: "outside" | "edge", year: "1951" | "1924"): ["all", ["==", ["get", "k"], string], ["==", ["get", "y"], string]] {
+  return ["all", ["==", ["get", "k"], k], ["==", ["get", "y"], year]];
+}
+
 /** The invisible icon the size of the Pin and its measured Pin_Tag (design 5.1, layer 15), set by `updateImage`. */
 export const PIN_BLOCKER_ICON = "po-pin-blocker";
 
@@ -81,6 +94,8 @@ export const LAYER_ORDER = Object.freeze([
   "map-avenue",
   "map-rail",
   "map-el",
+  "coverage-outside",
+  "coverage-edge",
   "districts-explore",
   "search-district-fill",
   "search-district-line",
@@ -484,6 +499,29 @@ function layerSpecs(stacks: GlyphStacks): Partial<Record<LayerId, LayerSpecifica
     ...text,
     ...drawn,
     ...places,
+    // The City_Coverage (nyc-map task 25, Req 63): the `--ink` ground outside the survey in view (the whole city for
+    // 1951, Manhattan for 1924), over both Bases, with a soft edge: an `--ink` line on the coverage's rings whose blur
+    // equals its half width, so it fades from the line to nothing COVERAGE_EDGE.fadePx inside. `buildStyle` sets the year.
+    "coverage-outside": {
+      id: "coverage-outside",
+      type: "fill",
+      source: COVERAGE_SOURCE,
+      filter: coverageFilter("outside", "1951"),
+      paint: { "fill-color": T.ink, "fill-antialias": false },
+    },
+    "coverage-edge": {
+      id: "coverage-edge",
+      type: "line",
+      source: COVERAGE_SOURCE,
+      filter: coverageFilter("edge", "1951"),
+      layout: { ...ROUND },
+      paint: {
+        "line-color": T.ink,
+        // Narrower zoomed out, where a wide fade on a marshy shore draws dark spikes into the land.
+        "line-width": ["interpolate", ["linear"], ["zoom"], 9, 2 * COVERAGE_EDGE.fadeMinPx, 14, 2 * COVERAGE_EDGE.fadePx] as never,
+        "line-blur": ["interpolate", ["linear"], ["zoom"], 9, COVERAGE_EDGE.fadeMinPx, 14, COVERAGE_EDGE.fadePx] as never,
+      },
+    },
     "districts-explore": {
       id: "districts-explore",
       type: "line",
