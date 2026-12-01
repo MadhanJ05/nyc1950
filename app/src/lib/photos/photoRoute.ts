@@ -28,8 +28,13 @@ export const SEARCH_TIMEOUT_MS = 8000;
 export const DOWNLOAD_TIMEOUT_MS = 15000;
 export const SEARCH_MAX_BYTES = 2 * 1024 * 1024;
 export const DOWNLOAD_MAX_BYTES = 10 * 1024 * 1024;
-/** Archive lookups per UTC day across all instances (counted in the Photo_Store). */
-export const DAILY_FETCH_CAP = 3000;
+/**
+ * Archive lookups per UTC day across all instances (counted in the Photo_Store). 800, not 3,000 (1 Dec 2026): a resize
+ * costs about 0.25 s of CPU, so even a crawler at the cap every day stays near 1.7 CPU-hours a month, well inside the
+ * Vercel Hobby plan's 4, and the site can't be paused for judges by photo traffic. A resized photo is CDN-cached for a
+ * year, so repeat taps never count.
+ */
+export const DAILY_FETCH_CAP = 800;
 /** Archive lookups at once on one instance, and how many may wait for a turn. */
 export const MAX_IN_FLIGHT = 4;
 export const MAX_WAITING = 24;
