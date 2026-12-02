@@ -1295,7 +1295,7 @@ Terms added 2 Dec 2026 (Requirement 67, Walk the block):
 
 ### Requirement 66: 1950 New York (the name and the first screen)
 
-**[Added 2 Dec 2026, owner direction "now we developed, a google map of 1950. Now our niche should not be a previous occupant. from here we should smart pivot to a winning finish of our project".]** The owner chose the name **1950 New York** for the site, video and Devpost, and approved the new address nyc1950.vercel.app (already live; previous-occupants.vercel.app stays). The census household stays as the richest content of a Manhattan Place_Card, but it is no longer the product's headline. Judge every requirement by one question: "Would this feel like Google Maps, set in 1950?"
+**[Added 2 Dec 2026, owner direction "now we developed, a google map of 1950. Now our niche should not be a previous occupant. from here we should smart pivot to a winning finish of our project".]** The owner chose the name **1950 New York** for the site, video and Devpost, and approved the new address nyc1950.vercel.app (already live; previous-occupants.vercel.app was removed from the project on the owner's direction the same evening, so nyc1950.vercel.app is the only address). The census household stays as the richest content of a Manhattan Place_Card, but it is no longer the product's headline. Judge every requirement by one question: "Would this feel like Google Maps, set in 1950?"
 
 **User Story:** As a visitor, I want the site to feel like Google Maps of 1950 New York from the moment it loads, so that I know I'm exploring the city as it was in 1950.
 

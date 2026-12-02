@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Tile warm-up after a deploy (nyc-map task 25.6, 1 Dec 2026).
 //
-//   node scripts/warm-tiles.mjs https://previous-occupants.vercel.app
+//   node scripts/warm-tiles.mjs https://nyc1950.vercel.app
 //
 // A new Vercel deployment starts with an empty CDN cache for the Tile_Proxy, and a first tile costs about 1.5 s
 // (the NYC tile service plus the Tone_Map), so the first visitor after a deploy watched the map fill in slowly. This
@@ -59,7 +59,7 @@ export async function liveToneVersion(base) {
 async function main() {
   const base = process.argv[2];
   if (!base || !/^https?:\/\/[^/]+\/?$/.test(base)) {
-    console.error("usage: node scripts/warm-tiles.mjs <origin, e.g. https://previous-occupants.vercel.app>");
+    console.error("usage: node scripts/warm-tiles.mjs <origin, e.g. https://nyc1950.vercel.app>");
     process.exit(2);
   }
   const v = await liveToneVersion(base);

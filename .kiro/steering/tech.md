@@ -4,7 +4,7 @@ inclusion: always
 # Tech stack and constraints
 
 ## Runtime app
-- **Framework:** Next.js (App Router) + TypeScript, deployed on Vercel Hobby (free). After every production deploy, run `node scripts/warm-tiles.mjs https://previous-occupants.vercel.app` (nyc-map Req 63.9): a new deployment starts with an empty tile cache, and the script fills the first views' 240 tiles so the first visitor does not wait.
+- **Framework:** Next.js (App Router) + TypeScript, deployed on Vercel Hobby (free). After every production deploy, run `node scripts/warm-tiles.mjs https://nyc1950.vercel.app` (nyc-map Req 63.9): a new deployment starts with an empty tile cache, and the script fills the first views' 240 tiles so the first visitor does not wait.
 - **Server-side work in route handlers (Node runtime):**
   - geocoding;
   - point-in-polygon district lookup;
