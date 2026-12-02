@@ -21,11 +21,15 @@ export interface PhotoStore {
   putRecord(bbl: string, value: string): Promise<void>;
   /** Counts one archive fetch on `day` (YYYY-MM-DD) and returns the day's count so far. */
   countFetch(day: string): Promise<number>;
+  /** Generic value store with TTL. */
+  putValue(key: string, value: string, ttlSeconds: number): Promise<void>;
+  getValue(key: string): Promise<string | null>;
 }
 
 export class MemoryPhotoStore implements PhotoStore {
   private readonly records = new Map<string, { value: string; until: number }>();
   private readonly days = new Map<string, number>();
+  private readonly values = new Map<string, { value: string; until: number }>();
   constructor(private readonly now: () => number = Date.now) {}
 
   async getRecord(bbl: string): Promise<string | null> {
@@ -45,8 +49,25 @@ export class MemoryPhotoStore implements PhotoStore {
   async countFetch(day: string): Promise<number> {
     const n = (this.days.get(day) ?? 0) + 1;
     this.days.set(day, n);
-    for (const d of this.days.keys()) if (d < day) this.days.delete(d);
+    // Older days of the same counter only: the thumbnail counter (`thumb:<date>`) and the photo counter (`<date>`) live
+    // side by side, and a text comparison across the two would drop one of them.
+    const prefix = day.slice(0, day.length - 10);
+    for (const d of this.days.keys()) if (d.length === day.length && d.startsWith(prefix) && d < day) this.days.delete(d);
     return n;
+  }
+
+  async putValue(key: string, value: string, ttlSeconds: number): Promise<void> {
+    this.values.set(key, { value, until: this.now() + ttlSeconds * 1000 });
+  }
+
+  async getValue(key: string): Promise<string | null> {
+    const r = this.values.get(key);
+    if (!r) return null;
+    if (r.until <= this.now()) {
+      this.values.delete(key);
+      return null;
+    }
+    return r.value;
   }
 }
 
@@ -108,6 +129,23 @@ export class UpstashPhotoStore implements PhotoStore {
       throw new Error("store_reply");
     } catch {
       return this.fallback.countFetch(day);
+    }
+  }
+
+  async putValue(key: string, value: string, ttlSeconds: number): Promise<void> {
+    try {
+      await this.post("", ["SET", `${PHOTO_KEY_PREFIX}${key}`, value, "EX", String(ttlSeconds)]);
+    } catch {
+      /* lost writes are acceptable */
+    }
+  }
+
+  async getValue(key: string): Promise<string | null> {
+    try {
+      const r = (await this.post("", ["GET", `${PHOTO_KEY_PREFIX}${key}`])) as { result?: unknown };
+      return typeof r?.result === "string" ? r.result : null;
+    } catch {
+      return null;
     }
   }
 }

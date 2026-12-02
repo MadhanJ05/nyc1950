@@ -39,3 +39,16 @@ export function verifyPhotoToken(bbl: string, token: string | null, secret: stri
   const got = Buffer.from(token, "utf8");
   return want.length === got.length && timingSafeEqual(want, got);
 }
+
+/** Sign an IO uuid for the Thumb_Route (nyc-map task 30.1). */
+export function thumbToken(io: string, secret: string): string {
+  return createHmac("sha256", secret).update(`lot-thumb:v1:${io}`).digest("hex").slice(0, 16);
+}
+
+/** True when `token` is the io's Thumb_Token under `secret` (constant-time compare). */
+export function verifyThumbToken(io: string, token: string | null, secret: string | null): boolean {
+  if (!secret || !token || !PHOTO_TOKEN_RE.test(token)) return false;
+  const want = Buffer.from(thumbToken(io, secret), "utf8");
+  const got = Buffer.from(token, "utf8");
+  return want.length === got.length && timingSafeEqual(want, got);
+}

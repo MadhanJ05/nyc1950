@@ -66,7 +66,7 @@ describe("suppressed lines (Req 30.3)", () => {
 });
 
 describe("no new page-derived image route (Req 30.4)", () => {
-  it("lists exactly the API routes of the experience reader plus the Map_App's here, lot, photo and tiles", () => {
+  it("lists exactly the API routes of the experience reader plus the Map_App's here, lot, photo, block, thumb and tiles", () => {
     const routes: string[] = [];
     const walk = (d: string): void => {
       for (const e of readdirSync(d)) {
@@ -83,6 +83,10 @@ describe("no new page-derived image route (Req 30.4)", () => {
         // nyc-map Req 62 (30 Nov 2026): the Lot_Photo, the Archives' 1939–41 building photo of a lot. It reads no census
         // page and holds no person, so it is not a page-derived image.
         "photo/route.ts",
+        // nyc-map Req 67 (2 Dec 2026): the Block_Walk's listing of a block's 1939–41 building photos and their portal
+        // thumbnails. Neither reads a census page or holds a person.
+        "block/route.ts",
+        "photo/thumb/route.ts",
         "reader/header/[ed]/[file]/route.ts",
         "reader/line/[ed]/[file]/[line]/route.ts",
         "reader/lookup/route.ts",

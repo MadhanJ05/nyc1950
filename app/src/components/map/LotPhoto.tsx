@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 // Aliased: the imagery scan of tests/ui/tokens.test.ts reads a call to a name ending in "Url" as a CSS url.
-import { archiveSearchUrl as archiveSearchHref, PHOTO_TEXT, photoAlt, photoCredit, photoMetaPath, photoPath } from "@/lib/photos/archive";
+import { archiveSearchUrl as archiveSearchHref, PHOTO_TEXT, photoAlt, photoCredit, photoMetaPath, photoPath, WALK_TEXT } from "@/lib/photos/archive";
 import styles from "./LotPhoto.module.css";
 
 type PhotoState = "loading" | "loaded" | "none" | "error";
@@ -98,9 +98,13 @@ function LotPhotoOf({ bbl, place, eager, token }: { bbl: string; place: string; 
   }, []);
   if (state === "none" || state === "error") {
     return (
-      <p className={styles.note} data-lot-photo={state}>
-        {state === "none" ? PHOTO_TEXT.none : PHOTO_TEXT.error}
-      </p>
+      <>
+        <p className={styles.note} data-lot-photo={state}>
+          {state === "none" ? PHOTO_TEXT.none : PHOTO_TEXT.error}
+        </p>
+        {/* A lot with no photo of its own can still stand on a photographed block (Lincoln Center on San Juan Hill). */}
+        {state === "none" ? <WalkButton bbl={bbl} token={token} place={place} hasPhoto={false} /> : null}
+      </>
     );
   }
   return (
@@ -129,6 +133,7 @@ function LotPhotoOf({ bbl, place, eager, token }: { bbl: string; place: string; 
         <span className="visually-hidden">{state === "loading" ? PHOTO_TEXT.loading : PHOTO_TEXT.open}</span>
       </button>
       <figcaption className={styles.caption}>{PHOTO_TEXT.caption}</figcaption>
+      <WalkButton bbl={bbl} token={token} place={place} hasPhoto={state === "loaded"} />
       {open ? (
         <PhotoDialog
           bbl={bbl}
@@ -141,6 +146,53 @@ function LotPhotoOf({ bbl, place, eager, token }: { bbl: string; place: string; 
         />
       ) : null}
     </figure>
+  );
+}
+
+type WalkProps = { bbl: string; token: string | null; place: string; hasPhoto: boolean; onClose: () => void };
+
+/**
+ * "Walk the block" (nyc-map task 30.4, Req 67.4) under the lot's photo: the Block_Walk module is imported on the first
+ * click only, so no card or Map_Home pays for it (Req 29). Focus comes back to this button when the walk closes.
+ */
+function WalkButton({ bbl, token, place, hasPhoto }: Omit<WalkProps, "onClose">) {
+  const [Walk, setWalk] = useState<ComponentType<WalkProps> | null>(null);
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement | null>(null);
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className={styles.walk}
+        data-walk-open=""
+        onClick={() => {
+          void import("./BlockWalk")
+            .then((m) => {
+              setWalk(() => m.BlockWalk);
+              setOpen(true);
+            })
+            .catch(() => undefined);
+        }}
+      >
+        {WALK_TEXT.open}
+        <span aria-hidden="true" className={styles.walkArrow}>
+          &rarr;
+        </span>
+      </button>
+      {open && Walk ? (
+        <Walk
+          bbl={bbl}
+          token={token}
+          place={place}
+          hasPhoto={hasPhoto}
+          onClose={() => {
+            setOpen(false);
+            button.current?.focus();
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 

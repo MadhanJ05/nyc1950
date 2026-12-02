@@ -62,6 +62,8 @@ const nextConfig: NextConfig = {
     // The Photo_Route (nyc-map task 23.1): the Lot_Index, so only a real lot's photo is looked up, and the Landmark_Set
     // server copy for the Landmark_Photo lots (task 28).
     "/api/photo": ["./data/lot_index.json", "./data/landmarks.json"],
+    // The Block_Route (nyc-map task 30.3): the Lot_Index and Landmark_Set for admission check.
+    "/api/block": ["./data/lot_index.json", "./data/landmarks.json"],
     // The Here_Route (nyc-map task 2.16): the Lot_Index for the Reverse_Grid, and both outline files, which the
     // resolver dataset loads together (only Manhattan's are queried). Task 9.3 adds the Map_Data server copies.
     "/api/here": [

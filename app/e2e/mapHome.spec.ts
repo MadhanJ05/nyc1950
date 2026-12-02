@@ -348,7 +348,7 @@ for (const vp of [
     const at = (re: RegExp): number => first.findIndex((s) => re.test(s));
     const order = [
       /^Skip to the (panel|record)$/,
-      /^The Previous Occupants$/,
+      /^1950 New York$/,
       /^Search 1950/,
       /^How it works$/,
       // Below 900 px the Base_Switch and Year_Switch are inside the Layers menu (Req 61.10), out of the closed order.

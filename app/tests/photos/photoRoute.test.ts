@@ -258,4 +258,22 @@ describe("the Photo_Route outside Manhattan", () => {
     expect((await handlePhotoRequest(req(`?bbl=${BK}&v=2&t=${t}`), on)).status).toBe(200);
     expect(await (await handlePhotoRequest(req(`?bbl=${BK}&v=2&t=${t}&meta=1`), on)).json()).toEqual({ title: "58 Brooklyn Avenue" });
   });
+
+  it("admits a BBL not in any index with its Photo_Token (task 30.2)", async () => {
+    const notIndexed = "1011349999";
+    const page = PAGE.replaceAll("nynyma_rec0040_1_00448_0021", "nynyma_rec0040_1_01134_9999");
+    const a = archive({ [archiveSearchUrl(notIndexed)]: { status: 200, body: page }, [archiveDownloadUrl(IO)]: { status: 200, body: NEGATIVE as Uint8Array<ArrayBuffer> } });
+    const env = { PHOTO_TOKEN_SECRET: SECRET };
+    const d = deps({ fetch: a.fetch, env, lotBbls: async () => new Set([BBL]) }); // notIndexed is NOT in lotBbls
+    // Without token: 404
+    expect((await handlePhotoRequest(req(`?bbl=${notIndexed}`), d)).status).toBe(404);
+    // With valid token: 200
+    const t = photoToken(notIndexed, SECRET);
+    const res = await handlePhotoRequest(req(`?bbl=${notIndexed}&v=2&t=${t}`), d);
+    expect(res.status).toBe(200);
+    expect(a.calls.map((c) => c.url)).toEqual([archiveSearchUrl(notIndexed), archiveDownloadUrl(IO)]);
+    // With wrong token: 404
+    const wrongToken = photoToken(notIndexed, "wrong-key");
+    expect((await handlePhotoRequest(req(`?bbl=${notIndexed}&v=2&t=${wrongToken}`), d)).status).toBe(404);
+  });
 });

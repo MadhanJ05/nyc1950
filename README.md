@@ -1,6 +1,6 @@
-# The Previous Occupants
+# 1950 New York
 
-**Type a Boston or Manhattan address. Meet the people who lived there in 1950**, read from the original handwritten census page, with every name linked to the line it came from.
+**New York City in 1950**: every street under its 1950 name, the 1951 aerial survey, 1939–41 photographs of its buildings, its lost landmarks and, in Manhattan, the 1950 census.
 
 Built for [Kiroween 2026](https://kiroween.devpost.com) (Frankenstein category). It stitches together:
 - the 1950 US census page images (National Archives, public on AWS Open Data);

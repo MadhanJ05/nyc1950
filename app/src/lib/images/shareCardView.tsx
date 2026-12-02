@@ -10,7 +10,7 @@
 import { CARD_COLORS } from "./shareCardTokens";
 
 export const CARD_SIZE = { width: 1200, height: 630 } as const;
-export const PRODUCT_NAME = "The Previous Occupants";
+export const PRODUCT_NAME = "1950 New York";
 export const FONT_NAME = "Instrument Serif";
 
 export { CARD_COLORS };

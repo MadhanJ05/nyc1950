@@ -30,11 +30,11 @@ const data = IBM_Plex_Mono({
 export const metadata: Metadata = {
   metadataBase: siteBase(process.env),
   title: {
-    default: "The Previous Occupants",
-    template: "%s · The Previous Occupants",
+    default: "1950 New York",
+    template: "%s · 1950 New York",
   },
   description:
-    "Type a Boston or Manhattan address and meet the people who lived there in 1950, read from the original handwritten census page.",
+    "New York City in 1950: every street under its 1950 name, the 1951 aerial survey, 1939–41 photographs of its buildings, its lost landmarks and, in Manhattan, the 1950 census.",
 };
 
 export const viewport: Viewport = {

@@ -184,6 +184,6 @@ for (const width of [1100, 1280, 1440, 1920]) {
     expect(printRequests, "Home_Print requests").toEqual([]);
     const { client, scrollWidth } = await page.evaluate(() => ({ client: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
     expect(scrollWidth, "no horizontal scroll").toBeLessThanOrEqual(client);
-    await expect(page.locator("h1")).toHaveText("Who lived here before you?");
+    await expect(page.locator("h1")).toHaveText(/Walk New York\s+in 1950\./i);
   });
 }

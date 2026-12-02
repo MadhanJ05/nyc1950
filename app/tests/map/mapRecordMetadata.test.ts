@@ -23,7 +23,7 @@ describe("the Map_Record's Record_URL, metadata and Share_Card (Req 23.4)", () =
     expect(a).toEqual(b);
     expect(a).toEqual({
       title: `Who lived at ${decodeSlug(slug)} in 1950?`,
-      openGraph: { title: `Who lived at ${decodeSlug(slug)} in 1950?`, type: "website", siteName: "The Previous Occupants" },
+      openGraph: { title: `Who lived at ${decodeSlug(slug)} in 1950?`, type: "website", siteName: "1950 New York" },
       twitter: { card: "summary_large_image", title: `Who lived at ${decodeSlug(slug)} in 1950?` },
     });
   });

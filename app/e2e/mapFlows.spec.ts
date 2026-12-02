@@ -1,8 +1,12 @@
 // E2E_Suite, the explore flows of the Map_App (nyc-map tasks 7.19, 9.17, 10.4, 11.5, 13.8, 14.4, 17.3, 19.1, 19.3; Requirements 35.1,
 // 35.7, 35.9 to 35.12). Fixture_Mode at both Viewports: recorded tiles, the committed Map_Data, no network. Every camera
 // lies inside the Fixture_Tile_Set coverage (the East Village Demo_Area and the Landmark_Fixture's Stuyvesant Town).
+import { readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { clickMapAt, jumpAndIdle, openMapMenuFor } from "../scripts/screens";
+import { archiveTitlePhrase, lotName } from "../src/lib/photos/archive";
 import { FALLBACK_TILE_BASE64 } from "../src/lib/tiles/fallback";
 import { test, expect } from "./fixtures";
 
@@ -13,6 +17,7 @@ const VIEWPORTS = [
 const LOT_74 = { lon: -73.98664, lat: 40.72728 };
 const LOT_331 = { lon: -73.9869574, lat: 40.7269656 };
 const STUY = { id: "stuyvesant-town", lon: -73.978, lat: 40.732 };
+const APP_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // The resolver and the reader's Lookup routes; the line, strip, page and header image routes only show what is read.
 const READER = /^\/api\/(resolve|reader\/(lookup|scan|read))\b/;
 
@@ -298,6 +303,28 @@ for (const vp of VIEWPORTS) {
     await expect(lmPhoto.locator("img")).toHaveAttribute("alt", "Hotel Astor, photographed by the city tax department, 1939–41");
     // One link per source article, though the table cites the article twice (built 1905; razed 1967).
     await expect(lm.getByRole("link", { name: "Hotel Astor — Wikipedia" })).toHaveCount(1);
+
+    // 30 (Req 67.4): Walk the block from the Hotel Astor's photo. Next building shows the next lot of the recorded
+    // listing (block 1016) by its 1940 address; Escape gives focus back to "Walk the block".
+    // The listing is stored unsigned (lot, record, title); the Block_Route signs it on the way out.
+    const listing = JSON.parse(readFileSync(join(APP_DIR, "tests", "fixtures", "blocks", "1-01016.json"), "utf8")) as {
+      lots: { lot: number; title: string | null }[];
+    };
+    const at = listing.lots.findIndex((l) => l.lot === 36);
+    expect(at, "the Hotel Astor's lot is in the recorded listing").toBeGreaterThanOrEqual(0);
+    const after = listing.lots[(at + 1) % listing.lots.length];
+    const afterBbl = `101016${String(after.lot).padStart(4, "0")}`;
+    const walkOpen = lm.locator("[data-walk-open]");
+    await walkOpen.click();
+    const walk = page.locator('[data-block-walk="ready"]');
+    await expect(walk).toBeVisible({ timeout: 15_000 });
+    await expect(walk.locator("[data-walk-position]")).toHaveText(`Lot 36 · ${at + 1} of ${listing.lots.length} on block 1016`);
+    await walk.getByRole("button", { name: "Next building" }).click();
+    await expect(walk.locator("[data-walk-heading]")).toHaveText(archiveTitlePhrase(after.title) ?? lotName(afterBbl));
+    await expect(walk.locator('[data-walk-index][aria-current="true"]')).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-block-walk]")).toHaveCount(0);
+    await expect(walkOpen).toBeFocused();
     expect(photos).toContain("?bbl=1004480021&v=2 200");
     expect(photos).toContain("?bbl=1004127501&v=2 404");
     expect(photos).toContain("?bbl=1010160036&v=2 200");

@@ -154,8 +154,8 @@ describe("MapShell and the (map) layout", () => {
   it("renders the skip link, backdrop, brand line and the Panel slot with <main id=main>", () => {
     expect(html.indexOf("Skip to the panel")).toBeLessThan(html.indexOf("data-map-backdrop"));
     expect(html).toContain('data-map-backdrop="home"');
-    expect(html).toMatch(/<a[^>]*href="\/"[^>]*>The Previous Occupants<\/a>/);
-    expect(html).toContain("New York · 1950");
+    expect(html).toMatch(/<a[^>]*href="\/"[^>]*>1950 New York<\/a>/);
+    expect(html).not.toContain("New York · 1950");
     // The page content sits in the PanelRouter's wrapper (task 9.5: display: contents until a card replaces it).
     expect(html).toMatch(/data-panel-slot=""[\s\S]*<main id="main" tabindex="-1"[^>]*><div[^>]*data-panel-content=""[^>]*><h1>Page<\/h1><\/div><\/main>/i);
     expect(html).toMatch(/data-map-island-mount="">ISLAND</);

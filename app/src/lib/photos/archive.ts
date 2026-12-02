@@ -48,6 +48,18 @@ export const PHOTO_TEXT = {
   dialogLabel: "1940 photo",
 } as const;
 
+/** The words of the Block_Walk viewer (nyc-map task 30.4, Req 67.4). */
+export const WALK_TEXT = {
+  open: "Walk the block",
+  label: "Walk the block",
+  prev: "Previous building",
+  next: "Next building",
+  loading: "Finding every 1940 photo on this block",
+  none: "No other 1940 photos on this block",
+  error: "This block's photos couldn't load right now",
+  thumbOnly: "Only a small copy of this photo could be shown",
+} as const;
+
 export interface BlockLot {
   boro: number;
   block: number;

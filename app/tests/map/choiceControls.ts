@@ -26,6 +26,8 @@ export const EXCLUDED: readonly { role: string; name: RegExp; what: string }[] =
   // The Lot_Photo (nyc-map Req 62.5): it opens the one lot's photo and its credit; it offers no choice of answer.
   { role: "button", name: /^(See the full 1940 photo|Loading the 1940 photo)$/, what: "Lot_Photo" },
   { role: "link", name: /^See this photo at the Municipal Archives$/, what: "Lot_Photo archive link" },
+  // Walk the block (nyc-map Req 67.4): it opens the lot's own block, photo by photo; no choice of answer or district.
+  { role: "button", name: /^Walk the block$/, what: "Block_Walk" },
 ];
 
 const ROLE_OF_INPUT: Record<string, string> = { checkbox: "checkbox", radio: "radio", text: "textbox", search: "searchbox", range: "slider" };

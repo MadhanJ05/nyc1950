@@ -6,7 +6,7 @@ import { renderShareCard } from "@/lib/images/shareCardResponse";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
-export const alt = "Who lived here in 1950? The Previous Occupants";
+export const alt = "Who lived here in 1950? 1950 New York";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

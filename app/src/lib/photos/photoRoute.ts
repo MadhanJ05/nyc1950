@@ -202,7 +202,7 @@ export function parseRecord(value: string | null): { io: string; title: string |
   return { io, title: title || null };
 }
 
-const recordValue = (io: string, title: string | null): string => (title ? `${io}\t${title.replace(/[\t\r\n]+/g, " ").trim()}` : io);
+export const recordValue = (io: string, title: string | null): string => (title ? `${io}\t${title.replace(/[\t\r\n]+/g, " ").trim()}` : io);
 
 async function readCapped(res: Response, max: number): Promise<Uint8Array | null> {
   const declared = Number(res.headers.get("content-length"));
@@ -316,9 +316,11 @@ const memoryStore = new MemoryPhotoStore();
 let upstash: { key: string; store: PhotoStore } | null = null;
 const sharedGate = new Gate();
 type Outcome = Lookup | { kind: "capped" } | { kind: "busy" };
-/** True when the lot may be looked up: in Manhattan one of `lotBbls` (Lot_Index and Landmark_Photo lots), elsewhere a lot with its Photo_Token. */
+/** True when the lot may be looked up: in Manhattan one of `lotBbls` (Lot_Index and Landmark_Photo lots), or any Manhattan BBL with a valid Photo_Token; elsewhere a lot with its Photo_Token. */
 async function allowed(q: PhotoQuery, deps: PhotoRouteDeps): Promise<boolean | "lot_index_unavailable"> {
   if (!PHOTO_BBL_RE.test(q.bbl)) return verifyPhotoToken(q.bbl, q.token, photoTokenSecret(deps.env));
+  // Manhattan: admit lots in lotBbls OR with a valid token (task 30.2)
+  if (verifyPhotoToken(q.bbl, q.token, photoTokenSecret(deps.env))) return true;
   try {
     return (await deps.lotBbls()).has(q.bbl);
   } catch {

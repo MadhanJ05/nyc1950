@@ -213,6 +213,8 @@ describe("route module", () => {
         apiDir("removal", "route.ts"), // Removal route (experience task 9.x): passes the environment to `bindRemoval`
         apiDir("here", "route.ts"), // Here_Route (nyc-map task 27): passes the environment (Fixture_Mode, the Photo_Token key) to `handleHereRequest`; lib/here/hereRoute.ts takes it as `deps.env`
         apiDir("photo", "route.ts"), // Photo_Route (nyc-map task 23.1): passes the environment (Fixture_Mode, the Upstash store) to `handlePhotoRequest`; lib/photos/photoRoute.ts takes it as `deps.env`
+        apiDir("block", "route.ts"), // Block_Route (nyc-map task 30.3): passes the environment (Fixture_Mode, the Photo_Token key, the Upstash store) to `handleBlockRequest` as `deps.env`
+        apiDir("photo", "thumb", "route.ts"), // Thumb_Route (nyc-map task 30.1): passes the environment to `handleThumbRequest` as `deps.env`
         apiDir("tiles", "[layer]", "[z]", "[x]", "[y]", "route.ts"), // Tile_Proxy (nyc-map task 3.11, design section 2): passes the environment (NYC_API_KEY, Fixture_Mode) to `handleTileRequest`; lib/tiles/proxy.ts takes it as `deps.env`
         path.join("lib", "fixtures", "serverMode.ts"),
         path.join("app", "record", "[city]", "[slug]", "opengraph-image.tsx"),

@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const title = `Who lived at ${decodeSlug(slug)} in 1950?`;
   return {
     title,
-    openGraph: { title, type: "website", siteName: "The Previous Occupants" },
+    openGraph: { title, type: "website", siteName: "1950 New York" },
     twitter: { card: "summary_large_image", title },
   };
 }

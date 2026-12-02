@@ -102,11 +102,6 @@
   text-decoration: none;
 }
 
-.place {
-  margin-top: -10px;
-  color: var(--surface-fg-2);
-}
-
 .main {
   flex: 1 0 auto;
 }

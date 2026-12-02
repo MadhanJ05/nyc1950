@@ -1,0 +1,273 @@
+/*
+ * The Block_Walk (nyc-map task 30.4, Req 67.4): the photo dialog's look (LotPhoto.module.css), wider, with the photo
+ * between Previous and Next, the credit under it and a filmstrip of the block at the foot. Full screen below 900 px.
+ * The portal thumbnails are 150 × 150 with the 2:3 photo centred on transparent sides, so a 2:3 box with `cover`
+ * shows exactly the photo. Surface roles and tokens only.
+ */
+.dialog {
+  width: min(760px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 1px solid var(--surface-rule);
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--paper);
+  overflow: auto;
+}
+
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--ink) 82%, transparent);
+}
+
+.sheet {
+  display: grid;
+  gap: 12px;
+  padding: 12px 14px 14px;
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.titles {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--smoke);
+  letter-spacing: 0.12em;
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: clamp(1.375rem, 1.1rem + 1vw, 1.75rem);
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--paper);
+  overflow-wrap: anywhere;
+}
+
+.close,
+.step {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--paper) 24%, transparent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--paper);
+  cursor: pointer;
+}
+
+.step {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--paper) 6%, transparent);
+  transition: background var(--dur-1, 120ms) var(--ease, ease-out);
+}
+
+.step:hover:not([aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--paper) 14%, transparent);
+}
+
+.step[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.close svg,
+.step svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.close:focus-visible,
+.step:focus-visible,
+.thumb:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 2px;
+}
+
+.stageRow {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 10px;
+}
+
+.stage {
+  position: relative;
+  justify-self: center;
+  height: min(60dvh, 620px);
+  max-width: 100%;
+  aspect-ratio: 900 / 1344;
+  overflow: hidden;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--paper) 5%, transparent);
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.thumbBig,
+.full {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The thumbnail is 150 px: softened while the full photo comes. */
+.thumbBig {
+  filter: blur(6px) grayscale(1);
+  transform: scale(1.04);
+}
+
+/* The full photo couldn't be had: the small copy is all there is, so it is shown plain. */
+.thumbBig[data-walk-thumb="only"] {
+  filter: none;
+  transform: none;
+}
+
+.full {
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 200ms var(--ease, ease-out);
+}
+
+.full[data-walk-full="loaded"] {
+  opacity: 1;
+}
+
+.meta {
+  display: grid;
+  gap: 4px;
+}
+
+.position {
+  margin: 0;
+  color: var(--paper);
+  font-family: var(--f-data);
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+}
+
+.note,
+.status {
+  margin: 0;
+  color: var(--smoke);
+  font-family: var(--f-data);
+  font-size: 0.75rem;
+}
+
+.credit {
+  margin: 0;
+  color: var(--smoke);
+  font-family: var(--f-data);
+  font-size: 0.6875rem;
+  line-height: 1.5;
+}
+
+.link {
+  color: var(--paper);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The block, lot by lot: 2:3 thumbnails in one scrolling row, the current one outlined in the lamp colour. */
+.strip {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 2px 6px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.strip li {
+  flex: none;
+  scroll-snap-align: center;
+}
+
+.thumb {
+  display: block;
+  width: 44px;
+  height: 66px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--paper) 18%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--paper) 5%, transparent);
+  cursor: pointer;
+  opacity: 0.62;
+  transition: opacity var(--dur-1, 120ms) var(--ease, ease-out);
+}
+
+.thumb:hover,
+.thumb[aria-current="true"] {
+  opacity: 1;
+}
+
+.thumb[aria-current="true"] {
+  border-color: var(--lamp);
+  box-shadow: 0 0 0 1px var(--lamp);
+}
+
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 899px) {
+  .dialog {
+    width: 100vw;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .sheet {
+    height: 100%;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  }
+
+  .stageRow {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: 6px;
+  }
+
+  .stage {
+    height: auto;
+    width: 100%;
+    max-height: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .full,
+  .step,
+  .thumb {
+    transition: none;
+  }
+}

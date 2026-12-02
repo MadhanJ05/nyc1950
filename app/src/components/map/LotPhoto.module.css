@@ -86,6 +86,38 @@
   line-height: 1.4;
 }
 
+/* "Walk the block" (Req 67.4): a quiet text button under the credit, a full touch target. */
+.walk {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--surface-fg-strong);
+  font-family: var(--f-text);
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-decoration-color: var(--surface-rule);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.walk:hover {
+  text-decoration-color: currentColor;
+}
+
+.walk:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 2px;
+}
+
+.walkArrow {
+  text-decoration: none;
+}
+
 .note {
   margin: 0;
   color: var(--surface-fg-2);

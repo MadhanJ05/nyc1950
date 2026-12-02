@@ -35,11 +35,11 @@ export default async function MapHome() {
             map stays the page. */}
         <section className={styles.hero} aria-labelledby="question" data-home-card="">
           <h1 id="question" className={`${styles.question} ${styles.intro}`}>
-            Who lived here <em>before you?</em>
+            Walk New York <em>in 1950.</em>
           </h1>
           <p className={`lede ${styles.lede} ${styles.intro}`}>
-            Type a Manhattan address. We read its April 1950 census page, in the enumerator&rsquo;s own hand, and bring
-            back the people who lived there.
+            Every street under its 1950 name, the 1951 aerial survey and a photograph of its buildings from 1939–41.
+            Tap any building, or type a Manhattan address to meet the people who lived there in April 1950.
           </p>
           <div className={styles.search}>
             <MapSearch />

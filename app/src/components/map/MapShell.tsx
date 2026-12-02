@@ -37,9 +37,8 @@ export function MapShell({ children, island, fixtures = false }: { children: Rea
         ) : null}
         <header className={styles.brand}>
           <Link href="/" className={styles.brandLink}>
-            The Previous Occupants
+            1950 New York
           </Link>
-          <span className={styles.place}>New York · 1950</span>
         </header>
         {/* The persistent search bar of a Map_Record and the Map_Exhibition (Req 61.9); Map_Home draws its own. */}
         <ShellSearch />

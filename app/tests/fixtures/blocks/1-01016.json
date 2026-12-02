@@ -1,0 +1,61 @@
+{
+  "boro": 1,
+  "block": 1016,
+  "lots": [
+    {
+      "lot": 1,
+      "io": "IO_9035d2eb-2d5d-49e8-9641-324c359a6635",
+      "title": "700-718 8 Avenue"
+    },
+    {
+      "lot": 5,
+      "io": "IO_06375067-d090-4221-b6b8-8249badf60c4",
+      "title": "245-257 West 44 Street"
+    },
+    {
+      "lot": 11,
+      "io": "IO_fcb69bd3-8f20-41e6-a4f0-0f53f6a64ab7",
+      "title": "235-243 West 44 Street"
+    },
+    {
+      "lot": 15,
+      "io": "IO_f7c74fe5-2314-46c6-81f7-16d824efff0d",
+      "title": "221-233 West 44 Street"
+    },
+    {
+      "lot": 36,
+      "io": "IO_5d7f41e8-65f0-441d-90c2-f0ac8a8189ad",
+      "title": "1515 Broadway"
+    },
+    {
+      "lot": 44,
+      "io": "IO_ec95cb54-3cad-47f0-bbe3-905de47573d6",
+      "title": "218 West 45 Street"
+    },
+    {
+      "lot": 45,
+      "io": "IO_faff1588-878e-43ed-b68d-f85a9ddc35e2",
+      "title": "220 West 45 Street"
+    },
+    {
+      "lot": 51,
+      "io": "IO_c69ddc97-cc64-41fc-86f8-830b07e0fc7a",
+      "title": "234-240 West 45 Street"
+    },
+    {
+      "lot": 55,
+      "io": "IO_83f9cd5d-540a-4408-8e8a-cb42052bcb8f",
+      "title": "242-250 West 45 Street"
+    },
+    {
+      "lot": 58,
+      "io": "IO_2ddcf094-3390-49df-a402-e8c08b7b734e",
+      "title": "252-256 West 45 Street"
+    },
+    {
+      "lot": 120,
+      "io": "IO_243eaf6e-6063-422a-8a6b-b051f594813b",
+      "title": "219 West 44 Street"
+    }
+  ]
+}

@@ -2,6 +2,13 @@
 //
 //   npx tsx scripts/record-photos.ts --from http://127.0.0.1:3111            the default lots (FIXTURE_PHOTO_LOTS)
 //   npx tsx scripts/record-photos.ts --from http://127.0.0.1:3111 <bbl> …    other lots
+//   npx tsx scripts/record-photos.ts --block <bbl>                           a block listing and its thumbnails (task 30.5)
+//
+// Block mode (nyc-map task 30.5): the block's search pages and each lot's thumbnail, straight from the Archives' portal
+// (no local server, no key). The listing is written unsigned, as the Block_Route stores it (lot, record, title), to
+// `tests/fixtures/blocks/<boro>-<block5>.json`; the Block_Route signs it on every answer with the run's own key, so the
+// fixture verifies under any E2E key. Thumbnails go to `tests/fixtures/thumbs/<io>.png`. Gentle: one request at a time,
+// 300 ms apart, stopping at the first error.
 //
 // Taps outside Manhattan (nyc-map task 27): each of FIXTURE_BOROUGH_TAPS goes through the server's Here_Route (its
 // GeoSearch lookup) for the lot and its Photo_Token, then the meta answer (the 1940 title) and the photo. The tap and
@@ -18,7 +25,9 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { archiveFileName, photoCredit, photoMetaPath, photoPath, PHOTO_BBL_RE } from "../src/lib/photos/archive";
+import { ARCHIVE_ORIGIN, archiveFileName, blockLotOf, CITY_PHOTO_BBL_RE, photoCredit, photoMetaPath, photoPath, PHOTO_BBL_RE } from "../src/lib/photos/archive";
+import { blockLots, blockSearchUrl, block5, MAX_PAGES, PAGE_SIZE, type StoredListing } from "../src/lib/photos/blockList";
+import { parseSearchPage, type ArchiveRecord } from "../src/lib/photos/search";
 
 /** The lots the Screenshot_Set and the E2E_Suite open (task 23.3). */
 export const FIXTURE_PHOTO_LOTS = [
@@ -36,15 +45,61 @@ export const FIXTURE_BOROUGH_TAPS = [
 
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "tests", "fixtures", "photos");
 const GEO_OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "tests", "fixtures", "geosearch");
+const BLOCK_OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "tests", "fixtures", "blocks");
+const THUMB_OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "tests", "fixtures", "thumbs");
+
+/** One gentle request to the portal: a generic client name, 15 s, the bytes or an exit at the first error. */
+async function portal(url: string): Promise<Uint8Array> {
+  const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; history-map/1.0)" }, signal: AbortSignal.timeout(15_000) });
+  if (res.status !== 200) {
+    console.error(`portal answered ${res.status}`);
+    process.exit(1);
+  }
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  await new Promise((r) => setTimeout(r, 300));
+  return bytes;
+}
+
+async function recordBlock(bbl: string): Promise<void> {
+  if (!CITY_PHOTO_BBL_RE.test(bbl)) {
+    console.error(`not a BBL: ${bbl}`);
+    process.exit(2);
+  }
+  const { boro, block } = blockLotOf(bbl);
+  const records: ArchiveRecord[] = [];
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const items = parseSearchPage(new TextDecoder("utf-8").decode(await portal(blockSearchUrl(boro, block, page))));
+    records.push(...items);
+    if (items.length < PAGE_SIZE) break;
+  }
+  const listing: StoredListing = { boro, block, lots: blockLots(records, boro, block) };
+  mkdirSync(BLOCK_OUT, { recursive: true });
+  mkdirSync(THUMB_OUT, { recursive: true });
+  for (const l of listing.lots) {
+    const png = await portal(`${ARCHIVE_ORIGIN}/download/thumbnail/${l.io}?fallback-thumbnail=1`);
+    writeFileSync(path.join(THUMB_OUT, `${l.io}.png`), png);
+  }
+  const file = `${boro}-${block5(block)}.json`;
+  writeFileSync(path.join(BLOCK_OUT, file), JSON.stringify(listing, null, 2) + "\n");
+  console.log(`block ${boro}-${block5(block)}: ${listing.lots.length} lots, ${listing.lots.length} thumbnails -> tests/fixtures/blocks/${file}`);
+}
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
+  const blockAt = args.indexOf("--block");
+  if (blockAt >= 0) {
+    await recordBlock(args[blockAt + 1] ?? "");
+    return;
+  }
   const at = args.indexOf("--from");
   const from = at >= 0 ? args[at + 1] : undefined;
   if (!from || !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(from)) {
     console.error("usage: record-photos.ts --from http://127.0.0.1:<port> [bbl …] (a local server, outside Fixture_Mode)");
+    console.error("   or: record-photos.ts --block <bbl> (a block listing and its thumbnails, from the portal)");
     process.exit(2);
   }
+  
+  
   const named = args.filter((a, i) => i !== at && i !== at + 1);
   const lots = named.length > 0 ? named.map((bbl) => ({ bbl, why: "" })) : [...FIXTURE_PHOTO_LOTS];
   const photos: Record<string, { bytes: number; sha256: string; title?: string } | { none: true }> = {};
