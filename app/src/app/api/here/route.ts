@@ -2,7 +2,7 @@
 // lib/here/hereRoute.ts and lib/here/here.ts; this file binds it to the committed Lot_Index (through
 // lib/lot/loadLotIndex.ts) and the resolver's outline dataset, both traced into this route by next.config.ts. The
 // HereData (Lot_Points, Reverse_Grid) is built on the first request and kept in module scope for the instance.
-// Reads no environment variable, makes no network request and no model call.
+// Reads the environment per request and asks GeoSearch for a tap in another borough (task 27); no model call.
 // Only GET is exported, so Next.js answers 405 for other methods (and HEAD through GET).
 import { loadLotIndex } from "../../../lib/lot/loadLotIndex";
 import { getDataset } from "../../../lib/resolver/dataset";
@@ -37,5 +37,6 @@ async function loadHereExtras(): Promise<HereExtras> {
 const hereData = createHereDataLoader(loadLotIndex, () => getDataset(), loadHereExtras);
 
 export async function GET(req: Request): Promise<Response> {
-  return handleHereRequest(req, { data: hereData });
+  // The environment (Fixture_Mode, the Photo_Token key) and the fetch of a tap in another borough (nyc-map task 27).
+  return handleHereRequest(req, { data: hereData, env: process.env, fetch: (...a) => globalThis.fetch(...a) });
 }

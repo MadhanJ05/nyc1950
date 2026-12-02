@@ -12,7 +12,8 @@ import { recordUrl as recordPathOf } from "@/lib/ui/recordUrl";
 import type { MapWorld } from "@/lib/map/world";
 import { backLabel } from "@/lib/map/backLabel";
 import type { HereResponse } from "@/lib/here/here";
-import { LotPhoto, LotPhotoSkeleton } from "./LotPhoto";
+import { archiveTitlePhrase, blockLotOf } from "@/lib/photos/archive";
+import { LotPhoto, LotPhotoNote, LotPhotoSkeleton, useArchiveTitle } from "./LotPhoto";
 import { ShareButton } from "./ShareButton";
 import styles from "./PlaceCard.module.css";
 
@@ -66,6 +67,24 @@ export function districtsLine(eds: readonly string[]): string {
 export function awayFromManhattan(answer: HereResponse): "borough" | "city" | null {
   if (answer.lot || answer.borough === undefined || answer.borough === "Manhattan") return null;
   return answer.borough === null ? "city" : "borough";
+}
+
+/** The heading of an answer with no lot outside the districts: its borough, "Outside New York City", or the default. */
+function outsideHeading(answer: HereResponse | null): string {
+  const away = answer ? awayFromManhattan(answer) : null;
+  if (away === "borough") return answer!.borough as string;
+  return away === "city" ? PLACE_TEXT.outsideCity : PLACE_TEXT.outside;
+}
+
+/**
+ * The heading of a lot in another borough (nyc-map task 27): the Archives' 1940 title ("58 Brooklyn Avenue"), else its
+ * block and lot ("Block 1202, Lot 41"); never GeoSearch's label, which can be a modern co-name.
+ */
+export function boroughLotTitle(bbl: string, archive: { title: string | null }): string {
+  const t = archiveTitlePhrase(archive.title);
+  if (t) return t;
+  const { block, lot } = blockLotOf(bbl);
+  return `Block ${block}, Lot ${lot}`;
 }
 
 /** The heading of a lot: the Address_Phrase of its Display_Address, a range with an en dash (Req 44.1, 44.4). */
@@ -169,9 +188,13 @@ export function PlaceCard({ world = "home", segments = null }: { world?: MapWorl
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+  // A tap in another borough on a lot GeoSearch found (nyc-map task 27): the 1940 title, then the photo.
+  const boroughLot = card?.state === "outside" && card.answer && awayFromManhattan(card.answer) === "borough" ? (card.answer.photo_lot ?? null) : null;
+  const archive = useArchiveTitle(boroughLot);
   if (!card) return null;
   const { state, answer } = card;
   const lot = answer?.lot ?? null;
+  const boroughLotHeading = boroughLot ? boroughLotTitle(boroughLot.bbl, archive) : null;
   const heading =
     state === "pending"
       ? PLACE_TEXT.pending
@@ -180,17 +203,13 @@ export function PlaceCard({ world = "home", segments = null }: { world?: MapWorl
         : state === "no_lot"
           ? PLACE_TEXT.noLot
           : state === "outside"
-            ? answer && awayFromManhattan(answer) === "borough"
-              ? (answer.borough as string)
-              : answer && awayFromManhattan(answer) === "city"
-                ? PLACE_TEXT.outsideCity
-                : PLACE_TEXT.outside
+            ? (boroughLotHeading ?? outsideHeading(answer))
             : PLACE_TEXT.error;
   return (
     <section className={styles.card} aria-labelledby="place-heading" data-place-card={state}>
       {back ? <BackLink label={back} onClick={close} /> : null}
       <div className={styles.top}>
-        <p className={`label ${styles.eyebrow}`}>{state === "lot" ? "In 1950" : "This spot"}</p>
+        <p className={`label ${styles.eyebrow}`}>{state === "lot" ? "In 1950" : boroughLot ? (answer?.borough as string) : "This spot"}</p>
         <button type="button" className={styles.close} onClick={close} aria-label={PLACE_TEXT.close}>
           <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 14 14">
             <path d="M2 2l10 10M12 2L2 12" />
@@ -204,6 +223,16 @@ export function PlaceCard({ world = "home", segments = null }: { world?: MapWorl
           Bottom_Sheet (the name shows at half height), above it from 900 px (`.photoSlot` order). */}
       {state === "pending" || (state === "lot" && lot) ? (
         <div className={styles.photoSlot}>{lot && state === "lot" ? <LotPhoto bbl={lot.bbl} place={lotHeading(lot.address)} /> : <LotPhotoSkeleton />}</div>
+      ) : boroughLot && boroughLotHeading ? (
+        <div className={styles.photoSlot}>
+          {archive.state === "pending" ? (
+            <LotPhotoSkeleton />
+          ) : archive.state === "none" ? (
+            <LotPhotoNote state="none" />
+          ) : (
+            <LotPhoto bbl={boroughLot.bbl} token={boroughLot.t} place={boroughLotHeading} />
+          )}
+        </div>
       ) : null}
       <PlaceBody answer={answer} state={state} onLandmark={(id) => controller.openCard({ kind: "landmark", id, openedBy: "nearest" })} />
       {state === "lot" && lot ? (

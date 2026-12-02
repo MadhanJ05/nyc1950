@@ -17,6 +17,20 @@ export const ARCHIVE_ORIGIN = "https://nycrecords.access.preservica.com";
 /** A Manhattan BBL (the Lot_Index has Manhattan only): borough 1, then 9 digits. Same rule as the Here_Route's. */
 export const PHOTO_BBL_RE = /^1\d{9}$/;
 
+/**
+ * A BBL of any of the five boroughs (nyc-map task 27, 1 Dec 2026: photos citywide): 1 Manhattan, 2 Bronx, 3 Brooklyn,
+ * 4 Queens, 5 Staten Island. A lot outside Manhattan comes from a tap (the Here_Route's GeoSearch lookup) and carries
+ * its Photo_Token; Manhattan keeps the Lot_Index check.
+ */
+export const CITY_PHOTO_BBL_RE = /^[1-5]\d{9}$/;
+
+/** The borough digit of a BBL, by the name the Here_Route gives a borough (nyc_boroughs.json). */
+export const BOROUGH_CODE: Readonly<Record<string, string>> = Object.freeze({ Manhattan: "1", Bronx: "2", Brooklyn: "3", Queens: "4", "Staten Island": "5" });
+const BOROUGH_OF_CODE: Readonly<Record<string, string>> = Object.freeze({ "1": "Manhattan", "2": "Bronx", "3": "Brooklyn", "4": "Queens", "5": "Staten Island" });
+
+/** The Photo_Token of a lot outside Manhattan: 16 lowercase hex digits (lib/photos/token.ts). */
+export const PHOTO_TOKEN_RE = /^[0-9a-f]{16}$/;
+
 /** A Preservica information-object reference: `IO_` and a lowercase UUID. */
 export const IO_RE = /^IO_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -65,9 +79,14 @@ export function archiveDownloadUrl(io: string): string {
   return `${ARCHIVE_ORIGIN}/download/file/${io}`;
 }
 
-/** The Photo_Route URL of a lot (Req 62.1). */
-export function photoPath(bbl: string): string {
-  return `/api/photo?bbl=${bbl}&v=${PHOTO_URL_VERSION}`;
+/** The Photo_Route URL of a lot (Req 62.1); a lot outside Manhattan adds its Photo_Token (`&t=`). */
+export function photoPath(bbl: string, token: string | null = null): string {
+  return `/api/photo?bbl=${bbl}&v=${PHOTO_URL_VERSION}${token ? `&t=${token}` : ""}`;
+}
+
+/** The Photo_Route's meta answer of a lot (`{ "title": … }`, the Archives' 1940 address; task 27). */
+export function photoMetaPath(bbl: string, token: string | null = null): string {
+  return `${photoPath(bbl, token)}&meta=1`;
 }
 
 /**
@@ -81,8 +100,39 @@ export const PHOTO_URL_VERSION = "2";
  * Archives, City of New York", DORIS Permission to Publish), the item named by its block and lot.
  */
 export function photoCredit(bbl: string): string {
+  return `${lotName(bbl)}, ${PHOTO_TEXT.collection}, ${PHOTO_TEXT.courtesy}`;
+}
+
+/** "Block 448, Lot 21" in Manhattan; "Brooklyn, Block 1202, Lot 41" elsewhere (block numbers repeat across boroughs). */
+export function lotName(bbl: string): string {
   const { block, lot } = blockLotOf(bbl);
-  return `Block ${block}, Lot ${lot}, ${PHOTO_TEXT.collection}, ${PHOTO_TEXT.courtesy}`;
+  const borough = bbl.slice(0, 1) === "1" ? null : BOROUGH_OF_CODE[bbl.slice(0, 1)];
+  return `${borough ? `${borough}, ` : ""}Block ${block}, Lot ${lot}`;
+}
+
+const STREET_WORDS = /^(street|st|avenue|ave|place|pl|road|rd|drive|dr|lane|ln|terrace|ter|court|ct|boulevard|blvd|way|parkway|pkwy)$/i;
+const ordinal = (n: number): string => {
+  const t = n % 100;
+  if (t >= 11 && t <= 13) return `${n}th`;
+  return `${n}${["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+};
+
+/**
+ * The Archives' 1940 title of a lot as a heading (task 27): "338 5 Avenue" -> "338 5th Avenue", "30-13 31 AVENUE" ->
+ * "30-13 31st Avenue", "58 BROOKLYN AVENUE" -> "58 Brooklyn Avenue". Words are set in title case and a bare street
+ * number before a street word gets its ordinal (never the house number, the first word). Null for a title with no
+ * letter, so the card falls back to the lot's block and lot.
+ */
+export function archiveTitlePhrase(title: string | null | undefined): string | null {
+  const words = (title ?? "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  if (words.length === 0 || !words.some((w) => /[a-z]/i.test(w))) return null;
+  return words
+    .map((w, i) => {
+      if (i > 0 && /^\d+$/.test(w) && STREET_WORDS.test(words[i + 1] ?? "")) return ordinal(Number(w));
+      if (/^[a-z][a-z'.]*$/i.test(w)) return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+      return w;
+    })
+    .join(" ");
 }
 
 /** Alt text: "74 East 7th Street, photographed by the city tax department, 1939–41". */

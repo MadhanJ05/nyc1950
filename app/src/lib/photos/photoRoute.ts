@@ -4,13 +4,17 @@
 // `handlePhotoRequest` with an injected fetch, so the Component_Tests never reach the Archives.
 //
 // Order of work:
-//   1. method GET (HEAD through GET), else 405; exactly one `bbl`, a Manhattan BBL, else 404 (cached a day)
+//   1. method GET (HEAD through GET), else 405; `bbl` first, then optionally the current `v`, a Photo_Token `t` and
+//      `meta=1`, nothing else; a BBL of the five boroughs; else 404 (cached a day)
 //   2. Fixture_Mode: `refused` -> 503; `on` -> the Fixture_Photo_Set only, no network
-//   3. the BBL must be a Lot_Index lot (no lookups of made-up numbers), else 404
+//   3. no lookups of made-up numbers, else 404: a Manhattan BBL must be a Lot_Index lot; a lot of another borough must
+//      carry the Photo_Token the Here_Route gave its tap (lib/photos/token.ts; nyc-map task 27)
 //   4. the Photo_Store: a lot known to have no photo -> 404; a known record skips the search
 //   5. the daily cap and the concurrency gate (gentle on the city's site), else 503
 //   6. search the portal by file name, download the record (8 s, 15 s, 10 MB cap, no retry), trim and resize
 //   7. 200 image/jpeg cached for a year at the CDN (the resized copy is what the CDN keeps), 404 no photo, 502 failed
+//   `meta=1` (task 27): the search only, no download; 200 `{"title": "58 Brooklyn Avenue" | null}` (the Archives' 1940
+//   title of the record, kept with it in the Photo_Store), cached 30 days; 404 no photo
 //
 // Concurrent requests for one lot share one archive fetch. A log line holds a code and timings only: no URL, no BBL,
 // no upstream body, no store URL or token.
@@ -18,11 +22,12 @@
 import "server-only";
 import { fixtureMode, type FixtureEnv } from "../fixtures/mode";
 import { upstashCredentials } from "../resolver/cache/upstash";
-import { archiveDownloadUrl, archiveFileName, archiveSearchUrl, IO_RE, PHOTO_BBL_RE, PHOTO_URL_VERSION } from "./archive";
+import { archiveDownloadUrl, archiveFileName, archiveSearchUrl, CITY_PHOTO_BBL_RE, IO_RE, PHOTO_BBL_RE, PHOTO_TOKEN_RE, PHOTO_URL_VERSION } from "./archive";
 import { readFixturePhoto } from "./fixturePhotos";
 import { resizePhoto } from "./resize";
 import { findRecord } from "./search";
 import { MemoryPhotoStore, NONE, UpstashPhotoStore, type PhotoStore } from "./store";
+import { photoTokenSecret, verifyPhotoToken } from "./token";
 
 export const SEARCH_TIMEOUT_MS = 8000;
 export const DOWNLOAD_TIMEOUT_MS = 15000;
@@ -48,6 +53,11 @@ export const PHOTO_FOUND_HEADERS = Object.freeze({
 export const PHOTO_NONE_HEADERS = Object.freeze({
   "Cache-Control": "public, max-age=86400, s-maxage=86400",
   "CDN-Cache-Control": "public, max-age=86400",
+});
+/** The meta answer (the record's title): stable, but the Archives may retitle; a month. */
+export const PHOTO_META_HEADERS = Object.freeze({
+  "Cache-Control": "public, max-age=2592000, s-maxage=2592000",
+  "CDN-Cache-Control": "public, max-age=2592000",
 });
 export const PHOTO_BUSY_HEADERS = Object.freeze({ "Cache-Control": "public, max-age=60, s-maxage=60", "Retry-After": "60" });
 export const PHOTO_FAILED_HEADERS = Object.freeze({ "Cache-Control": "no-store" });
@@ -138,6 +148,7 @@ const notFound = (): Response => json({ error: "not_found" }, 404, PHOTO_NONE_HE
 const noPhoto = (): Response => json({ error: "no_photo" }, 404, PHOTO_NONE_HEADERS);
 const busy = (error: "busy" | "capped"): Response => json({ error }, 503, PHOTO_BUSY_HEADERS);
 const failed = (status: 502 | 503): Response => json({ error: "unavailable" }, status, PHOTO_FAILED_HEADERS);
+const metaJson = (title: string | null): Response => json({ title }, 200, PHOTO_META_HEADERS);
 
 function image(jpeg: Uint8Array): Response {
   return new Response(jpeg as Uint8Array<ArrayBuffer>, {
@@ -150,15 +161,47 @@ export function photoMethodNotAllowed(): Response {
   return json({ error: "method_not_allowed" }, 405, { "Cache-Control": "no-store", Allow: "GET, HEAD" });
 }
 
-/** The BBL of a query string with exactly one `bbl`, optionally the current `v` once, and nothing else; or null. */
-export function parsePhotoQuery(params: URLSearchParams): string | null {
-  const keys = [...params.keys()];
-  const plain = keys.length === 1 && keys[0] === "bbl";
-  const versioned = keys.length === 2 && keys[0] === "bbl" && keys[1] === "v" && params.get("v") === PHOTO_URL_VERSION;
-  if (!plain && !versioned) return null;
-  const bbl = params.get("bbl") ?? "";
-  return PHOTO_BBL_RE.test(bbl) ? bbl : null;
+export interface PhotoQuery {
+  bbl: string;
+  /** The Photo_Token of a lot outside Manhattan, or null. */
+  token: string | null;
+  /** `meta=1`: the record's title, not the photo. */
+  meta: boolean;
 }
+
+/**
+ * A query of `bbl` first, then optionally `v` (the current PHOTO_URL_VERSION), `t` (16 hex) and `meta=1`, each once,
+ * in that order (the order `photoPath` and `photoMetaPath` write), and nothing else; a BBL of the five boroughs. Else
+ * null.
+ */
+export function parsePhotoQuery(params: URLSearchParams): PhotoQuery | null {
+  const keys = [...params.keys()];
+  if (keys[0] !== "bbl") return null;
+  const order = ["bbl", "v", "t", "meta"];
+  let at = 0;
+  for (const k of keys) {
+    const i = order.indexOf(k);
+    if (i < at) return null; // unknown, repeated or out of order
+    at = i + 1;
+  }
+  if (params.has("v") && params.get("v") !== PHOTO_URL_VERSION) return null;
+  const token = params.get("t");
+  if (token !== null && !PHOTO_TOKEN_RE.test(token)) return null;
+  if (params.has("meta") && params.get("meta") !== "1") return null;
+  const bbl = params.get("bbl") ?? "";
+  return CITY_PHOTO_BBL_RE.test(bbl) ? { bbl, token, meta: params.has("meta") } : null;
+}
+
+/** A Photo_Store record: `IO_<uuid>`, then a tab and the Archives' title when known (task 27); or null. */
+export function parseRecord(value: string | null): { io: string; title: string | null } | null {
+  if (value === null) return null;
+  const [io, ...rest] = value.split("\t");
+  if (!IO_RE.test(io)) return null;
+  const title = rest.join("\t").trim();
+  return { io, title: title || null };
+}
+
+const recordValue = (io: string, title: string | null): string => (title ? `${io}\t${title.replace(/[\t\r\n]+/g, " ").trim()}` : io);
 
 async function readCapped(res: Response, max: number): Promise<Uint8Array | null> {
   const declared = Number(res.headers.get("content-length"));
@@ -219,10 +262,19 @@ const isJpeg = (b: Uint8Array): boolean => b.byteLength > 3 && b[0] === 0xff && 
 
 type Lookup =
   | { kind: "found"; jpeg: Uint8Array; fields: PhotoLogFields }
+  | { kind: "meta"; title: string | null; fields: PhotoLogFields }
   | { kind: "none"; fields: PhotoLogFields }
   | { kind: "failed"; code: "photo_upstream_error" | "photo_upstream_timeout" | "photo_decode_failed"; fields: PhotoLogFields };
 
-async function lookUp(bbl: string, known: string | null, store: PhotoStore, deps: PhotoRouteDeps, now: () => number, start: number): Promise<Lookup> {
+async function lookUp(
+  bbl: string,
+  known: string | null,
+  store: PhotoStore,
+  deps: PhotoRouteDeps,
+  now: () => number,
+  start: number,
+  metaOnly = false,
+): Promise<Lookup> {
   const fields: PhotoLogFields = { ms: 0 };
   const done = <T extends Lookup>(l: T): T => ({ ...l, fields: { ...l.fields, ms: now() - start } });
   let io = known;
@@ -237,7 +289,8 @@ async function lookUp(bbl: string, known: string | null, store: PhotoStore, deps
       return done({ kind: "none", fields });
     }
     io = record.io;
-    await store.putRecord(bbl, io);
+    await store.putRecord(bbl, recordValue(io, record.title));
+    if (metaOnly) return done({ kind: "meta", title: record.title, fields });
   }
   const t = now();
   const file = await get(deps, archiveDownloadUrl(io), deps.downloadTimeoutMs ?? DOWNLOAD_TIMEOUT_MS, DOWNLOAD_MAX_BYTES);
@@ -262,6 +315,15 @@ const memoryStore = new MemoryPhotoStore();
 let upstash: { key: string; store: PhotoStore } | null = null;
 const sharedGate = new Gate();
 type Outcome = Lookup | { kind: "capped" } | { kind: "busy" };
+/** True when the lot may be looked up: a Lot_Index lot in Manhattan, a lot with its Photo_Token elsewhere. */
+async function allowed(q: PhotoQuery, deps: PhotoRouteDeps): Promise<boolean | "lot_index_unavailable"> {
+  if (!PHOTO_BBL_RE.test(q.bbl)) return verifyPhotoToken(q.bbl, q.token, photoTokenSecret(deps.env));
+  try {
+    return (await deps.lotBbls()).has(q.bbl);
+  } catch {
+    return "lot_index_unavailable";
+  }
+}
 const pending = new Map<string, Promise<Outcome>>();
 
 function storeFor(deps: PhotoRouteDeps): PhotoStore {
@@ -282,13 +344,14 @@ export async function handlePhotoRequest(req: Request, deps: PhotoRouteDeps): Pr
   const start = now();
   const log = (code: PhotoLogCode, f: Partial<PhotoLogFields> = {}): void => (deps.log ?? console.info)(formatPhotoLog(code, { ms: now() - start, ...f }));
   try {
-    let bbl: string | null;
+    let q: PhotoQuery | null;
     try {
-      bbl = parsePhotoQuery(new URL(req.url).searchParams);
+      q = parsePhotoQuery(new URL(req.url).searchParams);
     } catch {
-      bbl = null;
+      q = null;
     }
-    if (bbl === null) return notFound();
+    if (q === null) return notFound();
+    const { bbl, meta } = q;
 
     const mode = fixtureMode(deps.env);
     if (mode === "refused") {
@@ -296,28 +359,32 @@ export async function handlePhotoRequest(req: Request, deps: PhotoRouteDeps): Pr
       return failed(503);
     }
     if (mode === "on") {
+      // The same rule as live (a lot outside Manhattan needs its token), then the Fixture_Photo_Set only.
+      if (!PHOTO_BBL_RE.test(bbl) && !verifyPhotoToken(bbl, q.token, photoTokenSecret(deps.env))) return notFound();
       const f = await readFixturePhoto(bbl, deps.fixtureRoot);
-      if (f.ok) return image(f.bytes);
+      if (f.ok) return meta ? metaJson(f.title) : image(f.bytes);
       if (f.reason !== "none" && f.reason !== "not_listed") log("photo_fixture_missing");
       return noPhoto();
     }
 
-    let lots: ReadonlySet<string>;
-    try {
-      lots = await deps.lotBbls();
-    } catch {
+    const ok = await allowed(q, deps);
+    if (ok === "lot_index_unavailable") {
       log("photo_lot_index_unavailable");
       return failed(503);
     }
-    if (!lots.has(bbl)) return notFound();
+    if (!ok) return notFound();
 
     const store = storeFor(deps);
     const known = await store.getRecord(bbl);
     if (known === NONE) return noPhoto();
-    const record = known !== null && IO_RE.test(known) ? known : null;
+    const parsed = parseRecord(known);
+    // The title is known with the record: no archive request (a record kept before titles were stored has none).
+    if (meta && parsed) return metaJson(parsed.title);
+    const record = parsed ? parsed.io : null;
 
     // Set before any await, so a second request for the lot finds this one's job.
-    let job = pending.get(bbl);
+    const jobKey = meta ? `meta:${bbl}` : bbl;
+    let job = pending.get(jobKey);
     if (!job) {
       const gate = deps.gate ?? sharedGate;
       const day = new Date((deps.clock ?? Date.now)()).toISOString().slice(0, 10);
@@ -325,14 +392,14 @@ export async function handlePhotoRequest(req: Request, deps: PhotoRouteDeps): Pr
         if ((await store.countFetch(day)) > (deps.dailyCap ?? DAILY_FETCH_CAP)) return { kind: "capped" };
         if (!(await gate.enter())) return { kind: "busy" };
         try {
-          return await lookUp(bbl, record, store, deps, now, start);
+          return await lookUp(bbl, record, store, deps, now, start, meta);
         } finally {
           gate.leave();
         }
       };
-      const p = run().finally(() => pending.delete(bbl));
+      const p = run().finally(() => pending.delete(jobKey));
       job = p;
-      pending.set(bbl, p);
+      pending.set(jobKey, p);
     }
     const result = await job;
     if (result.kind === "capped" || result.kind === "busy") {
@@ -342,6 +409,10 @@ export async function handlePhotoRequest(req: Request, deps: PhotoRouteDeps): Pr
     if (result.kind === "found") {
       log("photo_found", result.fields);
       return image(result.jpeg);
+    }
+    if (result.kind === "meta") {
+      log("photo_found", result.fields);
+      return metaJson(result.title);
     }
     if (result.kind === "none") {
       log("photo_none", result.fields);

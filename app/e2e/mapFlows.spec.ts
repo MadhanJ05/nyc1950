@@ -293,6 +293,46 @@ for (const vp of VIEWPORTS) {
   });
 }
 
+// 27 (Req 62, amended 1 Dec 2026): a tap in another borough finds its tax lot (GeoSearch, recorded in Fixture_Mode) and
+// shows its 1939–41 photo under the Archives' 1940 title, with no census action; a lot with no photo says so.
+for (const vp of VIEWPORTS) {
+  test(`at ${vp.width} px a tap in Brooklyn shows the lot's 1940 photo under its 1940 address, and a Queens lot with none says so`, { tag: "@world-main" }, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize(vp);
+    const photos: string[] = [];
+    page.on("response", (r) => {
+      const u = new URL(r.url());
+      if (u.pathname === "/api/photo") photos.push(`${u.searchParams.get("bbl")} ${u.searchParams.has("meta") ? "meta" : "photo"} ${r.status()}`);
+    });
+    await live(page);
+    const BK = { lat: 40.6862, lon: -73.9442 };
+    await jumpAndIdle(page, BK.lon, BK.lat, 17);
+    await clickMapAt(page, BK.lon, BK.lat);
+    const card = page.locator('[data-place-card="outside"]');
+    const heading = card.getByRole("heading", { level: 2 });
+    await expect(heading).toHaveText("343 Tompkins Avenue", { timeout: 15_000 });
+    await expect(card).toContainText("Brooklyn");
+    await expect(card).toContainText("The 1950 census on this map covers Manhattan only.");
+    const photo = card.locator('[data-lot-photo="loaded"]');
+    await expect(photo).toBeAttached({ timeout: 15_000 });
+    await expect(photo.locator("img")).toHaveAttribute("alt", "343 Tompkins Avenue, photographed by the city tax department, 1939–41");
+    await expect(card.getByRole("button", { name: /See who lived here/ })).toHaveCount(0);
+    await photo.locator("[data-lot-photo-open]").click();
+    await expect(page.getByRole("dialog")).toContainText("Brooklyn, Block 1820, Lot 9, 1940s Tax Department photographs");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(card).toHaveCount(0);
+
+    const QN = { lat: 40.7043, lon: -73.903 };
+    await jumpAndIdle(page, QN.lon, QN.lat, 17);
+    await clickMapAt(page, QN.lon, QN.lat);
+    await expect(page.locator('[data-place-card="outside"]').getByRole("heading", { level: 2 })).toHaveText("Block 3481, Lot 53", { timeout: 15_000 });
+    await expect(page.locator('[data-place-card="outside"] [data-lot-photo="none"]')).toHaveText("No 1940 photo for this lot");
+    expect(photos).toEqual(expect.arrayContaining(["3018200009 meta 200", "3018200009 photo 200", "4034810053 meta 404"]));
+    expect(photos.filter((p) => p.startsWith("4034810053 photo"))).toEqual([]);
+  });
+}
+
 // 23.5 (Req 62.4): the server-rendered Map_Record shows the lot's photo under its heading, in the server HTML.
 test("the server-rendered Map_Record shows the lot's 1939–41 photo under its heading", { tag: "@world-main" }, async ({ page }) => {
   test.setTimeout(90_000);

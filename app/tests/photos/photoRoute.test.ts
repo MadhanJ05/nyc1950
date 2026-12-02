@@ -7,7 +7,8 @@ import sharp from "sharp";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import * as routeModule from "@/app/api/photo/route";
 import { archiveDownloadUrl, archiveSearchUrl } from "@/lib/photos/archive";
-import { ARCHIVE_USER_AGENT, Gate, handlePhotoRequest, PHOTO_FOUND_HEADERS, type PhotoRouteDeps } from "@/lib/photos/photoRoute";
+import { ARCHIVE_USER_AGENT, Gate, handlePhotoRequest, parsePhotoQuery, PHOTO_FOUND_HEADERS, type PhotoRouteDeps } from "@/lib/photos/photoRoute";
+import { photoToken, photoTokenSecret } from "@/lib/photos/token";
 import { MemoryPhotoStore, NONE } from "@/lib/photos/store";
 import { makeTmpDir } from "../ui/tmpDir";
 
@@ -190,5 +191,71 @@ describe("the Photo_Route", () => {
     writeFileSync(path.join(root, "manifest.json"), JSON.stringify({ photos: { [BBL]: { bytes: bytes.byteLength, sha256: "0".repeat(64) } } }));
     expect((await handlePhotoRequest(req(`?bbl=${BBL}`), on)).status).toBe(404);
     expect(on.lines.join("\n")).toContain("photo_fixture_missing");
+  });
+});
+
+// nyc-map task 27: lots of the other four boroughs, from a tap. Only with the Photo_Token the Here_Route signed, so no
+// one can walk Brooklyn's BBLs and spend the day's archive lookups; the meta answer gives the Archives' 1940 title.
+describe("the Photo_Route outside Manhattan", () => {
+  const BK = "3012020041";
+  const SECRET = "test-photo-key";
+  const env = { PHOTO_TOKEN_SECRET: SECRET };
+  const BK_PAGE = PAGE.replace("<p>nynyma_rec0040_1_00448_0021</p>", "<p>nynyma_rec0040_3_01202_0041</p>").replace(/>74 East 7 Street</, ">58 BROOKLYN AVENUE<");
+  const bk = () => archive({ [archiveSearchUrl(BK)]: { status: 200, body: BK_PAGE }, [archiveDownloadUrl(IO)]: { status: 200, body: NEGATIVE as Uint8Array<ArrayBuffer> } });
+
+  it("answers 404 with no request for a lot outside Manhattan without its token, or with a wrong one", async () => {
+    const a = bk();
+    const d = deps({ fetch: a.fetch, env });
+    for (const q of [`?bbl=${BK}`, `?bbl=${BK}&v=2`, `?bbl=${BK}&v=2&t=0000000000000000`, `?bbl=${BK}&v=2&t=${photoToken(BK, "other-key")}`]) {
+      expect((await handlePhotoRequest(req(q), d)).status, q).toBe(404);
+    }
+    // No key in the environment: no token can be right.
+    expect((await handlePhotoRequest(req(`?bbl=${BK}&v=2&t=${photoToken(BK, SECRET)}`), deps({ fetch: a.fetch }))).status).toBe(404);
+    expect(a.calls).toEqual([]);
+  });
+
+  it("gives the 1940 title from one search, then the photo without a second search", async () => {
+    const a = bk();
+    const d = deps({ fetch: a.fetch, env });
+    const t = photoToken(BK, SECRET);
+    const meta = await handlePhotoRequest(req(`?bbl=${BK}&v=2&t=${t}&meta=1`), d);
+    expect(meta.status).toBe(200);
+    expect(await meta.json()).toEqual({ title: "58 BROOKLYN AVENUE" });
+    expect(meta.headers.get("cache-control")).toBe("public, max-age=2592000, s-maxage=2592000");
+    expect(a.calls.map((c) => c.url)).toEqual([archiveSearchUrl(BK)]);
+    const photo = await handlePhotoRequest(req(`?bbl=${BK}&v=2&t=${t}`), d);
+    expect(photo.status).toBe(200);
+    expect(photo.headers.get("content-type")).toBe("image/jpeg");
+    expect(a.calls.map((c) => c.url)).toEqual([archiveSearchUrl(BK), archiveDownloadUrl(IO)]);
+    // Known now: the meta answer comes from the Photo_Store.
+    expect(await (await handlePhotoRequest(req(`?bbl=${BK}&v=2&t=${t}&meta=1`), d)).json()).toEqual({ title: "58 BROOKLYN AVENUE" });
+    expect(a.calls).toHaveLength(2);
+  });
+
+  it("answers 404 to the meta request of a lot with no photo", async () => {
+    const a = archive({ [archiveSearchUrl(BK)]: { status: 200, body: EMPTY } });
+    const res = await handlePhotoRequest(req(`?bbl=${BK}&v=2&t=${photoToken(BK, SECRET)}&meta=1`), deps({ fetch: a.fetch, env }));
+    expect(res.status).toBe(404);
+  });
+
+  it("reads `bbl`, `v`, `t` and `meta=1` in that order only", () => {
+    const p = (q: string) => parsePhotoQuery(new URLSearchParams(q));
+    expect(p(`bbl=${BK}&v=2&t=abcdef0123456789&meta=1`)).toEqual({ bbl: BK, token: "abcdef0123456789", meta: true });
+    expect(p(`bbl=${BBL}`)).toEqual({ bbl: BBL, token: null, meta: false });
+    for (const bad of [`t=abcdef0123456789&bbl=${BK}`, `bbl=${BK}&t=abcdef0123456789&v=2`, `bbl=${BK}&meta=0`, `bbl=${BK}&t=ABCDEF0123456789`, `bbl=${BK}&t=abc`, `bbl=6012020041`, `bbl=${BK}&meta=1&meta=1`]) {
+      expect(p(bad), bad).toBeNull();
+    }
+  });
+
+  it("keeps the token rule in Fixture_Mode, which serves the recorded photo and its title", async () => {
+    const root = makeTmpDir("photo-fixture-bk");
+    const bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+    writeFileSync(path.join(root, `${BK}.jpg`), bytes);
+    writeFileSync(path.join(root, "manifest.json"), JSON.stringify({ photos: { [BK]: { bytes: bytes.byteLength, sha256: createHash("sha256").update(bytes).digest("hex"), title: "58 Brooklyn Avenue" } } }));
+    const on = deps({ fetch: archive({}).fetch, env: { READER_FIXTURES: "1" }, fixtureRoot: root });
+    const t = photoToken(BK, photoTokenSecret({ READER_FIXTURES: "1" })!);
+    expect((await handlePhotoRequest(req(`?bbl=${BK}&v=2`), on)).status).toBe(404);
+    expect((await handlePhotoRequest(req(`?bbl=${BK}&v=2&t=${t}`), on)).status).toBe(200);
+    expect(await (await handlePhotoRequest(req(`?bbl=${BK}&v=2&t=${t}&meta=1`), on)).json()).toEqual({ title: "58 Brooklyn Avenue" });
   });
 });

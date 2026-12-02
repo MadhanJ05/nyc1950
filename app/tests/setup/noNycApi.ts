@@ -22,7 +22,9 @@ import { hostsFromConnectArgs, normalizeHost } from "./anthropicGuard";
 export const NYC_BLOCKED_HOST = "api.nyc.gov";
 /** Also blocked (nyc-map task 23): the Municipal Archives' photo portal, which only the Photo_Recorder may reach. */
 export const ARCHIVES_BLOCKED_HOST = "nycrecords.access.preservica.com";
-const BLOCKED_HOSTS: ReadonlySet<string> = new Set([NYC_BLOCKED_HOST, ARCHIVES_BLOCKED_HOST]);
+/** Also blocked (nyc-map task 27): NYC Planning Labs GeoSearch, the Borough_Lot lookup of a tap outside Manhattan. */
+export const GEOSEARCH_BLOCKED_HOST = "geosearch.planninglabs.nyc";
+const BLOCKED_HOSTS: ReadonlySet<string> = new Set([NYC_BLOCKED_HOST, ARCHIVES_BLOCKED_HOST, GEOSEARCH_BLOCKED_HOST]);
 
 export type NycGuardVia = "fetch" | "net.Socket.connect" | "tls.connect";
 

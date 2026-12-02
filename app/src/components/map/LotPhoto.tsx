@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 // Aliased: the imagery scan of tests/ui/tokens.test.ts reads a call to a name ending in "Url" as a CSS url.
-import { archiveSearchUrl as archiveSearchHref, PHOTO_TEXT, photoAlt, photoCredit, photoPath } from "@/lib/photos/archive";
+import { archiveSearchUrl as archiveSearchHref, PHOTO_TEXT, photoAlt, photoCredit, photoMetaPath, photoPath } from "@/lib/photos/archive";
 import styles from "./LotPhoto.module.css";
 
 type PhotoState = "loading" | "loaded" | "none" | "error";
@@ -27,16 +27,61 @@ export function LotPhotoSkeleton() {
  * Archives. No photo for the lot (404): one quiet line, "No 1940 photo for this lot"; a failure: "The 1940 photo
  * couldn't load right now".
  */
-export function LotPhoto({ bbl, place, eager = true }: { bbl: string; place: string; eager?: boolean }) {
-  return <LotPhotoOf key={bbl} bbl={bbl} place={place} eager={eager} />;
+export function LotPhoto({ bbl, place, eager = true, token = null }: { bbl: string; place: string; eager?: boolean; token?: string | null }) {
+  return <LotPhotoOf key={bbl} bbl={bbl} place={place} eager={eager} token={token} />;
 }
 
-function LotPhotoOf({ bbl, place, eager }: { bbl: string; place: string; eager: boolean }) {
+/** The one-line note in place of a photo: none for the lot, or a failure (the same look as LotPhoto's own). */
+export function LotPhotoNote({ state }: { state: "none" | "error" }) {
+  return (
+    <p className={styles.note} data-lot-photo={state}>
+      {state === "none" ? PHOTO_TEXT.none : PHOTO_TEXT.error}
+    </p>
+  );
+}
+
+export type ArchiveTitle = { state: "pending" | "found" | "none" | "error"; title: string | null };
+
+/**
+ * The Archives' 1940 title of a lot outside Manhattan (nyc-map task 27), from the Photo_Route's meta answer: asked
+ * before the photo, so the search runs once and the photo request finds the record already kept.
+ */
+export function useArchiveTitle(lot: { bbl: string; t: string } | null): ArchiveTitle {
+  const [r, setR] = useState<ArchiveTitle & { bbl: string | null }>({ state: "pending", title: null, bbl: null });
+  const bbl = lot?.bbl ?? null;
+  const t = lot?.t ?? null;
+  useEffect(() => {
+    if (!bbl) return;
+    let live = true;
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 10_000);
+    fetch(photoMetaPath(bbl, t), { signal: ac.signal })
+      .then(async (res) => {
+        if (!live) return;
+        if (res.status === 404) setR({ state: "none", title: null, bbl });
+        else if (!res.ok) setR({ state: "error", title: null, bbl });
+        else {
+          const j = (await res.json()) as { title?: unknown };
+          if (live) setR({ state: "found", title: typeof j.title === "string" ? j.title : null, bbl });
+        }
+      })
+      .catch(() => live && setR({ state: "error", title: null, bbl }))
+      .finally(() => clearTimeout(timer));
+    return () => {
+      live = false;
+      ac.abort();
+      clearTimeout(timer);
+    };
+  }, [bbl, t]);
+  return r.bbl === bbl ? { state: r.state, title: r.title } : { state: "pending", title: null };
+}
+
+function LotPhotoOf({ bbl, place, eager, token }: { bbl: string; place: string; eager: boolean; token: string | null }) {
   const [state, setState] = useState<PhotoState>("loading");
   const [open, setOpen] = useState(false);
   const img = useRef<HTMLImageElement | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
-  const src = photoPath(bbl);
+  const src = photoPath(bbl, token);
   const failed = (): void => {
     // An <img> can't tell "no photo" (404) from a failure: ask once more; a 404 comes from the HTTP cache.
     fetch(src, { cache: "force-cache" })

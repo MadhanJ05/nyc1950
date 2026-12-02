@@ -47,6 +47,11 @@ export interface HereResponse {
    * census on the map covers Manhattan). Absent from an answer built without the borough data.
    */
   borough?: string | null;
+  /**
+   * The tax lot of a tap in another borough and its Photo_Token (nyc-map task 27): the card shows the lot's 1939–41
+   * photo from `/api/photo?bbl=…&t=…`. Only on such an answer, only when GeoSearch found a lot within 50 m.
+   */
+  photo_lot?: { bbl: string; t: string };
   lot: HereLot | null;
   /** Every Manhattan outline containing the Lot_Point centroid (or the position when `lot` is null), by ED. */
   districts: HereDistrict[];

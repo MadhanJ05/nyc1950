@@ -13,6 +13,10 @@ import {
   photoAlt,
   photoCredit,
   photoPath,
+  archiveTitlePhrase,
+  CITY_PHOTO_BBL_RE,
+  lotName,
+  photoMetaPath,
 } from "@/lib/photos/archive";
 import { findRecord, parseSearchPage } from "@/lib/photos/search";
 
@@ -73,5 +77,33 @@ describe("the search page", () => {
     expect(findRecord('<div id="search-results"><p>This search returned no results.</p></div>', "nynyma_rec0040_1_00448_0021")).toBeNull();
     expect(parseSearchPage("")).toEqual([]);
     expect(parseSearchPage('<div class="result-item"><a href="/uncategorized/IO_x/">x</a></div>')).toEqual([]);
+  });
+});
+
+// nyc-map task 27: the five boroughs.
+describe("the archive names of lots outside Manhattan", () => {
+  it("credits a lot with its borough, since block numbers repeat across boroughs", () => {
+    expect(lotName("3012020041")).toBe("Brooklyn, Block 1202, Lot 41");
+    expect(lotName("1004480021")).toBe("Block 448, Lot 21");
+    expect(photoCredit("5000160054")).toBe("Staten Island, Block 16, Lot 54, 1940s Tax Department photographs, Courtesy of the Municipal Archives, City of New York");
+    expect(archiveFileName("3012020041")).toBe("nynyma_rec0040_3_01202_0041");
+  });
+
+  it("adds the Photo_Token and the meta flag to the photo URL", () => {
+    expect(photoPath("3012020041", "abcdef0123456789")).toBe("/api/photo?bbl=3012020041&v=2&t=abcdef0123456789");
+    expect(photoMetaPath("3012020041", "abcdef0123456789")).toBe("/api/photo?bbl=3012020041&v=2&t=abcdef0123456789&meta=1");
+    expect(CITY_PHOTO_BBL_RE.test("5000160054")).toBe(true);
+    expect(CITY_PHOTO_BBL_RE.test("6000160054")).toBe(false);
+  });
+
+  it("sets the Archives' 1940 title as a heading: title case, an ordinal on a bare street number", () => {
+    expect(archiveTitlePhrase("338 5 Avenue")).toBe("338 5th Avenue");
+    expect(archiveTitlePhrase("30-13 31 AVENUE")).toBe("30-13 31st Avenue");
+    expect(archiveTitlePhrase("58 BROOKLYN AVENUE")).toBe("58 Brooklyn Avenue");
+    expect(archiveTitlePhrase("74 East 7 Street")).toBe("74 East 7th Street");
+    expect(archiveTitlePhrase("12 West 112 Street")).toBe("12 West 112th Street");
+    expect(archiveTitlePhrase("Beach 102 St")).toBe("Beach 102nd St");
+    expect(archiveTitlePhrase("1728  Hunt   Avenue")).toBe("1728 Hunt Avenue");
+    for (const none of [null, "", "   ", "448-21"]) expect(archiveTitlePhrase(none)).toBeNull();
   });
 });

@@ -7,9 +7,14 @@
 // - 400 `{"error":"bad_request"}`, `no-store`, for any query `parseHereQuery` rejects, checked before data is loaded.
 // - 503 `{"error":"unavailable"}`, `no-store`, when a data file is missing or unreadable.
 //
-// No network request, no model call, no environment variable. Logs one line per request through lib/here/log.ts.
+// No model call. One network request only for a tap in another borough (nyc-map task 27): GeoSearch finds its tax lot
+// (lib/here/geosearch.ts; recorded answers in Fixture_Mode) and the answer carries `photo_lot` with its Photo_Token.
+// When that lookup fails the answer is cached 5 minutes, not a day. Logs one line per request through lib/here/log.ts.
 
+import { fixtureMode, type FixtureEnv } from "../fixtures/mode";
+import { photoToken, photoTokenSecret } from "../photos/token";
 import type { Dataset } from "../resolver/dataset";
+import { fixtureBoroughLot, lookUpBoroughLot, type BoroughLot } from "./geosearch";
 import type { LotIndex } from "../lot/lotIndex";
 import { answerHere, buildHereData, NO_EXTRAS, parseHereQuery, type HereData, type HereExtras } from "./here";
 import { defaultHereLog, hereLogLine, type HereLogCode } from "./log";
@@ -18,6 +23,12 @@ import { defaultHereLog, hereLogLine, type HereLogCode } from "./log";
 export const HERE_CACHE_HEADERS = {
   "Cache-Control": "public, max-age=86400, s-maxage=86400",
   "CDN-Cache-Control": "public, max-age=86400",
+} as const;
+
+/** An answer whose Borough_Lot lookup failed: a later tap should try again soon. */
+export const HERE_SHORT_CACHE_HEADERS = {
+  "Cache-Control": "public, max-age=300, s-maxage=300",
+  "CDN-Cache-Control": "public, max-age=300",
 } as const;
 
 const NO_STORE = { "Cache-Control": "no-store" } as const;
@@ -30,6 +41,23 @@ export interface HereRouteDeps {
   log?: (code: HereLogCode, line: string) => void;
   /** Clock in milliseconds; defaults to performance.now. */
   now?: () => number;
+  /**
+   * The environment (Fixture_Mode, the Photo_Token key) and the fetch of the Borough_Lot lookup (task 27). Without
+   * `env` no lookup is made and no answer has `photo_lot`.
+   */
+  env?: FixtureEnv;
+  fetch?: typeof fetch;
+  /** The recorded GeoSearch answers (Fixture_Mode); defaults to the committed file. */
+  fixtureGeoPath?: string;
+}
+
+/** The Borough_Lot of a tap in another borough, by mode; "skip" when no lookup may be made. */
+async function boroughLot(lat: number, lon: number, borough: string, deps: HereRouteDeps): Promise<BoroughLot | "skip"> {
+  if (!deps.env) return "skip";
+  const mode = fixtureMode(deps.env);
+  if (mode === "refused") return "skip";
+  if (mode === "on") return fixtureBoroughLot(lat, lon, borough, deps.fixtureGeoPath);
+  return lookUpBoroughLot(lat, lon, borough, deps.fetch ?? ((...a) => globalThis.fetch(...a)));
 }
 
 function json(body: object, status: number, cache: Record<string, string>): Response {
@@ -88,6 +116,13 @@ export async function handleHereRequest(req: Request, deps: HereRouteDeps): Prom
     emit("here_not_found");
     return json({ error: "not_found" }, 404, HERE_CACHE_HEADERS);
   }
+  let cache: Record<string, string> = HERE_CACHE_HEADERS;
+  if (q.kind === "point" && body.lot === null && typeof body.borough === "string" && body.borough !== "Manhattan") {
+    const secret = deps.env ? photoTokenSecret(deps.env) : null;
+    const found = secret ? await boroughLot(q.lat, q.lon, body.borough, deps) : "skip";
+    if (found === "failed") cache = HERE_SHORT_CACHE_HEADERS;
+    else if (found && found !== "skip" && secret) body.photo_lot = { bbl: found.bbl, t: photoToken(found.bbl, secret) };
+  }
   emit("here_ok", body.lot !== null, now() - t0);
-  return json(body, 200, HERE_CACHE_HEADERS);
+  return json(body, 200, cache);
 }

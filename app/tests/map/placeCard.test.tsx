@@ -2,7 +2,7 @@
 // The Place_Card (nyc-map tasks 9.5 to 9.8; Requirements 44.1 to 44.11).
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { districtsLine, lotHeading, PLACE_TEXT, PlaceCard } from "@/components/map/PlaceCard";
+import { boroughLotTitle, districtsLine, lotHeading, PLACE_TEXT, PlaceCard } from "@/components/map/PlaceCard";
 import { getMapController } from "@/lib/map/controller";
 import { openPlaceAt, SEARCH_EVENT } from "@/lib/map/place";
 import type { HereResponse } from "@/lib/here/here";
@@ -51,6 +51,43 @@ describe("PlaceCard", () => {
     expect(screen.queryByRole("button", { name: /See who lived here/ })).toBeNull();
     await act(async () => openPlaceAt(controller, { lat: 40.71, lon: -74.0 }, { fetch: answer({ ...LOT, lot: null, districts: [] }) }));
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(PLACE_TEXT.outside);
+  });
+
+  it("heads a lot in another borough by its 1940 title, shows its photo with the token, and no census action (task 27)", async () => {
+    const meta = vi.fn(async (u: string) =>
+      String(u).includes("meta=1") ? new Response(JSON.stringify({ title: "58 BROOKLYN AVENUE" }), { status: 200 }) : new Response("", { status: 404 }),
+    );
+    vi.stubGlobal("fetch", meta);
+    try {
+      render(<PlaceCard />);
+      const away = { borough: "Brooklyn", photo_lot: { bbl: "3012020041", t: "abcdef0123456789" }, lot: null, districts: [], neighbourhood: null, landmark: null, vanished: null };
+      await act(async () => openPlaceAt(controller, { lat: 40.6782, lon: -73.9442 }, { fetch: answer(away) }));
+      await act(async () => new Promise((r) => setTimeout(r, 0)));
+      expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("58 Brooklyn Avenue");
+      expect(document.body.textContent).toContain("Brooklyn");
+      expect(document.body.textContent).toContain(PLACE_TEXT.otherBoroughBody);
+      expect(document.querySelector("[data-place-card] img")?.getAttribute("src")).toBe("/api/photo?bbl=3012020041&v=2&t=abcdef0123456789");
+      expect(screen.queryByRole("button", { name: /See who lived here/ })).toBeNull();
+      expect(String(meta.mock.calls[0][0])).toBe("/api/photo?bbl=3012020041&v=2&t=abcdef0123456789&meta=1");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("falls back to the lot's block and lot, never GeoSearch's label, and says when the lot has no photo (task 27)", async () => {
+    expect(boroughLotTitle("3012020041", { title: null })).toBe("Block 1202, Lot 41");
+    expect(boroughLotTitle("3012020041", { title: "448-21" })).toBe("Block 1202, Lot 41");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "no_photo" }), { status: 404 })));
+    try {
+      render(<PlaceCard />);
+      const away = { borough: "Queens", photo_lot: { bbl: "4005910020", t: "abcdef0123456789" }, lot: null, districts: [], neighbourhood: null, landmark: null, vanished: null };
+      await act(async () => openPlaceAt(controller, { lat: 40.7644, lon: -73.9235 }, { fetch: answer(away) }));
+      await act(async () => new Promise((r) => setTimeout(r, 0)));
+      expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Block 591, Lot 20");
+      expect(document.querySelector('[data-lot-photo="none"]')?.textContent).toBe("No 1940 photo for this lot");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("names another borough and says the census on the map is Manhattan's; outside the city it says so (task 25)", async () => {

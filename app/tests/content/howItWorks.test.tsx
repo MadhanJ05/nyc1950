@@ -156,7 +156,10 @@ describe("the page text", () => {
   });
 
   it("credits the 1940s tax photographs and says what they are and when a lot has none (nyc-map Req 62.6)", () => {
-    expect(text).toMatch(/1940s Tax Department photographs : the building photos on the cards, taken 1939 to 1941, Courtesy of the Municipal Archives, City of New York/);
+    expect(text).toMatch(/1940s Tax Department photographs : the building photos on the cards, taken 1939 to 1941 in all five boroughs, Courtesy of the Municipal Archives, City of New York/);
+    // nyc-map task 27: a tap outside Manhattan finds its lot through GeoSearch, credited by name.
+    expect(text).toMatch(/NYC Planning Labs GeoSearch : which tax lot a tap outside Manhattan is on/);
+    expect(text).toMatch(/in the other four boroughs NYC Planning Labs GeoSearch finds the lot at the tapped point/);
     expect(html).toContain('href="https://nycrecords.access.preservica.com/1940s-tax-photographs/"');
     expect(text).toMatch(/taken by the city between 1939 and 1941, when its tax department photographed every\s+building in New York, ten years before the census/);
     expect(text).toMatch(/merged or renumbered since has no photo, and the card says so/);
@@ -164,7 +167,8 @@ describe("the page text", () => {
 
   it("says what of the map is citywide, what is Manhattan's, and that Boston records keep their pages (Req 25.3, 63.8)", () => {
     expect(text).toMatch(/The 1951 photograph covers the whole city, all five boroughs; the 1924 photograph is shown for Manhattan\s+only\./);
-    expect(text).toMatch(/the 1950 census districts, the street names, the landmarks, the\s+building years and photos, and the census search/);
+    expect(text).toMatch(/the 1950 census districts, the street names, the landmarks, the\s+building years, and the census search/);
+    expect(text).toMatch(/The building photos, taken 1939 to 1941, cover all\s+five boroughs/);
     expect(text).toContain("Boston records remain at their own pages, without the map.");
   });
 
