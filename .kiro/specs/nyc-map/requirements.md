@@ -1271,6 +1271,20 @@ Terms added by the amendment of 25 Nov 2026:
 8. THE `names`, `places` and `numbers` files SHALL stay within 24 KB, 40 KB and 320 KB gzip, be requested from zoom 0, 14.5 and 17 while their toggle is on, and hold only U+0020-U+00FF.
 9. THE How_It_Works_Page SHALL credit the 1939 Guide, Wikidata and Wikipedia for the names and say in plain words that street names are drawn for Manhattan only.
 
+### Requirement 65: The Landmark_Photo
+
+**[Added 1 Dec 2026, owner: "why there's no photos for the hotels, theatre and others?"]** A Landmark is filed in the 1939–41 tax photographs under its 1940 block and lot, which for most of them (demolished, merged into a bigger lot) is no lot of today, so a tap on the site never finds it. Each Landmark's photo is found once by hand and checked by eye.
+
+**User Story:** As a visitor, I want a 1950 hotel, theatre or station to show its own photograph when I open it, like a map app's place photo, so that I see the building that stood there.
+
+#### Acceptance Criteria
+
+1. THE Landmark_Photo_Table (`data/ref/landmark_photos.json`) SHALL list a Landmark only with the 1940 Manhattan BBL and the Archives file of a photograph that was looked at and shows that Landmark (its `shows` line says what); a Landmark with no such photo is left out, and the table says why each group is left out.
+2. THE Landmark_Builder SHALL put that BBL as `photo` on the Landmark's map feature and on the server copy, and SHALL stop with nothing written on an entry for an unknown Landmark, a Landmark listed twice, a BBL outside Manhattan or malformed, or a file that is not that lot's own photo (its file name, with at most one letter).
+3. THE Landmark_Card SHALL show a Landmark's photo as the Lot_Photo (Req 62.3 to 62.6: the 4:3 frame, the credit, the whole photo in a dialog), in the Place_Card's photo place, and nothing in its place for a Landmark without one.
+4. THE Photo_Route SHALL look up a Landmark_Photo lot like a Lot_Index lot (Req 62.2), and no other lot that is not in the Lot_Index; an unreadable server copy leaves only the Landmark_Photo lots out.
+5. THE Fixture_Photo_Set SHALL hold the Hotel Astor's photo, made with the Photo_Route's own resize from the Archives' file, for the E2E_Suite.
+
 ## Open questions and decisions
 
 Items marked **Decided** were settled by the coordinator and are stated in the requirements above. The others keep the default this document applies until the owner decides otherwise.

@@ -25,6 +25,7 @@ export const FIXTURE_PHOTO_LOTS = [
   { bbl: "1004480021", why: "74 E 7th St, the found Fixture_Record (Place_Card, Place_Facts, Map_Record)" },
   { bbl: "1004480040", why: "331 E 6th St, the post-1950 lot (built 2012): the 1940 photo shows what stood there before" },
   { bbl: "1004127501", why: "180 Orchard St, a condominium lot (7501) with no 1940 photo under its number" },
+  { bbl: "1010160036", why: "the Hotel Astor, a Landmark_Photo (task 28): a 1940 lot the Landmark_Card shows" },
 ] as const;
 
 /** Taps outside Manhattan the E2E_Suite opens (task 27): a Brooklyn lot with its photo, a Queens lot with none. */

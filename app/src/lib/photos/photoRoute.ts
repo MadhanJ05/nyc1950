@@ -7,7 +7,8 @@
 //   1. method GET (HEAD through GET), else 405; `bbl` first, then optionally the current `v`, a Photo_Token `t` and
 //      `meta=1`, nothing else; a BBL of the five boroughs; else 404 (cached a day)
 //   2. Fixture_Mode: `refused` -> 503; `on` -> the Fixture_Photo_Set only, no network
-//   3. no lookups of made-up numbers, else 404: a Manhattan BBL must be a Lot_Index lot; a lot of another borough must
+//   3. no lookups of made-up numbers, else 404: a Manhattan BBL must be a Lot_Index lot or a Landmark_Photo lot (task 28,
+//      both in `lotBbls`); a lot of another borough must
 //      carry the Photo_Token the Here_Route gave its tap (lib/photos/token.ts; nyc-map task 27)
 //   4. the Photo_Store: a lot known to have no photo -> 404; a known record skips the search
 //   5. the daily cap and the concurrency gate (gentle on the city's site), else 503
@@ -122,7 +123,7 @@ export interface PhotoRouteDeps {
   env: FixtureEnv;
   /** The archive fetch (and the Photo_Store's, when it is Upstash). */
   fetch: typeof fetch;
-  /** The Lot_Index's BBLs. Rejects when the Lot_Index can't be read. */
+  /** The Manhattan lots that may be looked up: the Lot_Index's BBLs and the Landmark_Photo lots. Rejects when the Lot_Index can't be read. */
   lotBbls: () => Promise<ReadonlySet<string>>;
   store?: PhotoStore;
   gate?: Gate;
@@ -315,7 +316,7 @@ const memoryStore = new MemoryPhotoStore();
 let upstash: { key: string; store: PhotoStore } | null = null;
 const sharedGate = new Gate();
 type Outcome = Lookup | { kind: "capped" } | { kind: "busy" };
-/** True when the lot may be looked up: a Lot_Index lot in Manhattan, a lot with its Photo_Token elsewhere. */
+/** True when the lot may be looked up: in Manhattan one of `lotBbls` (Lot_Index and Landmark_Photo lots), elsewhere a lot with its Photo_Token. */
 async function allowed(q: PhotoQuery, deps: PhotoRouteDeps): Promise<boolean | "lot_index_unavailable"> {
   if (!PHOTO_BBL_RE.test(q.bbl)) return verifyPhotoToken(q.bbl, q.token, photoTokenSecret(deps.env));
   try {

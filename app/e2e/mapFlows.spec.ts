@@ -288,8 +288,17 @@ for (const vp of VIEWPORTS) {
 
     await live(page, "/?at=40.72175,-73.98802,17z&place=1004127501");
     await expect(page.locator('[data-place-card="lot"] [data-lot-photo="none"]')).toHaveText("No 1940 photo for this lot", { timeout: 15_000 });
+
+    // 28: a Landmark's own 1939–41 photo on its Landmark_Card (the Hotel Astor's 1940 lot, which no longer exists).
+    await live(page, `/?at=${STUY.lat},${STUY.lon},16z&landmark=hotel-astor`);
+    const lm = page.locator('[data-landmark-card="hotel-astor"]');
+    await expect(lm.getByRole("heading", { level: 2 })).toHaveText("Hotel Astor", { timeout: 15_000 });
+    const lmPhoto = lm.locator('[data-lot-photo="loaded"]');
+    await expect(lmPhoto).toBeAttached({ timeout: 15_000 });
+    await expect(lmPhoto.locator("img")).toHaveAttribute("alt", "Hotel Astor, photographed by the city tax department, 1939–41");
     expect(photos).toContain("?bbl=1004480021&v=2 200");
     expect(photos).toContain("?bbl=1004127501&v=2 404");
+    expect(photos).toContain("?bbl=1010160036&v=2 200");
   });
 }
 

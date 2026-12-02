@@ -11,6 +11,10 @@
   followed leaves the Landmark out as `route_unresolved`.
 - Neighbourhoods with a point become Neighbourhood points (`nb: true`).
 
+Landmark_Photo_Table (nyc-map task 28): `data/ref/landmark_photos.json`, the hand-checked 1939-41 tax photo of a
+Landmark by its 1940 block and lot; a listed Landmark gets `photo` (that BBL) on both copies. An entry for an unknown
+id, a malformed BBL, or a file that is not that lot's photo stops the build.
+
 Writes `app/public/map-data/landmarks.<sha8>.json` (the map's fields only), the server copy `data/ref/landmarks.json`
 (the card's fields, for the Here_Route and the Landmark_Card), and `tests/results/tmp/landmarks-report.json`. 40 KB gzip
 limit. With no table, an empty set and `landmark_table_missing`. Exit codes as map_data.run.
@@ -28,6 +32,8 @@ from map_data import CheckFailed
 
 TABLE = os.path.join(DATA, "ref", "landmarks_1950.json")
 SERVER = os.path.join(DATA, "ref", "landmarks.json")
+PHOTOS = os.path.join(DATA, "ref", "landmark_photos.json")
+PHOTO_BBL_RE = re.compile(r"^1\d{9}$")
 REPORT = os.path.join(RESULTS, "tmp", "landmarks-report.json")
 BOUNDS = (-74.028207, 40.693425, -73.895365, 40.886811)
 LINE_TOL_M = 5.0
@@ -66,6 +72,29 @@ def validate(table):
         if e.get("kind") in ("el", "highway") and not e.get("route"):
             out.append((f"{p}.route", "el and highway need a route"))
     return sorted(out)
+
+
+def photo_bbls(photos, table):
+    """{Landmark id: BBL} of the Landmark_Photo_Table; raises CheckFailed on an entry the build cannot trust."""
+    ids = {e.get("id") for e in table.get("landmarks", ())}
+    out, bad = {}, []
+    for i, p in enumerate((photos or {}).get("photos", ())):
+        bbl, f = str(p.get("bbl", "")), str(p.get("file", ""))
+        # The Archives' file name of a Manhattan lot (lib/photos/archive.ts archiveFileName), a letter for a second photo.
+        name = f"nynyma_rec0040_1_{bbl[1:6]}_{bbl[6:10]}" if PHOTO_BBL_RE.match(bbl) else None
+        if p.get("id") not in ids:
+            bad.append(f"photos[{i}].id: not a Landmark")
+        elif p["id"] in out:
+            bad.append(f"photos[{i}].id: listed twice")
+        elif name is None:
+            bad.append(f"photos[{i}].bbl: a Manhattan BBL")
+        elif not re.fullmatch(re.escape(name) + r"[a-z]?", f):
+            bad.append(f"photos[{i}].file: the lot's own photo")
+        else:
+            out[p["id"]] = bbl
+    if bad:
+        raise CheckFailed("; ".join(bad))
+    return out
 
 
 def _names_index(edges, alt):
@@ -125,7 +154,7 @@ def route_line(route, by, node_xy):
     return [l for l in lines if len(l) >= 2], failed
 
 
-def build(table, edges, alt, intersections):
+def build(table, edges, alt, intersections, photos=None):
     by = _names_index(edges, alt)
     node_xy = _node_xy(edges)
     feats, server, report = [], [], {"unplaced": [], "route_unresolved": [], "no_point": [], "placed_at_corner": [], "outside_bounds": [], "route_partial": []}
@@ -168,9 +197,12 @@ def build(table, edges, alt, intersections):
                  "sources": json.dumps([{"title": x.get("title"), "url": x.get("url")} for x in e.get("sources", [])], separators=(",", ":"))}
         if e.get("route"):
             props["from_route"] = True
+        if e["id"] in (photos or {}):
+            props["photo"] = photos[e["id"]]
         feats.append({"type": "Feature", "properties": props, "geometry": geom})
         card = {k: e.get(k) for k in CARD_FIELDS}
-        card.update({"coord_source": coord_source, "from_route": bool(e.get("route")), "geometry": geom})
+        card.update({"coord_source": coord_source, "from_route": bool(e.get("route")), "geometry": geom,
+                     "photo": (photos or {}).get(e["id"])})
         server.append(card)
     for n in sorted(table.get("neighborhoods", ()), key=lambda n: n["id"]):
         pt = n.get("point")
@@ -194,6 +226,7 @@ def run_build(argv=None):
     ap = argparse.ArgumentParser(description="Build the Landmark_Set (nyc-map Req 48).")
     ap.add_argument("--table", default=TABLE)
     ap.add_argument("--tiger-dir", default=TIGER_DIR)
+    ap.add_argument("--photos", default=PHOTOS)
     args = ap.parse_args(argv)
     if not os.path.isfile(args.table):
         table, note = {"landmarks": [], "neighborhoods": []}, ["landmark_table_missing"]
@@ -208,9 +241,11 @@ def run_build(argv=None):
     full = landmark_table.validate(table) if not note else []
     for p, r in full:
         print(f"landmark_table: {p}: {r}", file=sys.stderr)
+    photos = photo_bbls(json.load(open(args.photos, encoding="utf-8")) if os.path.isfile(args.photos) else None, table)
     edges, alt = read_tiger(args.tiger_dir)
     inter = block_rule.load()["intersections"]
-    fc, server, report = build(table, edges, alt, inter)
+    fc, server, report = build(table, edges, alt, inter, photos)
+    report["counts"]["photos"] = sum(1 for c in server["landmarks"] if c.get("photo"))
     report["notes"] = note
     report["validator"] = [f"{p}: {r}" for p, r in full]
     data = {"landmarks": map_data.data_bytes(fc)}
@@ -222,7 +257,7 @@ def run_build(argv=None):
         json.dump(report, fh, sort_keys=True, indent=1, ensure_ascii=False)
         fh.write("\n")
     c = report["counts"]
-    print(f"landmarks: {c['landmarks']} landmarks, {c['neighbourhoods']} neighbourhoods; unplaced {len(report['unplaced'])}, "
+    print(f"landmarks: {c['landmarks']} landmarks ({c['photos']} with a photo), {c['neighbourhoods']} neighbourhoods; unplaced {len(report['unplaced'])}, "
           f"route_unresolved {len(report['route_unresolved'])}; {names['landmarks']} {len(data['landmarks'])} B, "
           f"{map_data.gzip_size(data['landmarks'])} B gzip")
     print(f"report: {os.path.relpath(REPORT, REPO)}")

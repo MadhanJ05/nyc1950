@@ -1,0 +1,29 @@
+{
+  "about": "Landmark_Photo_Table (nyc-map task 28): the 1939-41 tax photograph of each Landmark that has one, by the 1940 block and lot the Municipal Archives filed it under (nynyma_rec0040_<boro>_<block5>_<lot4>, a letter suffix for a lot's second photo). Each pick was found by searching the archive for the Landmark's block, matched by the 1940 address, and checked by eye on the photograph itself on 1 Dec 2026: only a photo that shows the Landmark is listed. Landmarks left out: no photo of the site shows it (Center Theatre, Singer Building, City Investing Building, Hudson Terminal), no 1940 lot could be found (New York World Building, Fulton Fish Market, Washington Market, Lewisohn Stadium, the liner piers), or there is no building to photograph or it was built after 1941 (islands, the El, the highway, the viaduct, the tunnel, the bus terminal, Stuyvesant Town, the United Nations, Triborough Stadium, the Polo Grounds Shuttle).",
+  "checked": "2026-12-01",
+  "photos": [
+    { "id": "capitol-theatre", "bbl": "1010220043", "file": "nynyma_rec0040_1_01022_0043", "shows": "The Capitol's Broadway front with its CAPITOL sign" },
+    { "id": "chrysler-building", "bbl": "1012970023", "file": "nynyma_rec0040_1_01297_0023a", "shows": "The tower seen up Lexington Avenue" },
+    { "id": "empire-state-building", "bbl": "1008350041", "file": "nynyma_rec0040_1_00835_0041a", "shows": "The whole building from a roof to the south" },
+    { "id": "grand-central-palace", "bbl": "1013010006", "file": "nynyma_rec0040_1_01301_0006", "shows": "The Lexington Avenue front" },
+    { "id": "grand-central-terminal", "bbl": "1012800001", "file": "nynyma_rec0040_1_01280_0001", "shows": "The 42nd Street facade" },
+    { "id": "hotel-astor", "bbl": "1010160036", "file": "nynyma_rec0040_1_01016_0036", "shows": "The mansard-roofed hotel on Times Square" },
+    { "id": "hotel-brevoort", "bbl": "1005660002", "file": "nynyma_rec0040_1_00566_0002", "shows": "The hotel at Fifth Avenue and 8th Street" },
+    { "id": "hotel-commodore", "bbl": "1012800030", "file": "nynyma_rec0040_1_01280_0030", "shows": "The hotel seen east along 42nd Street from the terminal" },
+    { "id": "hotel-statler", "bbl": "1008080001", "file": "nynyma_rec0040_1_00808_0001", "shows": "The Hotel Pennsylvania's colonnaded Seventh Avenue front" },
+    { "id": "hotel-theresa", "bbl": "1019300030", "file": "nynyma_rec0040_1_01930_0030", "shows": "The white hotel at Seventh Avenue and 125th Street" },
+    { "id": "madison-square-garden-iii", "bbl": "1010400029", "file": "nynyma_rec0040_1_01040_0029", "shows": "The Eighth Avenue front with its marquee" },
+    { "id": "metropolitan-opera-house", "bbl": "1008150001", "file": "nynyma_rec0040_1_00815_0001", "shows": "The opera house at Broadway and 39th Street" },
+    { "id": "pennsylvania-station", "bbl": "1007810001", "file": "nynyma_rec0040_1_00781_0001", "shows": "The Seventh Avenue colonnade" },
+    { "id": "polo-grounds", "bbl": "1021060004", "file": "nynyma_rec0040_1_02106_0004", "shows": "The stadium wall and light towers from West 155th Street" },
+    { "id": "ritz-carlton-hotel", "bbl": "1012820017", "file": "nynyma_rec0040_1_01282_0017", "shows": "The hotel's Madison Avenue front" },
+    { "id": "rockefeller-center", "bbl": "1012650002", "file": "nynyma_rec0040_1_01265_0002a", "shows": "The RCA Building from Sixth Avenue" },
+    { "id": "roxy-theatre", "bbl": "1010030005", "file": "nynyma_rec0040_1_01003_0005", "shows": "The theatre's 50th Street side" },
+    { "id": "ruppert-brewery", "bbl": "1015360001", "file": "nynyma_rec0040_1_01536_0001", "shows": "The brewery on Third Avenue under the El" },
+    { "id": "savoy-ballroom", "bbl": "1017380001", "file": "nynyma_rec0040_1_01738_0001", "shows": "The ballroom's Lenox Avenue block" },
+    { "id": "savoy-plaza-hotel", "bbl": "1012940001", "file": "nynyma_rec0040_1_01294_0001", "shows": "The hotel on Fifth Avenue at 58th Street" },
+    { "id": "stork-club", "bbl": "1012890006", "file": "nynyma_rec0040_1_01289_0006", "shows": "3 East 53rd Street" },
+    { "id": "tribune-building", "bbl": "1001020001", "file": "nynyma_rec0040_1_00102_0001", "shows": "The clock-towered building on Printing House Square" },
+    { "id": "ziegfeld-theatre", "bbl": "1010070029", "file": "nynyma_rec0040_1_01007_0029", "shows": "The theatre's curved Sixth Avenue front" }
+  ]
+}

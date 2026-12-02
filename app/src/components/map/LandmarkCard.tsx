@@ -6,6 +6,7 @@ import { getMapController, type Card } from "@/lib/map/controller";
 import manifest from "@/lib/map/dataManifest.json";
 import type { MapWorld } from "@/lib/map/world";
 import { backLabel } from "@/lib/map/backLabel";
+import { LotPhoto } from "./LotPhoto";
 import { BackLink } from "./PlaceCard";
 import { ShareButton } from "./ShareButton";
 import styles from "./PlaceCard.module.css";
@@ -26,6 +27,8 @@ export interface LandmarkProps {
   from_route?: boolean;
   sources: string;
   min_zoom?: number;
+  /** The 1940 BBL of its hand-checked 1939–41 tax photo (Landmark_Photo_Table, nyc-map task 28); absent when none. */
+  photo?: string;
   /** The feature's geometry (the Compare_Action that read it was removed on 30 Nov 2026, nyc-map task 22). */
   geometry?: { type: string; coordinates: unknown };
 }
@@ -115,6 +118,12 @@ export function LandmarkCard({ segments = null }: { world?: MapWorld; segments?:
       <h2 id="landmark-heading" ref={headingRef} tabIndex={-1} className={styles.heading} aria-live="polite">
         {lm ? lm.name : LANDMARK_TEXT.loading}
       </h2>
+      {/* Task 28: the Landmark's own 1939–41 photo, in the Place_Card's photo slot (above the heading from 900 px). */}
+      {lm?.photo ? (
+        <div className={styles.photoSlot}>
+          <LotPhoto bbl={lm.photo} place={lm.name} />
+        </div>
+      ) : null}
       {lm ? (
         <>
           {lm.today ? <p className={styles.text}>Today: {lm.today}</p> : null}

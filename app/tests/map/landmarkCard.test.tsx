@@ -16,6 +16,7 @@ const PENN = {
   confidence: "medium", min_zoom: 14,
   sources: JSON.stringify([{ title: "Pennsylvania Station — Wikipedia", url: "https://en.wikipedia.org/wiki/Pennsylvania_Station_(1910%E2%80%931963)" }, { title: "NYC LPC", url: "https://www.nyc.gov/lpc" }]),
 };
+const ASTOR = { ...PENN, id: "astor", name: "Hotel Astor", title: "Hotel Astor", kind: "hotel", confidence: "high", photo: "1010160036", sources: JSON.stringify([{ title: "Astor", url: "https://example.org/astor" }]) };
 const EL = { ...PENN, id: "el", name: "Third Avenue El", title: "Third Avenue El", today: null, status_1950: "standing", built: null, note: null, confidence: "high", from_route: true, fate: "Closed 1955", sources: JSON.stringify([{ title: "El", url: "https://example.org/el" }]) };
 
 let mod: typeof import("@/components/map/LandmarkCard");
@@ -26,6 +27,7 @@ beforeEach(async () => {
     features: [
       { properties: PENN, geometry: { type: "Point", coordinates: [-73.9931, 40.7503] } },
       { properties: EL, geometry: { type: "MultiLineString", coordinates: [[[-73.99, 40.72], [-73.98, 40.73]]] } },
+      { properties: ASTOR, geometry: { type: "Point", coordinates: [-73.98639, 40.75778] } },
     ],
   };
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(fc), { status: 200 })));
@@ -69,6 +71,20 @@ describe("the Landmark_Card", () => {
       ["Pennsylvania Station — Wikipedia", "https://en.wikipedia.org/wiki/Pennsylvania_Station_(1910%E2%80%931963)"],
       ["NYC LPC", "https://www.nyc.gov/lpc"],
     ]);
+  });
+
+  it("shows a Landmark's own 1939–41 photo under its name when the Landmark_Photo_Table lists one, and none otherwise (task 28)", async () => {
+    const { view } = await open("astor");
+    const card = document.querySelector("[data-landmark-card]")!;
+    const heading = card.querySelector("h2")!;
+    const slot = heading.nextElementSibling!;
+    const img = slot.querySelector("img")!;
+    expect(img.getAttribute("src")).toBe("/api/photo?bbl=1010160036&v=2");
+    expect(img.getAttribute("alt")).toBe("Hotel Astor, photographed by the city tax department, 1939–41");
+    expect(slot.textContent).toContain("Photographed 1939–41 · Courtesy of the Municipal Archives, City of New York");
+    view.unmount();
+    await open("penn");
+    expect(document.querySelector("[data-landmark-card] [data-lot-photo]")).toBeNull();
   });
 
   it("gives a route Landmark the route line, and no Today, Built, note or medium line it does not hold", async () => {
