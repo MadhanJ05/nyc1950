@@ -20,6 +20,9 @@ const CREDITS: { name: string; url?: string; text: string }[] = [
   { name: "City of New York aerial surveys", url: "https://creativecommons.org/licenses/by/4.0/", text: "the 1924 and 1951 photographs of the map, © City of New York, used under CC BY 4.0 (the link is the licence)." },
   { name: "NYC PLUTO 26v3", url: "https://data.cityofnewyork.us/d/64uk-42ks", text: "the year each building there today was built, from NYC Open Data. Only Manhattan lots are used." },
   { name: "1940s Tax Department photographs", url: "https://nycrecords.access.preservica.com/1940s-tax-photographs/", text: "the building photos on the cards, taken 1939 to 1941, Courtesy of the Municipal Archives, City of New York." },
+  { name: "New York City Guide (1939)", url: "https://archive.org/details/newyorkcityguide00federich", text: "the Federal Writers’ Project guide to the five boroughs; a neighbourhood or place name on the map is drawn when the Guide names it, or when a dated reason says it was in use in 1950." },
+  { name: "Wikidata", url: "https://www.wikidata.org/", text: "the stations, churches, theatres, hospitals, museums and schools open in April 1950, with their dates, from its public-domain dedication." },
+  { name: "Wikipedia", url: "https://en.wikipedia.org/", text: "where the neighbourhood names sit on the map (article coordinates) and the source pages of the borough, water and big-place names." },
   { name: "MapLibre GL JS", url: "https://maplibre.org/", text: "the map engine, used under the BSD-3-Clause licence." },
   { name: "1950 landmarks", text: "each landmark card lists its own sources, by title, with links." },
   { name: "Anthropic Claude", url: "https://www.anthropic.com/claude", text: "finds the right sheets and reads the handwritten households." },
@@ -101,7 +104,10 @@ export function HowItWorksView({ figures }: { figures: readonly BaselineFigure[]
         <p className={styles.text} data-map-coverage="">
           The 1951 photograph covers the whole city, all five boroughs; the 1924 photograph is shown for Manhattan only.
           Everything else on the map is Manhattan&rsquo;s: the 1950 census districts, the street names, the landmarks, the
-          building years and photos, and the census search. Outside the city&rsquo;s line the map is dark, because the
+          building years and photos, and the census search. So are the house numbers. The names of the boroughs, the water,
+          the neighbourhoods and the places of 1950 are drawn across the whole city, each by its 1950 name: Richmond,
+          not Staten Island; Welfare Island, Bedloe&rsquo;s Island, Idlewild. Street names stay Manhattan-only, because the
+          street files of the other boroughs carry only today&rsquo;s names. Outside the city&rsquo;s line the map is dark, because the
           city photographed only its own ground. Boston records remain at their own pages, without the map.
         </p>
         <p className={styles.text}>

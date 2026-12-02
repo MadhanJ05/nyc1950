@@ -58,12 +58,14 @@ describe("the Map_Data gate (examples)", () => {
   const on = { districts: true, landmarks: true, streets: true, neighbourhoods: true };
   it("follows the first zooms of design section 15", () => {
     const at = (zoom: number) => filesToRequest({ firstFrame: true, zoom, toggles: on, requested: new Set(), available: all });
-    expect(at(10.9)).toEqual([]);
-    expect(at(11)).toEqual(["landmarks"]);
-    expect(at(13)).toEqual(["landmarks", "avenues"]);
-    expect(at(13.5)).toEqual(["landmarks", "avenues", "districts"]);
-    expect(at(14)).toEqual(["landmarks", "avenues", "districts", "vanished"]);
-    expect(at(14.5)).toEqual(MAP_DATA_SETS.filter((s) => s !== "basemap")); // the Basemap_Set only in Map
+    // The Place_Names (`names`, Req 64) from the whole city; the places from 14.5 and the house numbers from 17.
+    expect(at(10.9)).toEqual(["names"]);
+    expect(at(11)).toEqual(["names", "landmarks"]);
+    expect(at(13)).toEqual(["names", "landmarks", "avenues"]);
+    expect(at(13.5)).toEqual(["names", "landmarks", "avenues", "districts"]);
+    expect(at(14)).toEqual(["names", "landmarks", "avenues", "districts", "vanished"]);
+    expect(at(14.5)).toEqual(["names", "landmarks", "avenues", "districts", "vanished", "streets", "places"]);
+    expect(at(17)).toEqual(MAP_DATA_SETS.filter((s) => s !== "basemap")); // the Basemap_Set only in Map
   });
   it("asks for nothing before the first frame or with every layer off", () => {
     expect(filesToRequest({ firstFrame: false, zoom: 18, toggles: on, requested: new Set(), available: all })).toEqual([]);

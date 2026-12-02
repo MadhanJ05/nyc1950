@@ -213,7 +213,7 @@ Terms added by the amendment of 25 Nov 2026:
 - **Landmark_Layer**: The Landmark_Markers and Landmark_Lines, switched by the Layers_Control.
 - **Landmark_Card**: The Panel (or Bottom_Sheet) card of a Landmark: name, today's name, its state in 1950, its fate, the note, the sources as links and the Compare_Action. **[Amended 30 Nov 2026: Today and the Compare_Slider removed at the owner's reques: no Compare_Action.]**
 - **Compare_Action**: The button "Compare with today" of a Landmark_Card, which centres the map on the Landmark and puts the Divider through it. **[Amended 30 Nov 2026: Today and the Compare_Slider removed at the owner's reques: the Landmark_Card has no Compare_Action any more.]**
-- **Neighbourhood_Label**: The name of a Neighbourhood drawn at its point from zoom 11 to below 15, with a second, smaller line "today: <name_today>" when the Neighbourhood's `name_today` is not null and differs.
+- **Neighbourhood_Label**: The name of a Neighbourhood drawn at its point from zoom 11 to below 15, with a second, smaller line "today: <name_today>" when the Neighbourhood's `name_today` is not null and differs. **[Amended 1 Dec 2026, owner: the "today:" line was dropped on 29 Nov (Req 61.7); the neighbourhoods of the other boroughs and Manhattan's further names come from the Place_Names of Requirement 64.]**
 - **Landmarks_In_View**: The Panel list, in text, of the Landmarks whose Point or Landmark_Line is in the visible map area.
 - **Layers_Control**: The button "Layers" over the Map_View that opens a small group of four checkboxes, "1950 districts", "Landmarks", "Street names" and "Neighbourhoods", each switching one map layer on or off.
 - **Camera_URL**: The query parameters of a Map_App URL that carry the view: `at=<lat>,<lon>,<zoom>z`, and at most one of `place=<BBL>` or `landmark=<id>`.
@@ -1250,6 +1250,24 @@ Terms added by the amendment of 25 Nov 2026:
 7. THE Drawn_Map SHALL show the land and water of all five boroughs (no street or rail outside Manhattan), and THE Hero_Image SHALL be built with the City_Coverage drawn over it, so the first live frame matches it.
 8. THE How_It_Works_Page SHALL say in plain words that the 1951 photograph covers the whole city, the 1924 photograph Manhattan only, and that the districts, street names, landmarks, building years and photos and the census search are Manhattan's.
 9. AFTER each production deploy, THE coordinator SHALL run `node scripts/warm-tiles.mjs <origin>`, which asks once for the 1951 tiles of both Home_Cameras, one zoom out from each and the whole city at the zoom-out limit (at most 400, six at a time, the live Tone_Version), so a new deployment's empty CDN cache never makes the first visitor wait.
+
+### Requirement 64: The Label_Hierarchy
+
+**[Added 1 Dec 2026, owner: "only some place has names printed on the map . do u know in google maps, the main names of places is displayed and as we zoom in every place gets seen", then "Go ahead".]** Names come in tiers like a map app's, every one a 1950 name with a source, street names staying Manhattan-only because the outer boroughs' street data carries only today's names.
+
+**User Story:** As a visitor, I want the big names of 1950 at the whole-city zoom and more names as I zoom in, down to the house numbers, so that the map reads like a map of the city in 1950 at every zoom.
+
+#### Acceptance Criteria
+
+1. THE Map_View SHALL draw the Place_Names of the committed `names` Map_Data file (built offline by `pipeline/build_place_names.py` from `data/ref/place_names_1950.json`) from the zoom-out limit: the five boroughs, in 1950 names (the Borough of Richmond, with "Staten Island" as a second line), the major water, and the big places of 1950 (among them Central Park, Prospect Park, Idlewild Airport, LaGuardia Field, Coney Island, Ebbets Field, the Polo Grounds, Yankee Stadium, Flushing Meadow Park, Welfare Island and Bedloe's Island), each class from its first zoom and the boroughs until zoom 12.5.
+2. THE Map_View SHALL draw the neighbourhood names of all five boroughs from zoom 12 to below 15 (Manhattan's 35 Neighbourhoods of the Landmark_Set keep zoom 11), and THE Place_Name_Table SHALL hold a neighbourhood only when its name is in the 1939 WPA "New York City Guide" (the quoted passage kept as `attested_1939`) or when a dated `basis` says why it was in use in 1950 (Stuyvesant Town, opened 1947; an older village or estate name).
+3. THE Map_View SHALL draw the places of 1950 of the `places` Map_Data file from zoom 15, each a dot and its name: Wikidata (CC0) stations, churches, synagogues, theatres, hospitals, museums, libraries and schools with a coordinate in the city that opened by 1 April 1950 and had not closed before it; a station by the first part of today's name (a later suffix such as "MetroTech" dropped); any other place only when its name stands alone in the 1939 Guide.
+4. THE Map_View SHALL draw from zoom 17.5 the house number of every Manhattan lot whose building stood in 1950 (Lot_Index year 1 to 1950, no conflict), from the `numbers` Map_Data file.
+5. THE Place_Name_Table SHALL list the names in use today that did not exist in April 1950 (SoHo, Tribeca, the East Village, DUMBO, Roosevelt Island, Liberty Island, JFK among them) as `rejected`, and no drawn label SHALL be one of them.
+6. WHEN two labels collide, THE Map_View SHALL keep the bigger name: a borough over water, water over a big place, a big place over a Landmark, a Landmark over a neighbourhood, a neighbourhood over a place of 1950, a street over a house number (the layer order of design section 27), and within a layer the lower rank.
+7. THE Layers_Control's "Neighbourhoods" SHALL switch the Place_Names, "Landmarks" the places of 1950 and "Street names" the house numbers; the new labels SHALL fade in like the other label sets (Req 28.4) and follow the Base's label colours (Req 58.3), water names in the water colour on the photograph.
+8. THE `names`, `places` and `numbers` files SHALL stay within 24 KB, 40 KB and 320 KB gzip, be requested from zoom 0, 14.5 and 17 while their toggle is on, and hold only U+0020-U+00FF.
+9. THE How_It_Works_Page SHALL credit the 1939 Guide, Wikidata and Wikipedia for the names and say in plain words that street names are drawn for Manhattan only.
 
 ## Open questions and decisions
 

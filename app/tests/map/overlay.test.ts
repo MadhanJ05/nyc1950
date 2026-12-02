@@ -106,6 +106,13 @@ describe("search layers (Req 13.1, 13.5, 13.11, 13.12)", () => {
       "search-district-label-edge",
       "landmarks",
       "neighbourhoods",
+      // The Label_Hierarchy (Req 64)
+      "house-numbers",
+      "place-labels",
+      "names-nb",
+      "names-places",
+      "names-water",
+      "names-borough",
     ]);
     for (const [id, l] of Object.entries(byId)) {
       if (TEXT_LAYERS.has(id)) expect(l.layout, id).toHaveProperty("text-field");
@@ -130,7 +137,7 @@ describe("search layers (Req 13.1, 13.5, 13.11, 13.12)", () => {
     // today name left the label, Req 61.7); the Map_Icons
     // (task 7.8) also read `kind` and `status_1950`. The City_Coverage (task 25) reads `k` and its survey year `y`.
     expect(new Set(gets)).toEqual(
-      new Set(["estimated", "ed", "n", "t", "label", "k", "c", "y", "lot", "title", "fate_kind", "min_zoom", "rank", "name_1950", "kind", "status_1950"]),
+      new Set(["estimated", "ed", "n", "t", "label", "k", "c", "y", "lot", "title", "fate_kind", "min_zoom", "rank", "name_1950", "kind", "status_1950", "r", "s", "z"]),
     );
     expect(text).not.toMatch(/"(name|given|surname|age|occupation|race|relationship|sex|person\w*)"/i);
   });
@@ -171,13 +178,20 @@ describe("search layers (Req 13.1, 13.5, 13.11, 13.12)", () => {
       "pin-estimated",
       "place-pin",
       "districts-explore-label",
+      "house-numbers",
       "streets",
       "avenues",
       "streets-sides",
       "vanished-label",
+      "place-dots",
+      "place-labels",
+      "names-nb",
       "neighbourhoods",
       "landmark-dots",
       "landmarks",
+      "names-places",
+      "names-water",
+      "names-borough",
       "search-district-label",
       "search-district-label-edge",
       "pin-blocker",

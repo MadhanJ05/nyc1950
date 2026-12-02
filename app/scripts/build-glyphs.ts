@@ -90,6 +90,11 @@ export const LABEL_FIELDS: Record<string, { role: GlyphRole; fields: string[] }>
   districts: { role: "mono", fields: ["ed"] },
   landmarks: { role: "text", fields: ["title", "name_1950", "name_today"] },
   landmarks_fixture: { role: "text", fields: ["title", "name_1950", "name_today"] },
+  // The Label_Hierarchy (Req 64): water names are set in the mono stack, every other name in the text stack; both
+  // stacks hold all of U+0020-U+00FF, so one role per set is enough for the character check.
+  names: { role: "text", fields: ["n", "s"] },
+  places: { role: "text", fields: ["n"] },
+  numbers: { role: "mono", fields: ["n"] },
 };
 /** The fixed text the label layers add around the data (design 5.1): "  · today …", "DISTRICT … · 1950", "today: …". */
 export const STYLE_TEXT: Record<GlyphRole, string[]> = {

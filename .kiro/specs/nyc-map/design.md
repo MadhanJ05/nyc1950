@@ -1063,6 +1063,13 @@ A short section, "Colour and the drawn map", says:
 - **Missing images:** MapLibre 6 fires `styleimagemissing` after it has answered the layout that asked, so the Map_Icons were missing for one layout and the console warned for each. `lib/map/imageResolver.ts` registers the island's and the explore chunk's handlers as one `setMissingStyleImageResolver`, which runs first.
 - **Warm-up:** `scripts/warm-tiles.mjs <origin>` (Req 63.9), 240 tiles at the committed cameras.
 
+### 27. The Label_Hierarchy (Req 64)
+
+- **Data.** `pipeline/fetch_place_names.py` (online, free, about a dozen cached requests) writes the committed Place_Name_Table `data/ref/place_names_1950.json`: boroughs, water and big places by hand (Wikipedia source, hand-placed label point); neighbourhoods from a curated list, each checked against the OCR text of the 1939 WPA Guide (Internet Archive `newyorkcityguide00federich`, whitespace and line-break hyphens normalised) or kept with a dated `basis`, pointed by the Wikipedia article coordinate when it lies in the named borough; places from one Wikidata query (wikibase:box over the city, P31 in the kinds, P1619 or P571 opening, P3999 or P576 closing). `pipeline/build_place_names.py` (offline, byte-identical rebuild) writes `names` (Points with `c` class `b`/`w`/`p`/`n`, `n`, `z` first zoom, `r` rank, `s` second line), `places` (`n`, `k`, `r`) and `numbers` (one MultiPoint per house number, `n`): grouping by number keeps 34,301 lots in 2,741 features, 195 KB gzip instead of about 245.
+- **Layers** (bottom to top, so higher ones win a collision): `house-numbers` (mono 10 px, from 17.5) just above the District_Labels; `place-dots` (2 to 3.5 px `--paper` dot, `--ink` ring) and `place-labels` (text stack 10.5 px, left of the dot, from 15) above the Vanished_Labels; `names-nb` (set like the Neighbourhood_Labels, 12 to below 15) under `neighbourhoods`; above the Landmarks `names-places` (text stack 11 to 13 px, sentence case), `names-water` (mono, spaced, in the drawn map's water colour on the photograph) and `names-borough` (text stack capitals, 0.32 em, 12 to 18 px, to 12.5). Each `names` layer filters on its class and `[">=", ["zoom"], ["get", "z"]]`; `symbol-sort-key` is `r`. A square, circle or center among the neighbourhoods is set as a big place (rank 3, from 13).
+- **Gate.** `names` from zoom 0 with "Neighbourhoods" on, `places` from 14.5 with "Landmarks", `numbers` from 17 with "Street names"; each fades in with its set (explore.ts) and takes the Base's label paint (base.ts).
+- **Not done:** no street names outside Manhattan (only today's names exist in the street data); a place of 1950 is a label, not a card (a tap still opens the Place_Card of the lot below).
+
 ## Data Models
 
 ```ts

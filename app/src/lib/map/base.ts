@@ -15,7 +15,11 @@ import { MAP_TOKENS, MAP_VIEW_PALETTE } from "./tokens";
 
 export const BASE_FADE_MS = 300;
 const RASTER_LAYERS = [RASTER_LAYER_ID, ORIGINAL_LAYER_ID];
-const LABELS = ["streets", "avenues", "streets-sides", "districts-explore-label", "landmarks", "neighbourhoods"];
+const LABELS = [
+  "streets", "avenues", "streets-sides", "districts-explore-label", "landmarks", "neighbourhoods",
+  // The Label_Hierarchy (Req 64)
+  "names-borough", "names-water", "names-places", "names-nb", "place-labels", "house-numbers",
+];
 
 /** The label paint of a Base (Req 58.3). */
 export function labelPaint(base: MapBase): { text: string; halo: string } {
@@ -51,7 +55,8 @@ export function attachBase(map: MapLibreMap, controller: MapController, opts: { 
     const p = labelPaint(base);
     for (const id of LABELS) {
       if (!has(id)) continue;
-      map.setPaintProperty(id, "text-color", id === "districts-explore-label" && base === "photo" ? MAP_TOKENS.lamp : p.text);
+      const photoColour = id === "districts-explore-label" ? MAP_TOKENS.lamp : id === "names-water" ? MAP_VIEW_PALETTE.water : p.text;
+      map.setPaintProperty(id, "text-color", base === "photo" ? photoColour : p.text);
       map.setPaintProperty(id, "text-halo-color", p.halo);
     }
     if (has(BACKGROUND_LAYER_ID)) map.setPaintProperty(BACKGROUND_LAYER_ID, "background-color", backgroundOf(base));

@@ -136,6 +136,62 @@
     "note": "The whole city (nyc-map task 25, 1 Dec 2026): the 1951 aerial of all five boroughs at the zoom-out limit (the camera asks for 8.5, the island stops where the city fits), on the --ink ground with a soft edge at the city line and the open sea. Viewport shot."
   },
   {
+    "screen": "map-labels",
+    "state": "brooklyn-z12",
+    "path": "/",
+    "world": "main",
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.955,
+        "lat": 40.665,
+        "zoom": 12
+      }
+    ],
+    "note": "The Label_Hierarchy (nyc-map task 26, 1 Dec 2026): Brooklyn at zoom 12 with its 1950 neighbourhood names (Crown Heights, Park Slope, Bedford-Stuyvesant), Prospect Park and Ebbets Field; no street names outside Manhattan. Viewport shot."
+  },
+  {
+    "screen": "map-labels",
+    "state": "house-numbers-z18",
+    "path": "/",
+    "world": "main",
+    "freeze": true,
+    "actions": [
+      {
+        "do": "wait",
+        "selector": "[data-hero-image] img"
+      },
+      {
+        "do": "press",
+        "key": "Shift"
+      },
+      {
+        "do": "wait",
+        "selector": "[data-map-island-mount][data-first-frame=\"true\"]"
+      },
+      {
+        "do": "camera",
+        "lon": -73.98663,
+        "lat": 40.72716,
+        "zoom": 18
+      }
+    ],
+    "note": "The Label_Hierarchy (nyc-map task 26): zoom 18 on East 7th Street, the house number of every lot whose building stood in 1950. Viewport shot."
+  },
+  {
     "screen": "map-photo-z13",
     "state": "colour",
     "path": "/",

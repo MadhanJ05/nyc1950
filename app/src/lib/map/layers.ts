@@ -45,6 +45,9 @@ export const MAP_DATA_SOURCES = [
   MAP_DATA_SOURCE.avenues,
   MAP_DATA_SOURCE.streets,
   MAP_DATA_SOURCE.vanished,
+  MAP_DATA_SOURCE.names,
+  MAP_DATA_SOURCE.places,
+  MAP_DATA_SOURCE.numbers,
 ] as const;
 /** GeoJSON options of every Map_Data source (task 6.13). */
 export const MAP_DATA_SOURCE_OPTIONS = Object.freeze({ maxzoom: 16, buffer: 64, tolerance: 0.375 });
@@ -111,13 +114,20 @@ export const LAYER_ORDER = Object.freeze([
   "pin-estimated",
   "place-pin",
   "districts-explore-label",
+  "house-numbers",
   "streets",
   "avenues",
   "streets-sides",
   "vanished-label",
+  "place-dots",
+  "place-labels",
+  "names-nb",
   "neighbourhoods",
   "landmark-dots",
   "landmarks",
+  "names-places",
+  "names-water",
+  "names-borough",
   "search-district-label",
   "search-district-label-edge",
   "pin-blocker",
@@ -165,14 +175,20 @@ const widthExpr = (stops: readonly number[], add = 0) =>
 /** The layers each Layers_Control toggle shows and hides (Req 37.7). Search overlays are never switched. */
 export const TOGGLE_LAYERS = Object.freeze({
   districts: ["districts-explore", "districts-explore-label"],
-  streets: ["avenues", "streets", "streets-sides", "vanished-casing", "vanished-line", "vanished-label"],
-  landmarks: ["landmark-line-casing", "landmark-line", "landmark-dots", "landmarks"],
-  neighbourhoods: ["neighbourhoods"],
+  streets: ["avenues", "streets", "streets-sides", "vanished-casing", "vanished-line", "vanished-label", "house-numbers"],
+  landmarks: ["landmark-line-casing", "landmark-line", "landmark-dots", "landmarks", "place-dots", "place-labels"],
+  neighbourhoods: ["neighbourhoods", "names-nb", "names-places", "names-water", "names-borough"],
 } as const satisfies Record<string, readonly LayerId[]>);
 
 /** The symbol layers that fade in when their data first arrives. */
 export const FADE_IN_LAYERS: readonly LayerId[] = Object.freeze([
   "neighbourhoods",
+  "names-borough",
+  "names-water",
+  "names-places",
+  "names-nb",
+  "place-labels",
+  "house-numbers",
   "landmarks",
   "districts-explore-label",
   "streets",
@@ -486,6 +502,67 @@ function layerSpecs(stacks: GlyphStacks): Partial<Record<LayerId, LayerSpecifica
       },
       paint: { "text-color": T.paper, "text-halo-color": T.ink, "text-halo-width": 1.5, "text-opacity": 0 },
     };
+  }
+  // The Label_Hierarchy (nyc-map task 26, Req 64): 1950 names from the whole city down to the house numbers. A `names`
+  // feature carries its first zoom `z` (the filter) and its rank `r` (lower wins a collision); layers higher in
+  // LAYER_ORDER win over lower ones, so a borough beats a park, a park a neighbourhood, a street a station.
+  places["place-dots"] = {
+    id: "place-dots",
+    type: "circle",
+    source: MAP_DATA_SOURCE.places,
+    minzoom: 15,
+    paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 2, 18, 3.5] as never, "circle-color": T.paper, "circle-stroke-color": T.ink, "circle-stroke-width": 1 },
+  };
+  if (stacks.text && mono) {
+    const tf = [stacks.text];
+    const cls = (c: string): Filter => ["all", ["==", ["get", "c"], c], [">=", ["zoom"], ["get", "z"]]] as never;
+    const sym = (id: LayerId, source: string, filter: Filter | undefined, minzoom: number, maxzoom: number, layout: object, color: string = T.paper): LayerSpecification =>
+      ({ id, type: "symbol", source, minzoom, maxzoom, ...(filter ? { filter } : {}), layout: { "symbol-sort-key": ["get", "r"], ...layout }, paint: { "text-color": color, "text-halo-color": T.ink, "text-halo-width": 1.5, "text-opacity": 0 } }) as never;
+    const NM = MAP_DATA_SOURCE.names;
+    places["names-borough"] = sym("names-borough", NM, cls("b"), 0, 12.5, {
+      "text-field": ["format", ["get", "n"], {}, ["case", ["has", "s"], ["concat", "\n", ["get", "s"]], ""], { "font-scale": 0.62 }],
+      "text-font": tf,
+      "text-transform": "uppercase",
+      "text-letter-spacing": 0.32,
+      "text-size": ["interpolate", ["linear"], ["zoom"], 8.5, 12, 11, 18],
+    });
+    places["names-water"] = sym("names-water", NM, cls("w"), 0, 18, {
+      "text-field": ["get", "n"],
+      "text-font": [mono],
+      "text-letter-spacing": 0.22,
+      "text-max-width": 8,
+      "text-size": ["interpolate", ["linear"], ["zoom"], 9, ["match", ["get", "r"], 1, 11, 10], 14, ["match", ["get", "r"], 1, 14, 2, 12.5, 11]],
+    }, MAP_VIEW_PALETTE.water);
+    places["names-places"] = sym("names-places", NM, cls("p"), 0, 17, {
+      "text-field": ["get", "n"],
+      "text-font": tf,
+      "text-max-width": 8,
+      "text-size": ["interpolate", ["linear"], ["zoom"], 10, 11, 14, 13],
+    });
+    places["names-nb"] = sym("names-nb", NM, cls("n"), 0, 15, {
+      "text-field": ["get", "n"],
+      "text-font": tf,
+      "text-transform": "uppercase",
+      "text-letter-spacing": 0.18,
+      "text-size": 12,
+      "text-max-width": 12,
+      "text-padding": 8,
+    });
+    places["place-labels"] = sym("place-labels", MAP_DATA_SOURCE.places, undefined, 15, 24, {
+      "text-field": ["get", "n"],
+      "text-font": tf,
+      "text-size": 10.5,
+      "text-anchor": "left",
+      "text-offset": [0.7, 0],
+      "text-max-width": 10,
+      "text-optional": true,
+    });
+    places["house-numbers"] = sym("house-numbers", MAP_DATA_SOURCE.numbers, undefined, 17.5, 24, {
+      "text-field": ["get", "n"],
+      "text-font": [mono],
+      "text-size": 10,
+      "text-padding": 1,
+    });
   }
   drawn["map-el"] = {
     id: "map-el",

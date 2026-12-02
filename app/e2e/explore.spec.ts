@@ -67,6 +67,19 @@ for (const vp of [
     expect(names.size, [...names].join(", ")).toBeGreaterThan(3);
     expect([...names].some((n) => /E 7th St|E 6th St|1st Ave|2nd Ave|Avenue A|St Marks Pl/.test(n)), [...names].join(", ")).toBe(true);
 
+    // The Label_Hierarchy (nyc-map task 26, Req 64): places of 1950 at 16, house numbers at 18, Brooklyn's 1950
+    // neighbourhoods at 12 and the five boroughs (Richmond among them) at the zoom-out limit.
+    expect((await rendered(page, ["place-labels"])).length, "places of 1950 at zoom 16").toBeGreaterThan(0);
+    await jumpAndIdle(page, -73.98663, 40.72716, 18);
+    const numbers = (await rendered(page, ["house-numbers"])).map((f) => f.properties.n);
+    expect(numbers.length, "house numbers at zoom 18").toBeGreaterThan(5);
+    await jumpAndIdle(page, -73.955, 40.665, 12);
+    const brooklyn = new Set((await rendered(page, ["names-nb"])).map((f) => f.properties.n));
+    expect([...brooklyn].some((n) => /Crown Heights|Park Slope|Flatbush|Bedford-Stuyvesant|Prospect Heights/.test(n)), [...brooklyn].join(", ")).toBe(true);
+    await jumpAndIdle(page, -73.9795, 40.697, 8.5);
+    const boroughs = new Set((await rendered(page, ["names-borough"])).map((f) => f.properties.n));
+    expect([...boroughs].filter((n) => /^(Manhattan|Brooklyn|Queens|The Bronx|Richmond)$/.test(n)).length, [...boroughs].join(", ")).toBeGreaterThanOrEqual(4);
+
     expect(data.length, "Map_Data and glyph requests").toBeGreaterThan(0);
     for (const d of data) {
       expect(d.status, d.url).toBe(200);
