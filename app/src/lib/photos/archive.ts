@@ -50,9 +50,14 @@ export function archiveFileName(bbl: string): string {
   return `nynyma_rec0040_${bbl.slice(0, 1)}_${bbl.slice(1, 6)}_${bbl.slice(6, 10)}`;
 }
 
-/** The portal search that finds the lot's photo by its file name (also the card's link to the Archives, Req 62.5). */
+/**
+ * The portal search that finds the lot's photos by file name (also the card's link to the Archives, Req 62.5). A
+ * trailing wildcard (`%2A`, 1 Dec 2026): a lot photographed more than once has only lettered files ("…_0041a",
+ * "…_0041b", the Empire State Building, 618 Academy Street), and the portal's search finds none of them for the bare
+ * name. The lot field is four digits wide, so the wildcard can only add a suffix, never reach another lot.
+ */
 export function archiveSearchUrl(bbl: string): string {
-  return `${ARCHIVE_ORIGIN}/?s=${archiveFileName(bbl)}`;
+  return `${ARCHIVE_ORIGIN}/?s=${archiveFileName(bbl)}%2A`;
 }
 
 /** The full-resolution download of one record (about 3 MB, 2800 × 4200 greyscale JPEG). */
@@ -62,8 +67,14 @@ export function archiveDownloadUrl(io: string): string {
 
 /** The Photo_Route URL of a lot (Req 62.1). */
 export function photoPath(bbl: string): string {
-  return `/api/photo?bbl=${bbl}`;
+  return `/api/photo?bbl=${bbl}&v=${PHOTO_URL_VERSION}`;
 }
+
+/**
+ * Part of every photo URL, so answers cached under an older lookup are not reused: "2" since 1 Dec 2026, when the
+ * search learned lettered file names and lots like 338 Fifth Avenue stopped answering "no photo" (cached a day).
+ */
+export const PHOTO_URL_VERSION = "2";
 
 /**
  * The acknowledgment the Archives require for published use ("Item Name, Collection, Courtesy of the Municipal

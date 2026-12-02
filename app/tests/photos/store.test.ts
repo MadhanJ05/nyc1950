@@ -29,7 +29,7 @@ describe("MemoryPhotoStore", () => {
 });
 
 describe("UpstashPhotoStore", () => {
-  it("sends GET, SET and the day count to the REST API under ph:v1:", async () => {
+  it("sends GET, SET and the day count to the REST API under ph:v2:", async () => {
     const calls: { url: string; body: unknown; auth: string | null }[] = [];
     const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body));
@@ -43,10 +43,10 @@ describe("UpstashPhotoStore", () => {
     await s.putRecord("1004127501", NONE);
     expect(await s.countFetch("2026-11-30")).toBe(7);
     expect(calls.map((c) => [c.url, c.body])).toEqual([
-      [URL_, ["GET", "ph:v1:io:1004480021"]],
-      [URL_, ["SET", "ph:v1:io:1004480021", IO]],
-      [URL_, ["SET", "ph:v1:io:1004127501", NONE, "EX", String(NONE_TTL_S)]],
-      [`${URL_}/pipeline`, [["INCR", "ph:v1:day:2026-11-30"], ["EXPIRE", "ph:v1:day:2026-11-30", "172800"]]],
+      [URL_, ["GET", "ph:v2:io:1004480021"]],
+      [URL_, ["SET", "ph:v2:io:1004480021", IO]],
+      [URL_, ["SET", "ph:v2:io:1004127501", NONE, "EX", String(NONE_TTL_S)]],
+      [`${URL_}/pipeline`, [["INCR", "ph:v2:day:2026-11-30"], ["EXPIRE", "ph:v2:day:2026-11-30", "172800"]]],
     ]);
     expect(calls.every((c) => c.auth === `Bearer ${TOKEN}`)).toBe(true);
   });

@@ -18,7 +18,7 @@
 import "server-only";
 import { fixtureMode, type FixtureEnv } from "../fixtures/mode";
 import { upstashCredentials } from "../resolver/cache/upstash";
-import { archiveDownloadUrl, archiveFileName, archiveSearchUrl, IO_RE, PHOTO_BBL_RE } from "./archive";
+import { archiveDownloadUrl, archiveFileName, archiveSearchUrl, IO_RE, PHOTO_BBL_RE, PHOTO_URL_VERSION } from "./archive";
 import { readFixturePhoto } from "./fixturePhotos";
 import { resizePhoto } from "./resize";
 import { findRecord } from "./search";
@@ -150,10 +150,12 @@ export function photoMethodNotAllowed(): Response {
   return json({ error: "method_not_allowed" }, 405, { "Cache-Control": "no-store", Allow: "GET, HEAD" });
 }
 
-/** The BBL of a query string with exactly one `bbl` and nothing else, or null. */
+/** The BBL of a query string with exactly one `bbl`, optionally the current `v` once, and nothing else; or null. */
 export function parsePhotoQuery(params: URLSearchParams): string | null {
   const keys = [...params.keys()];
-  if (keys.length !== 1 || keys[0] !== "bbl") return null;
+  const plain = keys.length === 1 && keys[0] === "bbl";
+  const versioned = keys.length === 2 && keys[0] === "bbl" && keys[1] === "v" && params.get("v") === PHOTO_URL_VERSION;
+  if (!plain && !versioned) return null;
   const bbl = params.get("bbl") ?? "";
   return PHOTO_BBL_RE.test(bbl) ? bbl : null;
 }

@@ -277,7 +277,7 @@ for (const vp of VIEWPORTS) {
     await frame.click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("Block 448, Lot 21, 1940s Tax Department photographs, Courtesy of the Municipal Archives, City of New York");
-    await expect(dialog.getByRole("link", { name: "See this photo at the Municipal Archives" })).toHaveAttribute("href", "https://nycrecords.access.preservica.com/?s=nynyma_rec0040_1_00448_0021");
+    await expect(dialog.getByRole("link", { name: "See this photo at the Municipal Archives" })).toHaveAttribute("href", "https://nycrecords.access.preservica.com/?s=nynyma_rec0040_1_00448_0021%2A");
     await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
@@ -288,8 +288,8 @@ for (const vp of VIEWPORTS) {
 
     await live(page, "/?at=40.72175,-73.98802,17z&place=1004127501");
     await expect(page.locator('[data-place-card="lot"] [data-lot-photo="none"]')).toHaveText("No 1940 photo for this lot", { timeout: 15_000 });
-    expect(photos).toContain("?bbl=1004480021 200");
-    expect(photos).toContain("?bbl=1004127501 404");
+    expect(photos).toContain("?bbl=1004480021&v=2 200");
+    expect(photos).toContain("?bbl=1004127501&v=2 404");
   });
 }
 
@@ -297,7 +297,7 @@ for (const vp of VIEWPORTS) {
 test("the server-rendered Map_Record shows the lot's 1939–41 photo under its heading", { tag: "@world-main" }, async ({ page }) => {
   test.setTimeout(90_000);
   const html = await (await page.request.get("/record/manhattan/74-E-7th-St")).text();
-  expect(html).toContain('src="/api/photo?bbl=1004480021"');
+  expect(html).toContain('src="/api/photo?bbl=1004480021&amp;v=2"');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/record/manhattan/74-E-7th-St", { waitUntil: "load" });
   const panel = page.locator("[data-record-panel]");

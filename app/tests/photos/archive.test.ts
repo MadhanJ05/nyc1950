@@ -27,9 +27,9 @@ describe("archive names", () => {
   });
 
   it("builds the portal search, the download and the Photo_Route path", () => {
-    expect(archiveSearchUrl("1004480021")).toBe("https://nycrecords.access.preservica.com/?s=nynyma_rec0040_1_00448_0021");
+    expect(archiveSearchUrl("1004480021")).toBe("https://nycrecords.access.preservica.com/?s=nynyma_rec0040_1_00448_0021%2A");
     expect(archiveDownloadUrl(IO_74)).toBe(`https://nycrecords.access.preservica.com/download/file/${IO_74}`);
-    expect(photoPath("1004480021")).toBe("/api/photo?bbl=1004480021");
+    expect(photoPath("1004480021")).toBe("/api/photo?bbl=1004480021&v=2");
   });
 
   it("accepts Manhattan BBLs and Preservica references only", () => {
@@ -56,6 +56,12 @@ describe("the search page", () => {
   it("takes no near name: another lot's photo is not this lot's", () => {
     expect(findRecord(PAGE, "nynyma_rec0040_1_00448_0002")).toBeNull();
     expect(findRecord(PAGE, "nynyma_rec0040_1_00448_002")).toBeNull();
+  });
+
+  it("searches with a trailing wildcard, so a lot with only lettered files (338 Fifth Avenue: …_0041a, …_0041b) is found", () => {
+    expect(archiveSearchUrl("1008350041")).toBe("https://nycrecords.access.preservica.com/?s=nynyma_rec0040_1_00835_0041%2A");
+    const two = PAGE.replace("<p>nynyma_rec0040_1_00448_0021</p>", "<p>nynyma_rec0040_1_00448_0021a</p>");
+    expect(findRecord(two, "nynyma_rec0040_1_00448_0021")?.identifier).toBe("nynyma_rec0040_1_00448_0021a");
   });
 
   it("takes a lettered second photo when the exact name is missing", () => {

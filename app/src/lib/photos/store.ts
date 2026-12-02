@@ -2,13 +2,14 @@
 // archive fetches today. Upstash Redis over the REST API when the store is configured (the same credentials as the
 // resolver's cache, `upstashCredentials`), else one process's memory. No npm dependency, `fetch` only.
 //
-// Keys (`ph:v1:`, never another module's prefix):
-//   ph:v1:io:<bbl>    the record (`IO_<uuid>`), no expiry; or "none", 30 days (the Archives may add photos)
-//   ph:v1:day:<date>  the archive fetches of one UTC day, INCR then EXPIRE 2 days
+// Keys (`ph:v2:` since 1 Dec 2026, so the "none" answers of lettered-file lots under `ph:v1:` are forgotten; never
+// another module's prefix):
+//   ph:v2:io:<bbl>    the record (`IO_<uuid>`), no expiry; or "none", 30 days (the Archives may add photos)
+//   ph:v2:day:<date>  the archive fetches of one UTC day, INCR then EXPIRE 2 days
 // Failure rules: a failed read is a miss, a failed write is dropped, a failed count falls back to the memory count.
 // Secrets: the URL and token appear in no log line, error or return value.
 
-export const PHOTO_KEY_PREFIX = "ph:v1:";
+export const PHOTO_KEY_PREFIX = "ph:v2:";
 export const NONE = "none";
 /** How long a lot with no photo stays "none" before the Archives are asked again. */
 export const NONE_TTL_S = 30 * 24 * 3600;

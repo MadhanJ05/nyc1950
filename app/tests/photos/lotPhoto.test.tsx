@@ -34,7 +34,7 @@ describe("LotPhoto", () => {
   it("shows the lot's photo in a fixed frame with the credit, then the whole photo with the full credit", () => {
     render(<LotPhoto bbl="1004480021" place="74 East 7th Street" />);
     expect(frame().dataset.lotPhoto).toBe("loading");
-    expect(img().getAttribute("src")).toBe("/api/photo?bbl=1004480021");
+    expect(img().getAttribute("src")).toBe("/api/photo?bbl=1004480021&v=2");
     expect(img().alt).toBe("74 East 7th Street, photographed by the city tax department, 1939–41");
     expect(img().getAttribute("width")).toBe("900");
     expect(document.body.textContent).toContain(PHOTO_TEXT.caption);
@@ -46,7 +46,7 @@ describe("LotPhoto", () => {
     expect(dialog.hasAttribute("open")).toBe(true);
     expect(dialog.textContent).toContain("Block 448, Lot 21, 1940s Tax Department photographs, Courtesy of the Municipal Archives, City of New York");
     const link = screen.getByRole("link", { name: PHOTO_TEXT.archiveLink });
-    expect(link.getAttribute("href")).toBe("https://nycrecords.access.preservica.com/?s=nynyma_rec0040_1_00448_0021");
+    expect(link.getAttribute("href")).toBe("https://nycrecords.access.preservica.com/?s=nynyma_rec0040_1_00448_0021%2A");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
     expect(document.activeElement?.getAttribute("aria-label")).toBe("Close");
     fireEvent.keyDown(dialog, { key: "Escape" });
@@ -89,7 +89,7 @@ describe("the Place_Card's photo", () => {
       settle(new Response(JSON.stringify(LOT), { status: 200 }));
       await done;
     });
-    expect(img().getAttribute("src")).toBe("/api/photo?bbl=1004480021");
+    expect(img().getAttribute("src")).toBe("/api/photo?bbl=1004480021&v=2");
     const card = document.querySelector("[data-place-card]") as HTMLElement;
     // After the heading in the DOM (the Bottom_Sheet shows the name first); CSS order puts it above from 900 px.
     const order = [...card.querySelectorAll("[data-lot-photo], h2")].map((e) => e.tagName);
@@ -117,7 +117,7 @@ describe("the Record_Panel's photo (Req 62.4)", () => {
 
   it("renders the lot's photo in the server markup, under the heading, when the server read the Lot_Match", () => {
     const html = renderToStaticMarkup(<RecordPanel {...props} rendering="server" lot={{ year: 1897, approximate: false, conflict: false, bbl: "1004480021" }} />);
-    expect(html).toContain('src="/api/photo?bbl=1004480021"');
+    expect(html).toContain('src="/api/photo?bbl=1004480021&amp;v=2"');
     expect(html.indexOf("data-lot-photo")).toBeGreaterThan(html.indexOf("record-heading"));
   });
 

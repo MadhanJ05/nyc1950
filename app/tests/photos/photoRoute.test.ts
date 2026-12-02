@@ -99,10 +99,17 @@ describe("the Photo_Route", () => {
     expect(a.calls).toHaveLength(1);
   });
 
+  it("serves the versioned photo URL the card asks for (`&v=2`, 1 Dec 2026) the same as the bare one", async () => {
+    const a = found();
+    const res = await handlePhotoRequest(req(`?bbl=${BBL}&v=2`), deps({ fetch: a.fetch }));
+    expect(res.status).toBe(200);
+    expect(a.calls.map((c) => c.url)).toEqual([archiveSearchUrl(BBL), archiveDownloadUrl(IO)]);
+  });
+
   it("looks up no made-up number: a bad query or a BBL outside the Lot_Index is 404 with no request", async () => {
     const a = found();
     const d = deps({ fetch: a.fetch });
-    for (const q of ["", "?bbl=2004480021", "?bbl=1004480021&x=1", "?bbl=1004480021&bbl=1004480021", "?bbl=1999999999", "?BBL=1004480021"]) {
+    for (const q of ["", "?bbl=2004480021", "?bbl=1004480021&x=1", "?bbl=1004480021&bbl=1004480021", "?bbl=1999999999", "?BBL=1004480021", "?bbl=1004480021&v=1", "?v=2&bbl=1004480021", "?bbl=1004480021&v=2&v=2"]) {
       const res = await handlePhotoRequest(req(q), d);
       expect(res.status, q).toBe(404);
     }
