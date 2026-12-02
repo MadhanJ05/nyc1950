@@ -29,7 +29,9 @@ def test_property_24_every_landmark_shown_is_a_sourced_table_entry_with_only_all
         assert set(p) <= MAP_FIELDS, set(p) - MAP_FIELDS
         e = by_id[p["id"]]
         assert e["sources"] and all(s["url"].startswith("https://") and s["title"].strip() for s in e["sources"])
-        assert json.loads(p["sources"]) == [{"title": s["title"], "url": s["url"]} for s in e["sources"]]
+        shown = json.loads(p["sources"])
+        assert [s["url"] for s in shown] == list(dict.fromkeys(s["url"] for s in e["sources"]))
+        assert all(s in [{"title": x["title"], "url": x["url"]} for x in e["sources"]] for s in shown)
         assert (p["name"], p["title"], p["kind"]) == (e["name"], BL._latin(e["name"]), e["kind"])
         for k_map, k_table in (("today", "name_today"), ("status_1950", "status_1950"), ("fate", "fate"),
                                ("built", "built"), ("note", "note"), ("confidence", "confidence")):
@@ -40,6 +42,28 @@ def test_property_24_every_landmark_shown_is_a_sourced_table_entry_with_only_all
     for c in server["landmarks"]:
         assert set(c) == set(BL.CARD_FIELDS) | {"coord_source", "from_route", "geometry", "photo"}
         assert all(c[k] == by_id[c["id"]].get(k) for k in BL.CARD_FIELDS)
+
+
+def test_card_sources_lists_each_url_once_under_its_shortest_title():
+    a, b = "https://en.wikipedia.org/wiki/Hotel_Astor", "https://x.org/b"
+    srcs = [{"title": "Hotel Astor — Wikipedia (infobox)", "url": a, "evidence": "built 1905"},
+            {"title": "B", "url": b, "evidence": "x"},
+            {"title": "Hotel Astor — Wikipedia", "url": a, "evidence": "razed 1967"}]
+    assert BL.card_sources(srcs) == [{"title": "Hotel Astor — Wikipedia", "url": a}, {"title": "B", "url": b}]
+    assert BL.card_sources([]) == []
+
+
+def test_committed_landmarks_list_each_source_once():
+    app = os.path.join(BL.REPO, "app")
+    with open(os.path.join(app, "src", "lib", "map", "dataManifest.json")) as f:
+        name = json.load(f)["landmarks"]
+    with open(os.path.join(app, "public", "map-data", name)) as f:
+        fc = json.load(f)
+    for feat in fc["features"]:
+        if feat["properties"].get("nb"):
+            continue
+        urls = [s["url"] for s in json.loads(feat["properties"]["sources"])]
+        assert len(urls) == len(set(urls)), feat["properties"]["id"]
 
 
 # The Landmark_Photo_Table (nyc-map task 28): a listed Landmark carries `photo` on both copies; an entry the build

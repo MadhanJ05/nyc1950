@@ -74,6 +74,21 @@ def validate(table):
     return sorted(out)
 
 
+def card_sources(sources):
+    """The Landmark_Card's source links: one per URL, in table order. The table keeps one source per claim (each with
+    its own evidence), so an article backing two facts appears twice there; the card lists it once, under its shortest
+    title (a research note such as "(station table)" is dropped when a plain title for the same URL exists)."""
+    order, best = [], {}
+    for x in sources:
+        url, title = x.get("url"), x.get("title")
+        if url not in best:
+            order.append(url)
+            best[url] = title
+        elif len(title or "") < len(best[url] or ""):
+            best[url] = title
+    return [{"title": best[u], "url": u} for u in order]
+
+
 def photo_bbls(photos, table):
     """{Landmark id: BBL} of the Landmark_Photo_Table; raises CheckFailed on an entry the build cannot trust."""
     ids = {e.get("id") for e in table.get("landmarks", ())}
@@ -194,7 +209,7 @@ def build(table, edges, alt, intersections, photos=None):
                  # `today` (card text, drawn nowhere on the map, so its en dashes stay); `name_today` is a map label field.
                  "today": e.get("name_today"), "status_1950": e.get("status_1950"), "fate": e.get("fate"),
                  "built": e.get("built"), "note": e.get("note"), "confidence": e.get("confidence"),
-                 "sources": json.dumps([{"title": x.get("title"), "url": x.get("url")} for x in e.get("sources", [])], separators=(",", ":"))}
+                 "sources": json.dumps(card_sources(e.get("sources", [])), separators=(",", ":"))}
         if e.get("route"):
             props["from_route"] = True
         if e["id"] in (photos or {}):

@@ -973,6 +973,7 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
   - [x] 28.4 The Landmark_Card shows the Lot_Photo of `photo` under its heading (above it from 900 px)
   - [x] 28.5 The Hotel Astor fixture photo (1010160036) and its credit; FIXTURE_PHOTO_LOTS lists it
   - [x] 28.6 Tests: `tests/test_landmarks_builder.py` (photo_bbls, build, the committed table), `tests/photos/landmarkPhotos.test.ts`, `tests/map/landmarkCard.test.tsx`, `e2e/mapFlows.spec.ts` (the Hotel Astor's card at 390 and 1440 px)
+  - [x] 28.7 One link per source article on the Landmark_Card (owner, 2 Dec 2026: "fix the duplicate wikipedia link on hotel astor"): the table cites an article once per claim, so all 44 Landmarks repeated a link; `card_sources` keeps each URL once, in table order, under its shortest title (dropping research notes such as "(station table)"); the server copy keeps every claim's evidence. Tests: `card_sources`, the committed Landmark_Set, the Hotel Astor's card in `e2e/mapFlows.spec.ts`
 
 ## Notes
 

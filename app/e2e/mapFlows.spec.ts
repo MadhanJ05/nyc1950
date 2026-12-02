@@ -296,6 +296,8 @@ for (const vp of VIEWPORTS) {
     const lmPhoto = lm.locator('[data-lot-photo="loaded"]');
     await expect(lmPhoto).toBeAttached({ timeout: 15_000 });
     await expect(lmPhoto.locator("img")).toHaveAttribute("alt", "Hotel Astor, photographed by the city tax department, 1939–41");
+    // One link per source article, though the table cites the article twice (built 1905; razed 1967).
+    await expect(lm.getByRole("link", { name: "Hotel Astor — Wikipedia" })).toHaveCount(1);
     expect(photos).toContain("?bbl=1004480021&v=2 200");
     expect(photos).toContain("?bbl=1004127501&v=2 404");
     expect(photos).toContain("?bbl=1010160036&v=2 200");
