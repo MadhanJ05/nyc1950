@@ -1,6 +1,6 @@
 # 1950 New York
 
-**Google Maps, opened in 1950.** Every street under its 1950 name, the 1951 aerial survey, a photograph of nearly every building from 1939–41, and the families who lived inside, read from the 1950 census in the census taker's own handwriting.
+**Google Maps for 1950, powered by Kiro.** Every street under its 1950 name, the 1951 aerial survey, a photograph of nearly every building from 1939–41, and the families who lived inside, read from the 1950 census in the census taker's own handwriting.
 
 **Live: [nyc1950.vercel.app](https://nyc1950.vercel.app)**. No login, nothing to install. Works on a phone.
 
@@ -13,6 +13,27 @@ Built with [Kiro](https://kiro.dev) for [Kiroween 2026](https://kiroween.devpost
 - Claude vision, to read the handwriting.
 
 ![The 1951 aerial survey of Midtown with 1950 street names and landmarks](docs/images/map.jpg)
+
+## Why it matters: preserving American heritage
+
+Mid-century America is slipping out of living memory. The people who knew these streets are in their eighties and nineties. And in city after city, whole neighbourhoods were bulldozed in the 1950s and 60s for urban renewal and highways, many of them Black, immigrant and working-class. The records of those places survive, but scattered: aerial surveys in one archive, building photographs in another, census pages filed by district in a third, in handwriting no search engine reads.
+
+1950 New York puts them back together as one map anyone can open. A descendant can find their grandparents' building and the line of ink with their names on it. A teacher can walk a class down a street that no longer exists. A historian can see who lived on a block before it was cleared. Every fact links back to its original source, so the record stays honest.
+
+## The plan: New York now, every American city next
+
+The 1950 census covers all of the more than 150 million people counted that April. Its district descriptions and maps cover the whole country, and our district-outline builder works for any city once its description file is loaded. New York is the first city, not the last.
+
+1. **New York, deeper.** Read every household in San Juan Hill ahead of time, so its blocks open straight onto the families who lived there. Then extend the census reading from Manhattan to all five boroughs, which the map and photos already cover.
+2. **The neighbourhoods America erased.** Boston's West End is next (our resolver already places Boston addresses). Then the places cleared in the decades after 1950:
+   - Detroit's Black Bottom and Paradise Valley;
+   - Pittsburgh's Lower Hill District;
+   - St. Louis's Mill Creek Valley;
+   - Los Angeles's Chavez Ravine and Bunker Hill;
+   - Miami's Overtown.
+3. **Every American city.** The same pipeline, city by city: 1950 district outlines, the census read line by line with the ink beside every name, and whatever aerial surveys and building photographs each city kept.
+4. **Across time.** The 1940 census uses the same district system. In April 2032 the 1960 census opens, and with it the after picture: the same blocks, ten years and one urban-renewal wave later.
+5. **Open data for everyone.** Publish the rebuilt 1950 district outlines as open GeoJSON; as far as we know, none exist publicly. Let families, local historians and archives add stories and corrections, each tied to its source.
 
 ## Try it
 
