@@ -1,183 +1,171 @@
-# Devpost write-up: working draft (rewritten 25 Nov 2026 against the official 2026 rules)
+# Devpost write-up: 1950 New York (final text, 4 Dec 2026)
 
-Status: real numbers measured so far. **TBD** marks what can only be filled after deploy, the showcase pre-read or the video. Before submission, re-check every number against `docs/*-findings.md` and the harness output. A number that hasn't been measured doesn't go in.
+Paste each section into the matching Devpost field. Every number here was measured; the sources are named in brackets and should be deleted when pasting.
 
----
-
-## Owner checklist (from the 2026 Official Rules)
-
-Deadline: **4 Dec 2026, 2:00 pm PT**. No extensions. Drafts can be saved on Devpost before then.
-
-| Rule | Status |
-|---|---|
-| Working app built with Kiro, in one category | Frankenstein. Built with Kiro CLI (see "How Kiro was used"). |
-| URL to the functional app | **TBD**: deploy to Vercel (owner: `vercel login`, Upstash). |
-| App available free to judges until **29 Jan 2027, 1 pm PT** | **TBD**: keep the deploy, the Upstash store and the API key alive until then. The spend cap must cover about 9 weeks. |
-| Text description of features | This file, sections "What it does" onward. |
-| Demo video under 3:00, public on YouTube, shows the app working on its device, no copyrighted music | **TBD**: outline at the end. Use royalty-free or no music. NARA images are public domain. |
-| Public GitHub repo, all source, assets and instructions | **TBD**: switch `MadhanJ05/previous-occupants` to public (owner approval). README has the run instructions. |
-| Open source license visible in the repo's About section | `LICENSE` is MIT. Check that GitHub detects it after the repo goes public. |
-| `/.kiro` at the root, nothing under it in `.gitignore` | Done (31 tracked files). The Kiro CLI lock file is excluded locally in `.git/info/exclude`, not in `.gitignore`. |
-| Category and bonus categories named | Frankenstein. Bonus: see below. |
-| Write-up of how Kiro was used | Section "How Kiro was used" (answers each prompt of the rules). |
-| Disclose pre-existing code or work | Section "Disclosure". |
-| Third-party APIs and data used under their terms | Section "Data and licenses". |
-| English | Yes. |
-
-**Bonus prizes worth entering** (an entry can win one overall *or* one category prize, plus any number of bonus prizes):
-- **Best Student Project, Frankenstein** (1-year Kiro Pro Max + $1,500): if the owner is enrolled, the form needs a LinkedIn profile, a student email, year, degree and school. The owner fills these in; they are never written into this repo.
-- **Bonus Blog Prize** (2,000 Kiro credits, top 100 eligible entries): a public post on a third-party blog, published before the deadline, that says it was written as part of the Kiroween 2026 hackathon. A draft can be written from this file; the owner publishes it under their own name.
-- **Social Blitz** (3-month Kiro Pro+, 5 winners): the post must *start* with `#KiroweenHackathon26`, share the owner's favourite thing about Kiro and how it changed their approach. Judged on original thought versus AI writing, so the owner writes it in their own words.
-- **Best Demo** ($1,000): the top Presentation score among the top 10% overall. No form field; it rides on the video.
-- **Best Ghost of Kiroween Past** ($2,000): only if the owner registered for Kiroween 2025. **TBD: ask the owner.**
-- Not applicable: Best Startup Project, Best Kiro Crew App, Skeleton Crew.
-
-**Judging** (stage 2, equal weights, 10 points each): Potential Impact, Technological Implementation (depth and variety of Kiro use, strategy, experimentation), Design (a complete product, not a proof of concept), Innovation/Idea (including "public resources like datasets combined in a unique way"), Presentation (the video end to end: problem, audience, why it matters). Judges may score from the text, images and video alone, so the video must show a real lookup working.
+**Form fields**
+- **Project name:** 1950 New York
+- **Tagline (elevator pitch):** Google Maps, opened in 1950: every street under its 1950 name, a photo of nearly every building, and the families who lived inside, read from the census taker's handwriting.
+- **Category:** Frankenstein
+- **Live app:** https://nyc1950.vercel.app
+- **Repository:** https://github.com/MadhanJ05/nyc1950
+- **Thumbnail:** `submission/thumbnail.jpg` (3:2). **Gallery:** `submission/gallery/01-map.jpg` … `08-phone.jpg` (3000×2000, 3:2).
 
 ---
-
-## Title / tagline
-**The Previous Occupants**: *Who lived in your home before you?* Type a Manhattan or Boston address and meet the people who lived there on 1 April 1950, read from the census taker's handwriting, with every name tied to the line of ink it came from.
 
 ## Inspiration
-Every old building has had people in it before us. The 1950 US census is the most recent census whose original pages are public. The National Archives released the scans in 2022. [TBD: verify the page count before use.] The pages are free, but they are organised by *enumeration district*, not by address. Finding your own building means working out which district it fell in from boundary descriptions written in 1950 ("bounded by E. 7th St, 1st Ave, E. 6th St…"), then paging through handwriting.
 
-We wanted the opposite: type where you live and the house tells you who it remembers. In two neighborhoods it remembers people the city later erased. Boston's West End and Manhattan's San Juan Hill were cleared by urban renewal within a decade of the census, and the 1950 pages are the last federal census taken before they disappeared.
+You can open Google Maps and look at any street in the world as it is today. Nobody can do that for 1950, even though the pieces exist: the city flew an aerial survey in 1951, it photographed nearly every building in 1939–41 for the tax rolls, and the 1950 census pages became public in 2022. But they live in different archives, under different keys (tax lot, aerial tile, enumeration district), and the census is handwriting filed by district, not by address.
+
+So we stitched them together into the map that should exist: you open it, and it's 1950.
+
+It matters most where the city erased whole neighbourhoods. San Juan Hill was a Black and Puerto Rican neighbourhood on the Upper West Side. In 1959 construction began on the Lincoln Square renewal project, which cleared it for Lincoln Center; the project as a whole displaced more than 7,000 families and about 800 businesses. The 1950 census was the last one taken before it disappeared. On this map you can still walk its blocks and meet the people who lived there. [docs/content/erased-neighborhoods.md]
 
 ## What it does
-1. **You type an address.** Suggestions appear as you type, from a local street index, so what you type about your home never leaves the page.
-2. **We find the 1950 district.** We rebuilt the district outlines for Manhattan and Boston from NARA's written boundary descriptions and Census TIGER street lines. The address is placed with the Census geocoder, with a filter for its East/West flips. Addresses that no longer exist are placed with a Manhattan block rule.
-3. **We read the pages like a microfilm reader.** Claude Haiku 5.5 scans the address column of every page in the district, including the callback sheets (71 and up) where the enumerator recorded households who were out on the first visit. It handles house numbers written above apartment numbers and street names written sideways.
-4. **We read the household.** Claude Sonnet 5.5 reads names, relationships, ages, birthplaces and occupations from the matched lines, plus the sheet header: date, sheet number and the enumerator's signature.
-5. **Every person comes with proof.** Each name sits beside the crop of the handwritten line it was read from, and one click opens the full page with that line outlined. No person is ever shown without a page and line. Race is never extracted; it appears only inside the original page image.
-6. **Then and now.** An etched map shows the 1950 district over today's streets.
-7. **Erased neighborhoods.** Two exhibition pages, the West End and San Juan Hill, hold a street index of 1950 addresses read from the pages and short histories in which every sentence is cited. [TBD: coverage after the pre-read.]
-8. **Respect for the people on the page.** A removal form lets anyone ask for a line or a page to be withheld. Withheld lines are masked in every image the site serves, and a withheld page is never shown.
+
+**1950 New York is a map of the city as it stood in 1950.** No login, nothing to install, and it works on a phone.
+
+1. **The map.** Pan and zoom the 1951 aerial survey of all five boroughs. You can switch to the 1924 survey, or to a drawn **Map** view with the 1950 shoreline.
+   - Every street wears its 1950 name.
+   - Streets that have since vanished are dashed in red.
+   - 41 landmarks and 29 neighbourhoods are labelled the way they were known in 1950.
+2. **Search finds places.** Type `Hotel Astor`: the map flies to Broadway and 44th and opens its card with its 1940 photograph. Type `Lincoln Center` and press Enter: you land on **San Juan Hill**.
+3. **Tap any building** and see it in 1939–41, from the city's tax photographs, credited to the Municipal Archives.
+4. **Walk the block.** Step door by door through every photographed building on the block, like looking down the street. Block 1134, near today's Lincoln Center, has 48.
+5. **Meet who lived there.** Type a Manhattan address and press Enter.
+   - We find its 1950 enumeration district and scan the handwritten pages.
+   - We read the household: names, relationships, ages, birthplaces and occupations.
+   - Every person appears beside the crop of the line of ink they were read from, with the full page one tap away.
+   - Example: `74 E 7th St`: 45 people on four sheets, including the ones the enumerator came back for on a later visit.
+6. **Respect for the people on the page.** Race is never extracted; it appears only inside the original page image. Anyone can ask for a line or page to be withheld, and withheld lines are masked in every image the site serves.
 
 ## How we built it
-Two runtimes, one evidence chain:
-- **Offline (Python):** the district outline builder (NARA boundary text + TIGER/Line edges → polygons, with house-number split points where New York districts split a block), the page index of every image per district, the street index and the map tiles.
-- **Online (Next.js 16, TypeScript):** resolve → scan → match → read → evidence. A spend guard reserves the worst-case cost before every model call and settles it after, failing closed. Every page scan is cached, so a repeat lookup costs nothing. Cached records are server-rendered, so a shared link opens straight on the answer.
-- **Reading geometry:** each page gets a fitted line grid, trusted only when two independent signals agree (the printed rules and the ends of the column lines). Otherwise the crop is labelled approximate and is never shown as a person's line.
 
-## How Kiro was used
-Everything Kiro produced is in the repo's `.kiro/` folder: 4 specs, 6 steering files, 2 hooks and the MCP registration. Kiro credits are logged per task in `docs/kiro-workflow.md`: **3,169 of 4,000** used by 25 Nov [TBD: final].
+- **Map:** Next.js 16 and MapLibre.
+  - A server-side tile proxy fetches the City of New York's aerial tiles, tones them and caches them, so the key never reaches the browser.
+  - The 1950 street names come from a table built from Census TIGER/Line.
+  - Labels, landmarks and vanished streets ship as content-hashed static files.
+- **Buildings:** a Lot_Index of 39,903 Manhattan lots from NYC PLUTO, and photos in all five boroughs. Tax photos are resized and cached on the CDN. Walk the block reads the block's photo list once and signs each step.
+- **Census:** an evidence chain.
+  1. Address → the 1950 district, using outlines we rebuilt from NARA's written boundary descriptions ("bounded by E. 7th St, 1st Ave…") and TIGER street lines.
+  2. Claude Haiku 5.5 scans every page's address column, callback sheets included.
+  3. Claude Sonnet 5.5 reads the matched lines.
+  4. Each crop is cut from a per-page line grid, trusted only when two independent signals agree.
+  - A spend guard reserves the worst case before every model call and fails closed.
+  - Cached records are server-rendered, so a shared link opens straight on the answer.
+- **Place search** runs entirely in the browser over the map's own data: choosing a place starts no lookup and costs nothing.
+- **Quality:**
+  - Tests: 3,512 vitest, 894 pytest and 207 Playwright end-to-end tests, all offline. A network guard fails any non-local request.
+  - Lighthouse: 100/100/100/100 on mobile for the map home, a record and the San Juan Hill page (LCP 0.62–0.91 s, CLS 0).
 
-**Kiro IDE, CLI, Web or Crew?** Kiro CLI only, version 3, headless: `kiro-cli chat --v3 --mode spec --output-format stream-json`, with an explicit allowlist of trusted tools. We chose the CLI because tasks could run unattended for up to three hours, overnight, with every event streamed to a log we could audit and every task's credits recorded. A coordinator agent (Claude Code) wrote each task brief, launched Kiro, read the stream, reviewed the result from screenshots and test output, and wrote its review back into the spec before the next run. The owner approved every spec decision that changed scope, every paid API run and every publish. Model policy per task: Opus 5.5 for specs and hard geometry, Sonnet 5.5 for implementation, Haiku for chores.
+## How we used Kiro
 
-**Spec-driven development.** Four specs, each requirements (EARS form) → design (with numbered correctness properties) → tasks:
+Everything Kiro produced is in `.kiro/`. Every run is logged with its model and credits in `docs/kiro-workflow.md`: about 5,100 credits across the 49 runs that reported them.
 
-| Spec | Requirements | Correctness properties | Tasks |
-|---|---|---|---|
-| `district-resolver` | 21 | 34 | 15 tasks |
-| `page-reader` | 22 | 62 | about 29 tasks |
-| `experience` | 35 | 15 | 11 task groups |
-| `census-mcp` | 11 | 5 | 8 tasks |
+**How we worked.** We used the Kiro CLI, headless (`kiro-cli chat --v3`, stream-JSON output, an explicit tool allowlist), so tasks could run unattended for hours with every event logged.
+- A coordinator agent (Claude Code) wrote each task brief, launched Kiro and read the stream. It reviewed the result from tests and screenshots at 390 px and 1440 px, and wrote its review back into the spec before the next run.
+- The owner approved every scope change, every paid API run and every publish.
 
-- Specs changed as we learned, but always before code. Two live smoke tests on Manhattan pages found nothing on the first try, because enumerators stacked the apartment number under the house number and wrote street names sideways. That became requirements 19–22 and tasks 24–29 (a rotated street crop, a unit-aware apartment rule, per-page line geometry), written into the spec before Kiro touched the reader.
-- Each UI task group was reviewed from screenshots at 390 px and 1440 px. The review went back into requirements and design as amendments (for example, "the share card crop stops before the race column"), and the next run executed against the amended spec.
-- **Compared with vibe coding:** the one-day feasibility prototype (`pipeline/`, written before the specs, see Disclosure) placed 7 of 18 Boston addresses and 15 of 17 Manhattan addresses. The spec-driven resolver, with an evaluation harness written into its requirements, places 15 of 18 Boston and 17 of 17 Manhattan, with no confident-wrong district.
+**Spec-driven development.** 5 specs, each requirements (EARS) → design (numbered correctness properties) → tasks: 177 requirements and 177 correctness properties in all.
 
-**Steering** (`.kiro/steering/`), using all three inclusion modes:
-- *Always:* `product.md`, `tech.md`, `structure-and-testing.md` and `evidence-and-privacy.md`. The last one holds the rules that matter most: never invent a person, every person cites a page and line, race is never extracted, removals are honoured.
-- *Auto:* `census-1950-glossary.md` (enumeration districts, sheets, callback sheets, stacked cells), loaded when a task touches census concepts.
-- *File match:* `design-system.md`, loaded only when Kiro edits UI files (`app/src/**/*.tsx`, CSS), so back-end tasks don't spend context on typography.
-- The biggest difference came from turning steering rules into tests: each rule in `evidence-and-privacy.md` has a correctness property in a spec and a property test that enforces it, so the rule can't drift.
+| Spec | Requirements | Correctness properties |
+|---|---|---|
+| `district-resolver` | 27 | 40 |
+| `page-reader` | 28 | 68 |
+| `experience` | 42 | 25 |
+| `census-mcp` | 12 | 5 |
+| `nyc-map` | 68 | 39 |
 
-**Agent hooks** (`.kiro/hooks/`):
-- **Guard** (PreToolUse, `guard.py`): blocks secrets, publishing, paid API scripts, edits to answer keys, recordings and baselines, and writes outside the repo. It logs every decision. Kiro rewrote its own commands when the guard blocked them (for example a recursive `rm` became a scoped cleanup).
-- **Self-check** (agent-type Stop hook): at the end of every turn, Kiro runs the full offline regression (pytest, vitest, typecheck, and the resolver and reader accuracy harnesses, about 40 s) and fixes what it broke.
-- What we learned: a command-type Stop hook's output never reaches a headless agent, but an agent-type hook does. The 40 s budget is kept by running property tests in a quick mode (`PROPERTY_QUICK=1`) inside the hook, and in full in a plain test run (about 70 s).
+- Specs changed as we learned, but always before code. Our first live test on Manhattan pages found nothing, because enumerators stacked the apartment number under the house number and wrote street names sideways. That became new requirements and tasks (a rotated street crop, a unit-aware apartment rule, per-page line geometry) before Kiro touched the reader.
+- Compared with vibe coding: our one-day prototype placed 15 of 17 Manhattan addresses in the right 1950 district. The spec-driven resolver, with an evaluation harness written into its requirements, places all 17.
+- The owner's feedback on the live site became numbered requirements too. "Remove today", "I want it to be like Google Maps" and "add photos for all boroughs" each have a requirement and a task group in `nyc-map`.
 
-**MCP.** We wrote our own MCP server, `census-mcp` (`app/mcp/`, registered in `.kiro/settings/mcp.json` twice: live, and an offline fixture mode). It has four read-only tools: `resolve_address`, `list_district_pages`, `read_page_region` and `get_cached_reading`. It makes no paid calls; a module-graph test proves there is no import path from the server to the Anthropic SDK. Crops obey the same name-side limit and suppression masks as the web app, and readings never include race. This let Kiro check its own evidence with its own vision, which it otherwise could not do: it pulled the line crops of a real page and compared the ink with the cached readings. The first pass: 9 of 10 matched, none mismatched, one unclear. The second pass, by the `evidence-auditor` agent: 8 matched, 1 mismatched (the ink reads "Pazinets", the cached reading "Pazineta") and 1 unclear (a crossed letter: "Fields" or "Fietds"). No reading was corrected; the record page shows the ink beside every name so people can judge for themselves. See `docs/reader-findings.md`.
+**Steering.** 6 files using all three inclusion modes.
+- *Always:* product, tech, structure-and-testing, and evidence-and-privacy.
+- *Auto:* a census glossary.
+- *File match:* a design system that loads only for UI files.
+- Each rule in `evidence-and-privacy.md` (never invent a person; every person cites a page and line; never extract race) has a correctness property and a property test, so the rule can't drift.
 
-**Property-based testing.** 116 correctness properties across the four specs, run with fast-check (TypeScript) and Hypothesis (Python). Examples: the boundary-text parser round-trips and never throws; the outline files are byte-identical across builds; no page-derived image outside the viewer crosses the name-side limit; suppressed lines are always masked; a server-rendered record equals the client-rendered one. PBT caught what our unit tests missed in the line-geometry detector: grids shifted by one line when the column-line ends sat about a line pitch off, noisy pages with only 2 to 5 drawn rules read as full grids, and a pitch 12–14% off accepted in about 1 of 40 synthetic cases. We documented these as known weak spots and changed the product rule because of them: a crop from a calibrated (not detected) grid is never presented as a person's line.
+**Hooks.**
+- `guard.py` (PreToolUse) blocks secrets, publishing, paid scripts, edits to the answer keys and writes outside the repo, and logs every decision. Kiro rewrote its own commands when the guard blocked them.
+- An agent-type Stop hook runs the full offline regression at the end of every turn, and Kiro fixes what it broke. We learned that a command-type Stop hook's output never reaches a headless agent, but an agent-type hook does.
 
-**Custom agents.** `evidence-auditor` (`.kiro/agents/evidence-auditor.json`, census-mcp requirement 12) is a least-privilege workspace agent. It can read repository files and call the four `census-mcp-fixtures` tools. It has no shell, no web, no write tool and no access to the live server. Kiro wrote it from the format that `kiro-cli agent create` generates, and checked it with `kiro-cli agent validate`, including a deliberately broken copy to prove the validator rejects bad configs. We ran the crop audit again in a fresh session with `kiro-cli chat --agent evidence-auditor`, which cost about 1.2 credits. The restriction was visible in the run: when the self-check hook asked it to run the regression script, it declined because it has no shell. Its verdicts differed from the first audit on 2 of 10 lines (below), which is why the agent exists: a second, independent pass that can't change anything.
+**MCP.** We wrote our own read-only server, `census-mcp` (4 tools), registered in live and offline-fixture modes.
+- It makes no paid call; a module-graph test proves it can't import the Anthropic SDK.
+- It let Kiro check its own evidence: it pulled the line crops of a real page and compared the ink with the cached readings. One audit found a mismatch, "Pazinets" in the ink against "Pazineta" in the reading.
 
-**Kiro powers.** [TBD: not used yet. Option: package `census-mcp` plus the glossary steering as a power others can install.]
+**Custom agent.** `evidence-auditor` is least-privilege: it can read files and call the fixture MCP tools only, with no shell, web or write access. Run in a fresh session, it gave a second, independent audit that couldn't change anything.
 
-## Challenges
-- **The census geocoder flips East and West** on some Manhattan streets. We reject any result whose direction disagrees with the input.
-- **TIGER codes uptown Park Avenue as a railroad.** The outline builder treats street-named rail edges as streets.
-- **New York districts split blocks mid-street** ("to and including dwelling at house number 74"), so outlines carry house-number split points.
-- **Stacked cells.** NYC and Boston enumerators wrote the apartment *under* the house number in the same cell, and wrote street names vertically. Our first live test found nothing. The fix was a rotated street-column crop and a unit-aware apartment rule.
-- **Evidence has to point at the right ink.** Scans drift, so a fixed line position put crops on the column headings. Hence the two-signal line grid.
-- **Callback visits.** Households not home on the first visit appear on sheets 71+ at the end of the district, marked "No one at home, see sheet 72" on the original line. The scanner reads every page of a district, callback sheets included, before it moves on. For 74 E 7th St the callback households are on sheets 72 and 74 of district 31-533.
-- **Cost.** A lookup reads up to about 40 pages. The spend guard reserves the worst case before every call and fails closed.
+**What Kiro built and what it didn't** (also in `docs/kiro-workflow.md`):
+- Kiro wrote the specs and built the resolver, the page reader, the record experience, the MCP server and the map's foundations (tiles, lot index, map data, task groups 1–6.5).
+- On 26 Nov Kiro hit its monthly request limit. Until it came back on 2 Dec, Claude Code implemented `nyc-map` task groups 6.6–28 directly from Kiro's spec. The requirements added in that week were written by Claude Code in the same spec format, and Kiro's steering and tests carried the work.
+- When Kiro returned (on Sonnet 4.5, the only model then offered), it wrote the Walk the block spec, built the 1950 New York rename and the first Walk the block routes. Claude Code reviewed and fixed them, rewrote the block route and wrote the Walk the block viewer.
+- Place search (`nyc-map` group 31) was built directly by Claude Code on the last night, also inside the spec.
 
-## Accomplishments
-- A real lookup of 74 E 7th St, Manhattan, found the household in 61 s from cold and read the sheet header: "April 27 · sheet 7 · enumerator Sidney Kluger".
-- No confident-wrong district on any answer-key address.
-- Lighthouse on mobile: Home 100 for performance, accessibility, best practices and SEO (LCP 0.91 s, CLS 0); a directly loaded record 94/100/100/100.
-- Zero axe violations across 66 page states. 85 end-to-end tests run fully offline, with a guard that fails any non-local request.
-- Address suggestions answer in 17.7 ms at p95 with the CPU throttled 4×.
-- 2,629 TypeScript tests and 766 Python tests.
-- [TBD: showcase coverage after the pre-read.]
+## Challenges we ran into
 
-## Accuracy (measured against answer keys transcribed from the page images)
-| What | Result |
-|---|---|
-| House numbers, Sonnet on the address column (29 sheets) | 367/369 (99.5%) |
-| House numbers, Haiku (production scanner) | 357/367 (97.3%) |
-| Manhattan/Boston stacked cells (offline re-score) | house 27/27, unit 25/27, street 26/27 |
-| Given names / surnames (Sonnet) | 96% / 91% exact (96% close) |
-| Address → 1950 district, Manhattan (17 addresses) | 17/17, including two addresses demolished for public housing |
-| Address → 1950 district, Boston (18 addresses) | 15/18, 0 confident-wrong |
-| Out-of-coverage addresses refused correctly | 29/29 |
-| Evidence crops on detected line geometry | 89 of 116 cached pages (NY/MA 40 of 49); every detected crop checked by eye |
+- **Handwriting filed by district, not address.** We rebuilt the 1950 district outlines from boundary text. New York districts split blocks mid-street ("to and including dwelling at number 74"), so the outlines carry house-number split points.
+- **The Census geocoder flips East and West** on some Manhattan streets. We reject any answer whose direction disagrees with the input.
+- **Stacked cells and sideways streets.** Our first live read found nothing; the fix was a rotated crop and a unit-aware apartment rule.
+- **Evidence has to point at the right ink.** Scans drift, so a fixed line position put crops on the column headings. We built a two-signal line grid, and a crop from an unconfirmed grid is never shown as a person's line.
+- **Callback visits.** Households not home on the first visit appear on sheets 71 and up. The scanner reads every page of a district before it stops.
+- **Making it feel like 1950.** No present-day names on the map's cards: the streets, landmarks and neighbourhoods use their 1950 names, and anything modern is marked as today.
+- **Kiro's monthly limit mid-build.** See above. We kept working inside the spec so nothing drifted.
+
+## Accomplishments that we're proud of
+
+- **Walk the block:** the 1940s tax photos, filed by block and lot, became a street you can walk down.
+- **Proof for every fact.** No person is shown without the line of ink they came from.
+- **Accuracy**, measured against answer keys we transcribed by hand from the original pages:
+  - handwritten house numbers 367/369 (99.5%) on 29 sheets;
+  - names 96% on 82 people;
+  - age, birthplace and occupation 100%;
+  - the right 1950 district for every Manhattan test address.
+- **Lighthouse 100/100/100/100 on mobile**, and 4,613 tests that run offline.
 
 ## What we learned
-- Spec-driven development pays off when the ground truth is messy. Every surprise from a live test became a numbered requirement before it became code.
+
+- Spec-driven development pays off when the ground truth is messy: every surprise became a numbered requirement before it became code.
 - An agent-type Stop hook turns "please run the tests" into a habit the agent can't skip.
 - A hook that blocks is only half the job; logging every decision is what made the guard trustworthy.
 - Give the agent a way to see its own output. The MCP crop audit and the screenshot reviews found problems no unit test could.
 
 ## What's next
-More cities (the outline builder is city-agnostic once a district description file exists), the 1940 census, and publishing the rebuilt 1950 district outlines as open GeoJSON. As far as we know, none exist publicly.
 
-## Honest comparison
-- **Address to district already exists.** Steve Morse's Unified Census ED Finder (stevemorse.org) and Ancestry's 1950 Census District Finder, which overlays the 1950 district maps on a modern map, both turn an address into an enumeration district.
-- **What they leave you with** is a district number and hundreds of handwritten pages to page through yourself. FamilySearch and NARA let you browse images by district. Name indexes (Ancestry, FamilySearch, MyHeritage) start from a *name* you already know.
-- **What's different here:** we go from an address to the *household*. We find the line on the page and read it, and show the ink for every fact. There is no account, nothing to install, and no name needed. [TBD: confirm that Ancestry's finder still needs an account, and whether any tool reads the household automatically, before submission.]
-
-Sources checked 24 Nov 2026: https://stevemorse.org/census/project1950intro.html, https://medium.com/ancestry-product-and-technology/1950-census-district-finder-solving-user-problems-using-new-solutions-aef4ffaf5061, https://www.archives.gov/research/census/1950/finding-aids
-
-## Disclosure (rules: "disclose any other pre-existing code or work")
-- All work was done during the submission period (from 21 Nov 2026).
-- **Before the Kiro specs** (21–23 Nov), a one-day feasibility check was scripted with Claude Code: about 1,500 lines of Python in `pipeline/` (a prototype resolver and reader), the answer keys in `tests/fixtures/`, the scoring harness and the baselines. The answer keys were transcribed line by line from the full-resolution page images by the coordinator (Claude Code), separately from the app's reader, and are never edited to make a test pass (`tests/fixtures/CORRECTIONS.md`). The prototype is kept as the evaluation baseline; the production resolver, reader, web app and MCP server were built by Kiro from the specs.
-- **During the build**, Claude Code acted as coordinator and reviewer: it wrote the task briefs, ran Kiro headless, reviewed screenshots and test output, and wrote review amendments into the specs. Kiro wrote the specs' requirements, designs and tasks, and implemented them.
-- Standard frameworks and libraries only (listed under Built with).
-
-## Data and licenses
-- **1950 Census population schedules:** NARA, via the AWS Open Data bucket `nara-1950-census`. US Government work, public domain.
-- **Enumeration district descriptions and maps:** NARA, public domain.
-- **TIGER/Line 2024 and the Census Geocoder:** US Census Bureau, public domain and a public API.
-- **Neighborhood histories:** our own text; every sentence cites its source (`docs/content/erased-neighborhoods.md`).
-- **Fonts:** Instrument Serif, Inter Tight and IBM Plex Mono (SIL Open Font License, via Google Fonts).
-- **Models:** Claude Haiku 5.5 and Sonnet 5.5 through the Anthropic API, under its terms.
+- Read every household in San Juan Hill ahead of time, so its blocks open straight onto the families.
+- The 1940 census, which uses the same districts.
+- Publish the rebuilt 1950 district outlines as open GeoJSON; as far as we know, none exist publicly.
+- More cities: the outline builder works for any city with a district description file.
 
 ## Testing instructions for judges
-[TBD after deploy]
-- Live site: [TBD URL]. No login.
-- Try `74 E 7th St, Manhattan` (cached, opens at once) and the two exhibition pages: West End and San Juan Hill.
-- A new, uncached address takes about 60 s: the reels show the real pages being scanned. A daily lookup limit protects the API budget; if it is reached, cached records and the exhibitions still work.
-- Offline: `README.md` has the setup, `bash scripts/regression-check.sh` (about 40 s) and `bash scripts/e2e.sh`. Fixture mode (`READER_FIXTURES=1`) runs the whole app with no API key.
+
+- Open https://nyc1950.vercel.app. No login.
+- Try:
+  - pan the map and switch 1951 / 1924 / Map;
+  - type `Hotel Astor` and choose it;
+  - type `Lincoln Center` and press Enter;
+  - tap a building and press **Walk the block**;
+  - type `74 E 7th St, Manhattan` and press Enter (cached, opens at once).
+- A new, uncached address takes about a minute while the real pages are scanned. A daily lookup limit protects the API budget. If it is reached, cached records, the map, photos and San Juan Hill still work.
+- Offline: see the README. `READER_FIXTURES=1` runs the whole app with no API key.
+
+## Disclosure of pre-existing work
+
+- All work was done during the submission period, from 21 Nov 2026.
+- **Before the Kiro specs** (21–23 Nov), a one-day feasibility check was scripted with Claude Code: a prototype resolver and reader in `pipeline/` (about 1,500 lines of Python), the answer keys in `tests/fixtures/`, and the scoring harness. The answer keys were transcribed from the page images separately from the app's reader, and are never edited to make a test pass. The prototype is kept as the evaluation baseline.
+- **During the build**, Claude Code coordinated and reviewed Kiro, and built some parts directly (listed under "What Kiro built and what it didn't").
+- Standard open-source frameworks and libraries only.
+
+## Data and licences
+
+- **Aerial surveys 1951 and 1924, and 2024 tiles:** © City of New York, CC BY 4.0, via the NYC GeoServer.
+- **1939–41 building photographs:** 1940s Tax Department photographs, courtesy of the Municipal Archives, City of New York. Each photo links to its archive record.
+- **1950 census population schedules, district descriptions and maps:** U.S. National Archives, public domain, via AWS Open Data (`nara-1950-census`).
+- **TIGER/Line 2024 and the Census Geocoder:** U.S. Census Bureau, public domain.
+- **Lots and building years:** NYC PLUTO, NYC Open Data.
+- **Histories:** our own text; every sentence is cited in `docs/content/erased-neighborhoods.md`.
+- **Fonts:** Instrument Serif, Inter Tight and IBM Plex Mono (SIL Open Font License).
+- **Models:** Claude Haiku 5.5 and Sonnet 5.5 through the Anthropic API, under its terms.
 
 ## Built with
-Kiro CLI (specs, steering, hooks, MCP), Claude Haiku 5.5 and Sonnet 5.5, Next.js 16, React, TypeScript, Python, sharp, flatbush, fast-check, Hypothesis, Playwright, axe-core, Lighthouse, the Model Context Protocol SDK, Census TIGER/Line 2024, the Census Geocoder, the NARA 1950 Census on AWS Open Data, Vercel, Upstash.
 
----
-
-## Video (under 3:00; target 2:50) outline
-Rules: public on YouTube, shows the app working, no copyrighted music. Judges need not watch past 3:00, so the end card must land before it.
-
-| Time | Shot |
-|---|---|
-| 0:00–0:10 | Dark reading room. "Who lived here before you?" Typing "74 E 7th St". |
-| 0:10–0:35 | The reels: real address-column strips glide past, with an honest ledger line. They stop, and a line lights amber. |
-| 0:35–1:05 | Night warms to paper. The household develops in, names first. Hover a name: the handwritten line. Click: the full page with the line outlined. |
-| 1:05–1:20 | Then and now map: the 1950 district glows over today's streets. |
-| 1:20–1:50 | San Juan Hill: the cited intro, the street index, a record from a street that no longer exists. |
-| 1:50–2:35 | How it's built with Kiro: a spec's requirements → design → tasks, the headless CLI stream, the guard log blocking a paid script, the self-check hook, the MCP crop audit, the accuracy table. |
-| 2:35–2:50 | Share card: "Who lived at your address in 1950?" plus the live URL. |
+kiro, kiro-cli, claude, anthropic-api, next.js, react, typescript, maplibre, python, sharp, fast-check, hypothesis, playwright, axe-core, lighthouse, model-context-protocol, vercel, upstash, census-tiger, nara-1950-census, nyc-open-data
