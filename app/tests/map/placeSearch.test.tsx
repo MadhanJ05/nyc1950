@@ -65,6 +65,10 @@ describe("the Place_Index (Req 68.1, 68.2)", () => {
     expect(astor).toMatchObject({ kind: "landmark", detail: "1950 landmark · Hotel", landmarkId: "hotel-astor" });
     expect(queryPlaces(index(), "Ebbets")[0].detail).toBe("Ballpark");
     expect(queryPlaces(index(), "LaGuardia")[0].detail).toBe("Airfield");
+    // A building lands where a tapped lot opens; a large site a little further out; an island whole.
+    expect(queryPlaces(index(), "Hotel Astor")[0].zoom).toBe(17);
+    expect(queryPlaces(index(), "Polo Grounds")[0].zoom).toBe(16);
+    expect(queryPlaces(index(), "Welfare Island")[0].zoom).toBe(14);
     // San Juan Hill comes first (its clearance was the Lincoln Square renewal); the 1950 square is listed too.
     expect(queryPlaces(index(), "Lincoln Square").map((h) => `${h.name} · ${h.detail}`)).toEqual(["San Juan Hill · Erased for Lincoln Center", "Lincoln Square · Square"]);
     expect(queryPlaces(index(), "Ellis")[0].detail).toBe("Island");

@@ -136,6 +136,17 @@ export function areaLabel(name: string): string {
   return "Place";
 }
 
+/**
+ * How close a Landmark found by name is shown (found on the live site 3 Dec 2026: at its `min_zoom + 1`, the Hotel
+ * Astor was one marker among dozens at zoom 14). A building lands at 17, the zoom a tapped lot opens at; a large site
+ * at 16; an island or a line (the Third Avenue El, the West Side Highway) at 14, so the whole of it is in view.
+ */
+export function landmarkZoom(kind: string): number {
+  if (kind === "island" || kind === "el" || kind === "highway") return 14;
+  if (kind === "housing" || kind === "market" || kind === "pier" || kind === "stadium" || kind === "institution") return 16;
+  return 17;
+}
+
 const str = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 const num = (v: unknown, d: number): number => (typeof v === "number" && Number.isFinite(v) ? v : d);
 
@@ -207,7 +218,7 @@ export function buildPlaceIndex(landmarks: Collection, names: Collection, places
     const name = str(p.name);
     if (!name) continue;
     const label = LANDMARK_KIND_LABEL[str(p.kind)];
-    const zoom = Math.min(18, num(p.min_zoom, 15) + 1);
+    const zoom = landmarkZoom(str(p.kind));
     add({ name, kind: "landmark", detail: label ? `1950 landmark · ${label}` : "1950 landmark", also: "", lon: at[0], lat: at[1], zoom, landmarkId: id }, [...otherNames(name), ...(SPOKEN_NAMES[name] ?? [])]);
   }
 
