@@ -48,6 +48,13 @@ interface Row {
   also: string;
 }
 
+/**
+ * A Manhattan name that is a misread district description, not a street ("W. 137th 5th Ave. W. 136th Lenox Ave", found
+ * on the live site 3 Dec 2026): Manhattan's street names never start with an abbreviated direction and a period. Boston
+ * has real ones ("N. Russell"), so the rule is Manhattan's only.
+ */
+export const MANHATTAN_MISREAD = /^[NSEW]\.\s/;
+
 // Keys are split and display names folded once per index object, not once per keystroke.
 const prepared = new WeakMap<SuggestIndex, Row[]>();
 
@@ -68,6 +75,7 @@ function rowsOf(index: SuggestIndex): Row[] {
   rows = [];
   for (const [city, c] of Object.entries(index.cities) as [SuggestCity, SuggestIndex["cities"][SuggestCity]][]) {
     for (const [display, key, vanished, also] of c.streets) {
+      if (city === "manhattan" && MANHATTAN_MISREAD.test(display)) continue;
       const [dir = "", core = "", type = ""] = key.split("|");
       rows.push({
         city,

@@ -1012,6 +1012,14 @@ Property tests use `fast-check` in vitest, start with `// Feature: nyc-map, Prop
   - [x] 30.8 Checkpoint: Block_Walk (the coordinator runs this after reviewing the spec) (2 Dec 2026: same runs; the walk reviewed at 390 and 1440 px on the Hotel Astor's block. Found by eye: the thumbnail-only state kept the thumbnail blurred, so it is now shown plain and given the photo's alt text)
     - Run `bash scripts/regression-check.sh` (at most 45 s, 50 s hard cap) and `bash scripts/e2e.sh`; review Block_Walk screenshots at 390 and 1440 px; ensure all tests pass
 
+- [x] 31. Search finds places -> Requirement 68 (coordinator, 3 Dec 2026, built directly on deadline night)
+  - [x] 31.1 Place_Index and query (`lib/ui/placeSuggest.ts`, `lib/ui/placeLoad.ts`) (Req 68.1, 68.2)
+  - [x] 31.2 Place rows in the Combobox, the list order, the misread-name filter (Req 68.3)
+  - [x] 31.3 Enter and choosing go to the place: `MapSearchField` `onPlace`, `goToPlace`, `?q=` (Req 68.4 to 68.6)
+  - [x] 31.4 Filmstrip thumbnail retry (Req 68.7)
+  - [x] 31.5 Component_Tests (`tests/map/placeSearch.test.tsx`) and E2E (`e2e/placeSearch.spec.ts`) (Req 68.8)
+  - [x] 31.6 Checkpoint: regression check, `bash scripts/e2e.sh`, the Suggestion list reviewed at 390 and 1440 px (3 Dec 2026: regression check passed; e2e.sh all steps passed, 207 Playwright tests including the new place search at both widths; Budget_Check passed. Found by eye: "1950 landmark · Hotel" beside the name broke names inside their words in the 290 px list, so a place's kind now goes under its name; LaGuardia Field was about to be called a ballpark, so named areas are labelled by their words)
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. Required property tests: Properties 1, 2, 4, 5, 6, 10–14, 16–29 and 33 (tasks 1.2, 1.5, 3.3, 3.4, 3.6, 3.12, 2.4, 2.5, 2.6, 9.2, 13.2, 17.2, 8.8, 2.13, 2.11, 9.12, 9.14, 7.2, 7.13, 6.10 with 7.4, 6.11 with 7.5, 9.4, 7.17, 9.7, 2.17). Optional: Properties 3, 7, 8, 9, 15, 30, 31 and 32. Required example tests: 1.3, 1.7, 1.9, 1.14, 2.7, 2.9, 2.15, 2.18, 3.13, 4.5, 6.2, 6.4, 6.5, 6.7, 7.18, 8.5, 8.7, 9.8, 9.10, 10.3, 11.3, 12.1, 13.7, 14.3, 15.4, 18.2, 19.4, and every E2E task.

@@ -5,6 +5,43 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { archiveSearchUrl as archiveSearchHref, archiveTitlePhrase, blockLotOf, lotName, PHOTO_TEXT, photoAlt, photoCredit, photoPath, WALK_TEXT } from "@/lib/photos/archive";
 import styles from "./BlockWalk.module.css";
 
+/** The wait before a filmstrip thumbnail that failed (a busy Thumb_Route) is asked for once more. */
+export const THUMB_RETRY_MS = 1500;
+
+/** The URL of a thumbnail's one retry: `r=1` makes it a new request (a busy answer may be cached for a minute). */
+export const retryThumbPath = (src: string): string => `${src}${src.includes("?") ? "&" : "?"}r=1`;
+
+/**
+ * A filmstrip thumbnail (Req 67.4): a thumbnail that fails is asked for once more after THUMB_RETRY_MS, so a busy
+ * moment of the Thumb_Route (its Gate is shared by every lot of a block) does not leave a blank frame.
+ */
+function StripThumb({ src, alt }: { src: string; alt: string }) {
+  const [retry, setRetry] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  return (
+    <img
+      key={retry ? "retry" : "first"}
+      src={retry ? retryThumbPath(src) : src}
+      alt={alt}
+      width={56}
+      height={56}
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      data-walk-thumb-retry={retry ? "" : undefined}
+      onError={() => {
+        if (!retry && !timer.current) timer.current = setTimeout(() => setRetry(true), THUMB_RETRY_MS);
+      }}
+    />
+  );
+}
+
 /** One lot of a Block_Listing, as the Block_Route answers it (Req 67.1). */
 export interface WalkLot {
   bbl: string;
@@ -275,7 +312,7 @@ export function BlockWalk({ bbl, token, place, hasPhoto = true, onClose }: { bbl
                   onClick={() => go(i)}
                   data-walk-index={i}
                 >
-                  <img src={l.thumb} alt={walkHeading(l)} width={56} height={56} loading="lazy" decoding="async" draggable={false} />
+                  <StripThumb src={l.thumb} alt={walkHeading(l)} />
                 </button>
               </li>
             ))}

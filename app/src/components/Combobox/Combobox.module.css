@@ -105,3 +105,24 @@
   text-transform: uppercase;
   color: var(--oxblood);
 }
+
+/*
+ * A place (nyc-map Req 68.3): the name has the whole width, and what the place is goes under it ("1950 landmark ·
+ * Hotel" is too long to sit beside a name in a 290 px list without breaking the name inside its words).
+ */
+.option[data-place-kind] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.option[data-place-kind] .address {
+  overflow-wrap: break-word;
+}
+
+.option[data-place-kind] .city {
+  white-space: normal;
+}
+
+/* An Erased_Neighbourhood is said in the Vanished_Label's oxblood: it is the map's own story. */
+.option[data-place-kind="erased"] .city {
+  color: var(--oxblood);
+}

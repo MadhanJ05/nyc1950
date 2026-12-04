@@ -7,6 +7,7 @@ import { cityHintOf } from "@/lib/ui/messages";
 // Aliased: the imagery scan of tests/ui/tokens.test.ts reads a call to a name ending in "Url" as a CSS url.
 import { recordUrl as recordPathOf } from "@/lib/ui/recordUrl";
 import type { Suggestion } from "@/lib/ui/suggest";
+import { placeForEnter, type PlaceHit, type PlaceIndex } from "@/lib/ui/placeSuggest";
 import formStyles from "@/components/AddressForm/AddressForm.module.css";
 import styles from "./MapSearchField.module.css";
 
@@ -39,10 +40,13 @@ export function splitSearchText(text: string): { address: string; place: string 
  */
 export function MapSearchField({
   onSubmit,
+  onPlace,
   showTry = true,
   seed = null,
 }: {
   onSubmit: (input: AddressInput) => void;
+  /** A place was chosen, or typed whole and sent with Enter (Req 68): the map goes there; no Search starts. */
+  onPlace?: (p: PlaceHit) => void;
   showTry?: boolean;
   /** Text put into the field from outside (a `?q=` Search, Req 61.9); a new object replaces the text again. */
   seed?: { text: string } | null;
@@ -57,14 +61,28 @@ export function MapSearchField({
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const submitRef = useRef<HTMLButtonElement | null>(null);
+  const placeIndex = useRef<PlaceIndex | null>(null);
 
   const pick = (s: Suggestion): void => {
     setText(`${s.house ? `${s.house} ` : ""}${s.street}, Manhattan`);
     setError(null);
   };
 
+  const pickPlace = (p: PlaceHit): void => {
+    setText(p.name);
+    setError(null);
+    onPlace?.(p);
+  };
+
   const submit = (e: FormEvent<HTMLFormElement>): void => {
     e.preventDefault();
+    // A place's whole name ("Hotel Astor", "Harlem") goes to the place, not to the census (Req 68.4).
+    const hit = onPlace ? placeForEnter(placeIndex.current, text) : null;
+    if (hit) {
+      setError(null);
+      onPlace?.(hit);
+      return;
+    }
     const { address, place } = splitSearchText(text);
     if (address === "") {
       setError(MAP_SEARCH_TEXT.empty);
@@ -96,6 +114,11 @@ export function MapSearchField({
               setError(null);
             }}
             onPick={pick}
+            places={onPlace !== undefined}
+            onPickPlace={pickPlace}
+            onPlaceIndex={(i) => {
+              placeIndex.current = i;
+            }}
             cityHint="manhattan"
             onlyCity="manhattan"
             placeholder={MAP_SEARCH_TEXT.placeholder}

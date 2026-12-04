@@ -1085,6 +1085,17 @@ A short section, "Colour and the drawn map", says:
 - **Coordinator review, 2 Dec 2026 (as built):** the stored listing (the Photo_Store's `ph:v2:blk:v1:<boro><block5>` and the fixture `blocks/<boro>-<block5>.json`) holds each lot's number, record (`io`) and title only; the Photo_Token and Thumb_Token are signed on every answer with the environment's key (`signListing`). A fixture recorded anywhere so verifies under the E2E run's `REMOVAL_HASH_SECRET`, and a changed key leaves no stale tokens in the store. The pure part (`blockLots`, `blockSearchUrl`, `readListing`) is `lib/photos/blockList.ts`, shared with the recorder, which reads the portal directly (no server, no key). "Walk the block" is also offered under "No 1940 photo for this lot": a lot with no photo of its own can stand on a photographed block. Next has focus when the walk opens and is `aria-disabled` (inert) until the block is listed, so focus never jumps. Thumbnails count under their own day key (`ph:v2:day:thumb:<date>`), never the Photo_Route's.
 - **Decision N1:** Daily cap. Block_Route uses DAILY_FETCH_CAP (the same 800 as the Photo_Route); Thumb_Route has DAILY_THUMB_CAP = 6,000 (a block of 50 lots = 1 block fetch + 50 thumbnails; 100 blocks a day).
 
+### 29. Place search (Req 68)
+
+As built by the coordinator, 3 Dec 2026, directly (deadline night; see docs/kiro-workflow.md).
+
+- `lib/ui/placeSuggest.ts` (pure): `buildPlaceIndex(landmarks, names, places)` gives entries `{hit, keys, rank, today?}`; `hit` is a `PlaceHit {name, kind, detail, also, lon, lat, zoom, landmarkId?, href?}`. Kinds and ranks: erased 0, landmark 1, neighbourhood 2, borough 3, park (named area) 4, place 5, station 6. Keys are `foldPlace` names (lower case, no accents, "&" as "and", apostrophes dropped, other punctuation as spaces). `queryPlaces(index, text)` scores 0 whole key, 1 prefix, 2 word prefix (three letters or more). `placeForEnter(index, text)` returns the first entry by rank whose keys include the whole folded text, skipping stations and places. `areaLabel(name)` names a `c: "p"` label by its words (Airfield, Ballpark, Park, Island, Square, Fort, Place).
+- Zooms: a Landmark at its `min_zoom + 1` (at most 18), a Neighbourhood 15, a borough 12, a named area its label zoom + 1 (at least 14), a place or station 17, San Juan Hill's page.
+- `lib/ui/placeLoad.ts`: fetches the three Map_Data files once (a failure is forgotten so the next focus retries) and builds the index; imported by the Combobox with `import()` on first focus.
+- `Combobox`: props `places`, `onPickPlace`, `onPlaceIndex`; `mergeItems(streets, places)` gives the rows; a place row carries `data-place-kind`; `placeOptionName` is its accessible name. `suggest.ts` skips Manhattan rows matching `MANHATTAN_MISREAD` (`^[NSEW]\.\s`).
+- `MapSearchField`: `onPlace` turns places on; Enter first asks `placeForEnter`. `MapSearch.tsx` `goToPlace(p)`: `href` → `location.assign`; else `controller.flyTo` with the announcement, `openCard({kind: "landmark", id, openedBy: "list"})` and a `po:card` event (the live map forwards card changes only once it is attached). The `?q=` handler starts an address Search at once and asks the Place_Index first for anything else.
+- `BlockWalk` `StripThumb`: one retry after `THUMB_RETRY_MS` (1,500) with `retryThumbPath(src)` (`&r=1`; `parseThumbQuery` reads only `io` and `t`).
+
 ## Data Models
 
 ```ts

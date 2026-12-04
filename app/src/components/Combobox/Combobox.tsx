@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { FORM_TEXT, suggestionCount, suggestionName, VANISHED_LABEL } from "@/lib/ui/messages";
-import { query, type Suggestion } from "@/lib/ui/suggest";
+import { queryPlaces, type PlaceHit, type PlaceIndex } from "@/lib/ui/placeSuggest";
+import { MAX_SUGGESTIONS, query, type Suggestion } from "@/lib/ui/suggest";
 import type { SuggestIndex } from "@/lib/ui/suggestIndex";
 import { loadSuggestIndex } from "@/lib/ui/suggestLoad";
 import styles from "./Combobox.module.css";
@@ -25,6 +26,34 @@ export interface ComboboxProps {
   describedBy?: string;
   invalid?: boolean;
   name?: string;
+  /** Also suggest places by name (the Map_Search_Field, nyc-map Req 68): Landmarks, Neighbourhoods, places. */
+  places?: boolean;
+  /** The visitor chose a place. */
+  onPickPlace?: (p: PlaceHit) => void;
+  /** The Place_Index, once loaded (the parent uses it for an Enter without a chosen Suggestion). */
+  onPlaceIndex?: (index: PlaceIndex) => void;
+}
+
+/** One row of the list: a street Suggestion, or a place (Req 68.1). */
+type Item = { type: "street"; s: Suggestion } | { type: "place"; p: PlaceHit };
+
+/** The accessible name of a place option: its visible parts in order (axe: label-content-name-mismatch). */
+export function placeOptionName(p: PlaceHit): string {
+  return [p.name, p.detail, p.also].filter(Boolean).join(", ");
+}
+
+/**
+ * The list (Req 68.3): places that are a whole area or a Landmark first (at most 4), then the streets, then stations
+ * and other places; at most MAX_SUGGESTIONS rows.
+ */
+export function mergeItems(streets: Suggestion[], places: PlaceHit[]): Item[] {
+  const top = places.filter((p) => p.kind !== "station" && p.kind !== "place");
+  const rest = places.filter((p) => p.kind === "station" || p.kind === "place");
+  return [
+    ...top.map((p): Item => ({ type: "place", p })),
+    ...streets.map((s): Item => ({ type: "street", s })),
+    ...rest.map((p): Item => ({ type: "place", p })),
+  ].slice(0, MAX_SUGGESTIONS);
 }
 
 type Load = "idle" | "loading" | "ready" | "failed";
@@ -47,6 +76,9 @@ export function Combobox({
   describedBy,
   invalid,
   name,
+  places = false,
+  onPickPlace,
+  onPlaceIndex,
 }: ComboboxProps) {
   const ownRef = useRef<HTMLInputElement | null>(null);
   const ref = inputRef ?? ownRef;
@@ -54,14 +86,33 @@ export function Combobox({
 
   const [load, setLoad] = useState<Load>("idle");
   const [index, setIndex] = useState<SuggestIndex | null>(null);
+  const [placeIndex, setPlaceIndex] = useState<PlaceIndex | null>(null);
   const [focused, setFocused] = useState(false);
   // Closed by Escape or by choosing; reopened by typing or an arrow key.
   const [dismissed, setDismissed] = useState(false);
   const [active, setActive] = useState(-1);
   const started = useRef(false);
+  const placesStarted = useRef(false);
   const listRef = useRef<HTMLUListElement | null>(null);
 
+  function ensurePlaces() {
+    if (!places || placesStarted.current) return;
+    placesStarted.current = true;
+    void import("@/lib/ui/placeLoad")
+      .then((m) => m.loadPlaceIndex())
+      .then(
+        (loaded) => {
+          setPlaceIndex(loaded);
+          onPlaceIndex?.(loaded);
+        },
+        () => {
+          placesStarted.current = false; // the next focus tries again; streets are unaffected
+        },
+      );
+  }
+
   function ensureIndex() {
+    ensurePlaces();
     if (started.current) return;
     started.current = true;
     setLoad("loading");
@@ -74,13 +125,11 @@ export function Combobox({
     );
   }
 
-  const results = useMemo(
-    () =>
-      index !== null && value.trim() !== ""
-        ? query(index, value, cityHint).filter((s) => onlyCity === undefined || s.city === onlyCity)
-        : [],
-    [index, value, cityHint, onlyCity],
-  );
+  const results = useMemo(() => {
+    if (value.trim() === "") return [];
+    const streets = index !== null ? query(index, value, cityHint).filter((s) => onlyCity === undefined || s.city === onlyCity) : [];
+    return mergeItems(streets, places ? queryPlaces(placeIndex, value) : []);
+  }, [index, placeIndex, places, value, cityHint, onlyCity]);
   const expanded = focused && !dismissed && results.length > 0;
   const current = expanded && active >= 0 && active < results.length ? active : -1;
   const optionId = (i: number) => `${id}-option-${i}`;
@@ -113,10 +162,11 @@ export function Combobox({
     document.getElementById(optionId(to))?.scrollIntoView?.({ block: "nearest" });
   }
 
-  function pick(s: Suggestion) {
+  function pick(item: Item) {
     setDismissed(true);
     setActive(-1);
-    onPick(s);
+    if (item.type === "street") onPick(item.s);
+    else onPickPlace?.(item.p);
     ref.current?.focus();
   }
 
@@ -207,34 +257,61 @@ export function Combobox({
         onMouseDown={(e) => e.preventDefault()}
       >
         {expanded &&
-          results.map((s, i) => (
+          results.map((item, i) =>
+            item.type === "place" ? (
+              <li
+                key={`place:${item.p.kind}:${item.p.name}`}
+                id={optionId(i)}
+                role="option"
+                aria-selected={i === current}
+                aria-label={placeOptionName(item.p)}
+                data-place-kind={item.p.kind}
+                className={i === current ? `${styles.option} ${styles.current}` : styles.option}
+                onClick={() => pick(item)}
+              >
+                <span className={styles.address} aria-hidden="true">
+                  {item.p.name}
+                </span>{" "}
+                <span className={styles.city} aria-hidden="true">
+                  {item.p.detail}
+                </span>
+                {item.p.also !== "" && (
+                  <>
+                    {" "}
+                    <span className={styles.also} aria-hidden="true">
+                      {item.p.also}
+                    </span>
+                  </>
+                )}
+              </li>
+            ) : (
             <li
-              key={`${s.city}:${s.street}`}
+              key={`${item.s.city}:${item.s.street}`}
               id={optionId(i)}
               role="option"
               aria-selected={i === current}
-              aria-label={suggestionName(s)}
+              aria-label={suggestionName(item.s)}
               className={i === current ? `${styles.option} ${styles.current}` : styles.option}
-              onClick={() => pick(s)}
+              onClick={() => pick(item)}
             >
               <span className={styles.address} aria-hidden="true">
-                {s.house !== "" && <span className={styles.house}>{s.house} </span>}
-                {s.street}
+                {item.s.house !== "" && <span className={styles.house}>{item.s.house} </span>}
+                {item.s.street}
               </span>
               {/* Whitespace between the parts keeps the visible text the same as the accessible name (axe: label-content-name-mismatch). The grid ignores it. */}
               {" "}
               <span className={styles.city} aria-hidden="true">
-                {s.cityLabel}
+                {item.s.cityLabel}
               </span>
-              {s.also !== "" && (
+              {item.s.also !== "" && (
                 <>
                   {" "}
                   <span className={styles.also} aria-hidden="true">
-                    {s.also}
+                    {item.s.also}
                   </span>
                 </>
               )}
-              {s.vanished && (
+              {item.s.vanished && (
                 <>
                   {" "}
                   <span className={styles.vanishedLabel} aria-hidden="true">
@@ -243,7 +320,8 @@ export function Combobox({
                 </>
               )}
             </li>
-          ))}
+            ),
+          )}
       </ul>
       <div role="status" className="visually-hidden">
         {status}
